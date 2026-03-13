@@ -1,0 +1,35 @@
+{
+  "name": "zeny",
+  "version": "1.0.0",
+  "description": "ZENY es una ticketera SaaS en la nube para gestionar eventos y venta de entradas. Ofrece un ecosistema completo con marketing, distribución, reventa segura Fan-to-Fan y control de aforos. Centrada en la experiencia móvil pero también web, combate la reventa fraudulenta con tickets digitales vinculados al smartphone y QR Cambiante.",
+  "private": true,
+  "packageManager": "npm@11.6.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "nx": "nx",
+    "graph": "nx graph",
+    "lint": "nx run-many --all --target=lint --parallel=3",
+    "test": "nx run-many --all --target=test --parallel=3",
+    "typecheck": "nx run-many --all --target=typecheck --parallel=3",
+    "format:check": "nx format:check",
+    "format:write": "nx format:write"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/its-johnny/ZENY.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/its-johnny/ZENY/issues"
+  },
+  "homepage": "https://github.com/its-johnny/ZENY#readme",
+  "devDependencies": {
+    "nx": "^22.5.4"
+  }
+}

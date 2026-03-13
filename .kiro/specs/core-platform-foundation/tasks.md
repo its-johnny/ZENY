@@ -1,0 +1,2029 @@
+# Implementation Plan: Core Platform Foundation
+
+## Overview
+
+This implementation plan breaks down the Core Platform Foundation feature into discrete, actionable coding tasks organized by implementation phase. The platform consists of an Elixir/Phoenix backend API, Next.js web application, Expo mobile apps (consumer and manager), and shared packages in an Nx monorepo.
+
+The implementation follows an 11-phase approach over 16 weeks, building from core infrastructure through authentication, user management, event management, frontend applications, and production readiness.
+
+## Performance Targets
+
+- API response time: < 300ms p99
+- Concurrent users: 50,000 during peak load
+- Search response: < 100ms
+- Test coverage: 80%+ overall, 90%+ for critical paths
+
+## Tech Stack
+
+- Monorepo: Nx
+- Backend: Elixir + Phoenix, GraphQL (Absinthe), Oban
+- Frontend Web: Next.js 14+, TypeScript, TailwindCSS + shadcn/ui
+- Mobile: Expo SDK, React Native, TypeScript
+- Database: PostgreSQL, Redis, Meilisearch
+- Infrastructure: Docker, Kubernetes, GitHub Actions
+
+## Tasks
+
+### Phase 1: Core Infrastructure (Weeks 1-2)
+
+- [x] 1. Initialize Nx monorepo and project structure
+  - Create Nx workspace with npm/pnpm
+  - Configure nx.json with caching and task orchestration
+  - Set up workspace structure: apps/ and packages/ directories
+  - Configure shared ESLint, Prettier, and TypeScript configs in packages/config
+  - Create .gitignore and .env.example files
+  - _Requirements: 31.1, 31.2, 31.7_
+
+- [x] 2. Set up Docker Compose development environment
+  - Create docker-compose.yml with PostgreSQL, Redis, Meilisearch, Mailhog services
+  - Configure health checks for all services
+  - Create .env.example files for each service
+  - Document startup instructions in README.md
+  - _Requirements: 32.1, 32.2, 32.3_
+
+- [x] 3. Initialize Phoenix API application
+  - Create Phoenix 1.7+ application in apps/api
+  - Configure mix.exs with dependencies: Absinthe, Guardian, Oban, Ecto, Bcrypt
+  - Set up application supervision tree
+  - Configure endpoint with CORS and security headers
+  - _Requirements: 35.1, 35.2_
+
+- [-] 4. Create database schema and initial migrations
+  - [x] 4.1 Create users table migration
+    - Define schema with all fields: id, email, username, password_hash, phone, avatar_url, etc.
+    - Add constraints: email format, username length, unique indexes
+    - Add indexes on email, username, phone, global_role
+    - _Requirements: 21.2, 21.9, 21.10_
+  
+  - [x] 4.2 Create companies table migration
+    - Define schema with fields: id, name, description, logo_url, contact_email, website, settings
+    - Add constraints and indexes
+    - _Requirements: 21.3_
+  
+  - [x] 4.3 Create user_company_roles table migration
+    - Define schema with user_id, company_id, role foreign keys
+    - Add unique constraint on (user_id, company_id)
+    - Add indexes for efficient lookups
+    - _Requirements: 21.4_
+  
+  - [ ] 4.4 Create events table migration
+    - Define schema with company_id, venue_id, title, description, dates, visibility
+    - Add date validation constraint (start_date < end_date)
+    - Add indexes on company_id, venue_id, visibility, start_date, category, tags (GIN)
+    - _Requirements: 21.5_
+  
+  - [ ] 4.5 Create venues table migration
+    - Define schema with company_id, name, address, capacity, layout_type, coordinates
+    - Add capacity validation constraint
+    - Add spatial index on coordinates
+    - _Requirements: 21.6_
+  
+  - [ ] 4.6 Create authentication tables migrations
+    - Create refresh_tokens table with user_id, token_hash, device_info, expires_at
+    - Create sessions table with user_id, device info, last_active_at
+    - Create two_factor_auth table with user_id, secret_encrypted, backup_codes
+    - Create password_reset_tokens table
+    - Create phone_verification_codes table
+    - Add appropriate indexes
+    - _Requirements: 21.7, 21.8_
+  
+  - [ ] 4.7 Create audit_logs table migration
+    - Define immutable audit log schema
+    - Add indexes on user_id, resource_type, resource_id, created_at
+    - _Requirements: 21.8_
+  
+  - [ ] 4.8 Create invitations table migration
+    - Define schema for manager invitations
+    - Add indexes on company_id, email, expires_at
+    - _Requirements: 21.8_
+
+- [ ] 5. Configure Redis for caching and sessions
+  - Set up Redix connection pool in application supervision tree
+  - Configure Redis URL from environment variables
+  - Create cache module with get/set/delete/invalidate functions
+  - Implement cache-aside pattern helper functions
+  - _Requirements: 17.6, 28.1, 57.1_
+
+- [ ] 6. Set up health check and metrics endpoints
+  - [ ] 6.1 Implement health check endpoint
+    - Create /health endpoint that checks database, Redis, Meilisearch connectivity
+    - Return 200 for healthy, 503 for unhealthy with detailed status
+    - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.5_
+  
+  - [ ] 6.2 Set up Prometheus metrics collection
+    - Configure prometheus_ex library
+    - Define metrics: http_requests_total, http_request_duration, active_connections, graphql_errors
+    - Create /metrics endpoint for Prometheus scraping
+    - _Requirements: 43.6, 43.7_
+  
+  - [ ] 6.3 Configure telemetry for request tracking
+    - Attach telemetry handlers for Phoenix endpoint, Ecto queries, Oban jobs
+    - Log slow queries (>1000ms)
+    - Track request duration and status codes
+    - _Requirements: 20.5, 74.1, 74.2_
+
+- [ ] 7. Set up CI/CD pipeline
+  - Create GitHub Actions workflow for linting (Credo, ESLint)
+  - Add workflow for running tests on every commit
+  - Add workflow for type checking (TypeScript, Dialyzer)
+  - Configure test coverage reporting
+  - Add workflow for building all applications
+  - _Requirements: 51.1, 51.2, 51.3, 51.4_
+
+- [ ] 8. Create project documentation
+  - Write README.md with project overview and quick start
+  - Create STACK.md documenting technology choices
+  - Create CONTEXT.md for tracking system state
+  - Create AGENTS.md with guidance for AI agents
+  - Create ROADMAP.md with phases and changelog
+  - _Requirements: 34.1, 34.2, 34.3, 34.4, 34.5_
+
+- [ ] 9. Checkpoint - Verify infrastructure setup
+  - Ensure docker-compose up starts all services successfully
+  - Verify database migrations run without errors
+  - Confirm health check endpoint returns 200
+  - Validate CI pipeline runs on test commit
+
+
+### Phase 2: Authentication & Authorization (Weeks 3-4)
+
+- [ ] 10. Implement user registration
+  - [ ] 10.1 Create User schema and changeset with validation
+    - Define Ecto schema for users table
+    - Implement registration_changeset with email, username, password validation
+    - Add password strength validation (min 8 chars, uppercase, lowercase, number)
+    - Implement bcrypt password hashing with cost factor 12
+    - _Requirements: 1.1, 1.2, 1.5, 1.6_
+  
+  - [ ]* 10.2 Write property test for registration
+    - **Property 1: Registration creates account with tokens**
+    - **Validates: Requirements 1.1, 1.7**
+    - Generate random valid emails, usernames, passwords
+    - Verify account creation and token return
+  
+  - [ ]* 10.3 Write property test for uniqueness constraints
+    - **Property 3: Uniqueness constraints are enforced**
+    - **Validates: Requirements 1.3, 1.4**
+    - Test duplicate email and username rejection
+  
+  - [ ]* 10.4 Write unit tests for registration edge cases
+    - Test invalid email formats
+    - Test short passwords
+    - Test missing required fields
+    - _Requirements: 1.5, 1.6_
+
+- [ ] 11. Implement JWT token generation and validation
+  - [ ] 11.1 Configure Guardian for JWT authentication
+    - Set up Guardian with RS256 algorithm
+    - Generate RSA key pair for signing/verification
+    - Configure token TTL: 15 minutes for access, 7 days for refresh
+    - Define token claims structure with user_id, email, roles
+    - _Requirements: 2.5, 2.6, 2.7_
+  
+  - [ ] 11.2 Create token generation functions
+    - Implement generate_access_token/1
+    - Implement generate_refresh_token/1
+    - Store refresh token hash in database with device info
+    - _Requirements: 2.7, 2.8_
+  
+  - [ ]* 11.3 Write property test for token expiration
+    - **Property 8: Token expiration is enforced**
+    - **Validates: Requirements 2.5, 2.6**
+    - Verify access token expires after 15 minutes
+    - Verify refresh token expires after 7 days
+  
+  - [ ]* 11.4 Write unit tests for token validation
+    - Test valid token verification
+    - Test expired token rejection
+    - Test invalid signature rejection
+    - _Requirements: 18.1, 18.2, 18.3_
+
+- [ ] 12. Implement user authentication (login)
+  - [ ] 12.1 Create authentication context functions
+    - Implement authenticate_user/2 with email and password
+    - Verify password using Bcrypt.verify_pass
+    - Return error for invalid credentials without revealing which field is wrong
+    - Create session record on successful authentication
+    - _Requirements: 2.1, 2.2, 2.8_
+  
+  - [ ] 12.2 Implement account lockout after failed attempts
+    - Track failed login attempts in users table
+    - Lock account for 15 minutes after 5 failed attempts
+    - Reset counter on successful login
+    - _Requirements: 2.3_
+  
+  - [ ]* 12.3 Write property test for valid credentials
+    - **Property 5: Valid credentials authenticate successfully**
+    - **Validates: Requirements 2.1**
+    - Test authentication with correct credentials returns tokens
+  
+  - [ ]* 12.4 Write property test for invalid credentials
+    - **Property 6: Invalid credentials are rejected**
+    - **Validates: Requirements 2.2**
+    - Test wrong password and non-existent email both return generic error
+  
+  - [ ]* 12.5 Write unit tests for account lockout
+    - Test lockout after 5 failed attempts
+    - Test lockout duration
+    - Test counter reset on success
+    - _Requirements: 2.3_
+
+- [ ] 13. Implement refresh token flow
+  - [ ] 13.1 Create refresh token mutation
+    - Verify refresh token hash exists in database and not expired
+    - Generate new access and refresh token pair
+    - Invalidate old refresh token
+    - Update session last_active_at
+    - _Requirements: 3.1, 3.4, 3.5_
+  
+  - [ ]* 13.2 Write property test for token refresh round-trip
+    - **Property 11: Token refresh round-trip**
+    - **Validates: Requirements 3.1, 3.4**
+    - Verify new tokens are issued and old refresh token is invalidated
+  
+  - [ ]* 13.3 Write unit tests for refresh token errors
+    - Test expired refresh token rejection
+    - Test invalid refresh token rejection
+    - _Requirements: 3.2, 3.3_
+
+- [ ] 14. Implement password reset flow
+  - [ ] 14.1 Create password reset request function
+    - Generate secure reset token
+    - Store token hash with 1 hour expiration
+    - Send reset email via Oban job
+    - Rate limit to 3 requests per hour per email
+    - _Requirements: 4.1, 4.2, 4.6_
+  
+  - [ ] 14.2 Create password reset confirmation function
+    - Verify reset token is valid and not expired
+    - Update password with new hash
+    - Invalidate all refresh tokens for user
+    - Mark reset token as used
+    - _Requirements: 4.3, 4.4, 4.5_
+  
+  - [ ]* 14.3 Write property test for session invalidation
+    - **Property 13: Password reset invalidates sessions**
+    - **Validates: Requirements 4.5**
+    - Verify all refresh tokens are invalidated after password reset
+  
+  - [ ]* 14.4 Write unit tests for password reset
+    - Test token expiration
+    - Test rate limiting
+    - Test invalid token handling
+    - _Requirements: 4.2, 4.4, 4.6_
+
+- [ ] 15. Implement phone verification with OTP
+  - [ ] 15.1 Create phone verification request function
+    - Generate 6-digit OTP code
+    - Store code hash with 10 minute expiration
+    - Send SMS via Twilio integration
+    - Rate limit to 3 requests per 5 minutes
+    - _Requirements: 6.1, 6.2, 6.5, 6.6_
+  
+  - [ ] 15.2 Create phone verification confirmation function
+    - Verify OTP code matches hash
+    - Mark phone as verified in users table
+    - Track verification attempts
+    - _Requirements: 6.3, 6.4_
+  
+  - [ ]* 15.3 Write property test for phone verification state
+    - **Property 26: Phone verification state transition**
+    - **Validates: Requirements 6.3**
+    - Verify phone_verified is set to true after valid OTP
+  
+  - [ ]* 15.4 Write unit tests for OTP validation
+    - Test valid OTP acceptance
+    - Test invalid OTP rejection
+    - Test expired OTP rejection
+    - Test rate limiting
+    - _Requirements: 6.2, 6.4, 6.5_
+
+- [ ] 16. Implement Two-Factor Authentication (2FA)
+  - [ ] 16.1 Create 2FA setup function
+    - Generate TOTP secret using nimble_totp
+    - Encrypt secret before storing
+    - Generate QR code using eqrcode
+    - Generate 10 backup codes
+    - Store in two_factor_auth table with enabled=false
+    - _Requirements: 5.1, 5.2, 5.6_
+  
+  - [ ] 16.2 Create 2FA verification and enable function
+    - Verify TOTP code to confirm setup
+    - Set enabled=true in two_factor_auth table
+    - _Requirements: 5.3_
+  
+  - [ ] 16.3 Integrate 2FA into login flow
+    - Check if user has 2FA enabled after password verification
+    - Require TOTP code before issuing tokens
+    - Support backup codes as alternative
+    - _Requirements: 5.3, 5.4_
+  
+  - [ ] 16.4 Create 2FA disable function
+    - Require current password confirmation
+    - Delete two_factor_auth record
+    - _Requirements: 5.5_
+  
+  - [ ]* 16.5 Write property test for 2FA requirement
+    - **Property 7: 2FA is required when enabled**
+    - **Validates: Requirements 5.3**
+    - Verify login fails without TOTP when 2FA enabled
+    - Verify login succeeds with valid TOTP
+  
+  - [ ]* 16.6 Write unit tests for 2FA flows
+    - Test QR code generation
+    - Test backup code usage
+    - Test invalid TOTP rejection
+    - _Requirements: 5.2, 5.4, 5.6_
+
+- [ ] 17. Implement OAuth2 integration
+  - [ ] 17.1 Configure ueberauth with Google and Apple providers
+    - Set up ueberauth library
+    - Configure Google OAuth strategy
+    - Configure Apple Sign-In strategy
+    - Store provider credentials in environment variables
+    - _Requirements: 1.8, 2.4_
+  
+  - [ ] 17.2 Create OAuth callback handler
+    - Exchange authorization code for access token
+    - Fetch user profile from provider
+    - Create or update user account
+    - Link OAuth identity to user
+    - Generate ZENY tokens
+    - _Requirements: 2.4_
+  
+  - [ ]* 17.3 Write unit tests for OAuth flows
+    - Test Google OAuth callback
+    - Test Apple Sign-In callback
+    - Test account creation vs. linking
+    - _Requirements: 1.8, 2.4_
+
+- [ ] 18. Implement Role-Based Access Control (RBAC)
+  - [ ] 18.1 Create authorization context module
+    - Define role hierarchy: SUPERADMIN > SUPPORT > USER
+    - Define company-scoped roles: COMPANY_ADMIN, MANAGER
+    - Implement has_role?/2 function
+    - Implement has_permission?/3 function with company context
+    - _Requirements: 7.1, 7.2, 7.5_
+  
+  - [ ] 18.2 Create GraphQL authorization middleware
+    - Implement Absinthe middleware for role checking
+    - Extract user and roles from context
+    - Verify required role/permission before resolver execution
+    - Return authorization error if check fails
+    - _Requirements: 7.6, 7.7_
+  
+  - [ ]* 18.3 Write property test for authorization enforcement
+    - **Property 10: Authorization checks are enforced**
+    - **Validates: Requirements 7.6, 7.7**
+    - Test users without required role are denied
+    - Test users with required role are allowed
+  
+  - [ ]* 18.4 Write unit tests for RBAC
+    - Test role hierarchy
+    - Test company-scoped permissions
+    - Test multiple company roles
+    - _Requirements: 7.3, 7.4, 7.5_
+
+- [ ] 19. Implement session management
+  - [ ] 19.1 Create session tracking functions
+    - Create session on login with device info
+    - Update last_active_at on API requests
+    - List active sessions for user
+    - Revoke session and invalidate refresh token
+    - _Requirements: 37.1, 37.2, 37.3, 37.4_
+  
+  - [ ] 19.2 Implement session cleanup
+    - Create Oban job to delete sessions inactive >30 days
+    - Limit to 10 active sessions per user, revoke oldest
+    - _Requirements: 37.6, 37.7_
+  
+  - [ ]* 19.3 Write property test for session revocation
+    - **Property 14: Session revocation invalidates tokens**
+    - **Validates: Requirements 37.4**
+    - Verify refresh token is invalid after session revocation
+  
+  - [ ]* 19.4 Write unit tests for session management
+    - Test session creation with device info
+    - Test session listing
+    - Test session revocation
+    - Test automatic cleanup
+    - _Requirements: 37.1, 37.2, 37.6, 37.7_
+
+- [ ] 20. Create GraphQL authentication schema
+  - Define AuthPayload, TwoFactorSetup types
+  - Define RegisterInput, LoginInput, OAuthLoginInput types
+  - Create register, login, loginWithOAuth, refreshToken mutations
+  - Create logout, requestPasswordReset, resetPassword mutations
+  - Create enable2FA, verify2FA, disable2FA mutations
+  - Create sendPhoneVerification, verifyPhone mutations
+  - _Requirements: 35.1, 35.2, 35.3_
+
+- [ ] 21. Checkpoint - Verify authentication system
+  - Test user registration end-to-end
+  - Test login with email/password
+  - Test token refresh flow
+  - Test password reset flow
+  - Test 2FA setup and login
+  - Test OAuth login with Google
+  - Verify all authentication tests pass
+
+
+### Phase 3: User & Company Management (Weeks 5-6)
+
+- [ ] 22. Implement user profile management
+  - [ ] 22.1 Create profile update functions
+    - Implement update_profile/2 with username, email, language, theme, preferences
+    - Validate username uniqueness on update
+    - Require email verification for email changes
+    - _Requirements: 8.1, 8.2, 8.4_
+  
+  - [ ] 22.2 Create profile query resolvers
+    - Implement currentUser query
+    - Implement user(id) query with authorization
+    - Include company roles in user response
+    - _Requirements: 35.2_
+  
+  - [ ]* 22.3 Write property test for username uniqueness
+    - **Property 25: Username uniqueness on update**
+    - **Validates: Requirements 8.1**
+    - Test duplicate username rejection on update
+    - Test unique username acceptance
+  
+  - [ ]* 22.4 Write unit tests for profile updates
+    - Test language preference update
+    - Test theme preference update
+    - Test notification preferences update
+    - _Requirements: 8.4, 29.7, 30.7_
+
+- [ ] 23. Implement file upload and storage
+  - [ ] 23.1 Configure ExAws for S3-compatible storage
+    - Set up ExAws with S3 adapter
+    - Configure bucket, region, credentials from environment
+    - Create storage module with upload/delete functions
+    - _Requirements: 42.4, 42.6_
+  
+  - [ ] 23.2 Implement avatar upload
+    - Accept file upload in GraphQL mutation
+    - Validate file type (JPEG, PNG, WebP) and size (max 5MB)
+    - Generate unique filename with UUID
+    - Upload to S3 with public-read ACL
+    - Return CDN URL
+    - Delete old avatar if exists
+    - _Requirements: 8.3, 42.1, 42.2, 42.3, 42.7_
+  
+  - [ ] 23.3 Create image processing worker
+    - Create Oban worker for image processing
+    - Resize avatar to 400x400
+    - Generate variants: thumbnail (100x100), small (200x200), medium (400x400)
+    - Convert to WebP format
+    - Strip EXIF metadata
+    - Upload all variants to S3
+    - _Requirements: 64.1, 64.2, 64.4, 64.5_
+  
+  - [ ]* 23.4 Write property test for file validation
+    - **Property 18: File type validation**
+    - **Property 19: File size validation**
+    - **Validates: Requirements 8.3, 42.2, 42.3**
+    - Test invalid file types are rejected
+    - Test oversized files are rejected
+  
+  - [ ]* 23.5 Write property test for image processing
+    - **Property 32: Image processing generates variants**
+    - **Property 33: Image aspect ratio preservation**
+    - **Validates: Requirements 64.1, 64.4**
+    - Verify all variants are generated
+    - Verify aspect ratio is maintained
+  
+  - [ ]* 23.6 Write unit tests for file upload
+    - Test successful upload flow
+    - Test old file deletion
+    - Test CDN URL generation
+    - _Requirements: 42.4, 42.6, 42.7_
+
+- [ ] 24. Implement account deletion and data export
+  - [ ] 24.1 Create data export function
+    - Generate JSON export of all user data
+    - Include profile, companies, events, audit logs
+    - Create Oban job for async generation
+    - Upload export file to S3 with signed URL
+    - Send email with download link
+    - _Requirements: 9.1, 9.2_
+  
+  - [ ] 24.2 Create account deletion function
+    - Require password confirmation
+    - Check for active tickets or pending transactions
+    - Anonymize user data (keep audit logs)
+    - Delete refresh tokens and sessions
+    - Send confirmation email
+    - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7_
+  
+  - [ ]* 24.3 Write unit tests for GDPR compliance
+    - Test data export completeness
+    - Test account deletion anonymization
+    - Test audit log retention
+    - _Requirements: 9.1, 9.4, 9.5_
+
+- [ ] 25. Implement company creation and management
+  - [ ] 25.1 Create Company schema and context
+    - Define Ecto schema for companies table
+    - Implement create_company/2 function
+    - Validate required fields: name, contact_email
+    - Assign creator as COMPANY_ADMIN
+    - _Requirements: 10.1, 10.2, 10.7_
+  
+  - [ ] 25.2 Create company update functions
+    - Implement update_company/2 with authorization check
+    - Allow updating name, description, contact_email, website, settings
+    - _Requirements: 10.3, 10.4_
+  
+  - [ ] 25.3 Implement company logo upload
+    - Similar to avatar upload but with different size limits (max 10MB)
+    - Support JPEG, PNG, WebP, SVG formats
+    - Generate variants: small (200x200), medium (400x400), large (800x800)
+    - _Requirements: 10.5, 10.6_
+  
+  - [ ]* 25.4 Write property test for company creation
+    - **Property 23: Company creation assigns admin role**
+    - **Validates: Requirements 10.1**
+    - Verify user_company_role record is created with COMPANY_ADMIN
+  
+  - [ ]* 25.5 Write unit tests for company management
+    - Test company creation
+    - Test company update authorization
+    - Test logo upload
+    - _Requirements: 10.1, 10.2, 10.3, 10.5_
+
+- [ ] 26. Implement manager invitation system
+  - [ ] 26.1 Create invitation functions
+    - Implement invite_manager/3 with company_id, email, role
+    - Generate secure invitation token
+    - Store invitation with 7-day expiration
+    - Send invitation email via Oban job
+    - _Requirements: 11.1, 11.2_
+  
+  - [ ] 26.2 Create invitation acceptance function
+    - Verify invitation token is valid and not expired
+    - Create user_company_role record
+    - Handle existing users vs. new registrations
+    - Mark invitation as accepted
+    - _Requirements: 11.3, 11.4, 11.5_
+  
+  - [ ] 26.3 Create manager removal function
+    - Verify COMPANY_ADMIN role for requester
+    - Delete user_company_role record for target user and company
+    - _Requirements: 11.7_
+  
+  - [ ]* 26.4 Write property test for invitation acceptance
+    - **Property 24: Invitation acceptance creates role assignment**
+    - **Validates: Requirements 11.3**
+    - Verify user_company_role is created on acceptance
+  
+  - [ ]* 26.5 Write unit tests for invitation system
+    - Test invitation creation
+    - Test invitation expiration
+    - Test acceptance for existing user
+    - Test acceptance for new user
+    - Test manager removal
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.7_
+
+- [ ] 27. Implement audit logging
+  - [ ] 27.1 Create audit log context module
+    - Implement log/5 function with user_id, action, resource_type, resource_id, metadata
+    - Store audit logs in immutable table
+    - _Requirements: 27.1, 27.2_
+  
+  - [ ] 27.2 Add audit logging to sensitive operations
+    - Log user registration, login, logout
+    - Log password changes and resets
+    - Log role assignments and changes
+    - Log company creation and updates
+    - Log account deletion requests
+    - Log 2FA enable/disable
+    - _Requirements: 27.3_
+  
+  - [ ] 27.3 Create audit log query functions
+    - Implement query with filters: user_id, resource_type, action, date range
+    - Restrict access to SUPERADMIN and SUPPORT roles
+    - Implement pagination
+    - _Requirements: 27.6_
+  
+  - [ ]* 27.4 Write property test for audit log immutability
+    - **Property 37: Audit logs are immutable**
+    - **Validates: Requirements 27.4**
+    - Verify audit log entries cannot be updated or deleted
+  
+  - [ ]* 27.5 Write property test for audit log fields
+    - **Property 36: Audit logs contain required fields**
+    - **Validates: Requirements 27.2**
+    - Verify all required fields are present
+  
+  - [ ]* 27.6 Write unit tests for audit logging
+    - Test log creation
+    - Test query with filters
+    - Test access control
+    - Test retention
+    - _Requirements: 27.2, 27.3, 27.5, 27.6_
+
+- [ ] 28. Create GraphQL schema for users and companies
+  - Define User, Company, CompanyRole, Session types
+  - Define NotificationPreferences type
+  - Create updateProfile, uploadAvatar, deleteAccount, exportData mutations
+  - Create createCompany, updateCompany, uploadCompanyLogo mutations
+  - Create inviteManager, acceptInvitation, removeManager mutations
+  - Create mySessions query and revokeSession mutation
+  - _Requirements: 35.1, 35.2, 35.3_
+
+- [ ] 29. Checkpoint - Verify user and company management
+  - Test profile updates end-to-end
+  - Test avatar upload and processing
+  - Test company creation and management
+  - Test manager invitation flow
+  - Test audit logging for all operations
+  - Verify all tests pass
+
+
+### Phase 4: Event & Venue Management (Week 7)
+
+- [ ] 30. Implement venue management
+  - [ ] 30.1 Create Venue schema and context
+    - Define Ecto schema for venues table
+    - Implement create_venue/2 with company_id and venue data
+    - Validate required fields: name, address
+    - Validate capacity is positive integer if specified
+    - _Requirements: 14.1, 14.2, 14.3_
+  
+  - [ ] 30.2 Create venue update and delete functions
+    - Implement update_venue/2 with authorization check
+    - Implement delete_venue/1 with authorization check
+    - Verify user has MANAGER or COMPANY_ADMIN role for company
+    - _Requirements: 14.5_
+  
+  - [ ] 30.3 Create venue query resolvers
+    - Implement venue(id) query
+    - Implement venues query with company_id filter and pagination
+    - _Requirements: 14.6, 35.2_
+  
+  - [ ]* 30.4 Write property test for venue capacity validation
+    - **Property 27: Venue capacity validation**
+    - **Validates: Requirements 14.3**
+    - Test positive capacity is accepted
+    - Test non-positive capacity is rejected
+  
+  - [ ]* 30.5 Write unit tests for venue management
+    - Test venue creation
+    - Test venue update authorization
+    - Test venue deletion
+    - Test venue reuse across events
+    - _Requirements: 14.1, 14.2, 14.5, 14.6_
+
+- [ ] 31. Implement event management
+  - [ ] 31.1 Create Event schema and context
+    - Define Ecto schema for events table
+    - Implement create_event/2 with company_id and event data
+    - Validate required fields: title, start_date, end_date, venue
+    - Validate start_date < end_date
+    - Set initial visibility to draft
+    - _Requirements: 12.1, 12.2, 12.3, 12.5_
+  
+  - [ ] 31.2 Create event update function
+    - Implement update_event/2 with authorization check
+    - Allow updating title, description, category, tags, dates, venue
+    - Verify user has MANAGER or COMPANY_ADMIN role for company
+    - _Requirements: 12.4, 12.6, 12.7_
+  
+  - [ ] 31.3 Implement event visibility management
+    - Create publish_event/1 to change visibility to published
+    - Create archive_event/1 to change visibility to archived
+    - Verify authorization for visibility changes
+    - Record visibility changes in audit log
+    - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.7_
+  
+  - [ ] 31.4 Create event delete function
+    - Implement delete_event/1 with authorization check
+    - Verify user has MANAGER or COMPANY_ADMIN role
+    - _Requirements: 13.5_
+  
+  - [ ]* 31.5 Write property test for date validation
+    - **Property 22: Date range validation**
+    - **Validates: Requirements 12.3**
+    - Test start_date after end_date is rejected
+    - Test valid date range is accepted
+  
+  - [ ]* 31.6 Write property test for draft visibility
+    - **Property 28: Draft events are hidden from public**
+    - **Validates: Requirements 13.2**
+    - Verify draft events don't appear in public listings
+  
+  - [ ]* 31.7 Write property test for published visibility
+    - **Property 29: Published events are discoverable**
+    - **Validates: Requirements 13.3, 15.1**
+    - Verify published events appear in public listings
+  
+  - [ ]* 31.8 Write property test for visibility transitions
+    - **Property 30: Event visibility transitions**
+    - **Validates: Requirements 13.3, 13.4**
+    - Test draft → published → archived transitions
+  
+  - [ ]* 31.9 Write unit tests for event management
+    - Test event creation
+    - Test event update
+    - Test visibility changes
+    - Test authorization checks
+    - _Requirements: 12.1, 12.2, 12.4, 13.3, 13.4, 13.5_
+
+- [ ] 32. Implement event listing and filtering
+  - [ ] 32.1 Create event query resolvers
+    - Implement event(id) query
+    - Implement events query with filters: company_id, category, date range, visibility
+    - Filter by visibility: only published for public, all for managers
+    - Implement pagination with limit and offset
+    - _Requirements: 15.1, 15.2, 15.4, 15.5, 15.6_
+  
+  - [ ] 32.2 Add event sorting
+    - Support sorting by start_date and relevance
+    - Default to start_date ascending
+    - _Requirements: 15.4_
+  
+  - [ ]* 32.3 Write unit tests for event queries
+    - Test public event listing (only published)
+    - Test manager event listing (includes drafts)
+    - Test filtering by category
+    - Test filtering by date range
+    - Test pagination
+    - _Requirements: 15.1, 15.2, 15.3, 15.5, 15.6_
+
+- [ ] 33. Create GraphQL schema for events and venues
+  - Define Event, Venue, EventConnection, VenueConnection types
+  - Define EventVisibility, VenueLayoutType enums
+  - Define CreateEventInput, UpdateEventInput, CreateVenueInput, UpdateVenueInput types
+  - Create createEvent, updateEvent, publishEvent, archiveEvent, deleteEvent mutations
+  - Create createVenue, updateVenue, deleteVenue mutations
+  - Create event, events, venue, venues queries
+  - _Requirements: 35.1, 35.2, 35.3, 35.5_
+
+- [ ] 34. Checkpoint - Verify event and venue management
+  - Test venue creation and management
+  - Test event creation with venue association
+  - Test event visibility transitions
+  - Test event filtering and pagination
+  - Test authorization for all operations
+  - Verify all tests pass
+
+
+### Phase 5: Search & Discovery (Week 8)
+
+- [ ] 35. Integrate Meilisearch for event search
+  - [ ] 35.1 Configure Meilisearch client
+    - Set up Meilisearch library
+    - Configure connection URL and master key from environment
+    - Create search context module
+    - _Requirements: 56.1_
+  
+  - [ ] 35.2 Configure event search index
+    - Define searchable attributes: title, description, category, tags
+    - Define filterable attributes: category, visibility, company_id, start_date
+    - Define sortable attributes: start_date, created_at
+    - Configure ranking rules and synonyms
+    - _Requirements: 56.4, 56.5_
+  
+  - [ ] 35.3 Implement event indexing
+    - Create index_event/1 function to add event to search index
+    - Index events when published
+    - Remove events from index when archived
+    - _Requirements: 56.2, 56.3_
+  
+  - [ ] 35.4 Implement search query function
+    - Create search/2 function with query string and filters
+    - Build filter expressions for category, date range, visibility
+    - Support pagination with limit and offset
+    - Return results within 100ms
+    - _Requirements: 56.4, 56.5, 56.6_
+  
+  - [ ] 35.5 Implement search index synchronization
+    - Create Oban job to sync search index with database on startup
+    - Handle search service unavailability gracefully (fallback to database)
+    - _Requirements: 56.7, 68.2_
+  
+  - [ ]* 35.6 Write unit tests for search functionality
+    - Test event indexing on publish
+    - Test event removal on archive
+    - Test full-text search
+    - Test filtering by category and date
+    - Test search performance (<100ms)
+    - _Requirements: 56.2, 56.3, 56.4, 56.5, 56.6_
+
+- [ ] 36. Add search to GraphQL API
+  - Update events query to support search parameter
+  - Use Meilisearch when search query provided
+  - Fall back to database query when search unavailable
+  - Return consistent result format
+  - _Requirements: 15.3, 56.4_
+
+- [ ] 37. Checkpoint - Verify search functionality
+  - Test event search with various queries
+  - Test search filters and sorting
+  - Test search performance under load
+  - Test graceful degradation when Meilisearch unavailable
+  - Verify all tests pass
+
+
+### Phase 6: Frontend Applications (Weeks 9-11)
+
+- [ ] 38. Set up shared packages
+  - [ ] 38.1 Create @zeny/ui package
+    - Initialize package with TypeScript and React
+    - Set up TailwindCSS and shadcn/ui
+    - Create base components: Button, Input, Card, Dialog, Form
+    - Export components with consistent styling
+    - _Requirements: 31.3_
+  
+  - [ ] 38.2 Create @zeny/types package
+    - Define TypeScript interfaces for domain models: User, Company, Event, Venue
+    - Define utility types and enums
+    - Export all types
+    - _Requirements: 31.4_
+  
+  - [ ] 38.3 Create @zeny/api-client package
+    - Set up GraphQL Code Generator
+    - Configure to generate types from schema
+    - Generate React hooks for queries and mutations
+    - Create Apollo Client configuration
+    - _Requirements: 31.5, 48.1, 48.2, 48.3_
+  
+  - [ ] 38.4 Create @zeny/config package
+    - Create shared ESLint configuration
+    - Create shared Prettier configuration
+    - Create shared TypeScript configuration
+    - _Requirements: 31.6_
+
+- [ ] 39. Build Next.js web platform
+  - [ ] 39.1 Initialize Next.js application
+    - Create Next.js 14+ app in apps/web
+    - Configure App Router with route groups
+    - Set up TailwindCSS and import @zeny/ui components
+    - Configure TypeScript
+    - _Requirements: 46.1_
+  
+  - [ ] 39.2 Implement authentication flows
+    - Create login page with email/password form
+    - Create registration page
+    - Create forgot password page
+    - Implement OAuth login buttons (Google, Apple)
+    - Store access tokens in memory, refresh tokens in HttpOnly cookies
+    - Implement automatic token refresh
+    - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5_
+  
+  - [ ] 39.3 Create Apollo Client setup
+    - Configure Apollo Client with auth link
+    - Implement token refresh on authentication errors
+    - Set up error handling
+    - _Requirements: 48.4_
+  
+  - [ ] 39.4 Build event browsing pages
+    - Create public events listing page with search and filters
+    - Create event detail page
+    - Implement pagination
+    - Add category and date filters
+    - _Requirements: 15.1, 15.2, 15.3_
+  
+  - [ ] 39.5 Build user profile pages
+    - Create profile page with edit form
+    - Implement avatar upload with preview
+    - Add language and theme preferences
+    - Add notification preferences
+    - Show active sessions with revoke option
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.6, 8.7_
+  
+  - [ ] 39.6 Build company management pages
+    - Create company creation page
+    - Create company detail page with edit form
+    - Implement logo upload
+    - Add manager invitation form
+    - Show list of managers with remove option
+    - _Requirements: 10.1, 10.3, 10.5, 11.1, 11.7_
+  
+  - [ ] 39.7 Build event management pages
+    - Create event creation page
+    - Create event edit page
+    - Add publish/archive buttons
+    - Show event visibility status
+    - _Requirements: 12.1, 12.4, 13.3, 13.4_
+  
+  - [ ]* 39.8 Write component tests
+    - Test authentication forms
+    - Test event cards and listings
+    - Test profile forms
+    - Test company management forms
+    - _Requirements: 50.6_
+
+- [ ] 40. Build consumer mobile app (Expo)
+  - [ ] 40.1 Initialize Expo application
+    - Create Expo app in apps/consumer-app
+    - Configure Expo Router for navigation
+    - Set up TypeScript
+    - Import @zeny/ui components (adapt for React Native)
+    - _Requirements: 45.1_
+  
+  - [ ] 40.2 Implement mobile authentication
+    - Create login screen
+    - Create registration screen
+    - Implement OAuth (Google, Apple Sign-In)
+    - Store tokens in Expo SecureStore
+    - Implement automatic token refresh
+    - Send device info during authentication
+    - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5, 45.7_
+  
+  - [ ] 40.3 Build event browsing screens
+    - Create home screen with event listings
+    - Create search screen with filters
+    - Create event detail screen
+    - Implement pull-to-refresh
+    - _Requirements: 15.1, 15.2_
+  
+  - [ ] 40.4 Build user profile screens
+    - Create profile screen with edit form
+    - Implement avatar upload from camera/gallery
+    - Add preferences management
+    - _Requirements: 8.1, 8.3, 8.4_
+  
+  - [ ]* 40.5 Write integration tests
+    - Test authentication flow
+    - Test event browsing
+    - Test profile management
+    - _Requirements: 50.6_
+
+- [ ] 41. Build manager mobile app (Expo)
+  - [ ] 41.1 Initialize Expo application
+    - Create Expo app in apps/manager-app
+    - Configure Expo Router
+    - Set up TypeScript
+    - Import @zeny/ui components
+    - _Requirements: 45.1_
+  
+  - [ ] 41.2 Implement mobile authentication
+    - Similar to consumer app
+    - Store tokens in Expo SecureStore
+    - _Requirements: 45.1, 45.2, 45.3, 45.4_
+  
+  - [ ] 41.3 Build event management screens
+    - Create events list screen (all company events)
+    - Create event detail screen with edit
+    - Add publish/archive actions
+    - Implement QR code scanner for ticket validation (future)
+    - _Requirements: 12.1, 12.4, 13.3, 13.4_
+  
+  - [ ] 41.4 Build company management screens
+    - Create company detail screen
+    - Show manager list
+    - _Requirements: 10.3_
+
+- [ ] 42. Build backoffice application
+  - [ ] 42.1 Initialize Next.js backoffice app
+    - Create Next.js app in apps/backoffice
+    - Configure App Router
+    - Set up TailwindCSS
+    - _Requirements: 47.1_
+  
+  - [ ] 42.2 Implement backoffice authentication
+    - Require SUPERADMIN or SUPPORT role
+    - Redirect unauthorized users
+    - _Requirements: 47.1, 47.2_
+  
+  - [ ] 42.3 Build user management interface
+    - Create users list with search and filters
+    - Create user detail page
+    - Add role assignment interface
+    - _Requirements: 47.3_
+  
+  - [ ] 42.4 Build company management interface
+    - Create companies list
+    - Create company detail page
+    - Show company managers
+    - _Requirements: 47.4_
+  
+  - [ ] 42.5 Build audit log viewer
+    - Create audit logs page with filters
+    - Support filtering by user, resource, action, date
+    - Implement pagination
+    - _Requirements: 47.5_
+  
+  - [ ] 42.6 Build system health dashboard
+    - Show health check status
+    - Display metrics: request count, response time, error rate
+    - Show active connections
+    - _Requirements: 47.6_
+
+- [ ] 43. Implement accessibility features
+  - [ ] 43.1 Add semantic HTML to web platform
+    - Use proper heading hierarchy
+    - Use semantic elements (nav, main, article, etc.)
+    - _Requirements: 49.1_
+  
+  - [ ] 43.2 Add ARIA labels and alt text
+    - Add alt text to all images
+    - Add ARIA labels where semantic HTML insufficient
+    - _Requirements: 49.2, 49.6_
+  
+  - [ ] 43.3 Implement keyboard navigation
+    - Ensure all interactive elements are keyboard accessible
+    - Add visible focus indicators
+    - _Requirements: 49.3, 49.5_
+  
+  - [ ] 43.4 Verify color contrast
+    - Check all text meets WCAG AA contrast ratios
+    - Test with dark and light themes
+    - _Requirements: 49.4_
+  
+  - [ ] 43.5 Add screen reader support to mobile apps
+    - Test with VoiceOver (iOS) and TalkBack (Android)
+    - Add accessibility labels to all interactive elements
+    - _Requirements: 49.7_
+
+- [ ] 44. Checkpoint - Verify frontend applications
+  - Test web platform authentication and navigation
+  - Test consumer app on iOS and Android
+  - Test manager app on iOS and Android
+  - Test backoffice access control
+  - Verify accessibility compliance
+  - Ensure all tests pass
+
+
+### Phase 7: Background Jobs & Notifications (Week 12)
+
+- [ ] 45. Configure Oban job queue
+  - [ ] 45.1 Set up Oban in application
+    - Add Oban to supervision tree
+    - Configure queues: default, emails, webhooks, notifications, images, exports
+    - Configure queue concurrency limits
+    - Set up Oban plugins: Pruner, Cron
+    - _Requirements: 40.1, 40.2_
+  
+  - [ ] 45.2 Create scheduled jobs
+    - Schedule cleanup of expired tokens (daily at 2 AM)
+    - Schedule cleanup of expired sessions (daily at 3 AM)
+    - Schedule database backup (weekly on Sunday at 4 AM)
+    - _Requirements: 37.6_
+
+- [ ] 46. Implement email infrastructure
+  - [ ] 46.1 Configure email service
+    - Set up Swoosh for email sending
+    - Configure SMTP settings from environment
+    - Use Mailhog for development
+    - Integrate production email service (SendGrid, AWS SES, etc.)
+    - _Requirements: 41.1, 41.2_
+  
+  - [ ] 46.2 Create email templates
+    - Design welcome email template
+    - Design password reset email template
+    - Design invitation email template
+    - Design account deletion confirmation template
+    - Use consistent branding and styling
+    - _Requirements: 41.3, 41.4_
+  
+  - [ ] 46.3 Create email sending workers
+    - Create SendEmailWorker for async email sending
+    - Support email types: welcome, password_reset, invitation, account_deletion
+    - Implement retry logic with exponential backoff
+    - Track email delivery status
+    - _Requirements: 40.3, 40.5, 41.7_
+  
+  - [ ] 46.4 Implement unsubscribe functionality
+    - Add unsubscribe links to notification emails
+    - Create unsubscribe handler
+    - Respect user email preferences
+    - _Requirements: 41.5, 41.6, 62.6_
+  
+  - [ ]* 46.5 Write unit tests for email sending
+    - Test email template rendering
+    - Test email job enqueueing
+    - Test retry logic
+    - _Requirements: 41.3, 40.5_
+
+- [ ] 47. Implement SMS notifications
+  - [ ] 47.1 Configure Twilio integration
+    - Set up ExTwilio library
+    - Configure account SID, auth token, phone number from environment
+    - _Requirements: 6.6_
+  
+  - [ ] 47.2 Create SMS sending worker
+    - Create SendSMSWorker for async SMS sending
+    - Support international phone numbers (E.164 format)
+    - Implement retry logic
+    - _Requirements: 6.6, 6.7, 40.5_
+  
+  - [ ]* 47.3 Write unit tests for SMS sending
+    - Test SMS job enqueueing
+    - Test phone number formatting
+    - Test retry logic
+    - _Requirements: 6.6, 6.7_
+
+- [ ] 48. Implement webhook processing
+  - [ ] 48.1 Create REST webhook endpoints
+    - Create WebhookController with endpoints for each provider
+    - Support providers: Stripe, Redsys, PayPal, Revolut, Google Pay, Apple Pay
+    - _Requirements: 19.1, 38.10_
+  
+  - [ ] 48.2 Implement webhook signature verification
+    - Verify webhook signatures using provider-specific secrets
+    - Return 401 for invalid signatures
+    - _Requirements: 19.2, 19.3_
+  
+  - [ ] 48.3 Create webhook processing workers
+    - Create ProcessWebhookWorker for async processing
+    - Enqueue webhook jobs immediately after verification
+    - Implement retry logic with exponential backoff
+    - Log all webhook events
+    - _Requirements: 19.4, 19.5, 19.6_
+  
+  - [ ]* 48.4 Write unit tests for webhook processing
+    - Test signature verification for each provider
+    - Test webhook job enqueueing
+    - Test retry logic
+    - _Requirements: 19.2, 19.3, 19.4, 19.5_
+
+- [ ] 49. Implement notification preferences
+  - [ ] 49.1 Add notification preferences to user profile
+    - Store preferences in users.notification_preferences JSONB field
+    - Support channels: email, push, SMS
+    - Support types: account, events, marketing
+    - _Requirements: 62.1, 62.2_
+  
+  - [ ] 49.2 Create notification preference update function
+    - Validate and save notification preferences
+    - _Requirements: 62.4_
+  
+  - [ ] 49.3 Respect preferences when sending notifications
+    - Check user preferences before sending email/SMS/push
+    - Honor global unsubscribe for marketing
+    - _Requirements: 62.5, 62.6, 62.7_
+  
+  - [ ]* 49.4 Write unit tests for notification preferences
+    - Test preference updates
+    - Test preference enforcement
+    - Test unsubscribe handling
+    - _Requirements: 62.4, 62.5, 62.6_
+
+- [ ] 50. Implement image processing jobs
+  - Create ImageProcessingWorker (already created in Phase 3)
+  - Ensure all image uploads trigger processing jobs
+  - Monitor job success/failure rates
+  - _Requirements: 64.1, 64.2, 64.7_
+
+- [ ] 51. Checkpoint - Verify background jobs and notifications
+  - Test email sending for all templates
+  - Test SMS sending
+  - Test webhook processing
+  - Test image processing
+  - Test scheduled jobs execution
+  - Verify job retry logic
+  - Ensure all tests pass
+
+
+### Phase 8: Security Hardening (Week 13)
+
+- [ ] 52. Implement rate limiting
+  - [ ] 52.1 Configure Hammer for distributed rate limiting
+    - Set up Hammer library with Redis backend
+    - Configure rate limit tiers for different endpoint types
+    - _Requirements: 17.6_
+  
+  - [ ] 52.2 Create rate limiting plug
+    - Implement RateLimit plug with configurable limits
+    - Identify users by user_id or IP address
+    - Return 429 with Retry-After header when limit exceeded
+    - Add rate limit headers to responses
+    - _Requirements: 17.1, 17.2, 17.3, 17.7_
+  
+  - [ ] 52.3 Apply rate limits to endpoints
+    - General API: 100/min unauthenticated, 1000/min authenticated
+    - Authentication: 5/15min
+    - Password reset: 3/hour
+    - Phone verification: 3/5min
+    - File upload: 10/min authenticated
+    - Search: 30/min unauthenticated, 100/min authenticated
+    - _Requirements: 17.1, 17.2, 17.4, 17.5_
+  
+  - [ ]* 52.4 Write property test for rate limiting
+    - **Property 39: Rate limiting enforces limits**
+    - **Validates: Requirements 17.1, 17.2, 17.3**
+    - Test exceeding rate limit returns 429
+    - Test requests within limit succeed
+  
+  - [ ]* 52.5 Write unit tests for rate limiting
+    - Test different rate limit tiers
+    - Test IP-based vs user-based limiting
+    - Test Retry-After header
+    - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5_
+
+- [ ] 53. Implement anti-scraping measures
+  - [ ] 53.1 Add honeypot fields to forms
+    - Add hidden fields to registration and other forms
+    - Silently reject submissions with honeypot filled
+    - _Requirements: 26.1, 26.2_
+  
+  - [ ] 53.2 Create bot detection plug
+    - Validate User-Agent headers
+    - Block suspicious patterns (curl, wget, scrapy, etc.)
+    - _Requirements: 26.3_
+  
+  - [ ] 53.3 Monitor for suspicious access patterns
+    - Track rapid sequential requests
+    - Alert on bulk data extraction attempts
+    - Implement temporary IP blocking
+    - _Requirements: 26.6, 26.7_
+  
+  - [ ]* 53.4 Write unit tests for anti-scraping
+    - Test honeypot rejection
+    - Test bot User-Agent blocking
+    - Test rate limiting integration
+    - _Requirements: 26.1, 26.2, 26.3, 26.4_
+
+- [ ] 54. Implement input validation and sanitization
+  - [ ] 54.1 Create comprehensive validation rules
+    - Email validation using RFC 5322 format
+    - Phone validation using E.164 format
+    - URL validation
+    - Password strength validation
+    - _Requirements: 61.1, 61.2, 61.5, 61.6, 61.7_
+  
+  - [ ] 54.2 Create string sanitization module
+    - Remove control characters and null bytes
+    - Limit string lengths
+    - Sanitize HTML input with whitelist
+    - _Requirements: 22.4, 61.4, 69.5_
+  
+  - [ ] 54.3 Implement request validation
+    - Validate Content-Type headers
+    - Reject invalid JSON payloads
+    - Limit request body size to 10MB
+    - Validate GraphQL query structure
+    - _Requirements: 69.1, 69.2, 69.3, 69.4_
+  
+  - [ ]* 54.4 Write property test for input sanitization
+    - **Property 34: Sanitization removes malicious input**
+    - **Validates: Requirements 22.4, 61.4**
+    - Test control characters are removed
+    - Test null bytes are removed
+  
+  - [ ]* 54.5 Write property tests for validation
+    - **Property 16: Email format validation**
+    - **Property 17: Phone format validation**
+    - **Property 20: Request body size limit**
+    - **Validates: Requirements 61.5, 61.6, 69.3**
+  
+  - [ ]* 54.6 Write unit tests for validation
+    - Test email format validation
+    - Test phone format validation
+    - Test URL validation
+    - Test password strength validation
+    - _Requirements: 61.5, 61.6, 61.7_
+
+- [ ] 55. Implement security headers
+  - [ ] 55.1 Create security headers plug
+    - Set Content-Security-Policy header
+    - Set X-Content-Type-Options: nosniff
+    - Set X-Frame-Options: DENY
+    - Set X-XSS-Protection: 1; mode=block
+    - Set Referrer-Policy: strict-origin-when-cross-origin
+    - Set Strict-Transport-Security with max-age 31536000
+    - _Requirements: 23.1, 23.5, 23.6, 25.4_
+  
+  - [ ]* 55.2 Write unit tests for security headers
+    - Test all security headers are set
+    - Test CSP policy is correct
+    - Test HSTS header
+    - _Requirements: 23.1, 23.5, 23.6, 25.4_
+
+- [ ] 56. Implement HTTPS and transport security
+  - [ ] 56.1 Configure SSL/TLS in Phoenix
+    - Configure HTTPS endpoint with strong cipher suite
+    - Support TLS 1.2 and 1.3 only
+    - Redirect HTTP to HTTPS
+    - _Requirements: 25.1, 25.2, 25.4, 25.5_
+  
+  - [ ] 56.2 Configure SSL certificates
+    - Use valid certificates from trusted CA
+    - Set up automatic certificate renewal
+    - _Requirements: 25.6, 25.7_
+
+- [ ] 57. Implement file upload security
+  - [ ] 57.1 Validate file MIME types
+    - Check file content matches declared MIME type
+    - Reject executable files
+    - _Requirements: 23.4, 69.6_
+  
+  - [ ] 57.2 Scan uploaded files
+    - Implement malware signature scanning
+    - Reject suspicious files
+    - _Requirements: 69.7_
+  
+  - [ ]* 57.3 Write property test for MIME validation
+    - **Property 21: MIME type validation**
+    - **Validates: Requirements 69.6**
+    - Test mismatched MIME types are rejected
+  
+  - [ ]* 57.4 Write unit tests for file security
+    - Test MIME type validation
+    - Test executable file rejection
+    - _Requirements: 23.4, 69.6_
+
+- [ ] 58. Implement secrets management
+  - [ ] 58.1 Configure environment-based secrets
+    - Load all secrets from environment variables
+    - Never commit secrets to version control
+    - Provide .env.example templates
+    - _Requirements: 72.1_
+  
+  - [ ] 58.2 Set up secrets management service for production
+    - Integrate with AWS Secrets Manager or HashiCorp Vault
+    - Implement secret rotation
+    - Encrypt secrets at rest
+    - _Requirements: 72.2, 72.3, 72.4_
+  
+  - [ ] 58.3 Implement secret access auditing
+    - Log secret access (without logging secret values)
+    - Limit access based on role
+    - _Requirements: 72.5, 72.6_
+  
+  - [ ] 58.4 Sanitize secrets from logs and errors
+    - Never log passwords, tokens, API keys
+    - Redact secrets from error messages
+    - _Requirements: 20.7, 72.7_
+
+- [ ] 59. Implement SQL injection prevention
+  - Verify all database queries use parameterized queries (Ecto handles this)
+  - Audit codebase for raw SQL queries
+  - Use Ecto changesets for all data validation
+  - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5_
+
+- [ ] 60. Implement XSS protection
+  - Verify React escapes all user content by default
+  - Sanitize HTML input with DOMPurify on frontend
+  - Set CSP headers (already done in task 55.1)
+  - _Requirements: 23.1, 23.2, 23.3_
+
+- [ ] 61. Implement CSRF protection
+  - Use SameSite cookies for web platform
+  - Token-based auth for mobile apps (not vulnerable to CSRF)
+  - _Requirements: 24.1, 24.7_
+
+- [ ] 62. Checkpoint - Verify security hardening
+  - Test rate limiting on all endpoints
+  - Test anti-scraping measures
+  - Test input validation and sanitization
+  - Test security headers
+  - Test file upload security
+  - Verify secrets are not exposed
+  - Run security audit
+  - Ensure all tests pass
+
+
+### Phase 9: Monitoring & Observability (Week 14)
+
+- [ ] 63. Implement structured logging
+  - [ ] 63.1 Configure JSON logging format
+    - Set up Logger with JSON formatter
+    - Include metadata: request_id, user_id, company_id
+    - Log at appropriate levels: debug, info, warn, error
+    - _Requirements: 53.1, 53.3_
+  
+  - [ ] 63.2 Implement request ID tracking
+    - Create RequestId plug to generate or extract request ID
+    - Add request ID to all log entries
+    - Include request ID in response headers
+    - _Requirements: 53.2_
+  
+  - [ ] 63.3 Configure log retention
+    - Set up centralized logging service (Datadog, New Relic, CloudWatch)
+    - Retain logs for 90 days minimum
+    - _Requirements: 53.7_
+  
+  - [ ]* 63.4 Write unit tests for logging
+    - Test request ID generation
+    - Test log metadata inclusion
+    - Test sensitive data redaction
+    - _Requirements: 20.7, 53.2_
+
+- [ ] 64. Implement error tracking
+  - [ ] 64.1 Configure Sentry integration
+    - Set up Sentry SDK
+    - Configure DSN and environment from config
+    - Enable source code context
+    - Set environment tags
+    - Only enable in staging and production
+    - _Requirements: 20.6_
+  
+  - [ ] 64.2 Implement error reporting
+    - Capture all unhandled exceptions
+    - Include request context in error reports
+    - Group similar errors
+    - _Requirements: 20.1, 20.2_
+  
+  - [ ] 64.3 Configure error alerting
+    - Set up alerts for error rate thresholds
+    - Alert on critical errors immediately
+    - _Requirements: 53.6_
+
+- [ ] 65. Implement performance monitoring
+  - [ ] 65.1 Set up telemetry handlers
+    - Track Phoenix endpoint metrics
+    - Track Ecto query performance
+    - Track Oban job performance
+    - Track external service call latency
+    - _Requirements: 74.1, 74.2, 74.3, 74.4_
+  
+  - [ ] 65.2 Configure performance alerting
+    - Alert when p99 response time exceeds 300ms
+    - Alert on slow database queries (>1000ms)
+    - Alert on high memory or CPU usage
+    - _Requirements: 28.7, 74.5_
+  
+  - [ ] 65.3 Create performance dashboards
+    - Display response time percentiles (p50, p95, p99)
+    - Display database query performance
+    - Display memory and CPU usage
+    - Display cache hit rates
+    - _Requirements: 74.6_
+  
+  - [ ]* 65.4 Write unit tests for telemetry
+    - Test metric collection
+    - Test slow query logging
+    - _Requirements: 74.1, 74.2_
+
+- [ ] 66. Implement distributed tracing
+  - [ ] 66.1 Configure OpenTelemetry
+    - Set up OpenTelemetry SDK
+    - Configure trace exporters
+    - Instrument Phoenix, Ecto, HTTP clients
+    - _Requirements: 53.5, 74.7_
+  
+  - [ ] 66.2 Implement trace context propagation
+    - Propagate trace context across service boundaries
+    - Include trace ID in logs
+    - _Requirements: 53.5_
+
+- [ ] 67. Implement cache monitoring
+  - [ ] 67.1 Track cache metrics
+    - Monitor cache hit rates
+    - Monitor cache miss rates
+    - Track cache size and memory usage
+    - _Requirements: 57.7_
+  
+  - [ ] 67.2 Configure cache alerting
+    - Alert on cache hit rate degradation
+    - Alert on cache connection failures
+    - _Requirements: 57.7_
+  
+  - [ ]* 67.3 Write property test for cache invalidation
+    - **Property 40: Cache invalidation on update**
+    - **Validates: Requirements 57.5**
+    - Verify cache entries are invalidated after data updates
+
+- [ ] 68. Implement health monitoring
+  - Health check endpoint already created in Phase 1
+  - Verify health checks cover all critical services
+  - Set up uptime monitoring
+  - Configure health check alerts
+  - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.5_
+
+- [ ] 69. Checkpoint - Verify monitoring and observability
+  - Test structured logging with request IDs
+  - Test error tracking and reporting
+  - Test performance metrics collection
+  - Test distributed tracing
+  - Test cache monitoring
+  - Verify alerts are configured
+  - Ensure all tests pass
+
+
+### Phase 10: Testing & Documentation (Week 15)
+
+- [ ] 70. Implement comprehensive unit tests
+  - [ ] 70.1 Write unit tests for Accounts context
+    - Test user registration
+    - Test authentication
+    - Test password reset
+    - Test profile updates
+    - Test account deletion
+    - _Requirements: 50.1, 50.3_
+  
+  - [ ] 70.2 Write unit tests for Companies context
+    - Test company creation
+    - Test company updates
+    - Test manager invitations
+    - Test role assignments
+    - _Requirements: 50.1, 50.3_
+  
+  - [ ] 70.3 Write unit tests for Events context
+    - Test event creation
+    - Test event updates
+    - Test visibility management
+    - Test event queries
+    - _Requirements: 50.1, 50.3_
+  
+  - [ ] 70.4 Write unit tests for Authorization
+    - Test role checking
+    - Test permission checking
+    - Test company-scoped authorization
+    - _Requirements: 50.1, 50.3_
+  
+  - [ ] 70.5 Write unit tests for GraphQL resolvers
+    - Test all queries
+    - Test all mutations
+    - Test error handling
+    - Test authorization middleware
+    - _Requirements: 50.1, 50.3_
+
+- [ ] 71. Implement property-based tests
+  - [ ] 71.1 Set up StreamData generators
+    - Create generators for valid emails, usernames, passwords
+    - Create generators for valid phone numbers
+    - Create generators for valid dates
+    - Create generators for valid file uploads
+    - _Requirements: 50.5_
+  
+  - [ ] 71.2 Write property tests for authentication
+    - Property 1: Registration creates account with tokens
+    - Property 2: Password hashing uses bcrypt
+    - Property 3: Uniqueness constraints are enforced
+    - Property 4: Invalid input is rejected
+    - Property 5: Valid credentials authenticate successfully
+    - Property 6: Invalid credentials are rejected
+    - Property 7: 2FA is required when enabled
+    - Property 8: Token expiration is enforced
+    - Property 9: Tokens use RS256 signing
+    - Property 10: Authorization checks are enforced
+    - _Requirements: 50.5_
+  
+  - [ ] 71.3 Write property tests for token management
+    - Property 11: Token refresh round-trip
+    - Property 12: Expired tokens are rejected
+    - Property 13: Password reset invalidates sessions
+    - Property 14: Session revocation invalidates tokens
+    - Property 15: Time-limited tokens expire correctly
+    - _Requirements: 50.5_
+  
+  - [ ] 71.4 Write property tests for data validation
+    - Property 16: Email format validation
+    - Property 17: Phone format validation
+    - Property 18: File type validation
+    - Property 19: File size validation
+    - Property 20: Request body size limit
+    - Property 21: MIME type validation
+    - Property 22: Date range validation
+    - _Requirements: 50.5_
+  
+  - [ ] 71.5 Write property tests for multi-tenancy
+    - Property 23: Company creation assigns admin role
+    - Property 24: Invitation acceptance creates role assignment
+    - Property 25: Username uniqueness on update
+    - Property 26: Phone verification state transition
+    - Property 27: Venue capacity validation
+    - _Requirements: 50.5_
+  
+  - [ ] 71.6 Write property tests for event management
+    - Property 28: Draft events are hidden from public
+    - Property 29: Published events are discoverable
+    - Property 30: Event visibility transitions
+    - Property 31: GraphQL query depth limit
+    - _Requirements: 50.5_
+  
+  - [ ] 71.7 Write property tests for file storage
+    - Property 32: Image processing generates variants
+    - Property 33: Image aspect ratio preservation
+    - Property 34: Sanitization removes malicious input
+    - Property 35: Language code validation
+    - _Requirements: 50.5_
+  
+  - [ ] 71.8 Write property tests for audit and compliance
+    - Property 36: Audit logs contain required fields
+    - Property 37: Audit logs are immutable
+    - Property 38: Timestamps are stored in UTC
+    - _Requirements: 50.5_
+  
+  - [ ] 71.9 Write property tests for system behavior
+    - Property 39: Rate limiting enforces limits
+    - Property 40: Cache invalidation on update
+    - Property 41: Idempotency key deduplication
+    - Property 42: Referential integrity enforcement
+    - _Requirements: 50.5_
+
+- [ ] 72. Implement integration tests
+  - [ ] 72.1 Write GraphQL integration tests
+    - Test complete authentication flows
+    - Test complete event management flows
+    - Test complete company management flows
+    - Test error handling
+    - _Requirements: 50.1_
+  
+  - [ ] 72.2 Write webhook integration tests
+    - Test webhook signature verification
+    - Test webhook processing
+    - Test retry logic
+    - _Requirements: 50.1_
+
+- [ ] 73. Implement E2E tests
+  - [ ] 73.1 Set up Playwright for E2E testing
+    - Configure Playwright
+    - Set up test environment
+    - _Requirements: 50.7_
+  
+  - [ ] 73.2 Write E2E tests for critical user flows
+    - Test user registration and login
+    - Test event browsing and search
+    - Test company creation and management
+    - Test event creation and publication
+    - _Requirements: 50.7_
+
+- [ ] 74. Verify test coverage
+  - [ ] 74.1 Generate test coverage reports
+    - Run mix coveralls for backend
+    - Run jest --coverage for frontend
+    - _Requirements: 50.2_
+  
+  - [ ] 74.2 Ensure coverage targets are met
+    - Verify 90%+ coverage for critical paths (auth, authorization, payments)
+    - Verify 80%+ coverage for business logic
+    - Verify 80%+ overall coverage
+    - _Requirements: 50.2_
+  
+  - [ ] 74.3 Add coverage reporting to CI
+    - Upload coverage to Codecov or similar
+    - Fail CI if coverage drops below thresholds
+    - _Requirements: 50.4_
+
+- [ ] 75. Create API documentation
+  - [ ] 75.1 Generate GraphQL schema documentation
+    - Use GraphQL introspection to generate docs
+    - Include descriptions for all types, fields, arguments
+    - _Requirements: 35.7, 65.1_
+  
+  - [ ] 75.2 Create REST API documentation
+    - Document webhook endpoints using OpenAPI/Swagger
+    - Include request/response examples
+    - _Requirements: 65.2_
+  
+  - [ ] 75.3 Document authentication requirements
+    - Explain JWT token flow
+    - Document OAuth2 integration
+    - Document 2FA setup
+    - _Requirements: 65.4_
+  
+  - [ ] 75.4 Document rate limits and error codes
+    - List all rate limits by endpoint type
+    - Document all error codes and meanings
+    - Provide error handling examples
+    - _Requirements: 36.6, 65.5, 65.6_
+  
+  - [ ] 75.5 Make documentation accessible
+    - Host documentation at /docs endpoint in development
+    - Deploy documentation to public URL
+    - _Requirements: 65.7_
+
+- [ ] 76. Create developer documentation
+  - [ ] 76.1 Write setup and installation guide
+    - Document prerequisites
+    - Document Docker Compose setup
+    - Document environment configuration
+    - Document database setup and seeding
+    - _Requirements: 34.1_
+  
+  - [ ] 76.2 Write architecture documentation
+    - Document system architecture
+    - Document data models
+    - Document authentication flow
+    - Document authorization model
+    - _Requirements: 34.1, 34.2_
+  
+  - [ ] 76.3 Write deployment documentation
+    - Document deployment process
+    - Document environment configuration
+    - Document database migration strategy
+    - Document rollback procedures
+    - _Requirements: 34.1_
+  
+  - [ ] 76.4 Write troubleshooting guide
+    - Document common issues and solutions
+    - Document debugging techniques
+    - Document log analysis
+    - _Requirements: 34.1_
+
+- [ ] 77. Checkpoint - Verify testing and documentation
+  - Run all unit tests and verify they pass
+  - Run all property tests and verify they pass
+  - Run all integration tests and verify they pass
+  - Run all E2E tests and verify they pass
+  - Verify test coverage meets targets
+  - Review API documentation for completeness
+  - Review developer documentation for accuracy
+  - Ensure all documentation is accessible
+
+
+### Phase 11: Production Readiness (Week 16)
+
+- [ ] 78. Set up production environment
+  - [ ] 78.1 Configure production infrastructure
+    - Set up Kubernetes cluster
+    - Configure managed PostgreSQL with read replicas
+    - Configure Redis cluster
+    - Configure S3 bucket with CDN
+    - Configure Meilisearch instance
+    - _Requirements: 52.4_
+  
+  - [ ] 78.2 Configure production secrets
+    - Set up secrets management service (AWS Secrets Manager, Vault)
+    - Store all production secrets securely
+    - Configure secret rotation
+    - _Requirements: 72.2, 72.3_
+  
+  - [ ] 78.3 Configure production monitoring
+    - Set up centralized logging
+    - Set up error tracking
+    - Set up performance monitoring
+    - Set up uptime monitoring
+    - Configure alerts
+    - _Requirements: 53.4, 53.6_
+
+- [ ] 79. Implement database backup and recovery
+  - [ ] 79.1 Configure automated backups
+    - Set up daily automated backups
+    - Retain daily backups for 30 days
+    - Retain weekly backups for 90 days
+    - Store backups in separate geographic location
+    - Encrypt backups at rest
+    - _Requirements: 54.1, 54.2, 54.3, 54.4, 54.5_
+  
+  - [ ] 79.2 Test backup restoration
+    - Perform test restoration monthly
+    - Document restoration procedures
+    - Verify data integrity after restoration
+    - _Requirements: 54.6, 54.7_
+  
+  - [ ] 79.3 Create disaster recovery plan
+    - Document disaster recovery procedures
+    - Define RTO (4 hours) and RPO (1 hour)
+    - Maintain infrastructure-as-code for rapid recreation
+    - Test disaster recovery quarterly
+    - Create runbooks for common failure scenarios
+    - Designate on-call personnel
+    - _Requirements: 73.1, 73.2, 73.3, 73.4, 73.5, 73.6, 73.7_
+
+- [ ] 80. Implement scalability features
+  - [ ] 80.1 Verify stateless API design
+    - Ensure no in-memory session state
+    - Store all session data in Redis
+    - Verify API can scale horizontally
+    - _Requirements: 55.1, 55.2_
+  
+  - [ ] 80.2 Configure database connection pooling
+    - Set appropriate pool size for expected load
+    - Configure pool timeout and queue
+    - _Requirements: 28.3, 55.3_
+  
+  - [ ] 80.3 Configure auto-scaling
+    - Set up horizontal pod autoscaling in Kubernetes
+    - Configure scaling based on CPU and memory metrics
+    - Set min and max replica counts
+    - _Requirements: 55.7_
+  
+  - [ ] 80.4 Verify distributed caching
+    - Ensure cache works across multiple API instances
+    - Test cache invalidation across instances
+    - _Requirements: 55.5, 55.6_
+
+- [ ] 81. Perform load testing
+  - [ ] 81.1 Create load test scenarios
+    - Simulate 50,000 concurrent users
+    - Test authentication flows under load
+    - Test event browsing under load
+    - Test search under load
+    - _Requirements: 28.2_
+  
+  - [ ] 81.2 Run load tests
+    - Use k6, Gatling, or similar tool
+    - Gradually increase load to target
+    - Monitor system behavior under load
+    - _Requirements: 28.2_
+  
+  - [ ] 81.3 Verify performance targets
+    - Verify p99 API response time < 300ms
+    - Verify search response time < 100ms
+    - Verify system handles 50,000 concurrent users
+    - Identify and fix bottlenecks
+    - _Requirements: 28.1, 28.2, 56.6_
+
+- [ ] 82. Perform security audit
+  - [ ] 82.1 Run automated security scans
+    - Scan for dependency vulnerabilities
+    - Scan for common security issues (OWASP Top 10)
+    - Scan for misconfigurations
+    - _Requirements: 70.2, 70.3_
+  
+  - [ ] 82.2 Perform manual security review
+    - Review authentication and authorization implementation
+    - Review input validation and sanitization
+    - Review secrets management
+    - Review API security (rate limiting, CORS, headers)
+    - _Requirements: 70.2_
+  
+  - [ ] 82.3 Fix identified security issues
+    - Prioritize critical and high severity issues
+    - Fix within defined SLAs (critical: 48 hours)
+    - Document mitigations for accepted risks
+    - _Requirements: 70.4, 70.5_
+
+- [ ] 83. Implement dependency management
+  - [ ] 83.1 Configure automated dependency updates
+    - Set up Dependabot or Renovate
+    - Configure update frequency and grouping
+    - _Requirements: 70.6_
+  
+  - [ ] 83.2 Configure vulnerability scanning
+    - Run vulnerability scans in CI pipeline
+    - Alert on critical vulnerabilities
+    - _Requirements: 70.2_
+  
+  - [ ] 83.3 Establish update process
+    - Review and test dependency updates
+    - Update critical vulnerabilities within 48 hours
+    - Document known vulnerabilities and mitigations
+    - _Requirements: 70.3, 70.4, 70.5_
+
+- [ ] 84. Configure CI/CD for production
+  - [ ] 84.1 Set up staging deployment
+    - Configure automatic deployment to staging on merge to main
+    - Run smoke tests after staging deployment
+    - _Requirements: 51.5_
+  
+  - [ ] 84.2 Set up production deployment
+    - Configure manual approval for production deployment
+    - Implement blue-green deployment strategy
+    - Run database migrations before deployment
+    - _Requirements: 51.6, 51.7_
+  
+  - [ ] 84.3 Configure rollback procedures
+    - Document rollback process
+    - Test rollback in staging
+    - Ensure quick rollback capability (<15 minutes)
+    - _Requirements: 51.6_
+
+- [ ] 85. Implement graceful degradation
+  - [ ] 85.1 Handle Redis unavailability
+    - Continue operating without caching
+    - Fall back to direct database queries
+    - Log degraded service warnings
+    - _Requirements: 68.1_
+  
+  - [ ] 85.2 Handle search service unavailability
+    - Fall back to database queries with LIKE/ILIKE
+    - Log degraded service warnings
+    - _Requirements: 68.2_
+  
+  - [ ] 85.3 Handle email service unavailability
+    - Queue emails for later delivery
+    - Retry with exponential backoff
+    - Log degraded service warnings
+    - _Requirements: 68.3_
+  
+  - [ ] 85.4 Handle file storage unavailability
+    - Return appropriate errors to users
+    - Log incidents for investigation
+    - _Requirements: 68.4_
+  
+  - [ ] 85.5 Configure service health monitoring
+    - Monitor external service health
+    - Alert operations team on degradation
+    - _Requirements: 68.5, 68.6, 68.7_
+  
+  - [ ]* 85.6 Write unit tests for graceful degradation
+    - Test Redis unavailability handling
+    - Test search service unavailability handling
+    - Test email service unavailability handling
+    - _Requirements: 68.1, 68.2, 68.3_
+
+- [ ] 86. Implement idempotency for critical operations
+  - [ ] 86.1 Create idempotency key storage
+    - Store idempotency keys in Redis with 24-hour TTL
+    - Store response for duplicate requests
+    - _Requirements: 67.4, 67.6_
+  
+  - [ ] 86.2 Implement idempotency middleware
+    - Check for idempotency key in request headers
+    - Return cached response for duplicate keys
+    - Store response for new keys
+    - _Requirements: 67.1, 67.2, 67.3_
+  
+  - [ ] 86.3 Apply idempotency to critical operations
+    - Apply to payment operations (future)
+    - Apply to ticket purchases (future)
+    - Apply to account creation
+    - _Requirements: 67.5_
+  
+  - [ ]* 86.4 Write property test for idempotency
+    - **Property 41: Idempotency key deduplication**
+    - **Validates: Requirements 67.2, 67.3**
+    - Test duplicate requests return cached response
+  
+  - [ ]* 86.5 Write unit tests for idempotency
+    - Test idempotency key storage
+    - Test duplicate request handling
+    - Test key expiration
+    - _Requirements: 67.1, 67.2, 67.3, 67.4_
+
+- [ ] 87. Implement timezone handling
+  - [ ] 87.1 Verify UTC storage
+    - Ensure all timestamps stored in UTC
+    - Verify database timezone configuration
+    - _Requirements: 63.1_
+  
+  - [ ] 87.2 Implement timezone conversion
+    - Store event times with timezone information
+    - Return timestamps in ISO 8601 format with timezone
+    - Support timezone conversion in queries
+    - _Requirements: 63.2, 63.3, 63.4, 63.6_
+  
+  - [ ] 87.3 Implement frontend timezone handling
+    - Display times in user's local timezone
+    - Show timezone in event details
+    - _Requirements: 63.5_
+  
+  - [ ]* 87.4 Write property test for UTC storage
+    - **Property 38: Timestamps are stored in UTC**
+    - **Validates: Requirements 63.1**
+    - Verify all timestamps are in UTC
+  
+  - [ ]* 87.5 Write unit tests for timezone handling
+    - Test UTC storage
+    - Test timezone conversion
+    - Test ISO 8601 formatting
+    - _Requirements: 63.1, 63.2, 63.3, 63.4_
+
+- [ ] 88. Create database seeding for production
+  - [ ] 88.1 Create production seed data
+    - Create SUPERADMIN account
+    - Create initial system configuration
+    - Do not create test data in production
+    - _Requirements: 33.7_
+  
+  - [ ] 88.2 Document seeding process
+    - Document how to run seeds
+    - Document seed data contents
+    - _Requirements: 33.1, 33.6_
+
+- [ ] 89. Perform final production deployment
+  - [ ] 89.1 Deploy to production
+    - Run database migrations
+    - Deploy API instances
+    - Deploy frontend applications
+    - Verify health checks
+    - _Requirements: 51.6, 51.7_
+  
+  - [ ] 89.2 Verify production deployment
+    - Test authentication flows
+    - Test event browsing
+    - Test search functionality
+    - Test all critical user flows
+    - Monitor for errors
+    - _Requirements: 51.6_
+  
+  - [ ] 89.3 Monitor post-deployment
+    - Monitor metrics for 24 hours
+    - Monitor error rates
+    - Monitor performance
+    - Be ready to rollback if issues arise
+    - _Requirements: 51.6_
+
+- [ ] 90. Final checkpoint - Production readiness verification
+  - Verify all infrastructure is configured
+  - Verify backups are running
+  - Verify monitoring and alerting is active
+  - Verify load testing passed
+  - Verify security audit passed
+  - Verify production deployment succeeded
+  - Verify all critical flows work in production
+  - Document any known issues or limitations
+
+## Notes
+
+- Tasks marked with `*` are optional property-based and unit tests that can be skipped for faster MVP delivery
+- Each task references specific requirements for traceability
+- Checkpoints ensure incremental validation at the end of each phase
+- Property tests validate universal correctness properties across the input space
+- Unit tests validate specific examples, edge cases, and integration points
+- The implementation follows a bottom-up approach: infrastructure → backend → frontend → production
+
+## Success Criteria
+
+The Core Platform Foundation is complete when:
+
+1. All 11 phases are implemented and tested
+2. Test coverage exceeds 80% overall, 90% for critical paths
+3. All property tests pass with 100+ iterations
+4. System handles 50,000 concurrent users with p99 < 300ms
+5. Search responds within 100ms
+6. All security measures are in place and audited
+7. Production deployment is successful and stable
+8. Documentation is complete and accurate
+9. Monitoring and alerting are operational
+10. Disaster recovery plan is tested and documented
+
