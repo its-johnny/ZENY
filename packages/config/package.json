@@ -1,0 +1,12 @@
+{
+  "name": "@zeny/config",
+  "version": "1.0.0",
+  "description": "Shared ESLint, Prettier, and TypeScript configurations for ZENY monorepo",
+  "private": true,
+  "main": "index.js",
+  "files": [
+    "eslint-base.js",
+    "prettier.config.js",
+    "tsconfig.base.json"
+  ]
+}

@@ -1,0 +1,22 @@
+name: mobile-manager
+
+on:
+  push:
+    paths:
+      - 'apps/mobile-manager/**'
+      - '.github/workflows/mobile-manager.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile-manager/**'
+      - '.github/workflows/mobile-manager.yml'
+
+jobs:
+  mobile-manager-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: echo "Mobile manager pipeline scaffolded. Add EAS build step next."

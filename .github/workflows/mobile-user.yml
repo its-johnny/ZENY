@@ -1,0 +1,22 @@
+name: mobile-user
+
+on:
+  push:
+    paths:
+      - 'apps/mobile-user/**'
+      - '.github/workflows/mobile-user.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile-user/**'
+      - '.github/workflows/mobile-user.yml'
+
+jobs:
+  mobile-user-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: echo "Mobile user pipeline scaffolded. Add EAS build step next."
