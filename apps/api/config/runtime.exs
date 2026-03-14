@@ -58,9 +58,10 @@ if config_env() == :prod do
 
   # Configure Redis
   redis_url = System.get_env("REDIS_URL") || "redis://localhost:6379/0"
-  
+
   config :zeny, :redis,
-    url: redis_url
+    url: redis_url,
+    pool_size: String.to_integer(System.get_env("REDIS_POOL_SIZE") || "5")
 
   # Configure email adapter
   config :zeny, Zeny.Mailer,
