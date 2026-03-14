@@ -66,19 +66,19 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Add indexes for efficient lookups
     - _Requirements: 21.4_
   
-  - [ ] 4.4 Create events table migration
+  - [x] 4.4 Create events table migration
     - Define schema with company_id, venue_id, title, description, dates, visibility
     - Add date validation constraint (start_date < end_date)
     - Add indexes on company_id, venue_id, visibility, start_date, category, tags (GIN)
     - _Requirements: 21.5_
   
-  - [ ] 4.5 Create venues table migration
+  - [x] 4.5 Create venues table migration
     - Define schema with company_id, name, address, capacity, layout_type, coordinates
     - Add capacity validation constraint
     - Add spatial index on coordinates
     - _Requirements: 21.6_
   
-  - [ ] 4.6 Create authentication tables migrations
+  - [x] 4.6 Create authentication tables migrations
     - Create refresh_tokens table with user_id, token_hash, device_info, expires_at
     - Create sessions table with user_id, device info, last_active_at
     - Create two_factor_auth table with user_id, secret_encrypted, backup_codes
@@ -87,17 +87,17 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Add appropriate indexes
     - _Requirements: 21.7, 21.8_
   
-  - [ ] 4.7 Create audit_logs table migration
+  - [x] 4.7 Create audit_logs table migration
     - Define immutable audit log schema
     - Add indexes on user_id, resource_type, resource_id, created_at
     - _Requirements: 21.8_
   
-  - [ ] 4.8 Create invitations table migration
+  - [x] 4.8 Create invitations table migration
     - Define schema for manager invitations
     - Add indexes on company_id, email, expires_at
     - _Requirements: 21.8_
 
-- [ ] 5. Configure Redis for caching and sessions
+- [x] 5. Configure Redis for caching and sessions
   - Set up Redix connection pool in application supervision tree
   - Configure Redis URL from environment variables
   - Create cache module with get/set/delete/invalidate functions

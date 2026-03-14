@@ -7,24 +7,27 @@ defmodule Zeny.Application do
 
   @impl true
   def start(_type, _args) do
-    children = [
-      # Start the Telemetry supervisor
-      ZenyWeb.Telemetry,
-      # Start the Ecto repository
-      Zeny.Repo,
-      # Start the PubSub system
-      {Phoenix.PubSub, name: Zeny.PubSub},
-      # Start Finch for HTTP requests
-      {Finch, name: Zeny.Finch},
-      # Start Oban for background jobs
-      {Oban, Application.fetch_env!(:zeny, Oban)},
-      # Start Redis connection pool
-      {Redix, name: :redix, host: redis_config()[:host], port: redis_config()[:port], database: redis_config()[:database] || 0},
-      # Start the Endpoint (http/https)
-      ZenyWeb.Endpoint
-      # Start a worker by calling: Zeny.Worker.start_link(arg)
-      # {Zeny.Worker, arg}
-    ]
+    redis_children = Zeny.Cache.child_spec()
+
+    children =
+      [
+        # Start the Telemetry supervisor
+        ZenyWeb.Telemetry,
+        # Start the Ecto repository
+        Zeny.Repo,
+        # Start the PubSub system
+        {Phoenix.PubSub, name: Zeny.PubSub},
+        # Start Finch for HTTP requests
+        {Finch, name: Zeny.Finch},
+        # Start Oban for background jobs
+        {Oban, Application.fetch_env!(:zeny, Oban)}
+      ] ++
+        # Start Redis connection pool (Zeny.Cache)
+        redis_children ++
+        [
+          # Start the Endpoint (http/https)
+          ZenyWeb.Endpoint
+        ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
@@ -40,7 +43,4 @@ defmodule Zeny.Application do
     :ok
   end
 
-  defp redis_config do
-    Application.get_env(:zeny, :redis, [])
-  end
 end
