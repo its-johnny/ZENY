@@ -1,1 +1,184 @@
+# ZENY
 
+> **ES** | ZENY es una plataforma SaaS de ticketing en la nube para gestión de eventos y venta de entradas. Mobile-first, combate la reventa fraudulenta con tickets digitales vinculados al smartphone y QR rotativo.
+>
+> **EN** | ZENY is a cloud SaaS ticketing platform for event management and ticket sales. Mobile-first, fights fraudulent resale with smartphone-linked digital tickets and rotating QR codes.
+
+---
+
+## Architecture / Arquitectura
+
+| Layer | Technology |
+|---|---|
+| Backend API | Elixir + Phoenix, GraphQL (Absinthe), Oban |
+| Web | Next.js 14+ (App Router), TailwindCSS + shadcn/ui |
+| Mobile (consumer) | Expo + React Native — `apps/mobile-user` (ZENY) |
+| Mobile (manager) | Expo + React Native — `apps/mobile-manager` (ZENY Manager) |
+| Database | PostgreSQL (primary), Redis (cache/sessions/rate-limiting), Meilisearch (search) |
+| Monorepo | Nx with npm workspaces |
+
+---
+
+## Prerequisites / Requisitos previos
+
+| Program | Version | Notes |
+|---|---|---|
+| Docker Desktop | Latest | Runs PostgreSQL, Redis, Meilisearch, Mailhog |
+| Elixir | 1.15+ | https://elixir-lang.org/install.html |
+| Erlang/OTP | 26+ | https://www.erlang.org/downloads |
+| Node.js | 22+ | For web and mobile apps |
+| Git | Any | |
+
+### Windows — C compiler required / Compilador C requerido
+
+`bcrypt_elixir` is a C NIF. Without a C compiler, `mix deps.compile` will fail.
+
+**Option A — Visual Studio Build Tools (recommended, free)**
+
+1. Download from https://visualstudio.microsoft.com/visual-cpp-build-tools/
+2. Select "Desktop development with C++"
+3. Ensure MSVC, Windows SDK, and CMake are checked
+4. `start.bat` auto-initializes the MSVC environment via `vcvarsall.bat`
+
+**Option B — Docker only**
+
+Run everything inside Docker containers, no C compiler needed on the host.
+
+### Installing Elixir + Erlang / Instalación de Elixir + Erlang
+
+**Windows:**
+```powershell
+winget install Erlang.OTP
+winget install Elixir.Elixir
+```
+
+**Linux (Ubuntu/Debian):**
+```bash
+sudo apt-get install erlang elixir
+```
+
+**macOS:**
+```bash
+brew install elixir
+```
+
+**Any platform with asdf (recommended for version pinning):**
+```bash
+asdf plugin add erlang && asdf plugin add elixir
+asdf install erlang 26.2 && asdf install elixir 1.15.7-otp-26
+asdf global erlang 26.2 && asdf global elixir 1.15.7-otp-26
+```
+
+Verify: `elixir --version` (1.15+) and `erl -version` (OTP 26+)
+
+---
+
+## Quick Start / Inicio rápido
+
+**Windows:**
+```bat
+start.bat
+```
+Initializes MSVC, starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches Phoenix.
+
+**Linux / macOS:**
+```bash
+chmod +x start.sh && ./start.sh
+```
+
+**Manual:**
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+cd apps/api
+mix deps.get
+mix ecto.setup
+mix phx.server
+```
+
+---
+
+## Service URLs / URLs de los servicios
+
+| Service | URL | Description |
+|---|---|---|
+| API | http://localhost:4000 | Phoenix REST + GraphQL |
+| GraphiQL | http://localhost:4000/graphiql | Interactive GraphQL explorer |
+| Health check | http://localhost:4000/health | Returns 200/503 with service status |
+| Metrics | http://localhost:4000/metrics | Prometheus scrape endpoint |
+| Mailhog UI | http://localhost:8025 | Catches all outgoing emails in dev |
+| Meilisearch | http://localhost:7700 | Search engine dashboard |
+| PostgreSQL | localhost:5432 | DB: `zeny_dev`, user: `postgres` |
+| Redis | localhost:6379 | |
+
+---
+
+## Project Structure / Estructura del proyecto
+
+```
+apps/
+  api/              Elixir/Phoenix backend (GraphQL + REST webhooks)
+  web/              Next.js web platform (zeny.es)
+  mobile-user/      Expo consumer app (ZENY)
+  mobile-manager/   Expo manager + scanner app (ZENY Manager)
+packages/
+  ui/               Shared React components (shadcn/ui)
+  types/            Shared TypeScript types
+  api-client/       GraphQL client + generated types
+  config/           Shared ESLint, Prettier, TS configs
+  totp/             TOTP/scanner crypto helpers
+infrastructure/
+  docker/           Docker Compose for local dev
+  k8s/              Kubernetes manifests
+  nginx/            Reverse proxy config
+```
+
+---
+
+## Docker / Servicios Docker
+
+```bash
+# Start all services / Iniciar todos los servicios
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+
+# Stop / Detener
+docker compose -f infrastructure/docker/docker-compose.yml down
+
+# View logs / Ver logs
+docker compose -f infrastructure/docker/docker-compose.yml logs -f
+
+# Wipe all data / Borrar todos los datos
+docker compose -f infrastructure/docker/docker-compose.yml down -v
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+```
+
+---
+
+## Documentation / Documentación
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Operating instructions for contributors and AI agents |
+| `STACK.md` | Technology choices and rationale |
+| `CONTEXT.md` | Current system state, known gotchas |
+| `ROADMAP.md` | Phase status and milestone tracking |
+| `SCANNER_BEHAVIOUR.md` | Scanner mode functional contract |
+| `apps/api/README.md` | Backend API — setup, commands, structure |
+
+---
+
+## Troubleshooting / Solución de problemas
+
+**bcrypt_elixir fails to compile on Windows**
+Install Visual Studio Build Tools with "Desktop development with C++". `start.bat` handles MSVC initialization automatically.
+
+**mix ecto.setup fails, database already exists**
+Run `mix ecto.reset` to drop and recreate.
+
+**Docker services not starting**
+Make sure Docker Desktop is running. Check logs:
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml logs
+```
+
+**Tests are slow**
+Use `mix test.fast` for unit tests only (~2s). Full `mix test` runs property-based tests (~2min due to bcrypt in DB inserts).
