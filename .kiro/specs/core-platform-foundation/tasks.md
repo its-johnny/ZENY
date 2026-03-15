@@ -122,7 +122,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Track request duration and status codes
     - _Requirements: 20.5, 74.1, 74.2_
 
-- [ ] 7. Set up CI/CD pipeline
+- [x] 7. Set up CI/CD pipeline
   - Create GitHub Actions workflow for linting (Credo, ESLint)
   - Add workflow for running tests on every commit
   - Add workflow for type checking (TypeScript, Dialyzer)
@@ -130,7 +130,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Add workflow for building all applications
   - _Requirements: 51.1, 51.2, 51.3, 51.4_
 
-- [ ] 8. Create project documentation
+- [x] 8. Create project documentation
   - Write README.md with project overview and quick start
   - Create STACK.md documenting technology choices
   - Create CONTEXT.md for tracking system state
@@ -138,7 +138,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Create ROADMAP.md with phases and changelog
   - _Requirements: 34.1, 34.2, 34.3, 34.4, 34.5_
 
-- [ ] 9. Checkpoint - Verify infrastructure setup
+- [-] 9. Checkpoint - Verify infrastructure setup
   - Ensure docker-compose up starts all services successfully
   - Verify database migrations run without errors
   - Confirm health check endpoint returns 200

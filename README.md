@@ -2,129 +2,91 @@
 
 ZENY es una ticketera SaaS en la nube para gestionar eventos y venta de entradas. Ofrece un ecosistema completo con marketing, distribución, reventa segura Fan-to-Fan y control de aforos. Centrada en la experiencia móvil pero también web, combate la reventa fraudulenta con tickets digitales vinculados al smartphone y QR Cambiante.
 
-## Estado actual
+## Architecture Summary
 
-Repositorio en fase de planificacion y bootstrap documental.
+- **Backend**: Elixir/Phoenix — GraphQL (Absinthe) + REST webhooks, Oban background jobs
+- **Web**: Next.js 14+ (App Router), TailwindCSS + shadcn/ui
+- **Mobile**: Expo + React Native — `apps/mobile-user` (ZENY) and `apps/mobile-manager` (ZENY Manager)
+- **Database**: PostgreSQL (primary), Redis (cache/sessions/rate-limiting), Meilisearch (search)
+- **Monorepo**: Nx with npm workspaces
 
-## Quick Start - Development Environment
+## Quick Start
 
 ### Prerequisites
 
-- Docker and Docker Compose installed
-- Node.js 18+ (for frontend applications)
-- Elixir 1.15+ and Erlang/OTP 26+ (for API development)
+- Docker Desktop
+- Node.js 22+
+- Elixir 1.15+ and Erlang/OTP 26+
 
-### Starting the Development Environment
+### One-command startup (Windows)
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd zeny
-   ```
-
-2. **Set up environment variables**
-   ```bash
-   # Copy the main environment template
-   cp .env.example .env
-   
-   # Copy the Docker environment template
-   cp infrastructure/docker/.env.example infrastructure/docker/.env
-   
-   # Edit .env files with your configuration
-   ```
-
-3. **Start Docker services**
-   ```bash
-   cd infrastructure/docker
-   docker-compose up -d
-   ```
-
-4. **Verify services are healthy**
-   ```bash
-   docker-compose ps
-   ```
-   
-   All services should show status as "healthy" after a few seconds.
-
-5. **Access service UIs**
-   - **PostgreSQL**: `localhost:5432` (database client)
-   - **Redis**: `localhost:6379` (redis-cli)
-   - **Meilisearch**: http://localhost:7700 (search dashboard)
-   - **Mailhog**: http://localhost:8025 (email testing UI)
-
-### Docker Services
-
-The development environment includes:
-
-- **PostgreSQL 16**: Primary database
-  - Port: 5432
-  - Database: `zeny_dev`
-  - User: `postgres`
-  - Password: `postgres`
-  - Health check: Automatic readiness verification
-
-- **Redis 7**: Cache and session storage
-  - Port: 6379
-  - Persistence: AOF enabled
-  - Max memory: 256MB with LRU eviction
-  - Health check: Ping command
-
-- **Meilisearch v1.11**: Search engine
-  - Port: 7700
-  - Master key: `masterKey` (development only)
-  - Health check: HTTP health endpoint
-
-- **Mailhog v1.0.1**: Email testing
-  - SMTP Port: 1025
-  - Web UI: 8025
-  - Captures all outgoing emails for testing
-
-### Managing Docker Services
-
-```bash
-# Start all services
-docker-compose up -d
-
-# Stop all services
-docker-compose down
-
-# View logs
-docker-compose logs -f [service-name]
-
-# Restart a specific service
-docker-compose restart [service-name]
-
-# Remove all data (destructive)
-docker-compose down -v
+```bat
+start.bat
 ```
 
-### Troubleshooting
+This copies `.env.example` to `.env` if missing, starts Docker services, runs `mix deps.get` + `mix ecto.setup`, and launches the Phoenix server.
 
-**Services not starting?**
-- Check if ports are already in use: `lsof -i :5432` (or other ports)
-- View service logs: `docker-compose logs [service-name]`
+### Manual startup
 
-**Health checks failing?**
-- Wait 10-30 seconds for services to initialize
-- Check logs for errors: `docker-compose logs`
+```bash
+# 1. Start infrastructure services
+cd infrastructure/docker
+docker-compose up -d
 
-**Database connection issues?**
-- Ensure PostgreSQL is healthy: `docker-compose ps postgres`
-- Verify connection string in `.env` matches Docker configuration
+# 2. Start the API
+cd apps/api
+mix deps.get
+mix ecto.setup
+mix phx.server
+```
 
-## Documentacion principal
+### Service URLs
 
-- PROMPT.md: especificacion completa del producto y arquitectura.
-- plan-zeny.prompt.md: plan operativo inicial para refinamiento.
-- STACK.md: decisiones de stack y criterios tecnicos.
-- DOCS.md: indice de documentacion y estructura del portal de docs.
-- CONTEXT.md: estado vivo del proyecto y riesgos actuales.
-- AGENTS.md: normas de trabajo para contribuidores y agentes.
-- ROADMAP.md: fases de ejecucion del proyecto.
-- SCANNER_BEHAVIOUR.md: contrato funcional del modo scanner.
-- TFG.md: estructura formal del documento academico.
-- CHANGELOG.md: historial de cambios.
+| Service | URL |
+|---|---|
+| API | http://localhost:4000 |
+| GraphiQL | http://localhost:4000/graphiql |
+| Health check | http://localhost:4000/health |
+| Metrics (Prometheus) | http://localhost:4000/metrics |
+| Mailhog UI | http://localhost:8025 |
+| Meilisearch | http://localhost:7700 |
 
-## Siguiente paso
+## Project Structure
 
-Ejecutar la Fase B definida en ROADMAP.md: inicializacion del monorepo Nx y scaffold de apps y paquetes.
+```
+apps/
+  api/              Elixir/Phoenix backend
+  web/              Next.js web platform (zeny.es)
+  mobile-user/      Expo consumer app (ZENY)
+  mobile-manager/   Expo manager + scanner app (ZENY Manager)
+packages/
+  ui/               Shared React components (shadcn/ui)
+  types/            Shared TypeScript types
+  api-client/       GraphQL client + generated types
+  config/           Shared ESLint, Prettier, TS configs
+  totp/             TOTP/scanner crypto helpers
+infrastructure/
+  docker/           Docker Compose for local dev
+  k8s/              Kubernetes manifests
+  nginx/            Reverse proxy config
+```
+
+## Documentation
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Operating instructions for contributors and AI agents — read first |
+| `STACK.md` | Technology choices and rationale |
+| `CONTEXT.md` | Current system state — what is built, what is next, known gotchas |
+| `ROADMAP.md` | Phase status and milestone tracking |
+| `SCANNER_BEHAVIOUR.md` | Scanner mode functional contract |
+| `CHANGELOG.md` | Release history (major versions only) |
+
+## Running Quality Checks (API)
+
+```bash
+cd apps/api
+mix compile --warnings-as-errors
+mix credo --strict
+mix test
+```

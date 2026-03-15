@@ -1,122 +1,78 @@
 # CONTEXT.md
 
-## Current State
+This is working memory for agents. It captures what exists, what works, known gotchas, and what comes next. Not a changelog — keep it factual and current.
 
-Project is in planning/bootstrap stage.
+---
 
-Existing files at start:
+## What Exists Right Now
 
-- PROMPT.md
-- README.md
-- plan-zeny.prompt.md
+### Monorepo
+- Nx workspace at root (`nx.json`, `nx`, `nx.bat`)
+- npm workspaces: `apps/*`, `packages/*`
+- Directory skeleton in place for all apps and packages (mostly `.gitkeep` placeholders)
 
-## Locked Decisions
+### Backend API (`apps/api`)
+- Phoenix 1.7 app with Absinthe, Guardian, Oban, Ecto, Redix, Hammer
+- PostgreSQL via Ecto — migrations run, schema in place (users, companies, events, venues, auth tables, audit_logs, oban_jobs)
+- Redis pool via Redix (5 connections: `:redix_pool_0` to `:redix_pool_4`)
+- `GET /health` — checks PostgreSQL, Redis, Meilisearch; returns 200/503 with per-service detail
+- `GET /metrics` — Prometheus scrape endpoint (also port 9568); tracks requests, duration, connections, GraphQL errors
+- `Zeny.TelemetryHandler` — Phoenix request logging, slow Ecto query warnings (>1000ms), Oban job events
+- Security headers middleware (CSP, HSTS, X-Frame-Options, etc.)
+- Webhook controller stubs (Stripe, Redsys, PayPal)
+- `start.bat` at repo root — starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches server
 
-- Delivery strategy: architecture-first.
-- Monorepo tool: Nx.
-- First milestone includes Stripe + Redsys + PayPal.
-- First milestone includes minimal internal backoffice.
+### CI/CD (`.github/workflows/`)
+- `api.yml` — compile (warnings-as-errors), Credo strict, Dialyzer (PLT cached), `mix test --cover`, coverage artifact, PostgreSQL service container
+- `web.yml` — Node lint, typecheck, build for `apps/web`; lint/typecheck shared packages; `hashFiles` guards
+- `mobile-user.yml` — Node lint, typecheck, Expo export dry-run; `hashFiles` guards
+- `mobile-manager.yml` — Node lint, typecheck, Expo export dry-run; `hashFiles` guards
 
-## Architecture Intent
+### Infrastructure
+- `infrastructure/docker/docker-compose.yml` — PostgreSQL, Redis, Meilisearch, Mailhog
+- `infrastructure/k8s/` and `infrastructure/nginx/` — skeleton manifests
 
-- Two mobile apps and one web platform sharing one backend API.
-- Dedicated scanner token authentication lane for scanner mode.
-- Real-time updates via Phoenix Channels.
-- Offline-capable scanner with encrypted hash cache and sync queue.
+---
 
-## Phase Status Snapshot
+## What Does NOT Exist Yet
 
-- Phase A (Architecture baseline): completed (documentation baseline created)
-- Phase B (Nx bootstrap): completed (Nx + infra + CI skeleton ready)
-- Phase C onward: pending
+- `apps/web/package.json` — web app not scaffolded (CI guards handle this)
+- `apps/mobile-user/package.json` — same
+- `apps/mobile-manager/package.json` — same
+- GraphQL schema — no types, queries, or mutations defined yet
+- Authentication logic — no JWT generation, no login/register mutations
+- RBAC — no authorization module or middleware
+- Any business logic beyond health/metrics
 
-## Latest Iteration Update (2026-03-13)
+---
 
-- Initialized Nx in repository root (`nx.json`, `nx`, `nx.bat`, `.nx/`).
-- Added root Node workspace bootstrap (`package.json`, npm workspaces, Nx scripts).
-- Created project structure skeleton:
-  - apps/api
-  - apps/web
-  - apps/mobile-user
-  - apps/mobile-manager
-  - packages/ui
-  - packages/types
-  - packages/totp
-  - packages/api-client
-  - packages/config
-  - infrastructure/docker
-  - infrastructure/k8s
-  - infrastructure/nginx
-  - docs
-  - scripts
-  - .github/workflows
-- Added initial Docker Compose baseline files for local/prod profiles.
-- Added CI workflow stubs for api/web/mobile-user/mobile-manager.
-- Added initial `packages/totp/src` interfaces and function stubs.
-- Scaffolded app-internal directory topology for:
-  - API domains (`accounts`, `events`, `tickets`, `marketplace`, `payments`, `companies`, `social`, `loyalty`, `queue`, `integrations`)
-  - Web route groups and component domains
-  - Mobile user and mobile manager route/component structures
-- Added `.gitkeep` placeholders for empty scaffold directories.
+## Known Gotchas (Windows + This Codebase)
 
-## Known Risks
+1. Never use `&&` in shell commands — use `cwd` param in tool calls or PowerShell `Push-Location`/`Pop-Location`
+2. Heredocs in CRLF files embed `\r\n` — strip with `~r/\r?\n/` not `"\n"` when building header values
+3. Redis pool names are `:redix_pool_0` through `:redix_pool_4` — never `:redix`
+4. `:noproc` is an exit, not an exception — always add `catch :exit` alongside `rescue` for Redis calls
+5. `Redix.start_link/2` only accepts `(uri, opts)` — for keyword config use `start_link/1` with merged opts
+6. `unique_index` and `index` on the same column generate the same name — remove the redundant non-unique one
+7. Oban tables need their own migration: `Oban.Migration.up(version: 12)` — not created by `mix ecto.setup`
+8. Use `use Gettext.Backend, otp_app: :zeny` — `use Gettext` is deprecated
+9. `bcrypt_elixir` requires C build tools on Windows — use Docker or VS Build Tools
 
-1. Scanner offline conflict resolution correctness.
-2. Multi-provider payment idempotency and reconciliation.
-3. Performance targets under concurrent spikes.
-4. Security hardening completeness for launch.
+---
 
-## Latest Iteration Update (2026-03-15)
+## Phase Status
 
-- Implemented health check endpoint (`GET /health`) checking PostgreSQL, Redis, and Meilisearch connectivity — returns 200/503 with per-service detail.
-- Added Prometheus metrics endpoint (`GET /metrics`) via `telemetry_metrics_prometheus_core`; also exposes scrape port 9568. Tracks: `http_requests_total`, `http_request_duration`, `active_connections`, `graphql_errors`.
-- Created `Zeny.TelemetryHandler` — attaches telemetry handlers for Phoenix request logging, slow Ecto query warnings (>1000ms), and Oban job completion/failure.
-- Added `start.bat` in repo root for one-command local dev startup: starts Docker services, runs `mix deps.get` + `mix ecto.setup`, then launches `mix phx.server`.
-- Added Meilisearch config to `config.exs` and `dev.exs`.
+| Phase | Status |
+|---|---|
+| Phase 1: Core Infrastructure | in progress — tasks 1–8 done, task 9 (checkpoint) pending |
+| Phase 2: Authentication & Authorization | not started |
+| Phase 3: User & Company Management | not started |
+| Phase 4: Event & Venue Management | not started |
+| Phase 5+ | planned |
 
-## Latest Iteration Update (2026-03-15) — Startup Fixes
+---
 
-### Bugs fixed to get the server running:
+## Next Up
 
-1. **Redix.start_link/2 wrong call signature** — `cache.ex` was calling
-   `Redix.start_link([host: ..., port: ...], [name: ...])` but Redix 1.5.x
-   `start_link/2` only accepts `(binary_uri, keyword)`. Fixed by merging all
-   opts into one keyword list and calling `start_link/1`.
-
-2. **Duplicate index in users migration** — `create_users.exs` created
-   `unique_index(:users, [:email])` then `index(:users, [:email])` — same name,
-   Postgres rejected it. Removed the redundant non-unique indexes (unique index
-   already covers the lookup).
-
-3. **Missing Oban migration** — `oban_jobs` table never existed. Added
-   `20260315000000_add_oban_jobs_tables.exs` using `Oban.Migration.up(version: 12)`.
-   Required `mix ecto.reset` to clear the dirty migration state.
-
-4. **CSP header with Windows CRLF** — `security_headers.ex` heredoc had `\r\n`
-   line endings on Windows. `String.replace("\n", " ")` left `\r` in the header
-   value, causing `Plug.Conn.InvalidHeaderError`. Fixed with `~r/\r?\n/`.
-
-5. **Health controller wrong Redis process name** — called `Redix.command(:redix, ...)`
-   but the pool uses `:redix_pool_0` through `:redix_pool_4`. Also `:noproc` is
-   an exit not an exception — added `catch :exit` alongside `rescue`.
-
-6. **Gettext deprecated API** — `use Gettext, otp_app: :zeny` is deprecated.
-   Changed to `use Gettext.Backend, otp_app: :zeny`.
-
-7. **Unused `params` warnings as errors** — webhook controller stubs had `params`
-   in all function heads. Prefixed with `_params`.
-
-8. **Windows hook commands** — hooks used `cd apps/api && mix credo --strict`
-   which fails on Windows. Replaced with PowerShell `Push-Location`/`Pop-Location`.
-
-## Short-Term Next Steps
-
-1. Start Phase 2: Authentication & Authorization (Task 10+).
-2. Implement JWT auth with Guardian (RS256).
-3. GraphQL schema — user registration and login mutations.
-4. RBAC middleware for GraphQL.
-
-## Update Policy
-
-- Update this file on each meaningful iteration.
-- Keep sections factual and timestamped in future updates.
+- Task 9: Checkpoint — verify infrastructure setup end-to-end (docker-compose up, migrations, health check, CI)
+- Then Phase 2: JWT auth with Guardian (RS256), user registration/login mutations, RBAC middleware

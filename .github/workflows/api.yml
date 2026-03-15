@@ -10,13 +10,93 @@ on:
       - 'apps/api/**'
       - '.github/workflows/api.yml'
 
+env:
+  MIX_ENV: test
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/zeny_test
+
 jobs:
   api-ci:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zeny_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
         with:
-          node-version: 22
-      - run: npm ci
-      - run: echo "API pipeline scaffolded."
+          elixir-version: '1.15'
+          otp-version: '26'
+
+      - name: Restore deps cache
+        uses: actions/cache@v4
+        id: deps-cache
+        with:
+          path: apps/api/deps
+          key: deps-${{ runner.os }}-${{ hashFiles('apps/api/mix.lock') }}
+          restore-keys: |
+            deps-${{ runner.os }}-
+
+      - name: Restore _build cache
+        uses: actions/cache@v4
+        with:
+          path: apps/api/_build
+          key: build-${{ runner.os }}-otp26-elixir1.15-${{ hashFiles('apps/api/mix.lock') }}
+          restore-keys: |
+            build-${{ runner.os }}-otp26-elixir1.15-
+
+      - name: Restore PLT cache
+        uses: actions/cache@v4
+        id: plt-cache
+        with:
+          path: apps/api/priv/plts
+          key: plt-${{ runner.os }}-otp26-elixir1.15-${{ hashFiles('apps/api/mix.lock') }}
+          restore-keys: |
+            plt-${{ runner.os }}-otp26-elixir1.15-
+
+      - name: Install dependencies
+        working-directory: apps/api
+        run: mix deps.get
+
+      - name: Compile (warnings as errors)
+        working-directory: apps/api
+        run: mix compile --warnings-as-errors
+
+      - name: Lint with Credo
+        working-directory: apps/api
+        run: mix credo --strict
+
+      - name: Create PLT directory
+        if: steps.plt-cache.outputs.cache-hit != 'true'
+        working-directory: apps/api
+        run: mkdir -p priv/plts
+
+      - name: Run Dialyzer
+        working-directory: apps/api
+        run: mix dialyzer --plt-dir priv/plts
+
+      - name: Run tests with coverage
+        working-directory: apps/api
+        run: mix test --cover
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: apps/api/cover/
+          retention-days: 14
