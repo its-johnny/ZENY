@@ -6,6 +6,8 @@ defmodule ZenyWeb.HealthController do
   Checks connectivity to critical services: database, Redis.
   """
 
+  alias Ecto.Adapters.SQL
+
   def index(conn, _params) do
     health_status = %{
       status: "healthy",
@@ -30,7 +32,7 @@ defmodule ZenyWeb.HealthController do
   end
 
   defp check_database do
-    case Ecto.Adapters.SQL.query(Zeny.Repo, "SELECT 1", []) do
+    case SQL.query(Zeny.Repo, "SELECT 1", []) do
       {:ok, _} -> %{status: "healthy"}
       {:error, reason} -> %{status: "unhealthy", error: inspect(reason)}
     end

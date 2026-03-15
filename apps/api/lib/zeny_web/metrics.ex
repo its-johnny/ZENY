@@ -1,4 +1,6 @@
 defmodule ZenyWeb.Metrics do
+  @moduledoc "Defines Telemetry.Metrics metrics for Prometheus reporting."
+
   import Telemetry.Metrics
 
   def metrics do

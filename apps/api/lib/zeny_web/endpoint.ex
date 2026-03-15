@@ -1,6 +1,8 @@
 defmodule ZenyWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :zeny
 
+  alias ZenyWeb.Plugs.CORS
+
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
@@ -51,8 +53,8 @@ defmodule ZenyWeb.Endpoint do
 
   # CORS configuration
   plug CORSPlug,
-    origin: &ZenyWeb.Plugs.CORS.allowed_origins/0,
-    max_age: 86400,
+    origin: &CORS.allowed_origins/0,
+    max_age: 86_400,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     headers: ["Authorization", "Content-Type", "Accept", "Origin", "User-Agent", "DNT", "Cache-Control", "X-Mx-ReqToken", "Keep-Alive", "X-Requested-With", "If-Modified-Since", "X-CSRF-Token"]
 

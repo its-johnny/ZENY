@@ -69,22 +69,19 @@ defmodule Zeny.Authorization do
   """
   @spec has_permission?(User.t(), binary(), String.t()) :: boolean()
   def has_permission?(%User{} = user, company_id, required_role) do
-    cond do
-      # Global admins bypass company role checks
-      has_role?(user, "SUPPORT") ->
-        true
+    # Global admins (SUPPORT+) bypass company role checks
+    if has_role?(user, "SUPPORT") do
+      true
+    else
+      case get_company_role(user.id, company_id) do
+        nil ->
+          false
 
-      # Check company-scoped role
-      true ->
-        case get_company_role(user.id, company_id) do
-          nil ->
-            false
-
-          user_role ->
-            user_idx = Enum.find_index(@company_role_hierarchy, &(&1 == user_role)) || -1
-            required_idx = Enum.find_index(@company_role_hierarchy, &(&1 == required_role)) || 999
-            user_idx >= required_idx
-        end
+        user_role ->
+          user_idx = Enum.find_index(@company_role_hierarchy, &(&1 == user_role)) || -1
+          required_idx = Enum.find_index(@company_role_hierarchy, &(&1 == required_role)) || 999
+          user_idx >= required_idx
+      end
     end
   end
 
