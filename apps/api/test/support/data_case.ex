@@ -24,6 +24,8 @@ defmodule Zeny.DataCase do
       import Ecto.Changeset
       import Ecto.Query
       import Zeny.DataCase
+
+      use Oban.Testing, repo: Zeny.Repo
     end
   end
 

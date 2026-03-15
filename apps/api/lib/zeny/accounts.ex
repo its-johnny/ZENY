@@ -3,10 +3,12 @@ defmodule Zeny.Accounts do
 
   import Ecto.Query
 
+  alias Ecto.Multi
   alias Zeny.Accounts.Session
   alias Zeny.Accounts.User
   alias Zeny.Auth.PasswordReset
   alias Zeny.Auth.PhoneVerification
+  alias Zeny.Auth.RefreshToken
   alias Zeny.Auth.Tokens
   alias Zeny.Auth.TwoFactor
   alias Zeny.Repo
@@ -105,6 +107,56 @@ defmodule Zeny.Accounts do
   end
 
   @doc """
+  Updates `last_active_at` for a specific session by its ID.
+
+  Returns `{:ok, session}` or `{:error, :not_found}`.
+  """
+  def update_session_activity(session_id) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    case Repo.get(Session, session_id) do
+      nil ->
+        {:error, :not_found}
+
+      session ->
+        session
+        |> Session.changeset(%{last_active_at: now})
+        |> Repo.update()
+    end
+  end
+
+  @doc "Lists active sessions for a user, ordered by most recently active first."
+  def list_user_sessions(user_id) do
+    Repo.all(from s in Session, where: s.user_id == ^user_id, order_by: [desc: s.last_active_at])
+  end
+
+  @doc """
+  Revokes a session and invalidates all refresh tokens associated with the same
+  device (matched by `device_info` stored on the refresh token).
+
+  Uses `Ecto.Multi` for atomicity. Returns `{:ok, %{session: session}}` or
+  `{:error, :not_found}` if the session does not belong to the user.
+  """
+  def revoke_session(session_id, user_id) do
+    case Repo.get_by(Session, id: session_id, user_id: user_id) do
+      nil ->
+        {:error, :not_found}
+
+      session ->
+        device_info = build_device_info(session)
+
+        Multi.new()
+        |> Multi.delete(:session, session)
+        |> Multi.delete_all(:refresh_tokens, matching_refresh_tokens(user_id, device_info))
+        |> Repo.transaction()
+        |> case do
+          {:ok, result} -> {:ok, result}
+          {:error, _op, reason, _changes} -> {:error, reason}
+        end
+    end
+  end
+
+  @doc """
   Refreshes an access/refresh token pair given a valid refresh token.
 
   Verifies the token exists in the database and is not expired, issues a new
@@ -171,6 +223,84 @@ defmodule Zeny.Accounts do
     user
     |> User.lockout_changeset(%{failed_login_attempts: 0, locked_until: nil})
     |> Repo.update!()
+  end
+
+  defp build_device_info(%Session{} = session) do
+    %{}
+    |> maybe_put("device_type", session.device_type)
+    |> maybe_put("device_name", session.device_name)
+    |> maybe_put("ip_address", session.ip_address)
+    |> maybe_put("user_agent", session.user_agent)
+  end
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp matching_refresh_tokens(user_id, device_info) when map_size(device_info) == 0 do
+    from rt in RefreshToken, where: rt.user_id == ^user_id
+  end
+
+  defp matching_refresh_tokens(user_id, device_info) do
+    from rt in RefreshToken,
+      where: rt.user_id == ^user_id and fragment("?::jsonb @> ?::jsonb", rt.device_info, ^device_info)
+  end
+
+  # ---------------------------------------------------------------------------
+  # Avatar upload
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Uploads an avatar for the given user.
+
+  Validates file type (JPEG, PNG, WebP) and size (max 5 MB), uploads to S3,
+  deletes the old avatar if one exists, and updates the user's `avatar_url`.
+
+  Returns `{:ok, user}` or `{:error, reason}`.
+
+  Requirements: 8.3, 42.1, 42.2, 42.3, 42.7
+  """
+  def upload_avatar(%User{} = user, binary, content_type) do
+    with :ok <- Zeny.Storage.validate_avatar_type(content_type),
+         :ok <- Zeny.Storage.validate_avatar_size(binary) do
+      old_key = Zeny.Storage.key_from_url(user.avatar_url)
+      key = "avatars/#{user.id}/#{Ecto.UUID.generate()}"
+
+      with {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
+        if old_key, do: Zeny.Storage.delete(old_key)
+
+        user
+        |> User.avatar_changeset(%{avatar_url: url})
+        |> Repo.update()
+      end
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Profile management
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Updates a user's profile fields: username, language, theme, notification_preferences.
+
+  Email changes are not handled here — use `request_email_change/2` instead.
+  Returns `{:ok, user}` or `{:error, changeset}`.
+  """
+  def update_profile(%User{} = user, attrs) do
+    user
+    |> User.profile_changeset(attrs)
+    |> Repo.update()
+  end
+
+  @doc """
+  Initiates an email change by storing the new address in `pending_email`.
+
+  The change is not applied until the user verifies the new address.
+  Returns `{:ok, user}` or `{:error, changeset}`.
+  """
+  def request_email_change(%User{} = user, new_email) do
+    user
+    |> User.email_change_changeset(%{pending_email: new_email})
+    |> Repo.update()
   end
 
   # ---------------------------------------------------------------------------
@@ -245,4 +375,118 @@ defmodule Zeny.Accounts do
   Returns `:ok` or `{:error, reason}`.
   """
   defdelegate disable_two_factor(user, current_password), to: TwoFactor, as: :disable
+
+  # ---------------------------------------------------------------------------
+  # Account deletion (GDPR)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Deletes a user account after password confirmation.
+
+  Steps:
+  1. Verifies the supplied password against the stored hash.
+  2. Checks for active tickets or pending transactions (TODO: implement once
+     the tickets table exists).
+  3. Sends a confirmation email via an Oban job.
+  4. Anonymizes the user record (email, username, phone, avatar_url,
+     password_hash, verified_at) while preserving audit logs.
+  5. Deletes all refresh tokens and sessions for the user.
+  6. Writes an audit log entry for the deletion.
+
+  Returns `{:ok, :account_deleted}` or `{:error, reason}`.
+
+  Requirements: 9.3, 9.4, 9.5, 9.6, 9.7
+  """
+  def delete_account(%User{} = user, password) do
+    with :ok <- verify_password_for_deletion(user, password),
+         :ok <- check_active_tickets(user),
+         :ok <- enqueue_deletion_confirmation_email(user),
+         {:ok, _} <- anonymize_and_cleanup(user) do
+      log_account_deletion(user.id)
+      {:ok, :account_deleted}
+    end
+  end
+
+  defp verify_password_for_deletion(%User{password_hash: hash}, password) do
+    if Bcrypt.verify_pass(password, hash) do
+      :ok
+    else
+      {:error, :invalid_password}
+    end
+  end
+
+  # TODO: Implement active ticket check once the tickets table exists.
+  # When tickets are available, query for tickets belonging to this user
+  # where status is "active" or "pending" and return {:error, :has_active_tickets}
+  # if any are found (Requirement 9.6).
+  defp check_active_tickets(%User{}), do: :ok
+
+  defp enqueue_deletion_confirmation_email(%User{} = user) do
+    %{"user_id" => user.id, "email" => user.email}
+    |> Zeny.Workers.SendAccountDeletionEmail.new()
+    |> Oban.insert!()
+
+    :ok
+  end
+
+  defp anonymize_and_cleanup(%User{} = user) do
+    # Use a random bcrypt hash so the account cannot be logged into.
+    dummy_hash = Bcrypt.hash_pwd_salt(Ecto.UUID.generate(), log_rounds: 12)
+
+    anonymized_attrs = %{
+      email: "deleted_#{user.id}@deleted.zeny.es",
+      username: "deleted_#{user.id}",
+      phone: nil,
+      avatar_url: nil,
+      password_hash: dummy_hash,
+      verified_at: nil
+    }
+
+    Multi.new()
+    |> Multi.update(:user, User.anonymize_changeset(user, anonymized_attrs))
+    |> Multi.delete_all(:refresh_tokens, from(rt in RefreshToken, where: rt.user_id == ^user.id))
+    |> Multi.delete_all(:sessions, from(s in Session, where: s.user_id == ^user.id))
+    |> Repo.transaction()
+    |> case do
+      {:ok, result} -> {:ok, result}
+      {:error, _op, reason, _changes} -> {:error, reason}
+    end
+  end
+
+  defp log_account_deletion(user_id) do
+    Repo.insert_all("audit_logs", [
+      %{
+        id: Ecto.UUID.generate(),
+        user_id: user_id,
+        action: "account_deleted",
+        resource_type: "user",
+        resource_id: user_id,
+        metadata: "{}",
+        created_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      }
+    ])
+  end
+
+  # ---------------------------------------------------------------------------
+  # Data export (GDPR)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Enqueues an async data export job for the given user.
+
+  The job runs in the `:exports` Oban queue, collects all user data
+  (profile, company roles, events, audit logs), uploads a JSON file to S3,
+  and emails the user a presigned download link valid for 48 hours.
+
+  Returns `{:ok, :export_queued}`.
+
+  Requirements: 9.1, 9.2
+  """
+  def request_data_export(user_id) do
+    %{"user_id" => user_id}
+    |> Zeny.Workers.DataExportWorker.new()
+    |> Oban.insert!()
+
+    {:ok, :export_queued}
+  end
 end

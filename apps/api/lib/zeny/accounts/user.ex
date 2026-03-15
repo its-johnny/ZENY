@@ -19,6 +19,7 @@ defmodule Zeny.Accounts.User do
     field :theme, :string, default: "dark"
     field :notification_preferences, :map, default: %{"email" => true, "push" => true, "sms" => false}
     field :global_role, :string, default: "USER"
+    field :pending_email, :string
     field :verified_at, :utc_datetime
     field :locked_until, :utc_datetime
     field :failed_login_attempts, :integer, default: 0
@@ -105,5 +106,84 @@ defmodule Zeny.Accounts.User do
     |> validate_length(:password, min: 8, max: 72)
     |> validate_password_strength()
     |> hash_password()
+  end
+
+  @doc """
+  Changeset for updating a user's profile fields.
+
+  Allows updating: username, language, theme, notification_preferences.
+  Email changes are intentionally excluded — they require a separate
+  email-verification flow (see `email_change_changeset/2`).
+  Phone changes are excluded — they require OTP verification.
+  """
+  def profile_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:username, :language, :theme, :notification_preferences])
+    |> validate_length(:username, min: 3, max: 50)
+    |> validate_inclusion(:language, ["ES", "EN"])
+    |> validate_inclusion(:theme, ["dark", "light"])
+    |> validate_notification_preferences()
+    |> unique_constraint(:username)
+  end
+
+  @doc """
+  Changeset for initiating an email change.
+
+  Stores the new email in `pending_email` (not yet applied). The email is
+  applied only after the user verifies ownership via a verification link.
+  """
+  def email_change_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:pending_email])
+    |> validate_required([:pending_email])
+    |> validate_format(:pending_email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/,
+      message: "must be a valid email address"
+    )
+    |> unique_constraint(:email, name: :users_email_index, message: "has already been taken")
+  end
+
+  @doc "Changeset for updating a user's avatar URL."
+  def avatar_changeset(user, attrs) do
+    cast(user, attrs, [:avatar_url])
+  end
+
+  @doc """
+  Changeset for anonymizing a deleted user's personal data.
+
+  Sets email to a non-identifiable placeholder, clears username, phone,
+  avatar_url, and password_hash, and nullifies verified_at.
+  Audit logs are preserved (they reference user_id, not PII).
+
+  Requirements: 9.4, 9.5
+  """
+  def anonymize_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:email, :username, :phone, :avatar_url, :password_hash, :verified_at])
+    |> validate_required([:email, :username, :password_hash])
+  end
+
+  defp validate_notification_preferences(changeset) do
+    case get_change(changeset, :notification_preferences) do
+      nil ->
+        changeset
+
+      prefs when is_map(prefs) ->
+        valid_keys = MapSet.new(["email", "push", "sms"])
+        keys = MapSet.new(Map.keys(prefs))
+
+        if MapSet.subset?(keys, valid_keys) and
+             Enum.all?(Map.values(prefs), &is_boolean/1) do
+          changeset
+        else
+          add_error(
+            changeset,
+            :notification_preferences,
+            "must contain only email, push, sms boolean fields"
+          )
+        end
+
+      _ ->
+        add_error(changeset, :notification_preferences, "must be a map")
+    end
   end
 end

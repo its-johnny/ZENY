@@ -1,0 +1,71 @@
+defmodule ZenyWeb.Schema.Types.CompanyTypes do
+  @moduledoc """
+  GraphQL type definitions for company management.
+
+  Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 35.1
+  """
+
+  use Absinthe.Schema.Notation
+
+  scalar :json, description: "Arbitrary JSON value" do
+    parse fn
+      %Absinthe.Blueprint.Input.String{value: value} ->
+        Jason.decode(value)
+
+      %Absinthe.Blueprint.Input.Object{fields: fields} ->
+        map =
+          Enum.into(fields, %{}, fn %{name: name, input_value: %{value: val}} ->
+            {name, val}
+          end)
+
+        {:ok, map}
+
+      _ ->
+        :error
+    end
+
+    serialize &Jason.encode!/1
+  end
+
+  @desc "A ZENY company (tenant)"
+  object :company do
+    field :id, non_null(:id)
+    field :name, non_null(:string)
+    field :description, :string
+    field :logo_url, :string
+    field :contact_email, non_null(:string)
+    field :website, :string
+    field :settings, :json
+    field :created_at, non_null(:datetime)
+    field :updated_at, non_null(:datetime)
+  end
+
+  @desc "Payload returned after company creation"
+  object :create_company_payload do
+    field :company, non_null(:company)
+    field :role, non_null(:string)
+  end
+
+  @desc "Input for creating a new company"
+  input_object :create_company_input do
+    @desc "Company display name (required)"
+    field :name, non_null(:string)
+    @desc "Short description of the company"
+    field :description, :string
+    @desc "Primary contact email (required)"
+    field :contact_email, non_null(:string)
+    @desc "Company website URL"
+    field :website, :string
+    @desc "Company-level settings (arbitrary JSON)"
+    field :settings, :json
+  end
+
+  @desc "Input for updating an existing company"
+  input_object :update_company_input do
+    field :name, :string
+    field :description, :string
+    field :contact_email, :string
+    field :website, :string
+    field :settings, :json
+  end
+end
