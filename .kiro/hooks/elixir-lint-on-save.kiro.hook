@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "name": "Lint on API Save",
+  "description": "Runs mix credo --strict in apps/api whenever an Elixir file is saved",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "apps/api/**/*.ex",
+      "apps/api/**/*.exs"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "cd apps/api && mix credo --strict"
+  }
+}

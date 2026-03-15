@@ -104,19 +104,19 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Implement cache-aside pattern helper functions
   - _Requirements: 17.6, 28.1, 57.1_
 
-- [ ] 6. Set up health check and metrics endpoints
-  - [ ] 6.1 Implement health check endpoint
+- [x] 6. Set up health check and metrics endpoints
+  - [x] 6.1 Implement health check endpoint
     - Create /health endpoint that checks database, Redis, Meilisearch connectivity
     - Return 200 for healthy, 503 for unhealthy with detailed status
     - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.5_
   
-  - [ ] 6.2 Set up Prometheus metrics collection
+  - [x] 6.2 Set up Prometheus metrics collection
     - Configure prometheus_ex library
     - Define metrics: http_requests_total, http_request_duration, active_connections, graphql_errors
     - Create /metrics endpoint for Prometheus scraping
     - _Requirements: 43.6, 43.7_
   
-  - [ ] 6.3 Configure telemetry for request tracking
+  - [x] 6.3 Configure telemetry for request tracking
     - Attach telemetry handlers for Phoenix endpoint, Ecto queries, Oban jobs
     - Log slow queries (>1000ms)
     - Track request duration and status codes

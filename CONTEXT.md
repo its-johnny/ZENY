@@ -66,12 +66,19 @@ Existing files at start:
 3. Performance targets under concurrent spikes.
 4. Security hardening completeness for launch.
 
+## Latest Iteration Update (2026-03-15)
+
+- Implemented health check endpoint (`GET /health`) checking PostgreSQL, Redis, and Meilisearch connectivity — returns 200/503 with per-service detail.
+- Added Prometheus metrics endpoint (`GET /metrics`) via `telemetry_metrics_prometheus_core`; also exposes scrape port 9568. Tracks: `http_requests_total`, `http_request_duration`, `active_connections`, `graphql_errors`.
+- Created `Zeny.TelemetryHandler` — attaches telemetry handlers for Phoenix request logging, slow Ecto query warnings (>1000ms), and Oban job completion/failure.
+- Added `start.bat` in repo root for one-command local dev startup: starts Docker services, runs `mix deps.get` + `mix ecto.setup`, then launches `mix phx.server`.
+- Added Meilisearch config to `config.exs` and `dev.exs`.
+
 ## Short-Term Next Steps
 
-1. Start Phase C: auth and RBAC domain scaffolding.
+1. Start Phase C: auth and RBAC domain scaffolding (Task 10+).
 2. Define backend API boundaries (GraphQL + scanner REST).
 3. Add first runnable app-level targets to Nx projects.
-4. Introduce environment templates (`.env.example`) and config validation.
 
 ## Update Policy
 

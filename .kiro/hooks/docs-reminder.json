@@ -1,0 +1,12 @@
+{
+  "name": "Docs Update Reminder",
+  "version": "1.0.0",
+  "description": "After completing a spec task, remind the agent to update CONTEXT.md, ROADMAP.md, and CHANGELOG.md",
+  "when": {
+    "type": "postTaskExecution"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A spec task was just completed. You MUST now update the following documentation files before this task is considered done:\n1. CONTEXT.md — add a 'Latest Iteration Update' section describing what changed\n2. ROADMAP.md — update the phase status if a phase progressed\n3. CHANGELOG.md — add entries under [Unreleased] with ### Added / ### Changed / ### Fixed\n\nDo not skip this step. Check AGENTS.md for the exact update rules."
+  }
+}

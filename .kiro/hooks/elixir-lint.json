@@ -1,0 +1,13 @@
+{
+  "name": "Elixir Lint on Save",
+  "version": "1.0.0",
+  "description": "Run Credo linter whenever an Elixir file is saved in apps/api",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["apps/api/**/*.ex", "apps/api/**/*.exs"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "cd apps/api && mix credo --strict 2>&1"
+  }
+}

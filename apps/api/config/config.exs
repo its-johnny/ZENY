@@ -71,5 +71,10 @@ config :ex_aws, :s3,
   host: System.get_env("S3_ENDPOINT") || "s3.eu-west-1.amazonaws.com",
   region: System.get_env("S3_REGION") || "eu-west-1"
 
+# Configure Meilisearch
+config :zeny, :meilisearch,
+  url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
+  api_key: System.get_env("MEILISEARCH_API_KEY") || ""
+
 # Import environment specific config
 import_config "#{config_env()}.exs"

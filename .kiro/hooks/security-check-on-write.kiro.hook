@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Security Check on Write",
+  "description": "Before any file write, reminds the agent to verify no hardcoded secrets, tokens, passwords, or raw SQL are being introduced",
+  "version": "1",
+  "when": {
+    "type": "preToolUse",
+    "toolTypes": [
+      "write"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before proceeding with this write operation, verify the following security rules from AGENTS.md:\n1. No hardcoded secrets, tokens, API keys, or passwords in the code\n2. No raw SQL — all DB operations must go through Ecto changesets\n3. Password hashing uses bcrypt with cost factor >= 12\n4. JWT tokens use RS256, never HS256\n5. All tokens stored as bcrypt hashes in DB, never plaintext\n\nIf any of these rules would be violated, do NOT proceed with the write. Report the issue instead."
+  }
+}

@@ -10,6 +10,7 @@ defmodule ZenyWeb.Router do
     pipe_through :api
 
     get "/health", HealthController, :index
+    get "/metrics", MetricsController, :index
   end
 
   # GraphQL API

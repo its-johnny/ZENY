@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Docs Reminder",
+  "description": "After each spec task completes, reminds the agent to update CONTEXT.md, ROADMAP.md, and CHANGELOG.md",
+  "version": "1",
+  "when": {
+    "type": "postTaskExecution"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A spec task just completed. Per AGENTS.md documentation rules, you MUST now update these files before the task is considered done:\n\n1. CONTEXT.md — Add a new `## Latest Iteration Update (YYYY-MM-DD)` section describing what changed, files created/modified, and update `## Short-Term Next Steps`\n2. ROADMAP.md — Update the status of the relevant phase and tick off completed milestones\n3. CHANGELOG.md — Add entries under `## [Unreleased]` using `### Added`, `### Changed`, `### Fixed`, or `### Removed` subsections with specific file names\n\nDo not skip this step. These updates are mandatory for every functional change."
+  }
+}

@@ -52,6 +52,19 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - README.md expanded with documentation map and bootstrap status.
+- `ZenyWeb.Telemetry` updated to start `TelemetryMetricsPrometheus` reporter on port 9568.
+- `ZenyWeb.HealthController` extended with Meilisearch connectivity check.
+- `ZenyWeb.Router` extended with `GET /metrics` route.
+- `Zeny.Application` wires `Zeny.TelemetryHandler.attach/0` on startup.
+- `mix.exs` adds `telemetry_metrics_prometheus_core ~> 1.1`; removes duplicate `:finch` entry.
+
+### Added (2026-03-15)
+
+- `start.bat` — one-command local dev startup script (Docker services + API setup + server).
+- `ZenyWeb.Metrics` — Prometheus metric definitions (requests, duration, connections, GraphQL errors).
+- `ZenyWeb.MetricsController` — serves `GET /metrics` in Prometheus text format.
+- `Zeny.TelemetryHandler` — telemetry handlers for Phoenix requests, slow Ecto queries (>1000ms), Oban jobs.
+- Meilisearch config block in `config.exs` and `dev.exs`.
 
 ### Fixed
 
