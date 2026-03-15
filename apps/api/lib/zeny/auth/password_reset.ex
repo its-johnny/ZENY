@@ -74,6 +74,7 @@ defmodule Zeny.Auth.PasswordReset do
          {:ok, updated_user} <- update_password(user, new_password) do
       mark_token_used(record)
       Tokens.revoke_all_refresh_tokens(updated_user.id)
+      Zeny.Audit.log(updated_user.id, "password_reset", "user", updated_user.id)
       {:ok, updated_user}
     end
   end

@@ -32,5 +32,24 @@ defmodule ZenyWeb.Schema.Mutations.CompanyMutations do
       arg :content_type, non_null(:string)
       resolve &CompanyResolver.upload_company_logo/3
     end
+
+    @desc "Invite a user by email to join a company as a manager (requires COMPANY_ADMIN role)"
+    field :invite_manager, non_null(:boolean) do
+      arg :input, non_null(:invite_manager_input)
+      resolve &CompanyResolver.invite_manager/3
+    end
+
+    @desc "Accept a manager invitation using the token from the invitation email"
+    field :accept_invitation, non_null(:accept_invitation_payload) do
+      arg :token, non_null(:string)
+      resolve &CompanyResolver.accept_invitation/3
+    end
+
+    @desc "Remove a manager from a company (requires COMPANY_ADMIN role)"
+    field :remove_manager, non_null(:boolean) do
+      arg :company_id, non_null(:id)
+      arg :user_id, non_null(:id)
+      resolve &CompanyResolver.remove_manager/3
+    end
   end
 end

@@ -385,24 +385,24 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - _Requirements: 7.3, 7.4, 7.5_
 
 - [x] 19. Implement session management
-  - [ ] 19.1 Create session tracking functions
+  - [x] 19.1 Create session tracking functions
     - Create session on login with device info
     - Update last_active_at on API requests
     - List active sessions for user
     - Revoke session and invalidate refresh token
     - _Requirements: 37.1, 37.2, 37.3, 37.4_
   
-  - [ ] 19.2 Implement session cleanup
+  - [x] 19.2 Implement session cleanup
     - Create Oban job to delete sessions inactive >30 days
     - Limit to 10 active sessions per user, revoke oldest
     - _Requirements: 37.6, 37.7_
   
-  - [ ] 19.3 Write property test for session revocation
+  - [x] 19.3 Write property test for session revocation
     - **Property 14: Session revocation invalidates tokens**
     - **Validates: Requirements 37.4**
     - Verify refresh token is invalid after session revocation
   
-  - [ ] 19.4 Write unit tests for session management
+  - [x] 19.4 Write unit tests for session management
     - Test session creation with device info
     - Test session listing
     - Test session revocation
@@ -455,7 +455,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test notification preferences update
     - _Requirements: 8.4, 29.7, 30.7_
 
-- [-] 23. Implement file upload and storage
+- [x] 23. Implement file upload and storage
   - [x] 23.1 Configure ExAws for S3-compatible storage
     - Set up ExAws with S3 adapter
     - Configure bucket, region, credentials from environment
@@ -487,14 +487,14 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test invalid file types are rejected
     - Test oversized files are rejected
   
-  - [ ] 23.5 Write property test for image processing
+  - [x] 23.5 Write property test for image processing
     - **Property 32: Image processing generates variants**
     - **Property 33: Image aspect ratio preservation**
     - **Validates: Requirements 64.1, 64.4**
     - Verify all variants are generated
     - Verify aspect ratio is maintained
   
-  - [ ] 23.6 Write unit tests for file upload
+  - [x] 23.6 Write unit tests for file upload
     - Test successful upload flow
     - Test old file deletion
     - Test CDN URL generation
@@ -573,12 +573,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Delete user_company_role record for target user and company
     - _Requirements: 11.7_
   
-  - [ ] 26.4 Write property test for invitation acceptance
+  - [x] 26.4 Write property test for invitation acceptance
     - **Property 24: Invitation acceptance creates role assignment**
     - **Validates: Requirements 11.3**
     - Verify user_company_role is created on acceptance
   
-  - [-] 26.5 Write unit tests for invitation system
+  - [x] 26.5 Write unit tests for invitation system
     - Test invitation creation
     - Test invitation expiration
     - Test acceptance for existing user
@@ -586,13 +586,13 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test manager removal
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.7_
 
-- [ ] 27. Implement audit logging
-  - [ ] 27.1 Create audit log context module
+- [x] 27. Implement audit logging
+  - [x] 27.1 Create audit log context module
     - Implement log/5 function with user_id, action, resource_type, resource_id, metadata
     - Store audit logs in immutable table
     - _Requirements: 27.1, 27.2_
   
-  - [ ] 27.2 Add audit logging to sensitive operations
+  - [x] 27.2 Add audit logging to sensitive operations
     - Log user registration, login, logout
     - Log password changes and resets
     - Log role assignments and changes
@@ -601,30 +601,30 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Log 2FA enable/disable
     - _Requirements: 27.3_
   
-  - [ ] 27.3 Create audit log query functions
+  - [x] 27.3 Create audit log query functions
     - Implement query with filters: user_id, resource_type, action, date range
     - Restrict access to SUPERADMIN and SUPPORT roles
     - Implement pagination
     - _Requirements: 27.6_
   
-  - [ ] 27.4 Write property test for audit log immutability
+  - [x] 27.4 Write property test for audit log immutability
     - **Property 37: Audit logs are immutable**
     - **Validates: Requirements 27.4**
     - Verify audit log entries cannot be updated or deleted
   
-  - [ ] 27.5 Write property test for audit log fields
+  - [x] 27.5 Write property test for audit log fields
     - **Property 36: Audit logs contain required fields**
     - **Validates: Requirements 27.2**
     - Verify all required fields are present
   
-  - [ ] 27.6 Write unit tests for audit logging
+  - [x] 27.6 Write unit tests for audit logging
     - Test log creation
     - Test query with filters
     - Test access control
     - Test retention
     - _Requirements: 27.2, 27.3, 27.5, 27.6_
 
-- [ ] 28. Create GraphQL schema for users and companies
+- [x] 28. Create GraphQL schema for users and companies
   - Define User, Company, CompanyRole, Session types
   - Define NotificationPreferences type
   - Create updateProfile, uploadAvatar, deleteAccount, exportData mutations
@@ -633,7 +633,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Create mySessions query and revokeSession mutation
   - _Requirements: 35.1, 35.2, 35.3_
 
-- [ ] 29. Checkpoint - Verify user and company management
+- [x] 29. Checkpoint - Verify user and company management
   - Test profile updates end-to-end
   - Test avatar upload and processing
   - Test company creation and management
@@ -644,7 +644,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 
 ### Phase 4: Event & Venue Management (Week 7)
 
-- [ ] 30. Implement venue management
+- [x] 30. Implement venue management
   - [ ] 30.1 Create Venue schema and context
     - Define Ecto schema for venues table
     - Implement create_venue/2 with company_id and venue data
@@ -676,8 +676,8 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test venue reuse across events
     - _Requirements: 14.1, 14.2, 14.5, 14.6_
 
-- [ ] 31. Implement event management
-  - [ ] 31.1 Create Event schema and context
+- [x] 31. Implement event management
+  - [x] 31.1 Create Event schema and context
     - Define Ecto schema for events table
     - Implement create_event/2 with company_id and event data
     - Validate required fields: title, start_date, end_date, venue
@@ -685,66 +685,66 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Set initial visibility to draft
     - _Requirements: 12.1, 12.2, 12.3, 12.5_
   
-  - [ ] 31.2 Create event update function
+  - [x] 31.2 Create event update function
     - Implement update_event/2 with authorization check
     - Allow updating title, description, category, tags, dates, venue
     - Verify user has MANAGER or COMPANY_ADMIN role for company
     - _Requirements: 12.4, 12.6, 12.7_
   
-  - [ ] 31.3 Implement event visibility management
+  - [x] 31.3 Implement event visibility management
     - Create publish_event/1 to change visibility to published
     - Create archive_event/1 to change visibility to archived
     - Verify authorization for visibility changes
     - Record visibility changes in audit log
     - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.7_
   
-  - [ ] 31.4 Create event delete function
+  - [x] 31.4 Create event delete function
     - Implement delete_event/1 with authorization check
     - Verify user has MANAGER or COMPANY_ADMIN role
     - _Requirements: 13.5_
   
-  - [ ] 31.5 Write property test for date validation
+  - [x] 31.5 Write property test for date validation
     - **Property 22: Date range validation**
     - **Validates: Requirements 12.3**
     - Test start_date after end_date is rejected
     - Test valid date range is accepted
   
-  - [ ] 31.6 Write property test for draft visibility
+  - [x] 31.6 Write property test for draft visibility
     - **Property 28: Draft events are hidden from public**
     - **Validates: Requirements 13.2**
     - Verify draft events don't appear in public listings
   
-  - [ ] 31.7 Write property test for published visibility
+  - [x] 31.7 Write property test for published visibility
     - **Property 29: Published events are discoverable**
     - **Validates: Requirements 13.3, 15.1**
     - Verify published events appear in public listings
   
-  - [ ] 31.8 Write property test for visibility transitions
+  - [x] 31.8 Write property test for visibility transitions
     - **Property 30: Event visibility transitions**
     - **Validates: Requirements 13.3, 13.4**
     - Test draft → published → archived transitions
   
-  - [ ] 31.9 Write unit tests for event management
+  - [x] 31.9 Write unit tests for event management
     - Test event creation
     - Test event update
     - Test visibility changes
     - Test authorization checks
     - _Requirements: 12.1, 12.2, 12.4, 13.3, 13.4, 13.5_
 
-- [ ] 32. Implement event listing and filtering
-  - [ ] 32.1 Create event query resolvers
+- [x] 32. Implement event listing and filtering
+  - [x] 32.1 Create event query resolvers
     - Implement event(id) query
     - Implement events query with filters: company_id, category, date range, visibility
     - Filter by visibility: only published for public, all for managers
     - Implement pagination with limit and offset
     - _Requirements: 15.1, 15.2, 15.4, 15.5, 15.6_
   
-  - [ ] 32.2 Add event sorting
+  - [x] 32.2 Add event sorting
     - Support sorting by start_date and relevance
     - Default to start_date ascending
     - _Requirements: 15.4_
   
-  - [ ] 32.3 Write unit tests for event queries
+  - [x] 32.3 Write unit tests for event queries
     - Test public event listing (only published)
     - Test manager event listing (includes drafts)
     - Test filtering by category
@@ -761,7 +761,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Create event, events, venue, venues queries
   - _Requirements: 35.1, 35.2, 35.3, 35.5_
 
-- [ ] 34. Checkpoint - Verify event and venue management
+- [~] 34. Checkpoint - Verify event and venue management
   - Test venue creation and management
   - Test event creation with venue association
   - Test event visibility transitions

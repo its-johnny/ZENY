@@ -47,7 +47,7 @@ defmodule Zeny.Accounts.GdprTest do
 
       # PII is anonymized
       assert updated.email == "deleted_#{user.id}@deleted.zeny.es"
-      assert updated.username == "deleted_#{user.id}"
+      assert updated.username == "deleted_#{String.slice(user.id, 0, 8)}"
       assert is_nil(updated.phone)
       assert is_nil(updated.avatar_url)
       assert is_nil(updated.verified_at)
@@ -85,7 +85,8 @@ defmodule Zeny.Accounts.GdprTest do
       Repo.insert!(%RefreshToken{
         user_id: user.id,
         token_hash: "somehash",
-        expires_at: DateTime.add(now, 3600, :second)
+        expires_at: DateTime.add(now, 3600, :second),
+        created_at: now
       })
 
       assert {:ok, :account_deleted} = Accounts.delete_account(user, "Password1!")

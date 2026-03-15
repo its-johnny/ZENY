@@ -16,6 +16,15 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
       resolve &ProfileResolver.update_profile/3
     end
 
+    @desc "Upload an avatar image for the authenticated user (base64-encoded, max 5MB, JPEG/PNG/WebP)"
+    field :upload_avatar, non_null(:user) do
+      @desc "Base64-encoded file content"
+      arg :content, non_null(:string)
+      @desc "MIME type: image/jpeg, image/png, or image/webp"
+      arg :content_type, non_null(:string)
+      resolve &ProfileResolver.upload_avatar/3
+    end
+
     @desc "Request an email change — stores pending_email, sends verification (requires auth)"
     field :request_email_change, non_null(:boolean) do
       arg :new_email, non_null(:string)
@@ -31,6 +40,12 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
     field :delete_account, non_null(:boolean) do
       arg :password, non_null(:string)
       resolve &ProfileResolver.delete_account/3
+    end
+
+    @desc "Revoke an active session by ID, invalidating its refresh tokens (requires auth)"
+    field :revoke_session, non_null(:boolean) do
+      arg :session_id, non_null(:id)
+      resolve &ProfileResolver.revoke_session/3
     end
   end
 end

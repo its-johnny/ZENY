@@ -31,6 +31,26 @@ defmodule Zeny.Workers.ProcessImage do
     {:medium, 400}
   ]
 
+  @doc """
+  Generates all size variants from a `Vix.Vips.Image` without uploading to S3.
+
+  Returns `{:ok, %{thumbnail: binary, small: binary, medium: binary}}` where
+  each binary is a WebP-encoded image, or `{:error, reason}` on failure.
+
+  This function is public to allow unit testing of the image processing logic
+  independently of S3 connectivity.
+
+  Requirements: 64.1, 64.2, 64.4, 64.5
+  """
+  def generate_variants(image) do
+    Enum.reduce_while(@variants, {:ok, %{}}, fn {name, size}, {:ok, acc} ->
+      case encode_variant(image, size) do
+        {:ok, binary} -> {:cont, {:ok, Map.put(acc, name, binary)}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"user_id" => user_id, "source_key" => source_key}}) do
     with {:ok, binary} <- download(source_key),
@@ -73,10 +93,15 @@ defmodule Zeny.Workers.ProcessImage do
   end
 
   defp process_variant(image, user_id, name, size) do
-    with {:ok, resized} <- Image.thumbnail(image, size, fit: :cover),
-         {:ok, webp_binary} <- Image.write(resized, :memory, suffix: ".webp", strip_metadata: true) do
+    with {:ok, webp_binary} <- encode_variant(image, size) do
       key = "avatars/#{user_id}/#{name}.webp"
       Storage.upload(key, webp_binary, "image/webp")
+    end
+  end
+
+  defp encode_variant(image, size) do
+    with {:ok, resized} <- Image.thumbnail(image, size, fit: :cover) do
+      Image.write(resized, :memory, suffix: ".webp", strip_metadata: true)
     end
   end
 

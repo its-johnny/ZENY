@@ -6,21 +6,29 @@ defmodule Zeny.Accounts do
   alias Ecto.Multi
   alias Zeny.Accounts.Session
   alias Zeny.Accounts.User
+  alias Zeny.Audit
   alias Zeny.Auth.PasswordReset
   alias Zeny.Auth.PhoneVerification
   alias Zeny.Auth.RefreshToken
   alias Zeny.Auth.Tokens
   alias Zeny.Auth.TwoFactor
   alias Zeny.Repo
+  alias Zeny.Workers.DataExportWorker
+  alias Zeny.Workers.SendAccountDeletionEmail
 
   @max_failed_attempts 5
   @lockout_minutes 15
 
   @doc "Registers a new user with the given attributes."
   def register_user(attrs) do
-    %User{}
-    |> User.registration_changeset(attrs)
-    |> Repo.insert()
+    case %User{} |> User.registration_changeset(attrs) |> Repo.insert() do
+      {:ok, user} = result ->
+        Audit.log(user.id, "user_registered", "user", user.id)
+        result
+
+      error ->
+        error
+    end
   end
 
   @doc "Gets a user by ID. Returns nil if not found."
@@ -60,6 +68,7 @@ defmodule Zeny.Accounts do
         if TwoFactor.enabled?(authenticated_user) do
           {:ok, :two_factor_required, authenticated_user}
         else
+          Audit.log(authenticated_user.id, "user_logged_in", "user", authenticated_user.id)
           {:ok, authenticated_user}
         end
 
@@ -150,8 +159,12 @@ defmodule Zeny.Accounts do
         |> Multi.delete_all(:refresh_tokens, matching_refresh_tokens(user_id, device_info))
         |> Repo.transaction()
         |> case do
-          {:ok, result} -> {:ok, result}
-          {:error, _op, reason, _changes} -> {:error, reason}
+          {:ok, result} ->
+            Audit.log(user_id, "session_revoked", "session", session_id)
+            {:ok, result}
+
+          {:error, _op, reason, _changes} ->
+            {:error, reason}
         end
     end
   end
@@ -262,16 +275,20 @@ defmodule Zeny.Accounts do
   def upload_avatar(%User{} = user, binary, content_type) do
     with :ok <- Zeny.Storage.validate_avatar_type(content_type),
          :ok <- Zeny.Storage.validate_avatar_size(binary) do
-      old_key = Zeny.Storage.key_from_url(user.avatar_url)
-      key = "avatars/#{user.id}/#{Ecto.UUID.generate()}"
+      do_upload_avatar(user, binary, content_type)
+    end
+  end
 
-      with {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
-        if old_key, do: Zeny.Storage.delete(old_key)
+  defp do_upload_avatar(%User{} = user, binary, content_type) do
+    old_key = Zeny.Storage.key_from_url(user.avatar_url)
+    key = "avatars/#{user.id}/#{Ecto.UUID.generate()}"
 
-        user
-        |> User.avatar_changeset(%{avatar_url: url})
-        |> Repo.update()
-      end
+    with {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
+      if old_key, do: Zeny.Storage.delete(old_key)
+
+      user
+      |> User.avatar_changeset(%{avatar_url: url})
+      |> Repo.update()
     end
   end
 
@@ -423,7 +440,7 @@ defmodule Zeny.Accounts do
 
   defp enqueue_deletion_confirmation_email(%User{} = user) do
     %{"user_id" => user.id, "email" => user.email}
-    |> Zeny.Workers.SendAccountDeletionEmail.new()
+    |> SendAccountDeletionEmail.new()
     |> Oban.insert!()
 
     :ok
@@ -432,10 +449,12 @@ defmodule Zeny.Accounts do
   defp anonymize_and_cleanup(%User{} = user) do
     # Use a random bcrypt hash so the account cannot be logged into.
     dummy_hash = Bcrypt.hash_pwd_salt(Ecto.UUID.generate(), log_rounds: 12)
+    # Truncate UUID to 8 chars so "deleted_<8chars>" stays within the 30-char DB constraint
+    short_id = String.slice(user.id, 0, 8)
 
     anonymized_attrs = %{
       email: "deleted_#{user.id}@deleted.zeny.es",
-      username: "deleted_#{user.id}",
+      username: "deleted_#{short_id}",
       phone: nil,
       avatar_url: nil,
       password_hash: dummy_hash,
@@ -454,17 +473,7 @@ defmodule Zeny.Accounts do
   end
 
   defp log_account_deletion(user_id) do
-    Repo.insert_all("audit_logs", [
-      %{
-        id: Ecto.UUID.generate(),
-        user_id: user_id,
-        action: "account_deleted",
-        resource_type: "user",
-        resource_id: user_id,
-        metadata: "{}",
-        created_at: DateTime.utc_now() |> DateTime.truncate(:second)
-      }
-    ])
+    Audit.log(user_id, "account_deleted", "user", user_id)
   end
 
   # ---------------------------------------------------------------------------
@@ -484,7 +493,7 @@ defmodule Zeny.Accounts do
   """
   def request_data_export(user_id) do
     %{"user_id" => user_id}
-    |> Zeny.Workers.DataExportWorker.new()
+    |> DataExportWorker.new()
     |> Oban.insert!()
 
     {:ok, :export_queued}

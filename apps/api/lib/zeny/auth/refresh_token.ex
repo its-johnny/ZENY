@@ -12,7 +12,7 @@ defmodule Zeny.Auth.RefreshToken do
     field :token_hash, :string
     field :device_info, :map, default: %{}
     field :expires_at, :utc_datetime
-    field :created_at, :utc_datetime, autogenerate: {DateTime, :utc_now, []}
+    field :created_at, :utc_datetime
   end
 
   @doc "Changeset for inserting a new refresh token record."

@@ -108,9 +108,73 @@ defmodule ZenyWeb.Resolvers.CompanyResolver do
 
   def upload_company_logo(_parent, _args, _ctx), do: {:error, "unauthenticated"}
 
+  @doc """
+  Invites a user by email to join a company. Requires COMPANY_ADMIN role.
+
+  Requirements: 11.1, 11.2
+  """
+  def invite_manager(_parent, %{input: input}, %{context: %{current_user: user}}) do
+    role = input |> Map.get(:role, :manager) |> role_atom_to_string()
+
+    case Companies.invite_manager(user, input.company_id, input.email, role) do
+      {:ok, _} -> {:ok, true}
+      {:error, :unauthorized} -> {:error, "unauthorized"}
+      {:error, :not_found} -> {:error, "not_found"}
+      {:error, %Ecto.Changeset{} = cs} -> {:error, format_changeset_errors(cs)}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def invite_manager(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc """
+  Accepts a manager invitation using the plain-text token.
+
+  Requirements: 11.3, 11.4, 11.5
+  """
+  def accept_invitation(_parent, %{token: token}, %{context: %{current_user: user}}) do
+    case Companies.accept_invitation(user, token) do
+      {:ok, %{role: role, invitation: invitation}} ->
+        company = Companies.get_company(invitation.company_id)
+        {:ok, %{company: company, role: role.role}}
+
+      {:error, :invalid_token} ->
+        {:error, "invalid_token"}
+
+      {:error, :invitation_expired} ->
+        {:error, "invitation_expired"}
+
+      {:error, reason} ->
+        {:error, inspect(reason)}
+    end
+  end
+
+  def accept_invitation(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc """
+  Removes a manager from a company. Requires COMPANY_ADMIN role.
+
+  Requirements: 11.7
+  """
+  def remove_manager(_parent, %{company_id: company_id, user_id: target_user_id}, %{
+        context: %{current_user: user}
+      }) do
+    case Companies.remove_manager(user, company_id, target_user_id) do
+      {:ok, _} -> {:ok, true}
+      {:error, :unauthorized} -> {:error, "unauthorized"}
+      {:error, :not_found} -> {:error, "not_found"}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def remove_manager(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
   # ---------------------------------------------------------------------------
   # Private helpers
   # ---------------------------------------------------------------------------
+
+  defp role_atom_to_string(:company_admin), do: "COMPANY_ADMIN"
+  defp role_atom_to_string(_), do: "MANAGER"
 
   defp format_changeset_errors(%Ecto.Changeset{} = changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
