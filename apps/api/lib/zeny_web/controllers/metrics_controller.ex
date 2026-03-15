@@ -2,7 +2,7 @@ defmodule ZenyWeb.MetricsController do
   use ZenyWeb, :controller
 
   def index(conn, _params) do
-    metrics = TelemetryMetricsPrometheus.scrape()
+    metrics = TelemetryMetricsPrometheus.Core.scrape()
 
     conn
     |> put_resp_content_type("text/plain")

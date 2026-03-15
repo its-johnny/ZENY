@@ -12,6 +12,6 @@
   },
   "then": {
     "type": "runCommand",
-    "command": "cd apps/api && mix credo --strict"
+    "command": "powershell -Command \"Push-Location apps\\api; mix credo --strict; Pop-Location\""
   }
 }

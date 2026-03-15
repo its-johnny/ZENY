@@ -30,7 +30,7 @@ defmodule ZenyWeb.Plugs.SecurityHeaders do
     base-uri 'self';
     form-action 'self';
     """
-    |> String.replace("\n", " ")
+    |> String.replace(~r/\r?\n/, " ")
     |> String.trim()
   end
 
