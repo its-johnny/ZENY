@@ -222,17 +222,39 @@ PR template must include:
 
 ## Windows Development — Known Gotchas (MUST READ)
 
-This project runs on Windows. Every agent MUST be aware of these before writing any Elixir code:
+This project runs on Windows but the **Kiro agent terminal is WSL (Ubuntu)**, not PowerShell or cmd. Every agent MUST be aware of these before writing any Elixir code:
 
-### 1. Shell commands — never use `&&`
-`cd dir && command` fails on Windows cmd. Always use PowerShell syntax in hooks and scripts:
+### 0. Agent terminal is WSL — not PowerShell
+
+The Kiro agent runs shell commands inside WSL (Ubuntu). PowerShell is also available but has an older Elixir (1.14) — always use WSL for `mix`.
+
+Key constraints:
+- The `cwd` parameter in Kiro tool calls gets converted to a Windows path and **fails in WSL**. Use a helper shell script at the repo root instead:
+
+```bash
+# Run mix commands via helper script from repo root
+bash run_in_api.sh mix test
+bash run_in_api.sh mix compile --warnings-as-errors
 ```
-powershell -Command "Push-Location apps\api; mix credo --strict; Pop-Location"
+
+- The repo path contains `!TFG` which triggers bash history expansion. Always invoke scripts with `bash --norc --noprofile` or via the helper script pattern.
+- PowerShell is available for `git`, `docker`, and Windows-native commands.
+- Elixir version in WSL: managed by `asdf` (1.15+). Verify with `bash run_in_api.sh elixir --version`.
+
+### 1. Shell commands — never use `&&` in PowerShell
+
+`cd dir && command` fails on Windows cmd/PowerShell. Use semicolons:
+
+```powershell
+Push-Location apps\api; mix credo --strict; Pop-Location
 ```
-In Kiro tool calls, use the `cwd` parameter instead of `cd`.
+
+In WSL (agent default), standard bash `&&` works fine.
 
 ### 2. Heredoc line endings — always strip `\r`
+
 Elixir heredocs in CRLF files embed `\r\n`. When building HTTP header values:
+
 ```elixir
 # WRONG — leaves \r in header, causes Plug.Conn.InvalidHeaderError
 |> String.replace("\n", " ")
@@ -242,8 +264,10 @@ Elixir heredocs in CRLF files embed `\r\n`. When building HTTP header values:
 ```
 
 ### 3. Redix pool — correct process names and error handling
+
 The Redis pool uses `:redix_pool_0` through `:redix_pool_4`. Never use `:redix`.
 `:noproc` is an exit, not an exception — always add `catch :exit` alongside `rescue`:
+
 ```elixir
 rescue
   error -> %{status: "unhealthy", error: inspect(error)}
@@ -253,38 +277,79 @@ end
 ```
 
 ### 4. Redix.start_link/2 — keyword opts go to start_link/1
+
 `start_link/2` only accepts `(binary_uri, keyword)`. For host/port config, merge name into opts:
+
 ```elixir
 opts = [host: "localhost", port: 6379, database: 0, name: :my_conn]
 {Redix, :start_link, [opts]}   # start_link/1, NOT start_link/2
 ```
 
 ### 5. Migrations — watch for duplicate index names
+
 `unique_index(:table, [:col])` and `index(:table, [:col])` generate the same index name.
 Remove the redundant non-unique index — the unique one already covers lookups.
 
 ### 6. Oban migration — must be created manually
+
 Oban tables are NOT created by `mix ecto.setup`. Always add a migration:
+
 ```elixir
 def up, do: Oban.Migration.up(version: 12)
 def down, do: Oban.Migration.down(version: 1)
 ```
+
 If migrations are in a dirty state (tables exist but schema_migrations is empty), run `mix ecto.reset`.
 
 ### 7. Gettext — use the new backend API
+
 ```elixir
 use Gettext.Backend, otp_app: :zeny   # correct
 use Gettext, otp_app: :zeny           # deprecated
 ```
 
-### 8. Quality gate commands on Windows
-Use `pushd`/`popd` instead of `cd`:
-```bat
-pushd apps\api
+### 8. Oban test mode — use `:manual`, not `:inline`
+
+`:inline` executes jobs synchronously but bypasses the Oban queue, so `assert_enqueued/1` always fails.
+Use `:manual` in `config/test.exs` so jobs are enqueued but not executed:
+
+```elixir
+config :zeny, Oban, testing: :manual
+```
+
+Then in tests use `assert_enqueued(worker: MyWorker, args: %{...})`.
+
+### 9. bcrypt_elixir NIF — recompile in WSL if tests fail
+
+If tests fail with `Bcrypt.Base.gen_salt/2 undefined` or similar NIF errors, the NIF was compiled for Windows but not WSL. Fix:
+
+```bash
+# From repo root in WSL
+bash run_in_api.sh mix deps.compile bcrypt_elixir --force
+# For test env too
+bash run_in_api.sh env MIX_ENV=test mix deps.compile bcrypt_elixir --force
+```
+
+`build-essential` is already installed in WSL — no extra setup needed.
+
+### 10. Quality gate commands
+
+From WSL (agent default):
+
+```bash
+bash run_in_api.sh mix compile --warnings-as-errors
+bash run_in_api.sh mix credo --strict
+bash run_in_api.sh mix test
+```
+
+From PowerShell (human dev):
+
+```powershell
+Push-Location apps\api
 mix compile --warnings-as-errors
 mix credo --strict
 mix test
-popd
+Pop-Location
 ```
 
 ---
@@ -295,7 +360,7 @@ popd
 2. Multi-provider payment idempotency and reconciliation
 3. Performance targets under concurrent spikes (50k users, <300ms p99)
 4. Security hardening completeness before launch
-5. `bcrypt_elixir` requires C build tools on Windows — use Docker or VS Build Tools
+5. `bcrypt_elixir` NIF must be compiled separately for WSL and Windows native environments
 
 ---
 

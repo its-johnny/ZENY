@@ -1,13 +1,13 @@
 {
   "enabled": true,
   "name": "Windows Gotchas Reminder",
-  "description": "Before executing any spec task, remind the agent to review the Windows development gotchas in AGENTS.md to avoid known pitfalls",
+  "description": "Before executing any spec task, remind the agent about the WSL terminal environment and known Windows/Elixir gotchas",
   "version": "1",
   "when": {
     "type": "preTaskExecution"
   },
   "then": {
     "type": "askAgent",
-    "prompt": "Before starting this task, review the \"Windows Development — Known Gotchas\" section in AGENTS.md. Key reminders:\n1. Use `cwd` parameter in tool calls, never `cd` commands\n2. Strip `\\r\\n` with `~r/\\r?\\n/` in heredocs used for HTTP headers\n3. Redix pool names are `:redix_pool_0` to `:redix_pool_4`, never `:redix`\n4. `:noproc` is an exit — use `catch :exit` not just `rescue`\n5. `Redix.start_link/2` only takes `(uri, opts)` — use `start_link/1` for keyword config\n6. Check migrations for duplicate index names before running\n7. Oban needs its own migration — `Oban.Migration.up(version: 12)`\n8. Use `use Gettext.Backend` not `use Gettext`\nConfirm you have reviewed these before proceeding."
+    "prompt": "Before starting this task, review the \"Windows Development — Known Gotchas\" section in AGENTS.md. Critical reminders for this environment:\n\n**Terminal**: The agent runs in WSL (Ubuntu). The `cwd` parameter in tool calls is converted to a Windows path and FAILS in WSL. Always run mix commands via the helper script from the repo root:\n  bash run_in_api.sh mix test\n  bash run_in_api.sh mix compile --warnings-as-errors\n  bash run_in_api.sh mix credo --strict\n\n**bcrypt NIF**: If tests fail with 'Bcrypt.Base.gen_salt/2 undefined', recompile the NIF in WSL:\n  bash run_in_api.sh mix deps.compile bcrypt_elixir --force\n  bash run_in_api.sh env MIX_ENV=test mix deps.compile bcrypt_elixir --force\n\n**Oban tests**: Use `testing: :manual` in config/test.exs (not `:inline`) so assert_enqueued/1 works.\n\n**Authorization**: Always check resource existence before authorization in context functions — return {:error, :not_found} before {:error, :unauthorized}.\n\n**Heredocs**: Strip \\r\\n with `~r/\\r?\\n/` not `\\n` when building HTTP header values.\n\n**Redix**: Pool names are :redix_pool_0 to :redix_pool_4. Catch `:exit` alongside `rescue` for :noproc errors.\n\n**Oban migration**: Must be created manually — `Oban.Migration.up(version: 12)`.\n\n**Gettext**: Use `use Gettext.Backend, otp_app: :zeny` not `use Gettext`.\n\nConfirm you have reviewed these before proceeding."
   }
 }
