@@ -48,13 +48,15 @@ if config_env() == :prod do
     ],
     secret_key_base: secret_key_base
 
-  # Configure Guardian JWT secret
-  config :zeny, Zeny.Auth.Guardian,
-    secret_key: System.get_env("JWT_SECRET") ||
-      raise """
-      environment variable JWT_SECRET is missing.
-      You can generate one by calling: mix phx.gen.secret
-      """
+  # Configure Guardian JWT keys (RS256)
+  # Generate with: openssl genrsa -out private.pem 2048 && openssl rsa -in private.pem -pubout -out public.pem
+  config :zeny, :jwt_private_key,
+    System.get_env("JWT_PRIVATE_KEY") ||
+      raise("environment variable JWT_PRIVATE_KEY is missing.")
+
+  config :zeny, :jwt_public_key,
+    System.get_env("JWT_PUBLIC_KEY") ||
+      raise("environment variable JWT_PUBLIC_KEY is missing.")
 
   # Configure Redis
   redis_url = System.get_env("REDIS_URL") || "redis://localhost:6379/0"

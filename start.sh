@@ -7,7 +7,7 @@ echo "============================================================"
 echo ""
 
 # ── 1. Docker services ──────────────────────────────────────────
-echo "[1/4] Starting Docker infrastructure services..."
+echo "[1/3] Starting Docker infrastructure services..."
 
 if [ ! -f "infrastructure/docker/.env" ]; then
   echo "  .env not found, copying from .env.example..."
@@ -19,7 +19,7 @@ echo "  Docker services started."
 
 # ── 2. Wait for services to be healthy ──────────────────────────
 echo ""
-echo "[2/4] Waiting for services to be healthy (up to 60s)..."
+echo "[2/3] Waiting for services to be healthy (up to 60s)..."
 attempts=0
 while docker compose -f infrastructure/docker/docker-compose.yml ps --format "{{.Health}}" 2>/dev/null | grep -qi "starting"; do
   attempts=$((attempts + 1))
@@ -34,7 +34,7 @@ echo "  Services ready."
 
 # ── 3. API dependencies and database ────────────────────────────
 echo ""
-echo "[3/4] Setting up API (deps + database)..."
+echo "[3/3] Setting up API (deps + database)..."
 
 cd apps/api
 
@@ -49,9 +49,7 @@ mix ecto.setup || {
 
 cd ../..
 
-# ── 4. Start the API ────────────────────────────────────────────
-echo ""
-echo "[4/4] Starting Phoenix API server..."
+# ── Start the API ────────────────────────────────────────────────
 echo ""
 echo "============================================================"
 echo " Services running:"
@@ -64,8 +62,7 @@ echo "   Meilisearch  http://localhost:7700"
 echo "============================================================"
 echo ""
 echo " Press Ctrl+C to stop the API server."
-echo " To stop Docker services run:"
-echo "   docker compose -f infrastructure/docker/docker-compose.yml down"
+echo " To stop Docker services: docker compose -f infrastructure/docker/docker-compose.yml down"
 echo ""
 
 cd apps/api

@@ -6,17 +6,17 @@ Phase status and milestone tracking. See `.kiro/specs/core-platform-foundation/t
 
 ## Phase 1 — Core Infrastructure
 
-Status: in progress
+Status: completed
 
 - [x] Nx monorepo and project structure
 - [x] Docker Compose development environment
 - [x] Phoenix API application initialized
-- [-] Database schema and migrations (in progress)
+- [x] Database schema and migrations
 - [x] Redis caching and sessions
 - [x] Health check and metrics endpoints
 - [x] CI/CD pipeline (GitHub Actions)
-- [ ] Project documentation
-- [ ] Infrastructure checkpoint
+- [x] Project documentation
+- [x] Infrastructure checkpoint
 
 ---
 

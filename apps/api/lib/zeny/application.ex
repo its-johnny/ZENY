@@ -15,6 +15,10 @@ defmodule Zeny.Application do
         ZenyWeb.Telemetry,
         # Start the Ecto repository
         Zeny.Repo,
+        # Start JWT key fetcher (RS256 key pair)
+        Zeny.Auth.KeyFetcher,
+        # Start rate limiter (Redis-backed, distributed)
+        {Zeny.RateLimiter, [url: System.get_env("REDIS_URL") || "redis://localhost:6379"]},
         # Start the PubSub system
         {Phoenix.PubSub, name: Zeny.PubSub},
         # Start Finch for HTTP requests

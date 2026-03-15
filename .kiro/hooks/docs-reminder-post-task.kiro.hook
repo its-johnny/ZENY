@@ -1,13 +1,15 @@
 {
   "enabled": true,
   "name": "Docs Reminder",
-  "description": "After each spec task completes, reminds the agent to update CONTEXT.md and ROADMAP.md with the correct format",
+  "description": "After each spec task completes, reminds the agent to update CONTEXT.md with critical must known knowledge with the correct format",
   "version": "1",
   "when": {
     "type": "postTaskExecution"
   },
   "then": {
     "type": "askAgent",
-    "prompt": "A spec task just completed. Update these files before considering the task done:\n\n1. CONTEXT.md — This is working memory, NOT a changelog. Update factual state: what now exists, what is still missing, any new gotchas discovered. Do NOT add timestamped log entries or bullet lists of what changed.\n2. ROADMAP.md — Update the status of the relevant phase and tick off completed milestones.\n\nDo NOT touch CHANGELOG.md — it is only updated on major releases, not per task."
-  }
+    "prompt": "A spec task just completed. Update these files before considering the task done:\n\n1. CONTEXT.md — This is working memory, NOT a changelog. Update factual state: what now exists, what is still missing, any new gotchas discovered. Do NOT add timestamped log entries or bullet lists of what changed.\n2. ROADMAP.md — Update the status of the relevant phase and tick off completed milestones."
+  },
+  "workspaceFolderName": "ZENY-ia-2",
+  "shortName": "docs-reminder-post-task"
 }

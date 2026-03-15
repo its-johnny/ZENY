@@ -14,7 +14,6 @@ defmodule Zeny.Repo.Migrations.CreateTwoFactorAuth do
     end
 
     create unique_index(:two_factor_auth, [:user_id])
-    create index(:two_factor_auth, [:user_id], name: :idx_two_factor_auth_user)
   end
 
   def down do

@@ -71,23 +71,18 @@ Service URLs once running:
 
 ## Documentation Update Rules (MANDATORY)
 
-Every change — no matter how small — that touches functionality, schema,
-config, or architecture MUST update these files before the task is done:
+Every change that touches functionality, schema, config, or architecture MUST update these files:
 
 ### CONTEXT.md
-- Add a new `## Latest Iteration Update (YYYY-MM-DD)` section
-- Describe what changed, what files were created/modified
-- Update `## Phase Status Snapshot` if a phase progressed
-- Update `## Short-Term Next Steps` to reflect what comes next
+- Keep it factual and current — it is working memory, not a changelog
+- Update what now exists, what is still missing, any new gotchas or bugs discovered
+- Update `## Phase Status` if a phase progressed
+- Update `## Next Up` to reflect what comes next
+- Do NOT add timestamped log entries or bullet lists of what changed
 
 ### ROADMAP.md
 - Update the status of the relevant phase (`in progress` / `completed`)
 - Tick off completed milestones under the current phase
-
-### CHANGELOG.md
-- Add entries under `## [Unreleased]`
-- Use `### Added`, `### Changed`, `### Fixed`, `### Removed` subsections
-- Be specific: list file names and what changed
 
 ### When NOT required
 - Pure documentation edits (typo fixes, comment updates)
@@ -221,7 +216,7 @@ PR template must include:
 - Scope of change
 - Security impact (or "none")
 - Performance impact (or "none")
-- Docs updated: yes/no (CONTEXT.md, ROADMAP.md, CHANGELOG.md)
+- Docs updated: yes/no (CONTEXT.md, ROADMAP.md)
 
 ---
 
@@ -312,7 +307,7 @@ popd
 |---|---|---|---|
 | Lint on API save | `fileEdited` on `apps/api/**/*.ex` | `mix credo --strict` in `apps/api` | Catch style issues immediately |
 | Test on API save | `fileEdited` on `apps/api/**/*.ex` | `mix test` in `apps/api` | Fast feedback loop |
-| Docs reminder | `postTaskExecution` | Remind agent to update CONTEXT.md, ROADMAP.md, CHANGELOG.md | Enforce doc cadence |
+| Docs reminder | `postTaskExecution` | Remind agent to update CONTEXT.md and ROADMAP.md | Enforce doc cadence |
 | Security check | `preToolUse` on write tools | Verify no hardcoded secrets or raw SQL | Prevent security regressions |
 
 ### Steering Files (create in `.kiro/steering/`)
