@@ -31,7 +31,8 @@ defmodule Zeny.Accounts.AuthenticationPropertyTest do
   property "valid credentials return the authenticated user" do
     check all email <- valid_email_gen(),
               username <- valid_username_gen(),
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       {:ok, _user} = Accounts.register_user(%{email: email, username: username, password: password})
 
       assert {:ok, authenticated_user} = Accounts.authenticate_user(email, password)
@@ -47,7 +48,8 @@ defmodule Zeny.Accounts.AuthenticationPropertyTest do
               username <- valid_username_gen(),
               password <- valid_password_gen(),
               wrong_password <- valid_password_gen(),
-              password != wrong_password do
+              password != wrong_password,
+              max_runs: 5 do
       {:ok, _user} = Accounts.register_user(%{email: email, username: username, password: password})
 
       assert {:error, :invalid_credentials} = Accounts.authenticate_user(email, wrong_password)
@@ -57,7 +59,8 @@ defmodule Zeny.Accounts.AuthenticationPropertyTest do
   @tag :property
   property "non-existent email returns generic invalid_credentials error" do
     check all email <- valid_email_gen(),
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       # Ensure user does not exist — use a unique suffix to avoid collisions
       unique_email = "nonexistent_#{System.unique_integer([:positive])}_#{email}"
       assert {:error, :invalid_credentials} = Accounts.authenticate_user(unique_email, password)

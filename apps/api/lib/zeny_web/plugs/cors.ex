@@ -6,7 +6,7 @@ defmodule ZenyWeb.Plugs.CORS do
 
   def allowed_origins do
     origins = System.get_env("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:19006")
-    
+
     origins
     |> String.split(",")
     |> Enum.map(&String.trim/1)
