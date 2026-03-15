@@ -34,6 +34,16 @@ defmodule ZenyWeb.Router do
     end
   end
 
+  # OAuth2 callbacks — Ueberauth handles the redirect and callback phases
+  scope "/auth", ZenyWeb do
+    pipe_through :api
+
+    get "/:provider", OAuthController, :request
+    get "/:provider/callback", OAuthController, :callback
+    # Apple Sign-In uses POST for its callback
+    post "/:provider/callback", OAuthController, :callback
+  end
+
   # REST API for webhooks
   scope "/api/v1", ZenyWeb do
     pipe_through :api

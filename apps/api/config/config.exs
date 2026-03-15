@@ -24,11 +24,13 @@ config :logger, :console,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
-# Configure Guardian for JWT authentication
+# Configure Guardian for JWT authentication with RS256
+# RSA keys are loaded from environment variables (PEM format) or priv/keys/ in dev
 config :zeny, Zeny.Auth.Guardian,
   issuer: "zeny-api",
+  allowed_algos: ["RS256"],
   ttl: {15, :minutes},
-  secret_key: System.get_env("JWT_SECRET") || "default_dev_secret_key_change_in_production"
+  secret_fetcher: Zeny.Auth.KeyFetcher
 
 # Configure Oban for background jobs
 config :zeny, Oban,
@@ -40,6 +42,7 @@ config :zeny, Oban,
   queues: [
     default: 10,
     emails: 20,
+    sms: 10,
     webhooks: 15,
     notifications: 25,
     images: 10,
@@ -49,16 +52,6 @@ config :zeny, Oban,
 # Configure Swoosh for email
 config :zeny, Zeny.Mailer,
   adapter: Swoosh.Adapters.Local
-
-# Configure Hammer for rate limiting
-config :hammer,
-  backend: {Hammer.Backend.Redis, [
-    expiry_ms: 60_000 * 60 * 2,
-    redix_config: [
-      host: System.get_env("REDIS_HOST") || "localhost",
-      port: String.to_integer(System.get_env("REDIS_PORT") || "6379")
-    ]
-  ]}
 
 # Configure ExAws for S3
 config :ex_aws,
@@ -75,6 +68,23 @@ config :ex_aws, :s3,
 config :zeny, :meilisearch,
   url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
   api_key: System.get_env("MEILISEARCH_API_KEY") || ""
+
+# Configure Ueberauth for OAuth2
+config :ueberauth, Ueberauth,
+  providers: [
+    google: {Ueberauth.Strategy.Google, [default_scope: "email profile"]},
+    apple: {Ueberauth.Strategy.Apple, []}
+  ]
+
+config :ueberauth, Ueberauth.Strategy.Google.OAuth,
+  client_id: System.get_env("GOOGLE_CLIENT_ID"),
+  client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
+
+config :ueberauth, Ueberauth.Strategy.Apple.OAuth,
+  client_id: System.get_env("APPLE_CLIENT_ID"),
+  team_id: System.get_env("APPLE_TEAM_ID"),
+  key_id: System.get_env("APPLE_KEY_ID"),
+  private_key: System.get_env("APPLE_PRIVATE_KEY")
 
 # Import environment specific config
 import_config "#{config_env()}.exs"

@@ -138,7 +138,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Create ROADMAP.md with phases and changelog
   - _Requirements: 34.1, 34.2, 34.3, 34.4, 34.5_
 
-- [-] 9. Checkpoint - Verify infrastructure setup
+- [x] 9. Checkpoint - Verify infrastructure setup
   - Ensure docker-compose up starts all services successfully
   - Verify database migrations run without errors
   - Confirm health check endpoint returns 200
@@ -147,159 +147,159 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 
 ### Phase 2: Authentication & Authorization (Weeks 3-4)
 
-- [ ] 10. Implement user registration
-  - [ ] 10.1 Create User schema and changeset with validation
+- [x] 10. Implement user registration
+  - [x] 10.1 Create User schema and changeset with validation
     - Define Ecto schema for users table
     - Implement registration_changeset with email, username, password validation
     - Add password strength validation (min 8 chars, uppercase, lowercase, number)
     - Implement bcrypt password hashing with cost factor 12
     - _Requirements: 1.1, 1.2, 1.5, 1.6_
   
-  - [ ]* 10.2 Write property test for registration
+  - [x] 10.2 Write property test for registration
     - **Property 1: Registration creates account with tokens**
     - **Validates: Requirements 1.1, 1.7**
     - Generate random valid emails, usernames, passwords
     - Verify account creation and token return
   
-  - [ ]* 10.3 Write property test for uniqueness constraints
+  - [x] 10.3 Write property test for uniqueness constraints
     - **Property 3: Uniqueness constraints are enforced**
     - **Validates: Requirements 1.3, 1.4**
     - Test duplicate email and username rejection
   
-  - [ ]* 10.4 Write unit tests for registration edge cases
+  - [x] 10.4 Write unit tests for registration edge cases
     - Test invalid email formats
     - Test short passwords
     - Test missing required fields
     - _Requirements: 1.5, 1.6_
 
-- [ ] 11. Implement JWT token generation and validation
-  - [ ] 11.1 Configure Guardian for JWT authentication
+- [x] 11. Implement JWT token generation and validation
+  - [x] 11.1 Configure Guardian for JWT authentication
     - Set up Guardian with RS256 algorithm
     - Generate RSA key pair for signing/verification
     - Configure token TTL: 15 minutes for access, 7 days for refresh
     - Define token claims structure with user_id, email, roles
     - _Requirements: 2.5, 2.6, 2.7_
   
-  - [ ] 11.2 Create token generation functions
+  - [x] 11.2 Create token generation functions
     - Implement generate_access_token/1
     - Implement generate_refresh_token/1
     - Store refresh token hash in database with device info
     - _Requirements: 2.7, 2.8_
   
-  - [ ]* 11.3 Write property test for token expiration
+  - [x] 11.3 Write property test for token expiration
     - **Property 8: Token expiration is enforced**
     - **Validates: Requirements 2.5, 2.6**
     - Verify access token expires after 15 minutes
     - Verify refresh token expires after 7 days
   
-  - [ ]* 11.4 Write unit tests for token validation
+  - [x] 11.4 Write unit tests for token validation
     - Test valid token verification
     - Test expired token rejection
     - Test invalid signature rejection
     - _Requirements: 18.1, 18.2, 18.3_
 
-- [ ] 12. Implement user authentication (login)
-  - [ ] 12.1 Create authentication context functions
+- [x] 12. Implement user authentication (login)
+  - [x] 12.1 Create authentication context functions
     - Implement authenticate_user/2 with email and password
     - Verify password using Bcrypt.verify_pass
     - Return error for invalid credentials without revealing which field is wrong
     - Create session record on successful authentication
     - _Requirements: 2.1, 2.2, 2.8_
   
-  - [ ] 12.2 Implement account lockout after failed attempts
+  - [x] 12.2 Implement account lockout after failed attempts
     - Track failed login attempts in users table
     - Lock account for 15 minutes after 5 failed attempts
     - Reset counter on successful login
     - _Requirements: 2.3_
   
-  - [ ]* 12.3 Write property test for valid credentials
+  - [x] 12.3 Write property test for valid credentials
     - **Property 5: Valid credentials authenticate successfully**
     - **Validates: Requirements 2.1**
     - Test authentication with correct credentials returns tokens
   
-  - [ ]* 12.4 Write property test for invalid credentials
+  - [x] 12.4 Write property test for invalid credentials
     - **Property 6: Invalid credentials are rejected**
     - **Validates: Requirements 2.2**
     - Test wrong password and non-existent email both return generic error
   
-  - [ ]* 12.5 Write unit tests for account lockout
+  - [x] 12.5 Write unit tests for account lockout
     - Test lockout after 5 failed attempts
     - Test lockout duration
     - Test counter reset on success
     - _Requirements: 2.3_
 
-- [ ] 13. Implement refresh token flow
-  - [ ] 13.1 Create refresh token mutation
+- [x] 13. Implement refresh token flow
+  - [x] 13.1 Create refresh token mutation
     - Verify refresh token hash exists in database and not expired
     - Generate new access and refresh token pair
     - Invalidate old refresh token
     - Update session last_active_at
     - _Requirements: 3.1, 3.4, 3.5_
   
-  - [ ]* 13.2 Write property test for token refresh round-trip
+  - [x] 13.2 Write property test for token refresh round-trip
     - **Property 11: Token refresh round-trip**
     - **Validates: Requirements 3.1, 3.4**
     - Verify new tokens are issued and old refresh token is invalidated
   
-  - [ ]* 13.3 Write unit tests for refresh token errors
+  - [x] 13.3 Write unit tests for refresh token errors
     - Test expired refresh token rejection
     - Test invalid refresh token rejection
     - _Requirements: 3.2, 3.3_
 
-- [ ] 14. Implement password reset flow
-  - [ ] 14.1 Create password reset request function
+- [x] 14. Implement password reset flow
+  - [x] 14.1 Create password reset request function
     - Generate secure reset token
     - Store token hash with 1 hour expiration
     - Send reset email via Oban job
     - Rate limit to 3 requests per hour per email
     - _Requirements: 4.1, 4.2, 4.6_
   
-  - [ ] 14.2 Create password reset confirmation function
+  - [x] 14.2 Create password reset confirmation function
     - Verify reset token is valid and not expired
     - Update password with new hash
     - Invalidate all refresh tokens for user
     - Mark reset token as used
     - _Requirements: 4.3, 4.4, 4.5_
   
-  - [ ]* 14.3 Write property test for session invalidation
+  - [x] 14.3 Write property test for session invalidation
     - **Property 13: Password reset invalidates sessions**
     - **Validates: Requirements 4.5**
     - Verify all refresh tokens are invalidated after password reset
   
-  - [ ]* 14.4 Write unit tests for password reset
+  - [x] 14.4 Write unit tests for password reset
     - Test token expiration
     - Test rate limiting
     - Test invalid token handling
     - _Requirements: 4.2, 4.4, 4.6_
 
-- [ ] 15. Implement phone verification with OTP
-  - [ ] 15.1 Create phone verification request function
+- [x] 15. Implement phone verification with OTP
+  - [x] 15.1 Create phone verification request function
     - Generate 6-digit OTP code
     - Store code hash with 10 minute expiration
     - Send SMS via Twilio integration
     - Rate limit to 3 requests per 5 minutes
     - _Requirements: 6.1, 6.2, 6.5, 6.6_
   
-  - [ ] 15.2 Create phone verification confirmation function
+  - [x] 15.2 Create phone verification confirmation function
     - Verify OTP code matches hash
     - Mark phone as verified in users table
     - Track verification attempts
     - _Requirements: 6.3, 6.4_
   
-  - [ ]* 15.3 Write property test for phone verification state
+  - [x] 15.3 Write property test for phone verification state
     - **Property 26: Phone verification state transition**
     - **Validates: Requirements 6.3**
     - Verify phone_verified is set to true after valid OTP
   
-  - [ ]* 15.4 Write unit tests for OTP validation
+  - [x] 15.4 Write unit tests for OTP validation
     - Test valid OTP acceptance
     - Test invalid OTP rejection
     - Test expired OTP rejection
     - Test rate limiting
     - _Requirements: 6.2, 6.4, 6.5_
 
-- [ ] 16. Implement Two-Factor Authentication (2FA)
-  - [ ] 16.1 Create 2FA setup function
+- [x] 16. Implement Two-Factor Authentication (2FA)
+  - [x] 16.1 Create 2FA setup function
     - Generate TOTP secret using nimble_totp
     - Encrypt secret before storing
     - Generate QR code using eqrcode
@@ -307,43 +307,43 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Store in two_factor_auth table with enabled=false
     - _Requirements: 5.1, 5.2, 5.6_
   
-  - [ ] 16.2 Create 2FA verification and enable function
+  - [x] 16.2 Create 2FA verification and enable function
     - Verify TOTP code to confirm setup
     - Set enabled=true in two_factor_auth table
     - _Requirements: 5.3_
   
-  - [ ] 16.3 Integrate 2FA into login flow
+  - [x] 16.3 Integrate 2FA into login flow
     - Check if user has 2FA enabled after password verification
     - Require TOTP code before issuing tokens
     - Support backup codes as alternative
     - _Requirements: 5.3, 5.4_
   
-  - [ ] 16.4 Create 2FA disable function
+  - [x] 16.4 Create 2FA disable function
     - Require current password confirmation
     - Delete two_factor_auth record
     - _Requirements: 5.5_
   
-  - [ ]* 16.5 Write property test for 2FA requirement
+  - [x] 16.5 Write property test for 2FA requirement
     - **Property 7: 2FA is required when enabled**
     - **Validates: Requirements 5.3**
     - Verify login fails without TOTP when 2FA enabled
     - Verify login succeeds with valid TOTP
   
-  - [ ]* 16.6 Write unit tests for 2FA flows
+  - [x] 16.6 Write unit tests for 2FA flows
     - Test QR code generation
     - Test backup code usage
     - Test invalid TOTP rejection
     - _Requirements: 5.2, 5.4, 5.6_
 
-- [ ] 17. Implement OAuth2 integration
-  - [ ] 17.1 Configure ueberauth with Google and Apple providers
+- [x] 17. Implement OAuth2 integration
+  - [x] 17.1 Configure ueberauth with Google and Apple providers
     - Set up ueberauth library
     - Configure Google OAuth strategy
     - Configure Apple Sign-In strategy
     - Store provider credentials in environment variables
     - _Requirements: 1.8, 2.4_
   
-  - [ ] 17.2 Create OAuth callback handler
+  - [x] 17.2 Create OAuth callback handler
     - Exchange authorization code for access token
     - Fetch user profile from provider
     - Create or update user account
@@ -351,34 +351,34 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Generate ZENY tokens
     - _Requirements: 2.4_
   
-  - [ ]* 17.3 Write unit tests for OAuth flows
+  - [x] 17.3 Write unit tests for OAuth flows
     - Test Google OAuth callback
     - Test Apple Sign-In callback
     - Test account creation vs. linking
     - _Requirements: 1.8, 2.4_
 
-- [ ] 18. Implement Role-Based Access Control (RBAC)
-  - [ ] 18.1 Create authorization context module
+- [x] 18. Implement Role-Based Access Control (RBAC)
+  - [x] 18.1 Create authorization context module
     - Define role hierarchy: SUPERADMIN > SUPPORT > USER
     - Define company-scoped roles: COMPANY_ADMIN, MANAGER
     - Implement has_role?/2 function
     - Implement has_permission?/3 function with company context
     - _Requirements: 7.1, 7.2, 7.5_
   
-  - [ ] 18.2 Create GraphQL authorization middleware
+  - [x] 18.2 Create GraphQL authorization middleware
     - Implement Absinthe middleware for role checking
     - Extract user and roles from context
     - Verify required role/permission before resolver execution
     - Return authorization error if check fails
     - _Requirements: 7.6, 7.7_
   
-  - [ ]* 18.3 Write property test for authorization enforcement
+  - [x] 18.3 Write property test for authorization enforcement
     - **Property 10: Authorization checks are enforced**
     - **Validates: Requirements 7.6, 7.7**
     - Test users without required role are denied
     - Test users with required role are allowed
   
-  - [ ]* 18.4 Write unit tests for RBAC
+  - [x] 18.4 Write unit tests for RBAC
     - Test role hierarchy
     - Test company-scoped permissions
     - Test multiple company roles
@@ -397,12 +397,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Limit to 10 active sessions per user, revoke oldest
     - _Requirements: 37.6, 37.7_
   
-  - [ ]* 19.3 Write property test for session revocation
+  - [ ] 19.3 Write property test for session revocation
     - **Property 14: Session revocation invalidates tokens**
     - **Validates: Requirements 37.4**
     - Verify refresh token is invalid after session revocation
   
-  - [ ]* 19.4 Write unit tests for session management
+  - [ ] 19.4 Write unit tests for session management
     - Test session creation with device info
     - Test session listing
     - Test session revocation
@@ -443,13 +443,13 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Include company roles in user response
     - _Requirements: 35.2_
   
-  - [ ]* 22.3 Write property test for username uniqueness
+  - [ ] 22.3 Write property test for username uniqueness
     - **Property 25: Username uniqueness on update**
     - **Validates: Requirements 8.1**
     - Test duplicate username rejection on update
     - Test unique username acceptance
   
-  - [ ]* 22.4 Write unit tests for profile updates
+  - [ ] 22.4 Write unit tests for profile updates
     - Test language preference update
     - Test theme preference update
     - Test notification preferences update
@@ -480,21 +480,21 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Upload all variants to S3
     - _Requirements: 64.1, 64.2, 64.4, 64.5_
   
-  - [ ]* 23.4 Write property test for file validation
+  - [ ] 23.4 Write property test for file validation
     - **Property 18: File type validation**
     - **Property 19: File size validation**
     - **Validates: Requirements 8.3, 42.2, 42.3**
     - Test invalid file types are rejected
     - Test oversized files are rejected
   
-  - [ ]* 23.5 Write property test for image processing
+  - [ ] 23.5 Write property test for image processing
     - **Property 32: Image processing generates variants**
     - **Property 33: Image aspect ratio preservation**
     - **Validates: Requirements 64.1, 64.4**
     - Verify all variants are generated
     - Verify aspect ratio is maintained
   
-  - [ ]* 23.6 Write unit tests for file upload
+  - [ ] 23.6 Write unit tests for file upload
     - Test successful upload flow
     - Test old file deletion
     - Test CDN URL generation
@@ -517,7 +517,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Send confirmation email
     - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7_
   
-  - [ ]* 24.3 Write unit tests for GDPR compliance
+  - [ ] 24.3 Write unit tests for GDPR compliance
     - Test data export completeness
     - Test account deletion anonymization
     - Test audit log retention
@@ -542,12 +542,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Generate variants: small (200x200), medium (400x400), large (800x800)
     - _Requirements: 10.5, 10.6_
   
-  - [ ]* 25.4 Write property test for company creation
+  - [ ] 25.4 Write property test for company creation
     - **Property 23: Company creation assigns admin role**
     - **Validates: Requirements 10.1**
     - Verify user_company_role record is created with COMPANY_ADMIN
   
-  - [ ]* 25.5 Write unit tests for company management
+  - [ ] 25.5 Write unit tests for company management
     - Test company creation
     - Test company update authorization
     - Test logo upload
@@ -573,12 +573,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Delete user_company_role record for target user and company
     - _Requirements: 11.7_
   
-  - [ ]* 26.4 Write property test for invitation acceptance
+  - [ ] 26.4 Write property test for invitation acceptance
     - **Property 24: Invitation acceptance creates role assignment**
     - **Validates: Requirements 11.3**
     - Verify user_company_role is created on acceptance
   
-  - [ ]* 26.5 Write unit tests for invitation system
+  - [ ] 26.5 Write unit tests for invitation system
     - Test invitation creation
     - Test invitation expiration
     - Test acceptance for existing user
@@ -607,17 +607,17 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Implement pagination
     - _Requirements: 27.6_
   
-  - [ ]* 27.4 Write property test for audit log immutability
+  - [ ] 27.4 Write property test for audit log immutability
     - **Property 37: Audit logs are immutable**
     - **Validates: Requirements 27.4**
     - Verify audit log entries cannot be updated or deleted
   
-  - [ ]* 27.5 Write property test for audit log fields
+  - [ ] 27.5 Write property test for audit log fields
     - **Property 36: Audit logs contain required fields**
     - **Validates: Requirements 27.2**
     - Verify all required fields are present
   
-  - [ ]* 27.6 Write unit tests for audit logging
+  - [ ] 27.6 Write unit tests for audit logging
     - Test log creation
     - Test query with filters
     - Test access control
@@ -663,13 +663,13 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Implement venues query with company_id filter and pagination
     - _Requirements: 14.6, 35.2_
   
-  - [ ]* 30.4 Write property test for venue capacity validation
+  - [ ] 30.4 Write property test for venue capacity validation
     - **Property 27: Venue capacity validation**
     - **Validates: Requirements 14.3**
     - Test positive capacity is accepted
     - Test non-positive capacity is rejected
   
-  - [ ]* 30.5 Write unit tests for venue management
+  - [ ] 30.5 Write unit tests for venue management
     - Test venue creation
     - Test venue update authorization
     - Test venue deletion
@@ -703,28 +703,28 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Verify user has MANAGER or COMPANY_ADMIN role
     - _Requirements: 13.5_
   
-  - [ ]* 31.5 Write property test for date validation
+  - [ ] 31.5 Write property test for date validation
     - **Property 22: Date range validation**
     - **Validates: Requirements 12.3**
     - Test start_date after end_date is rejected
     - Test valid date range is accepted
   
-  - [ ]* 31.6 Write property test for draft visibility
+  - [ ] 31.6 Write property test for draft visibility
     - **Property 28: Draft events are hidden from public**
     - **Validates: Requirements 13.2**
     - Verify draft events don't appear in public listings
   
-  - [ ]* 31.7 Write property test for published visibility
+  - [ ] 31.7 Write property test for published visibility
     - **Property 29: Published events are discoverable**
     - **Validates: Requirements 13.3, 15.1**
     - Verify published events appear in public listings
   
-  - [ ]* 31.8 Write property test for visibility transitions
+  - [ ] 31.8 Write property test for visibility transitions
     - **Property 30: Event visibility transitions**
     - **Validates: Requirements 13.3, 13.4**
     - Test draft → published → archived transitions
   
-  - [ ]* 31.9 Write unit tests for event management
+  - [ ] 31.9 Write unit tests for event management
     - Test event creation
     - Test event update
     - Test visibility changes
@@ -744,7 +744,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Default to start_date ascending
     - _Requirements: 15.4_
   
-  - [ ]* 32.3 Write unit tests for event queries
+  - [ ] 32.3 Write unit tests for event queries
     - Test public event listing (only published)
     - Test manager event listing (includes drafts)
     - Test filtering by category
@@ -804,7 +804,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Handle search service unavailability gracefully (fallback to database)
     - _Requirements: 56.7, 68.2_
   
-  - [ ]* 35.6 Write unit tests for search functionality
+  - [ ] 35.6 Write unit tests for search functionality
     - Test event indexing on publish
     - Test event removal on archive
     - Test full-text search
@@ -909,7 +909,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show event visibility status
     - _Requirements: 12.1, 12.4, 13.3, 13.4_
   
-  - [ ]* 39.8 Write component tests
+  - [ ] 39.8 Write component tests
     - Test authentication forms
     - Test event cards and listings
     - Test profile forms
@@ -946,7 +946,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Add preferences management
     - _Requirements: 8.1, 8.3, 8.4_
   
-  - [ ]* 40.5 Write integration tests
+  - [ ] 40.5 Write integration tests
     - Test authentication flow
     - Test event browsing
     - Test profile management
@@ -1093,7 +1093,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Respect user email preferences
     - _Requirements: 41.5, 41.6, 62.6_
   
-  - [ ]* 46.5 Write unit tests for email sending
+  - [ ] 46.5 Write unit tests for email sending
     - Test email template rendering
     - Test email job enqueueing
     - Test retry logic
@@ -1111,7 +1111,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Implement retry logic
     - _Requirements: 6.6, 6.7, 40.5_
   
-  - [ ]* 47.3 Write unit tests for SMS sending
+  - [ ] 47.3 Write unit tests for SMS sending
     - Test SMS job enqueueing
     - Test phone number formatting
     - Test retry logic
@@ -1135,7 +1135,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Log all webhook events
     - _Requirements: 19.4, 19.5, 19.6_
   
-  - [ ]* 48.4 Write unit tests for webhook processing
+  - [ ] 48.4 Write unit tests for webhook processing
     - Test signature verification for each provider
     - Test webhook job enqueueing
     - Test retry logic
@@ -1157,7 +1157,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Honor global unsubscribe for marketing
     - _Requirements: 62.5, 62.6, 62.7_
   
-  - [ ]* 49.4 Write unit tests for notification preferences
+  - [ ] 49.4 Write unit tests for notification preferences
     - Test preference updates
     - Test preference enforcement
     - Test unsubscribe handling
@@ -1203,13 +1203,13 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Search: 30/min unauthenticated, 100/min authenticated
     - _Requirements: 17.1, 17.2, 17.4, 17.5_
   
-  - [ ]* 52.4 Write property test for rate limiting
+  - [ ] 52.4 Write property test for rate limiting
     - **Property 39: Rate limiting enforces limits**
     - **Validates: Requirements 17.1, 17.2, 17.3**
     - Test exceeding rate limit returns 429
     - Test requests within limit succeed
   
-  - [ ]* 52.5 Write unit tests for rate limiting
+  - [ ] 52.5 Write unit tests for rate limiting
     - Test different rate limit tiers
     - Test IP-based vs user-based limiting
     - Test Retry-After header
@@ -1232,7 +1232,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Implement temporary IP blocking
     - _Requirements: 26.6, 26.7_
   
-  - [ ]* 53.4 Write unit tests for anti-scraping
+  - [ ] 53.4 Write unit tests for anti-scraping
     - Test honeypot rejection
     - Test bot User-Agent blocking
     - Test rate limiting integration
@@ -1259,19 +1259,19 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Validate GraphQL query structure
     - _Requirements: 69.1, 69.2, 69.3, 69.4_
   
-  - [ ]* 54.4 Write property test for input sanitization
+  - [ ] 54.4 Write property test for input sanitization
     - **Property 34: Sanitization removes malicious input**
     - **Validates: Requirements 22.4, 61.4**
     - Test control characters are removed
     - Test null bytes are removed
   
-  - [ ]* 54.5 Write property tests for validation
+  - [ ] 54.5 Write property tests for validation
     - **Property 16: Email format validation**
     - **Property 17: Phone format validation**
     - **Property 20: Request body size limit**
     - **Validates: Requirements 61.5, 61.6, 69.3**
   
-  - [ ]* 54.6 Write unit tests for validation
+  - [ ] 54.6 Write unit tests for validation
     - Test email format validation
     - Test phone format validation
     - Test URL validation
@@ -1288,7 +1288,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Set Strict-Transport-Security with max-age 31536000
     - _Requirements: 23.1, 23.5, 23.6, 25.4_
   
-  - [ ]* 55.2 Write unit tests for security headers
+  - [ ] 55.2 Write unit tests for security headers
     - Test all security headers are set
     - Test CSP policy is correct
     - Test HSTS header
@@ -1317,12 +1317,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Reject suspicious files
     - _Requirements: 69.7_
   
-  - [ ]* 57.3 Write property test for MIME validation
+  - [ ] 57.3 Write property test for MIME validation
     - **Property 21: MIME type validation**
     - **Validates: Requirements 69.6**
     - Test mismatched MIME types are rejected
   
-  - [ ]* 57.4 Write unit tests for file security
+  - [ ] 57.4 Write unit tests for file security
     - Test MIME type validation
     - Test executable file rejection
     - _Requirements: 23.4, 69.6_
@@ -1398,7 +1398,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Retain logs for 90 days minimum
     - _Requirements: 53.7_
   
-  - [ ]* 63.4 Write unit tests for logging
+  - [ ] 63.4 Write unit tests for logging
     - Test request ID generation
     - Test log metadata inclusion
     - Test sensitive data redaction
@@ -1445,7 +1445,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Display cache hit rates
     - _Requirements: 74.6_
   
-  - [ ]* 65.4 Write unit tests for telemetry
+  - [ ] 65.4 Write unit tests for telemetry
     - Test metric collection
     - Test slow query logging
     - _Requirements: 74.1, 74.2_
@@ -1474,7 +1474,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Alert on cache connection failures
     - _Requirements: 57.7_
   
-  - [ ]* 67.3 Write property test for cache invalidation
+  - [ ] 67.3 Write property test for cache invalidation
     - **Property 40: Cache invalidation on update**
     - **Validates: Requirements 57.5**
     - Verify cache entries are invalidated after data updates
@@ -1895,7 +1895,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Alert operations team on degradation
     - _Requirements: 68.5, 68.6, 68.7_
   
-  - [ ]* 85.6 Write unit tests for graceful degradation
+  - [ ] 85.6 Write unit tests for graceful degradation
     - Test Redis unavailability handling
     - Test search service unavailability handling
     - Test email service unavailability handling
@@ -1919,12 +1919,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Apply to account creation
     - _Requirements: 67.5_
   
-  - [ ]* 86.4 Write property test for idempotency
+  - [ ] 86.4 Write property test for idempotency
     - **Property 41: Idempotency key deduplication**
     - **Validates: Requirements 67.2, 67.3**
     - Test duplicate requests return cached response
   
-  - [ ]* 86.5 Write unit tests for idempotency
+  - [ ] 86.5 Write unit tests for idempotency
     - Test idempotency key storage
     - Test duplicate request handling
     - Test key expiration
@@ -1947,12 +1947,12 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show timezone in event details
     - _Requirements: 63.5_
   
-  - [ ]* 87.4 Write property test for UTC storage
+  - [ ] 87.4 Write property test for UTC storage
     - **Property 38: Timestamps are stored in UTC**
     - **Validates: Requirements 63.1**
     - Verify all timestamps are in UTC
   
-  - [ ]* 87.5 Write unit tests for timezone handling
+  - [ ] 87.5 Write unit tests for timezone handling
     - Test UTC storage
     - Test timezone conversion
     - Test ISO 8601 formatting

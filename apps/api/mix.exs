@@ -13,6 +13,10 @@ defmodule Zeny.MixProject do
     ]
   end
 
+  def cli do
+    [preferred_envs: ["test.fast": :test]]
+  end
+
   # Configuration for the OTP application.
   def application do
     [
@@ -32,72 +36,71 @@ defmodule Zeny.MixProject do
       {:phoenix, "~> 1.7.10"},
       {:phoenix_ecto, "~> 4.4"},
       {:phoenix_live_dashboard, "~> 0.8.3"},
-      {:telemetry_metrics, "~> 0.6"},
+      {:telemetry_metrics, "~> 1.1"},
       {:telemetry_poller, "~> 1.0"},
       {:telemetry_metrics_prometheus_core, "~> 1.1"},
-      
+
       # Database
       {:ecto_sql, "~> 3.10"},
       {:postgrex, ">= 0.0.0"},
-      
+
       # GraphQL
       {:absinthe, "~> 1.7"},
       {:absinthe_plug, "~> 1.5"},
       {:absinthe_phoenix, "~> 2.0"},
       {:dataloader, "~> 2.0"},
-      
+
       # Authentication & Authorization
       {:guardian, "~> 2.3"},
       {:bcrypt_elixir, "~> 3.0"},
       {:nimble_totp, "~> 1.0"},
-      {:eqrcode, "~> 0.1.10"},
-      
+      {:qr_code, "~> 3.2"},
+
       # Background Jobs
       {:oban, "~> 2.17"},
-      
+
       # Redis
       {:redix, "~> 1.2"},
-      
+
       # HTTP Client
       {:finch, "~> 0.16"},
-      
+
       # JSON
       {:jason, "~> 1.4"},
-      {:poison, "~> 5.0"},
-      
+
       # CORS
       {:cors_plug, "~> 3.0"},
-      
+
       # Rate Limiting
-      {:hammer, "~> 6.1"},
-      {:hammer_backend_redis, "~> 6.1"},
-      
+      {:hammer, "~> 7.2"},
+      {:hammer_backend_redis, "~> 7.1"},
+
       # Email
       {:swoosh, "~> 1.14"},
-      
+
       # File Upload & Storage
       {:ex_aws, "~> 2.5"},
       {:ex_aws_s3, "~> 2.4"},
       {:sweet_xml, "~> 0.7"},
-      
+
       # OAuth
       {:ueberauth, "~> 0.10"},
       {:ueberauth_google, "~> 0.10"},
       {:ueberauth_apple, "~> 0.1"},
-      
+
       # Utilities
-      {:gettext, "~> 0.24"},
+      {:gettext, "~> 1.0"},
       {:plug_cowboy, "~> 2.6"},
-      {:dns_cluster, "~> 0.1.1"},
+      {:dns_cluster, "~> 0.2"},
       {:bandit, "~> 1.0"},
-      
+
       # Development & Testing
       {:phoenix_live_reload, "~> 1.4", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:ex_machina, "~> 2.7", only: :test},
       {:faker, "~> 0.17", only: [:dev, :test]},
-      {:stream_data, "~> 0.6", only: :test}
+      {:stream_data, "~> 1.0", only: :test}
     ]
   end
 
@@ -107,7 +110,10 @@ defmodule Zeny.MixProject do
       setup: ["deps.get", "ecto.setup"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      # Full test suite including property tests
+      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      # Fast unit tests only — skips slow property tests
+      "test.fast": ["ecto.create --quiet", "ecto.migrate --quiet", "test --exclude property"]
     ]
   end
 end

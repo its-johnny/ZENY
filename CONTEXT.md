@@ -1,6 +1,6 @@
 # CONTEXT.md
 
-This is working memory for agents. It captures what exists, what works, known gotchas, and what comes next. Not a changelog — keep it factual and current.
+Working memory for agents. Captures what exists, what's missing, known bugs/gotchas, and what's next. Not a changelog — keep it factual and current. Update when something changes that any future agent needs to know.
 
 ---
 
@@ -9,44 +9,71 @@ This is working memory for agents. It captures what exists, what works, known go
 ### Monorepo
 - Nx workspace at root (`nx.json`, `nx`, `nx.bat`)
 - npm workspaces: `apps/*`, `packages/*`
-- Directory skeleton in place for all apps and packages (mostly `.gitkeep` placeholders)
+- Directory skeleton for all apps and packages (mostly `.gitkeep` placeholders)
 
 ### Backend API (`apps/api`)
 - Phoenix 1.7 app with Absinthe, Guardian, Oban, Ecto, Redix, Hammer
-- PostgreSQL via Ecto — migrations run, schema in place (users, companies, events, venues, auth tables, audit_logs, oban_jobs)
+- PostgreSQL via Ecto — all migrations run (users, companies, events, venues, auth tables, audit_logs, oban_jobs)
 - Redis pool via Redix (5 connections: `:redix_pool_0` to `:redix_pool_4`)
 - `GET /health` — checks PostgreSQL, Redis, Meilisearch; returns 200/503 with per-service detail
-- `GET /metrics` — Prometheus scrape endpoint (also port 9568); tracks requests, duration, connections, GraphQL errors
+- `GET /metrics` — Prometheus scrape endpoint (also port 9568)
 - `Zeny.TelemetryHandler` — Phoenix request logging, slow Ecto query warnings (>1000ms), Oban job events
 - Security headers middleware (CSP, HSTS, X-Frame-Options, etc.)
 - Webhook controller stubs (Stripe, Redsys, PayPal)
+- `Zeny.Accounts.User` — schema + `registration_changeset/2` with full validation (email, username 3–50, password strength, bcrypt cost 12)
+- `Zeny.Accounts.register_user/1` — context function, inserts via changeset
+- `Zeny.Auth.Guardian` — Guardian module with RS256, `subject_for_token`, `resource_from_claims`, `build_claims` (adds email + role to claims)
+- `Zeny.Auth.KeyFetcher` — Agent-based RSA key pair generator; uses `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` env vars in prod, auto-generates in dev/test
+- `Zeny.Auth.Tokens` — `generate_access_token/1`, `generate_token_pair/2`, `verify_access_token/1`, `verify_refresh_token/1`, `revoke_refresh_token/1`, `revoke_all_refresh_tokens/1`
+- `Zeny.Accounts.refresh_tokens/2` — full refresh flow: verifies token, revokes old, issues new pair, touches session `last_active_at`
+- `Zeny.Accounts.touch_latest_session/1` — updates `last_active_at` on the most recent session for a user
+- `Zeny.Auth.RefreshToken` — Ecto schema for `refresh_tokens` table (no `timestamps()` — table only has `created_at`, not `inserted_at`/`updated_at`)
+- `Zeny.Accounts.Session` — Ecto schema for `sessions` table (same pattern: `created_at` only, no `timestamps()`)
+- `Zeny.Accounts.authenticate_user/2` — verifies email+password, runs `Bcrypt.no_user_verify()` for timing safety on missing users, returns `{:ok, user}`, `{:error, :invalid_credentials}`, or `{:error, :account_locked}`
+- `Zeny.Accounts.account_locked?/1` — checks `locked_until` field against current time
+- `Zeny.Accounts.create_session/2`, `list_sessions/1`, `delete_session/2` — session lifecycle management
+- `Zeny.Accounts.User.lockout_changeset/2` — changeset for updating `failed_login_attempts` and `locked_until`
+- Account lockout: 5 failed attempts → 15-minute lock; counter resets on successful login
+- `Zeny.Auth.PhoneVerification` — `request_verification/1` (generates 6-digit OTP, stores SHA-256 hash, enqueues SMS job, rate-limits 3/5min per phone) and `confirm_verification/2` (verifies OTP, marks phone_verified=true, tracks attempts)
+- `Zeny.Auth.PhoneVerificationCode` — Ecto schema for `phone_verification_codes` table
+- `Zeny.Workers.SendPhoneVerificationSms` — Oban worker (queue: `:sms`) that sends OTP via Twilio REST API using Finch; falls back to Logger in dev/test when credentials absent
+- `Zeny.Accounts.User.phone_verified_changeset/2` — changeset for updating `phone` and `phone_verified` fields
+- `Zeny.Accounts.request_phone_verification/1`, `confirm_phone_verification/2` — delegates to `PhoneVerification`
+- Oban `:sms` queue added to config (concurrency 10)
 - `start.bat` at repo root — starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches server
 
+### Tests
+- `test/zeny/accounts/user_test.exs` — 7 unit tests for registration changeset
+- `test/zeny/accounts/registration_property_test.exs` — 3 property tests (valid attrs, duplicate email, duplicate username)
+- `test/zeny/accounts/authentication_test.exs` — 17 unit tests for authenticate_user, account lockout, and session management
+- `test/zeny/accounts/authentication_property_test.exs` — 3 property tests (valid credentials, wrong password, non-existent email)
+- `test/zeny/auth/refresh_token_test.exs` — 7 unit tests for refresh token flow (valid refresh, token rotation, expiry, invalid tokens, session touch)
+- `test/zeny/auth/refresh_token_property_test.exs` — 1 property test (Property 11: token refresh round-trip)
+- `test/zeny/auth/phone_verification_test.exs` — 14 unit tests for phone verification (request, hash storage, expiry, rate limiting, OTP validation, attempt tracking, reuse prevention)
+- `test/zeny/auth/phone_verification_property_test.exs` — 1 property test (Property 26: phone_verified state transition)
+- All 52 unit tests pass, 0 failures
+
 ### CI/CD (`.github/workflows/`)
-- `api.yml` — compile (warnings-as-errors), Credo strict, Dialyzer (PLT cached), `mix test --cover`, coverage artifact, PostgreSQL service container
-- `web.yml` — Node lint, typecheck, build for `apps/web`; lint/typecheck shared packages; `hashFiles` guards
-- `mobile-user.yml` — Node lint, typecheck, Expo export dry-run; `hashFiles` guards
-- `mobile-manager.yml` — Node lint, typecheck, Expo export dry-run; `hashFiles` guards
+- `api.yml` — compile (warnings-as-errors), Credo strict, Dialyzer (PLT cached), `mix test --cover`
+- `web.yml`, `mobile-user.yml`, `mobile-manager.yml` — lint/typecheck with `hashFiles` guards
 
 ### Infrastructure
-- `infrastructure/docker/docker-compose.yml` — PostgreSQL, Redis, Meilisearch, Mailhog
+- `infrastructure/docker/docker-compose.yml` — PostgreSQL, Redis, Meilisearch, Mailhog with health checks
 - `infrastructure/k8s/` and `infrastructure/nginx/` — skeleton manifests
 
 ---
 
 ## What Does NOT Exist Yet
 
-- `apps/web/package.json` — web app not scaffolded (CI guards handle this)
-- `apps/mobile-user/package.json` — same
-- `apps/mobile-manager/package.json` — same
-- GraphQL schema — no types, queries, or mutations defined yet
-- Authentication logic — no JWT generation, no login/register mutations
-- RBAC — no authorization module or middleware
-- Any business logic beyond health/metrics
+- `apps/web/package.json` — web app not scaffolded
+- `apps/mobile-user/package.json`, `apps/mobile-manager/package.json` — same
+- GraphQL schema — no types, queries, or mutations
+- Login logic, RBAC middleware
+- Any business logic beyond health/metrics and user registration
 
 ---
 
-## Known Gotchas (Windows + This Codebase)
+## Known Gotchas
 
 1. Never use `&&` in shell commands — use `cwd` param in tool calls or PowerShell `Push-Location`/`Pop-Location`
 2. Heredocs in CRLF files embed `\r\n` — strip with `~r/\r?\n/` not `"\n"` when building header values
@@ -56,7 +83,11 @@ This is working memory for agents. It captures what exists, what works, known go
 6. `unique_index` and `index` on the same column generate the same name — remove the redundant non-unique one
 7. Oban tables need their own migration: `Oban.Migration.up(version: 12)` — not created by `mix ecto.setup`
 8. Use `use Gettext.Backend, otp_app: :zeny` — `use Gettext` is deprecated
-9. `bcrypt_elixir` requires C build tools on Windows — use Docker or VS Build Tools
+9. `bcrypt_elixir` requires C build tools on Windows — install Visual Studio Build Tools with "Desktop development with C++"; `start.bat` calls vcvarsall.bat automatically
+10. `stream_data` must be `~> 1.0` — version 0.6 uses deprecated `ExUnit.Case.register_test/4`
+11. `mix test` is slow (~2min) because property tests do many DB inserts with bcrypt — use `mix test.fast` for unit tests only (~2s)
+12. vcvarsall.bat expected at `C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat` — if missing, `start.bat` warns but continues
+13. `refresh_tokens` migration uses `created_at` only (no `inserted_at`/`updated_at`) — do NOT use `timestamps()` in `RefreshToken` schema; use `field :created_at, :utc_datetime` and pass a truncated value explicitly in the changeset
 
 ---
 
@@ -64,8 +95,8 @@ This is working memory for agents. It captures what exists, what works, known go
 
 | Phase | Status |
 |---|---|
-| Phase 1: Core Infrastructure | in progress — tasks 1–8 done, task 9 (checkpoint) pending |
-| Phase 2: Authentication & Authorization | not started |
+| Phase 1: Core Infrastructure | completed — tasks 1–9 done |
+| Phase 2: Authentication & Authorization | in progress — tasks 10–13 done |
 | Phase 3: User & Company Management | not started |
 | Phase 4: Event & Venue Management | not started |
 | Phase 5+ | planned |
@@ -74,5 +105,4 @@ This is working memory for agents. It captures what exists, what works, known go
 
 ## Next Up
 
-- Task 9: Checkpoint — verify infrastructure setup end-to-end (docker-compose up, migrations, health check, CI)
-- Then Phase 2: JWT auth with Guardian (RS256), user registration/login mutations, RBAC middleware
+2FA, OAuth, RBAC middleware (tasks 16–21)
