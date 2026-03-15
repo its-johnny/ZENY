@@ -57,3 +57,8 @@ config :zeny, :redis,
   host: System.get_env("REDIS_HOST") || "localhost",
   port: String.to_integer(System.get_env("REDIS_PORT") || "6379"),
   database: String.to_integer(System.get_env("REDIS_DATABASE") || "0")
+
+# Configure Meilisearch for development
+config :zeny, :meilisearch,
+  url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
+  api_key: System.get_env("MEILISEARCH_API_KEY") || ""

@@ -24,6 +24,7 @@ defmodule ZenyWeb.HealthController do
     %{
       database: check_database(),
       redis: check_redis(),
+      meilisearch: check_meilisearch(),
       api: %{status: "healthy"}
     }
   end
@@ -41,6 +42,28 @@ defmodule ZenyWeb.HealthController do
     case Redix.command(:redix, ["PING"]) do
       {:ok, "PONG"} -> %{status: "healthy"}
       {:error, reason} -> %{status: "unhealthy", error: inspect(reason)}
+    end
+  rescue
+    error -> %{status: "unhealthy", error: inspect(error)}
+  end
+
+  defp check_meilisearch do
+    url = Application.get_env(:zeny, :meilisearch, []) |> Keyword.get(:url, "http://localhost:7700")
+
+    request = Finch.build(:get, "#{url}/health")
+
+    case Finch.request(request, Zeny.Finch) do
+      {:ok, %Finch.Response{status: 200, body: body}} ->
+        case Jason.decode(body) do
+          {:ok, %{"status" => "available"}} -> %{status: "healthy"}
+          _ -> %{status: "unhealthy", error: "unexpected response body"}
+        end
+
+      {:ok, %Finch.Response{status: status}} ->
+        %{status: "unhealthy", error: "unexpected status #{status}"}
+
+      {:error, reason} ->
+        %{status: "unhealthy", error: inspect(reason)}
     end
   rescue
     error -> %{status: "unhealthy", error: inspect(error)}

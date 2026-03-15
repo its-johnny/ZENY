@@ -34,6 +34,7 @@ defmodule Zeny.MixProject do
       {:phoenix_live_dashboard, "~> 0.8.3"},
       {:telemetry_metrics, "~> 0.6"},
       {:telemetry_poller, "~> 1.0"},
+      {:telemetry_metrics_prometheus_core, "~> 1.1"},
       
       # Database
       {:ecto_sql, "~> 3.10"},
@@ -73,7 +74,6 @@ defmodule Zeny.MixProject do
       
       # Email
       {:swoosh, "~> 1.14"},
-      {:finch, "~> 0.16"},
       
       # File Upload & Storage
       {:ex_aws, "~> 2.5"},

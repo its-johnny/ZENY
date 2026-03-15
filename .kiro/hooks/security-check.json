@@ -1,0 +1,13 @@
+{
+  "name": "Security Write Check",
+  "version": "1.0.0",
+  "description": "Before any file write, verify no hardcoded secrets, raw SQL, or plaintext tokens are being introduced",
+  "when": {
+    "type": "preToolUse",
+    "toolTypes": ["write"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before writing this file, verify:\n1. No hardcoded secrets, API keys, passwords, or tokens (use environment variables)\n2. No raw SQL string interpolation (use Ecto parameterized queries)\n3. No plaintext storage of tokens or hashes (always bcrypt hash before storing)\n4. No password_hash or token values returned in API responses\n5. If this touches auth or scanner paths, confirm audit logging is in place\n\nIf any of these are violated, fix them before proceeding. If all checks pass, proceed with the write."
+  }
+}
