@@ -4,19 +4,52 @@ on:
   push:
     paths:
       - 'apps/web/**'
+      - 'packages/**'
       - '.github/workflows/web.yml'
   pull_request:
     paths:
       - 'apps/web/**'
+      - 'packages/**'
       - '.github/workflows/web.yml'
 
 jobs:
   web-ci:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - run: echo "Web pipeline scaffolded."
+          cache: 'npm'
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Lint web app
+        if: hashFiles('apps/web/package.json') != ''
+        run: npm run lint --workspace=apps/web
+
+      - name: Type check web app
+        if: hashFiles('apps/web/package.json') != ''
+        run: npm run typecheck --workspace=apps/web
+
+      - name: Build web app
+        if: hashFiles('apps/web/package.json') != ''
+        run: npm run build --workspace=apps/web
+
+      - name: Skip web app steps (no package.json yet)
+        if: hashFiles('apps/web/package.json') == ''
+        run: echo "apps/web/package.json not found — skipping web-specific steps."
+
+      - name: Lint shared packages
+        if: hashFiles('packages/ui/package.json') != ''
+        run: npm run lint --workspace=packages/ui
+        continue-on-error: true
+
+      - name: Type check shared packages
+        if: hashFiles('packages/types/package.json') != ''
+        run: npm run typecheck --workspace=packages/types
+        continue-on-error: true

@@ -4,19 +4,44 @@ on:
   push:
     paths:
       - 'apps/mobile-manager/**'
+      - 'packages/**'
       - '.github/workflows/mobile-manager.yml'
+
   pull_request:
     paths:
       - 'apps/mobile-manager/**'
+      - 'packages/**'
       - '.github/workflows/mobile-manager.yml'
 
 jobs:
   mobile-manager-ci:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - run: echo "Mobile manager pipeline scaffolded. Add EAS build step next."
+          cache: 'npm'
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Lint mobile-manager app
+        if: hashFiles('apps/mobile-manager/package.json') != ''
+        run: npm run lint --workspace=apps/mobile-manager
+
+      - name: Type check mobile-manager app
+        if: hashFiles('apps/mobile-manager/package.json') != ''
+        run: npm run typecheck --workspace=apps/mobile-manager
+
+      - name: Expo export (dry run)
+        if: hashFiles('apps/mobile-manager/package.json') != ''
+        run: npm run export --workspace=apps/mobile-manager
+        continue-on-error: true
+
+      - name: Skip mobile-manager steps (no package.json yet)
+        if: hashFiles('apps/mobile-manager/package.json') == ''
+        run: echo "apps/mobile-manager/package.json not found — skipping app-specific steps."
