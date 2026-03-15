@@ -168,7 +168,18 @@ docker compose -f infrastructure/docker/docker-compose.yml up -d
 
 ## Troubleshooting / Solución de problemas
 
-**bcrypt_elixir fails to compile on Windows**
+**Agent terminal environment (Kiro / AI agents)**
+The Kiro agent terminal runs inside WSL (Ubuntu), not PowerShell. WSL uses `asdf`-managed Elixir 1.15+. PowerShell has an older Elixir (1.14) — always run `mix` commands from WSL. The `cwd` parameter in Kiro tool calls is converted to a Windows path and fails in WSL; use the `run_in_api.sh` helper script at the repo root instead.
+
+**bcrypt_elixir fails to compile / NIF errors in WSL**
+If tests fail with `Bcrypt.Base.gen_salt/2 undefined`, the NIF was compiled for Windows but not WSL. `build-essential` is already installed — just recompile:
+
+```bash
+bash run_in_api.sh mix deps.compile bcrypt_elixir --force
+bash run_in_api.sh env MIX_ENV=test mix deps.compile bcrypt_elixir --force
+```
+
+**bcrypt_elixir fails to compile on Windows (native)**
 Install Visual Studio Build Tools with "Desktop development with C++". `start.bat` handles MSVC initialization automatically.
 
 **mix ecto.setup fails, database already exists**
@@ -176,6 +187,7 @@ Run `mix ecto.reset` to drop and recreate.
 
 **Docker services not starting**
 Make sure Docker Desktop is running. Check logs:
+
 ```bash
 docker compose -f infrastructure/docker/docker-compose.yml logs
 ```
