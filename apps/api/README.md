@@ -1,216 +1,215 @@
-# ZENY
+# ZENY API
 
-ZENY es una ticketera SaaS en la nube para gestionar eventos y venta de entradas. Ofrece un ecosistema completo con marketing, distribucion, reventa segura Fan-to-Fan y control de aforos. Centrada en la experiencia movil pero tambien web, combate la reventa fraudulenta con tickets digitales vinculados al smartphone y QR Cambiante.
+> **ES** | Backend de ZENY. API GraphQL + REST construida con Elixir/Phoenix, Absinthe, Guardian, Oban y PostgreSQL.
+>
+> **EN** | ZENY backend. GraphQL + REST API built with Elixir/Phoenix, Absinthe, Guardian, Oban and PostgreSQL.
 
-ZENY is a cloud SaaS ticketing platform for event management and ticket sales. Mobile-first, fights fraudulent resale with smartphone-linked digital tickets and rotating QR codes.
-
----
-
-## Architecture
-
-- **Backend**: Elixir/Phoenix, GraphQL (Absinthe), REST webhooks, Oban background jobs
-- **Web**: Next.js 14+ (App Router), TailwindCSS + shadcn/ui
-- **Mobile**: Expo + React Native, `apps/mobile-user` (ZENY) and `apps/mobile-manager` (ZENY Manager)
-- **Database**: PostgreSQL (primary), Redis (cache/sessions/rate-limiting), Meilisearch (search)
-- **Monorepo**: Nx with npm workspaces
+For monorepo setup and Docker instructions see the [root README](../../README.md).
+Para la configuración del monorepo y Docker ver el [README raíz](../../README.md).
 
 ---
 
-## Prerequisites / Requisitos previos
+## Stack
 
-| Program | Version | Notes |
-|---|---|---|
-| Docker Desktop | Latest | Runs PostgreSQL, Redis, Meilisearch, Mailhog |
-| Elixir | 1.15+ | Includes Mix. https://elixir-lang.org/install.html |
-| Erlang/OTP | 26+ | Required by Elixir. https://www.erlang.org/downloads |
-| Node.js | 22+ | For web and mobile apps. https://nodejs.org |
-| Git | Any | |
-
-### Windows only: C compiler required
-
-`bcrypt_elixir` is a C NIF. Without a C compiler, `mix deps.compile` will fail.
-
-**Option A: Visual Studio Build Tools (recommended, free)**
-
-1. Download from https://visualstudio.microsoft.com/visual-cpp-build-tools/
-2. Select "Desktop development with C++"
-3. Ensure MSVC, Windows SDK, and CMake are checked
-4. `start.bat` auto-initializes the MSVC environment via vcvarsall.bat
-
-Expected vcvarsall.bat path:
-`C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat`
-
-**Option B: Docker only**
-
-Run everything inside Docker containers, no C compiler needed on the host.
-
-### Installing Elixir + Erlang
-
-**Windows:**
-```powershell
-winget install Erlang.OTP
-winget install Elixir.Elixir
-```
-Or via Chocolatey: `choco install erlang elixir`
-Or manual installers: install Erlang first from erlang.org, then Elixir from elixir-lang.org
-
-**Linux (Ubuntu/Debian):**
-```bash
-sudo apt-get install erlang elixir
-```
-
-**macOS:**
-```bash
-brew install elixir
-```
-
-**Any platform with asdf (recommended for version pinning):**
-```bash
-asdf plugin add erlang
-asdf plugin add elixir
-asdf install erlang 26.2
-asdf install elixir 1.15.7-otp-26
-asdf global erlang 26.2
-asdf global elixir 1.15.7-otp-26
-```
-
-Verify: `elixir --version` (1.15+) and `erl -version` (OTP 26+)
+| Concern | Library |
+|---|---|
+| Web framework | Phoenix 1.7 |
+| GraphQL | Absinthe + Absinthe.Phoenix |
+| Authentication | Guardian (RS256 JWT) |
+| Password hashing | bcrypt_elixir (cost 12) |
+| Background jobs | Oban |
+| Database | Ecto + PostgreSQL (Postgrex) |
+| Cache / sessions | Redix (pool of 5) |
+| Rate limiting | Hammer |
+| Search | Meilisearch (via HTTP) |
+| Metrics | PromEx / prometheus_ex |
+| HTTP client | Finch |
+| 2FA | nimble_totp + qr_code |
+| OAuth | Ueberauth (Google + Apple) |
+| Property tests | StreamData |
 
 ---
 
-## Quick Start / Inicio rapido
+## Setup
 
-**Windows:**
-```bat
-start.bat
-```
-Initializes MSVC, starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches Phoenix.
-
-**Linux / macOS:**
 ```bash
-chmod +x start.sh
-./start.sh
+# From apps/api
+mix deps.get
+mix ecto.setup      # create + migrate + seed
+mix phx.server      # http://localhost:4000
 ```
 
-**Manual:**
+Requires PostgreSQL, Redis, and Meilisearch running. Use Docker Compose from the repo root:
+
 ```bash
 docker compose -f infrastructure/docker/docker-compose.yml up -d
-cd apps/api
-mix deps.get
-mix ecto.setup
-mix phx.server
 ```
 
 ---
 
-## Service URLs / URLs de los servicios
+## Environment Variables / Variables de entorno
 
-| Service | URL | Description |
-|---|---|---|
-| API | http://localhost:4000 | Phoenix REST + GraphQL |
-| GraphiQL | http://localhost:4000/graphiql | Interactive GraphQL explorer |
-| Health check | http://localhost:4000/health | Returns 200/503 with service status |
-| Metrics | http://localhost:4000/metrics | Prometheus scrape endpoint |
-| Mailhog UI | http://localhost:8025 | Catches all outgoing emails in dev |
-| Meilisearch | http://localhost:7700 | Search engine dashboard |
-| PostgreSQL | localhost:5432 | DB: zeny_dev, user: postgres |
-| Redis | localhost:6379 | |
+Copy `.env.example` at the repo root and fill in the values. Key variables:
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string |
+| `MEILISEARCH_URL` | Meilisearch base URL |
+| `MEILISEARCH_KEY` | Meilisearch master key |
+| `JWT_PRIVATE_KEY` | RSA private key (PEM) for JWT signing |
+| `JWT_PUBLIC_KEY` | RSA public key (PEM) for JWT verification |
+| `SECRET_KEY_BASE` | Phoenix secret key base (64+ chars) |
+| `TWILIO_ACCOUNT_SID` | Twilio account SID (phone verification) |
+| `TWILIO_AUTH_TOKEN` | Twilio auth token |
+| `TWILIO_FROM_NUMBER` | Twilio sender phone number |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `APPLE_CLIENT_ID` | Apple Sign-In client ID |
+| `APPLE_CLIENT_SECRET` | Apple Sign-In client secret |
+
+In `dev` and `test`, JWT keys are auto-generated in memory — no env vars needed.
 
 ---
 
-## Useful Commands / Comandos utiles
-
-### API (run from apps/api)
+## Useful Commands / Comandos útiles
 
 ```bash
-# Dependencies
+# Dependencies / Dependencias
 mix deps.get
 
-# Database
+# Database / Base de datos
 mix ecto.setup          # create + migrate + seed
 mix ecto.migrate        # run pending migrations
 mix ecto.reset          # drop + recreate everything
 mix ecto.rollback       # rollback last migration
 
-# Server
+# Server / Servidor
 mix phx.server          # starts on http://localhost:4000
 
 # Tests
-mix test.fast           # unit tests only, ~2 seconds
-mix test                # full suite including property tests, ~2 minutes
-mix test test/zeny/accounts/   # run a specific directory
-mix test --failed       # re-run only failed tests
+mix test.fast           # unit tests only (~2s, excludes :property tag)
+mix test                # full suite including property tests (~2min)
+mix test test/zeny/accounts/        # run a specific directory
+mix test --only property            # property tests only
+mix test --failed                   # re-run only failed tests
 
-# Quality checks
+# Quality gates / Calidad
 mix compile --warnings-as-errors
 mix credo --strict
-mix dialyzer            # type checking, slow first run then cached
+mix dialyzer            # type checking (slow first run, then cached)
 ```
 
-### Docker
+---
+
+## Project Structure / Estructura del proyecto
+
+```
+apps/api/
+  config/
+    config.exs          Runtime-independent config
+    dev.exs             Dev overrides
+    test.exs            Test overrides
+    runtime.exs         Runtime config (reads env vars)
+  lib/
+    zeny/
+      accounts/         User schema, session schema, UserCompanyRole
+      accounts.ex       Accounts context (register, authenticate, sessions)
+      auth/             Guardian, tokens, OAuth, 2FA, password reset, phone verification
+      authorization.ex  RBAC: has_role?/2, has_permission?/3
+      rate_limiter.ex   Hammer wrapper
+      workers/          Oban workers (email, SMS)
+    zeny_web/
+      controllers/      REST controllers (OAuth callback, webhooks, health, metrics)
+      middleware/        Absinthe middleware (RequireRole, RequirePermission)
+      router.ex         Phoenix router
+      endpoint.ex       Phoenix endpoint (CORS, security headers)
+  priv/
+    repo/migrations/    All Ecto migrations
+  test/
+    support/
+      fixtures/         Test fixtures (user_fixture, company_id_fixture)
+    zeny/
+      accounts/         Registration and authentication tests
+      auth/             Token, 2FA, OAuth, phone verification tests
+      authorization/    RBAC unit and property tests
+```
+
+---
+
+## API Endpoints
+
+### REST
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Service health check (DB, Redis, Meilisearch) |
+| GET | `/metrics` | Prometheus scrape endpoint |
+| GET | `/auth/google` | Initiate Google OAuth flow |
+| GET | `/auth/google/callback` | Google OAuth callback |
+| GET | `/auth/apple` | Initiate Apple Sign-In flow |
+| GET | `/auth/apple/callback` | Apple Sign-In callback |
+
+### GraphQL
+
+All GraphQL operations go through `POST /api/graphql`.
+Interactive explorer available at `GET /graphiql` in dev.
+
+GraphQL schema is being built incrementally — see `ROADMAP.md` for current phase status.
+
+---
+
+## Authentication Flow / Flujo de autenticación
+
+```
+Register → access_token (15min) + refresh_token (7d)
+Login    → access_token + refresh_token (+ 2FA TOTP if enabled)
+Refresh  → new access_token + new refresh_token (old one invalidated)
+Logout   → refresh_token revoked
+```
+
+- Access tokens: RS256 JWT, 15-minute TTL
+- Refresh tokens: stored as bcrypt hash in `refresh_tokens` table
+- 2FA: TOTP via `nimble_totp`, backup codes supported
+- Account lockout: 5 failed attempts → 15-minute lock
+
+---
+
+## RBAC
+
+Global role hierarchy: `SUPERADMIN > SUPPORT > USER`
+
+Company-scoped roles: `COMPANY_ADMIN > MANAGER`
+
+- `Zeny.Authorization.has_role?/2` — checks global role
+- `Zeny.Authorization.has_permission?/3` — checks company-scoped role (SUPPORT+ bypasses)
+- `ZenyWeb.Middleware.RequireRole` — Absinthe middleware for global role gates
+- `ZenyWeb.Middleware.RequirePermission` — Absinthe middleware for company-scoped gates
+
+---
+
+## Testing
 
 ```bash
-# Start all services
-docker compose -f infrastructure/docker/docker-compose.yml up -d
-
-# Stop all services
-docker compose -f infrastructure/docker/docker-compose.yml down
-
-# View logs
-docker compose -f infrastructure/docker/docker-compose.yml logs -f
-
-# Wipe all data and restart
-docker compose -f infrastructure/docker/docker-compose.yml down -v
-docker compose -f infrastructure/docker/docker-compose.yml up -d
+mix test.fast   # 147 unit tests, ~2s
+mix test        # 147 unit tests + 17 property tests, ~2min
 ```
+
+Property tests use `StreamData` and cover: registration uniqueness, token expiry, credential validation, account lockout, 2FA enforcement, token refresh round-trip, password reset session invalidation, phone verification state, and authorization hierarchy.
 
 ---
 
-## Project Structure
+## Migrations
 
-```
-apps/
-  api/              Elixir/Phoenix backend
-  web/              Next.js web platform (zeny.es)
-  mobile-user/      Expo consumer app (ZENY)
-  mobile-manager/   Expo manager + scanner app (ZENY Manager)
-packages/
-  ui/               Shared React components (shadcn/ui)
-  types/            Shared TypeScript types
-  api-client/       GraphQL client + generated types
-  config/           Shared ESLint, Prettier, TS configs
-  totp/             TOTP/scanner crypto helpers
-infrastructure/
-  docker/           Docker Compose for local dev
-  k8s/              Kubernetes manifests
-  nginx/            Reverse proxy config
+```bash
+# Create a new migration
+mix ecto.gen.migration create_my_table
+
+# Run all pending
+mix ecto.migrate
+
+# Rollback one step
+mix ecto.rollback
 ```
 
----
-
-## Documentation
-
-| File | Purpose |
-|---|---|
-| AGENTS.md | Operating instructions for contributors and AI agents |
-| STACK.md | Technology choices and rationale |
-| CONTEXT.md | Current system state, known gotchas |
-| ROADMAP.md | Phase status and milestone tracking |
-| SCANNER_BEHAVIOUR.md | Scanner mode functional contract |
-
----
-
-## Troubleshooting / Solucion de problemas
-
-**bcrypt_elixir fails to compile on Windows**
-Install Visual Studio Build Tools with "Desktop development with C++". `start.bat` handles the MSVC initialization automatically.
-
-**mix ecto.setup fails, database already exists**
-Run `mix ecto.reset` to drop and recreate.
-
-**Docker services not starting**
-Make sure Docker Desktop is running. Check logs:
-`docker compose -f infrastructure/docker/docker-compose.yml logs`
-
-**Tests are slow**
-Use `mix test.fast` for unit tests only (~2s). Full `mix test` runs property-based tests (~2min due to many DB inserts with bcrypt).
+All migrations live in `priv/repo/migrations/`. Oban tables are managed via `Oban.Migration` — see `priv/repo/migrations/*_create_oban_jobs.exs`.
