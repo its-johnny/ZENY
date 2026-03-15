@@ -1,4 +1,6 @@
 defmodule Zeny.TelemetryHandler do
+  @moduledoc "Attaches telemetry handlers for Phoenix requests, Ecto queries, and Oban jobs."
+
   require Logger
 
   def attach do

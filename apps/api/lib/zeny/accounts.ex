@@ -7,8 +7,8 @@ defmodule Zeny.Accounts do
   alias Zeny.Accounts.User
   alias Zeny.Auth.PasswordReset
   alias Zeny.Auth.PhoneVerification
-  alias Zeny.Auth.TwoFactor
   alias Zeny.Auth.Tokens
+  alias Zeny.Auth.TwoFactor
   alias Zeny.Repo
 
   @max_failed_attempts 5

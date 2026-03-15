@@ -6,6 +6,8 @@ defmodule Zeny.AuthorizationTest do
   Requirements: 7.3, 7.4, 7.5
   """
 
+  alias Absinthe.Adapter.LanguageConventions
+  alias Absinthe.Blueprint.Document.Field
   alias Zeny.Accounts.User
   alias Zeny.Accounts.UserCompanyRole
   alias Zeny.Authorization
@@ -183,8 +185,8 @@ defmodule Zeny.AuthorizationTest do
         state: :unresolved,
         value: nil,
         acc: %{},
-        adapter: Absinthe.Adapter.LanguageConventions,
-        definition: %Absinthe.Blueprint.Document.Field{name: "test"},
+        adapter: LanguageConventions,
+        definition: %Field{name: "test"},
         extensions: %{},
         middleware: [],
         path: [],
@@ -202,8 +204,8 @@ defmodule Zeny.AuthorizationTest do
         state: :unresolved,
         value: nil,
         acc: %{},
-        adapter: Absinthe.Adapter.LanguageConventions,
-        definition: %Absinthe.Blueprint.Document.Field{name: "test"},
+        adapter: LanguageConventions,
+        definition: %Field{name: "test"},
         extensions: %{},
         middleware: [],
         path: [],

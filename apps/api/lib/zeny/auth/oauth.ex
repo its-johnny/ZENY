@@ -122,20 +122,18 @@ defmodule Zeny.Auth.OAuth do
 
   defp generate_username(email, name) do
     base =
-      cond do
-        is_binary(name) and String.length(name) >= 3 ->
-          name
-          |> String.downcase()
-          |> String.replace(~r/[^a-z0-9]/, "_")
-          |> String.slice(0, 20)
-
-        true ->
-          email
-          |> String.split("@")
-          |> List.first()
-          |> String.downcase()
-          |> String.replace(~r/[^a-z0-9]/, "_")
-          |> String.slice(0, 20)
+      if is_binary(name) and String.length(name) >= 3 do
+        name
+        |> String.downcase()
+        |> String.replace(~r/[^a-z0-9]/, "_")
+        |> String.slice(0, 20)
+      else
+        email
+        |> String.split("@")
+        |> List.first()
+        |> String.downcase()
+        |> String.replace(~r/[^a-z0-9]/, "_")
+        |> String.slice(0, 20)
       end
 
     suffix = :crypto.strong_rand_bytes(3) |> Base.encode16(case: :lower)
