@@ -37,7 +37,10 @@ config :zeny, Oban,
   repo: Zeny.Repo,
   plugins: [
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
-    {Oban.Plugins.Cron, crontab: []}
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 3 * * *", Zeny.Workers.SessionCleanupWorker}
+     ]}
   ],
   queues: [
     default: 10,

@@ -12,7 +12,7 @@ config :zeny, Zeny.Repo,
   hostname: System.get_env("DATABASE_HOST") || "localhost",
   database: "zeny_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: String.to_integer(System.get_env("DATABASE_POOL_SIZE") || "10")
+  pool_size: String.to_integer(System.get_env("DATABASE_POOL_SIZE") || "30")
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
@@ -34,7 +34,7 @@ config :swoosh, :api_client, false
 config :bcrypt_elixir, :log_rounds, 4
 
 # Disable Oban queues in test
-config :zeny, Oban, testing: :inline
+config :zeny, Oban, testing: :manual
 
 # Configure Redis for test
 config :zeny, :redis,
@@ -45,3 +45,19 @@ config :zeny, :redis,
 # Disable GraphQL introspection in test
 config :zeny, ZenyWeb.Schema,
   introspection_enabled: false
+
+# Configure storage for test — fake bucket/CDN, no real S3 calls
+config :zeny, :storage,
+  bucket: "zeny-test",
+  cdn_url: "https://cdn.test.zeny.es"
+
+config :ex_aws,
+  access_key_id: "test_access_key",
+  secret_access_key: "test_secret_key",
+  region: "us-east-1"
+
+config :ex_aws, :s3,
+  scheme: "http://",
+  host: "localhost",
+  port: 4566,
+  region: "us-east-1"

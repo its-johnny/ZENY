@@ -88,6 +88,18 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 11. `mix test` is slow (~2min) because property tests do many DB inserts with bcrypt — use `mix test.fast` for unit tests only (~2s)
 12. vcvarsall.bat expected at `C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat` — if missing, `start.bat` warns but continues
 13. `refresh_tokens` migration uses `created_at` only (no `inserted_at`/`updated_at`) — do NOT use `timestamps()` in `RefreshToken` schema; use `field :created_at, :utc_datetime` and pass a truncated value explicitly in the changeset
+14. Oban `testing: :inline` makes jobs execute immediately but NOT queryable via `assert_enqueued` — use `testing: :manual` in test.exs so jobs are inserted into the DB queue and `assert_enqueued` works correctly
+15. `update_company` and similar context functions must check resource existence BEFORE authorization — otherwise unknown IDs return `:unauthorized` instead of `:not_found`
+
+### Agent Terminal Environment (CRITICAL)
+
+The Kiro agent terminal runs inside **WSL (Ubuntu)**, not Windows cmd or PowerShell. This has several important consequences:
+
+- **Elixir version**: WSL uses the version managed by **asdf** (`~/.asdf/installs/elixir/...`). The system Elixir in WSL is 1.15+. PowerShell on Windows has a separate Elixir install (may be older — 1.14 — and will fail with `mix.exs` version constraints). Always run `mix` commands in WSL, never in PowerShell.
+- **`cwd` parameter is broken for WSL paths**: The Kiro tool converts `cwd` to a Windows path (`c:\...`) which WSL cannot resolve. Workaround: write a small shell script at the repo root and call it with `bash script.sh`, or use `bash -c 'cd /mnt/c/... && mix ...'` inline.
+- **bcrypt_elixir NIF in WSL**: `build-essential` is already installed in WSL. If the NIF is not compiled (e.g. after a fresh clone or switching environments), run: `mix deps.compile bcrypt_elixir --force` from `apps/api` in WSL. For the test env: `env MIX_ENV=test mix deps.compile bcrypt_elixir --force`.
+- **PowerShell is available** in the Kiro terminal alongside WSL bash. Use it when you need Windows-native commands (e.g. `git`, `docker`). For `mix` commands always stay in WSL.
+- **Path with `!` in bash**: The repo path contains `!TFG` which triggers bash history expansion. Use `--norc --noprofile` or single-quote the path, or write a helper script at the repo root to avoid the issue entirely.
 
 ---
 

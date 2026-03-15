@@ -1,0 +1,134 @@
+defmodule ZenyWeb.Resolvers.ProfileResolver do
+  @moduledoc """
+  GraphQL resolvers for user profile queries and mutations.
+
+  Requirements: 8.1, 8.2, 8.4, 35.2
+  """
+
+  alias Zeny.Accounts
+  alias Zeny.Repo
+
+  # ---------------------------------------------------------------------------
+  # Queries
+  # ---------------------------------------------------------------------------
+
+  @doc "Returns the currently authenticated user with company roles."
+  def current_user(_parent, _args, %{context: %{current_user: user}}) do
+    {:ok, enrich_user(user)}
+  end
+
+  def current_user(_parent, _args, _ctx), do: {:ok, nil}
+
+  @doc """
+  Returns a user by ID.
+
+  SUPERADMIN and SUPPORT roles may look up any user.
+  Regular users may only look up themselves.
+  """
+  def get_user(_parent, %{id: id}, %{context: %{current_user: current_user}}) do
+    cond do
+      current_user.global_role in ["SUPERADMIN", "SUPPORT"] ->
+        case Accounts.get_user(id) do
+          nil -> {:error, "not_found"}
+          user -> {:ok, enrich_user(user)}
+        end
+
+      current_user.id == id ->
+        {:ok, enrich_user(current_user)}
+
+      true ->
+        {:error, "unauthorized"}
+    end
+  end
+
+  def get_user(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  # ---------------------------------------------------------------------------
+  # Mutations
+  # ---------------------------------------------------------------------------
+
+  @doc "Updates the authenticated user's profile fields."
+  def update_profile(_parent, %{input: input}, %{context: %{current_user: user}}) do
+    case Accounts.update_profile(user, input) do
+      {:ok, updated_user} -> {:ok, enrich_user(updated_user)}
+      {:error, %Ecto.Changeset{} = cs} -> {:error, format_changeset_errors(cs)}
+    end
+  end
+
+  def update_profile(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc "Initiates an email change — stores pending_email, requires verification."
+  def request_email_change(_parent, %{new_email: new_email}, %{context: %{current_user: user}}) do
+    case Accounts.request_email_change(user, new_email) do
+      {:ok, _updated_user} -> {:ok, true}
+      {:error, %Ecto.Changeset{} = cs} -> {:error, format_changeset_errors(cs)}
+    end
+  end
+
+  def request_email_change(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc """
+  Enqueues a GDPR data export for the authenticated user.
+
+  Returns a success message. The export is generated asynchronously and the
+  user will receive an email with a download link within 48 hours.
+
+  Requirements: 9.1, 9.2
+  """
+  def export_data(_parent, _args, %{context: %{current_user: user}}) do
+    case Accounts.request_data_export(user.id) do
+      {:ok, :export_queued} ->
+        {:ok,
+         "Your data export has been queued. You will receive an email with a download link within 48 hours."}
+    end
+  end
+
+  def export_data(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc """
+  Deletes the authenticated user's account after password confirmation.
+
+  Anonymizes personal data, deletes sessions and refresh tokens, and sends
+  a confirmation email. Returns `true` on success.
+
+  Requirements: 9.3, 9.4, 9.5, 9.6, 9.7
+  """
+  def delete_account(_parent, %{password: password}, %{context: %{current_user: user}}) do
+    case Accounts.delete_account(user, password) do
+      {:ok, :account_deleted} -> {:ok, true}
+      {:error, :invalid_password} -> {:error, "invalid_password"}
+      {:error, :has_active_tickets} -> {:error, "has_active_tickets"}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def delete_account(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  # ---------------------------------------------------------------------------
+  # Private helpers
+  # ---------------------------------------------------------------------------
+
+  defp enrich_user(user) do
+    user = Repo.preload(user, :user_company_roles)
+
+    company_roles =
+      Enum.map(user.user_company_roles, fn ucr ->
+        %{company_id: ucr.company_id, role: ucr.role, created_at: ucr.created_at}
+      end)
+
+    user
+    |> Map.put(:verified, not is_nil(user.verified_at))
+    |> Map.put(:company_roles, company_roles)
+  end
+
+  defp format_changeset_errors(%Ecto.Changeset{} = changeset) do
+    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
+      Enum.reduce(opts, msg, fn {key, value}, acc ->
+        String.replace(acc, "%{#{key}}", to_string(value))
+      end)
+    end)
+    |> Enum.map_join("; ", fn {field, messages} ->
+      "#{field}: #{Enum.join(messages, ", ")}"
+    end)
+  end
+end
