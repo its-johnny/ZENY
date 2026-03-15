@@ -22,43 +22,43 @@ Status: completed
 
 ## Phase 2 — Authentication and Authorization
 
-Status: not started
+Status: completed
 
-- [ ] User registration
-- [ ] JWT token generation and validation
-- [ ] User authentication (login)
-- [ ] Refresh token flow
-- [ ] Password reset flow
-- [ ] Phone verification with OTP
-- [ ] Two-Factor Authentication (2FA)
-- [ ] OAuth2 integration (Google, Apple)
-- [ ] Role-Based Access Control (RBAC)
-- [ ] Session management
-- [ ] GraphQL authentication schema
-- [ ] Auth checkpoint
+- [x] User registration
+- [x] JWT token generation and validation
+- [x] User authentication (login)
+- [x] Refresh token flow
+- [x] Password reset flow
+- [x] Phone verification with OTP
+- [x] Two-Factor Authentication (2FA)
+- [x] OAuth2 integration (Google, Apple)
+- [x] Role-Based Access Control (RBAC)
+- [x] Session management
+- [x] GraphQL authentication schema
+- [x] Auth checkpoint
 
 ---
 
 ## Phase 3 — User and Company Management
 
-Status: not started
+Status: completed
 
-- [ ] User profile management
-- [ ] File upload and storage
-- [ ] Account deletion and data export
-- [ ] Company creation and management
-- [ ] Manager invitation system
-- [ ] Audit logging
-- [ ] GraphQL schema for users and companies
-- [ ] User/company checkpoint
+- [x] User profile management
+- [x] File upload and storage (23.5, 23.6 image processing tests deferred)
+- [x] Account deletion and data export
+- [x] Company creation and management
+- [x] Manager invitation system
+- [x] Audit logging
+- [x] GraphQL schema for users and companies
+- [x] User/company checkpoint (363 tests, 0 failures)
 
 ---
 
 ## Phase 4 — Event and Venue Management
 
-Status: not started
+Status: in progress
 
-- [ ] Venue management
+- [x] Venue management
 - [ ] Event management
 - [ ] Event listing and filtering
 - [ ] Event search (Meilisearch)

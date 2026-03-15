@@ -27,6 +27,30 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
     serialize &Jason.encode!/1
   end
 
+  @desc "A company role assignment linking a user to a company"
+  object :company_role_assignment do
+    field :id, non_null(:id)
+    field :company, non_null(:company)
+    field :role, non_null(:company_role_type)
+    field :created_at, non_null(:datetime)
+  end
+
+  @desc "Payload returned after accepting a manager invitation"
+  object :accept_invitation_payload do
+    field :company, non_null(:company)
+    field :role, non_null(:company_role_type)
+  end
+
+  @desc "Input for inviting a manager to a company"
+  input_object :invite_manager_input do
+    @desc "Company to invite the manager to"
+    field :company_id, non_null(:id)
+    @desc "Email address of the person to invite"
+    field :email, non_null(:string)
+    @desc "Role to assign: MANAGER or COMPANY_ADMIN"
+    field :role, :company_role_type
+  end
+
   @desc "A ZENY company (tenant)"
   object :company do
     field :id, non_null(:id)

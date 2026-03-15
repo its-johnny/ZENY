@@ -1,0 +1,119 @@
+defmodule ZenyWeb.Schema.Types.EventTypes do
+  @moduledoc """
+  GraphQL type definitions for event and venue management.
+
+  Requirements: 12.1, 13.1, 14.1, 35.1, 35.5
+  """
+
+  use Absinthe.Schema.Notation
+
+  @desc "Event visibility state"
+  enum :event_visibility do
+    value :draft, description: "Not yet published — only visible to managers"
+    value :published, description: "Publicly visible and discoverable"
+    value :archived, description: "No longer active — hidden from public"
+  end
+
+  @desc "Venue seating layout type"
+  enum :venue_layout_type do
+    value :general_admission, description: "Open floor, no assigned seats"
+    value :seated, description: "Assigned seating"
+    value :mixed, description: "Combination of seated and standing areas"
+  end
+
+  @desc "Sort order for event listings"
+  enum :event_sort do
+    value :start_date_asc, description: "Earliest events first (default)"
+    value :start_date_desc, description: "Latest events first"
+  end
+
+  @desc "A venue where events are held"
+  object :venue do
+    field :id, non_null(:id)
+    field :name, non_null(:string)
+    field :address, non_null(:string)
+    field :capacity, :integer
+    field :layout_type, :venue_layout_type
+    field :latitude, :float
+    field :longitude, :float
+    field :metadata, :json
+    field :company_id, non_null(:id)
+    field :inserted_at, non_null(:datetime)
+    field :updated_at, non_null(:datetime)
+  end
+
+  @desc "An event hosted by a company"
+  object :event do
+    field :id, non_null(:id)
+    field :title, non_null(:string)
+    field :description, :string
+    field :category, :string
+    field :tags, non_null(list_of(non_null(:string)))
+    field :start_date, non_null(:datetime)
+    field :end_date, non_null(:datetime)
+    field :visibility, non_null(:event_visibility)
+    field :metadata, :json
+    field :company_id, non_null(:id)
+    field :venue_id, :id
+    field :inserted_at, non_null(:datetime)
+    field :updated_at, non_null(:datetime)
+  end
+
+  @desc "Input for creating a new venue"
+  input_object :create_venue_input do
+    field :name, non_null(:string)
+    field :address, non_null(:string)
+    field :capacity, :integer
+    field :layout_type, :venue_layout_type
+    field :latitude, :float
+    field :longitude, :float
+    field :metadata, :json
+  end
+
+  @desc "Input for updating a venue"
+  input_object :update_venue_input do
+    field :name, :string
+    field :address, :string
+    field :capacity, :integer
+    field :layout_type, :venue_layout_type
+    field :latitude, :float
+    field :longitude, :float
+    field :metadata, :json
+  end
+
+  @desc "Input for creating a new event"
+  input_object :create_event_input do
+    field :title, non_null(:string)
+    field :description, :string
+    field :category, :string
+    field :tags, list_of(non_null(:string))
+    field :start_date, non_null(:datetime)
+    field :end_date, non_null(:datetime)
+    field :venue_id, :id
+    field :metadata, :json
+  end
+
+  @desc "Input for updating an event"
+  input_object :update_event_input do
+    field :title, :string
+    field :description, :string
+    field :category, :string
+    field :tags, list_of(non_null(:string))
+    field :start_date, :datetime
+    field :end_date, :datetime
+    field :venue_id, :id
+    field :metadata, :json
+  end
+
+  @desc "Input for filtering event listings"
+  input_object :events_filter_input do
+    field :company_id, :id
+    field :category, :string
+    field :visibility, :event_visibility
+    field :from_date, :datetime
+    field :to_date, :datetime
+    field :sort, :event_sort
+    field :limit, :integer
+    field :offset, :integer
+  end
+end

@@ -9,10 +9,12 @@ defmodule Zeny.Companies do
 
   alias Ecto.Multi
   alias Zeny.Accounts.UserCompanyRole
+  alias Zeny.Audit
   alias Zeny.Authorization
   alias Zeny.Companies.Company
   alias Zeny.Companies.Invitation
   alias Zeny.Repo
+  alias Zeny.Workers.SendInvitationEmail
 
   # ---------------------------------------------------------------------------
   # Queries
@@ -60,8 +62,15 @@ defmodule Zeny.Companies do
     end)
     |> Repo.transaction()
     |> case do
-      {:ok, %{company: company, role: role}} -> {:ok, %{company: company, role: role}}
-      {:error, _op, reason, _changes} -> {:error, reason}
+      {:ok, %{company: company, role: role}} ->
+        Audit.log(creator_id, "company_created", "company", company.id, %{
+          company_name: company.name
+        })
+
+        {:ok, %{company: company, role: role}}
+
+      {:error, _op, reason, _changes} ->
+        {:error, reason}
     end
   end
 
@@ -80,17 +89,23 @@ defmodule Zeny.Companies do
   """
   def update_company(user, company_id, attrs) do
     case get_company(company_id) do
-      nil ->
-        {:error, :not_found}
+      nil -> {:error, :not_found}
+      company -> do_update_company(user, company, company_id, attrs)
+    end
+  end
 
-      company ->
-        if Authorization.has_permission?(user, company_id, "COMPANY_ADMIN") do
-          company
-          |> Company.update_changeset(attrs)
-          |> Repo.update()
-        else
-          {:error, :unauthorized}
-        end
+  defp do_update_company(user, company, company_id, attrs) do
+    if Authorization.has_permission?(user, company_id, "COMPANY_ADMIN") do
+      case company |> Company.update_changeset(attrs) |> Repo.update() do
+        {:ok, _updated} = result ->
+          Audit.log(user.id, "company_updated", "company", company_id)
+          result
+
+        error ->
+          error
+      end
+    else
+      {:error, :unauthorized}
     end
   end
 
@@ -113,26 +128,26 @@ defmodule Zeny.Companies do
   def upload_logo(user, company_id, binary, content_type) do
     if Authorization.has_permission?(user, company_id, "COMPANY_ADMIN") do
       case get_company(company_id) do
-        nil ->
-          {:error, :not_found}
-
-        company ->
-          with :ok <- Zeny.Storage.validate_logo_type(content_type),
-               :ok <- Zeny.Storage.validate_logo_size(binary) do
-            old_key = Zeny.Storage.key_from_url(company.logo_url)
-            key = "logos/#{company_id}/#{Ecto.UUID.generate()}"
-
-            with {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
-              if old_key, do: Zeny.Storage.delete(old_key)
-
-              company
-              |> Company.logo_changeset(%{logo_url: url})
-              |> Repo.update()
-            end
-          end
+        nil -> {:error, :not_found}
+        company -> do_upload_logo(company, company_id, binary, content_type)
       end
     else
       {:error, :unauthorized}
+    end
+  end
+
+  defp do_upload_logo(company, company_id, binary, content_type) do
+    old_key = Zeny.Storage.key_from_url(company.logo_url)
+    key = "logos/#{company_id}/#{Ecto.UUID.generate()}"
+
+    with :ok <- Zeny.Storage.validate_logo_type(content_type),
+         :ok <- Zeny.Storage.validate_logo_size(binary),
+         {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
+      if old_key, do: Zeny.Storage.delete(old_key)
+
+      company
+      |> Company.logo_changeset(%{logo_url: url})
+      |> Repo.update()
     end
   end
 
@@ -193,37 +208,38 @@ defmodule Zeny.Companies do
   """
   def invite_manager(requester, company_id, email, role \\ "MANAGER") do
     case get_company(company_id) do
-      nil ->
-        {:error, :not_found}
+      nil -> {:error, :not_found}
+      company -> do_invite_manager(requester, company, company_id, email, role)
+    end
+  end
 
-      company ->
-        if Authorization.has_permission?(requester, company_id, "COMPANY_ADMIN") do
-          plain_token = generate_secure_token()
-          token_hash = Bcrypt.hash_pwd_salt(plain_token, log_rounds: 12)
-          now = DateTime.utc_now() |> DateTime.truncate(:second)
-          expires_at = DateTime.add(now, 7 * 24 * 60 * 60, :second)
+  defp do_invite_manager(requester, company, company_id, email, role) do
+    if Authorization.has_permission?(requester, company_id, "COMPANY_ADMIN") do
+      plain_token = generate_secure_token()
+      token_hash = Bcrypt.hash_pwd_salt(plain_token, log_rounds: 12)
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      expires_at = DateTime.add(now, 7 * 24 * 60 * 60, :second)
 
-          attrs = %{
-            company_id: company_id,
-            email: email,
-            role: role,
-            token_hash: token_hash,
-            invited_by_id: requester.id,
-            expires_at: expires_at,
-            created_at: now
-          }
+      attrs = %{
+        company_id: company_id,
+        email: email,
+        role: role,
+        token_hash: token_hash,
+        invited_by_id: requester.id,
+        expires_at: expires_at,
+        created_at: now
+      }
 
-          case %Invitation{} |> Invitation.creation_changeset(attrs) |> Repo.insert() do
-            {:ok, invitation} ->
-              enqueue_invitation_email(email, plain_token, company.name, role)
-              {:ok, %{invitation: invitation, token: plain_token}}
+      case %Invitation{} |> Invitation.creation_changeset(attrs) |> Repo.insert() do
+        {:ok, invitation} ->
+          enqueue_invitation_email(email, plain_token, company.name, role)
+          {:ok, %{invitation: invitation, token: plain_token}}
 
-            {:error, changeset} ->
-              {:error, changeset}
-          end
-        else
-          {:error, :unauthorized}
-        end
+        {:error, changeset} ->
+          {:error, changeset}
+      end
+    else
+      {:error, :unauthorized}
     end
   end
 
@@ -265,10 +281,25 @@ defmodule Zeny.Companies do
     if Authorization.has_permission?(requester, company_id, "COMPANY_ADMIN") do
       case Repo.get_by(UserCompanyRole, user_id: target_user_id, company_id: company_id) do
         nil -> {:error, :not_found}
-        role -> Repo.delete(role)
+        role -> do_remove_manager(requester, role, target_user_id, company_id)
       end
     else
       {:error, :unauthorized}
+    end
+  end
+
+  defp do_remove_manager(requester, role, target_user_id, company_id) do
+    case Repo.delete(role) do
+      {:ok, _} = result ->
+        Audit.log(requester.id, "manager_removed", "user_company_role", role.id, %{
+          target_user_id: target_user_id,
+          company_id: company_id
+        })
+
+        result
+
+      error ->
+        error
     end
   end
 
@@ -304,7 +335,7 @@ defmodule Zeny.Companies do
       "company_name" => company_name,
       "role" => role
     }
-    |> Zeny.Workers.SendInvitationEmail.new()
+    |> SendInvitationEmail.new()
     |> Oban.insert!()
   end
 
@@ -341,8 +372,16 @@ defmodule Zeny.Companies do
     )
     |> Repo.transaction()
     |> case do
-      {:ok, %{role: role, invitation: inv}} -> {:ok, %{role: role, invitation: inv}}
-      {:error, _op, reason, _changes} -> {:error, reason}
+      {:ok, %{role: role, invitation: inv}} ->
+        Audit.log(user.id, "role_assigned", "user_company_role", role.id, %{
+          company_id: invitation.company_id,
+          role: invitation.role
+        })
+
+        {:ok, %{role: role, invitation: inv}}
+
+      {:error, _op, reason, _changes} ->
+        {:error, reason}
     end
   end
 end

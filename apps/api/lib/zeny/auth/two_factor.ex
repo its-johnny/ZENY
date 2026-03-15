@@ -75,6 +75,7 @@ defmodule Zeny.Auth.TwoFactor do
 
         if NimbleTOTP.valid?(secret, totp_code) do
           enable_record(record)
+          Zeny.Audit.log(user.id, "two_factor_enabled", "user", user.id)
           {:ok, user}
         else
           {:error, :invalid_code}
@@ -134,6 +135,7 @@ defmodule Zeny.Auth.TwoFactor do
       %TwoFactorAuth{} = record ->
         if Bcrypt.verify_pass(current_password, user.password_hash) do
           Repo.delete!(record)
+          Zeny.Audit.log(user.id, "two_factor_disabled", "user", user.id)
           :ok
         else
           {:error, :invalid_password}

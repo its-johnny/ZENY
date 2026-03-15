@@ -94,6 +94,17 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
     field :updated_at, non_null(:datetime)
   end
 
+  @desc "An active user session (device login)"
+  object :session do
+    field :id, non_null(:id)
+    field :device_type, :string
+    field :device_name, :string
+    field :ip_address, :string
+    field :user_agent, :string
+    field :last_active_at, non_null(:datetime)
+    field :created_at, non_null(:datetime)
+  end
+
   @desc "Authentication payload returned on successful login or registration"
   object :auth_payload do
     field :access_token, non_null(:string)

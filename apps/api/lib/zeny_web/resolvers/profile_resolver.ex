@@ -47,6 +47,40 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
   # Mutations
   # ---------------------------------------------------------------------------
 
+  @doc "Lists all active sessions for the authenticated user."
+  def list_sessions(_parent, _args, %{context: %{current_user: user}}) do
+    {:ok, Accounts.list_user_sessions(user.id)}
+  end
+
+  def list_sessions(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc "Revokes a session by ID for the authenticated user."
+  def revoke_session(_parent, %{session_id: session_id}, %{context: %{current_user: user}}) do
+    case Accounts.revoke_session(session_id, user.id) do
+      {:ok, _} -> {:ok, true}
+      {:error, :not_found} -> {:error, "not_found"}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def revoke_session(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  @doc "Uploads an avatar for the authenticated user."
+  def upload_avatar(_parent, %{content: content, content_type: content_type}, %{
+        context: %{current_user: user}
+      }) do
+    binary = Base.decode64!(content)
+
+    case Accounts.upload_avatar(user, binary, content_type) do
+      {:ok, updated_user} -> {:ok, enrich_user(updated_user)}
+      {:error, :invalid_file_type} -> {:error, "invalid_file_type"}
+      {:error, :file_too_large} -> {:error, "file_too_large"}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def upload_avatar(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
   @doc "Updates the authenticated user's profile fields."
   def update_profile(_parent, %{input: input}, %{context: %{current_user: user}}) do
     case Accounts.update_profile(user, input) do

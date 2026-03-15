@@ -40,6 +40,12 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 - `Zeny.Accounts.User.phone_verified_changeset/2` — changeset for updating `phone` and `phone_verified` fields
 - `Zeny.Accounts.request_phone_verification/1`, `confirm_phone_verification/2` — delegates to `PhoneVerification`
 - Oban `:sms` queue added to config (concurrency 10)
+- `Zeny.Audit.Log` — Ecto schema for the immutable `audit_logs` table (user_id, action, resource_type, resource_id, metadata, created_at)
+- `Zeny.Audit` — context module with `log/5` (append-only, sanitizes sensitive metadata keys), `query_logs/1` (filters: user_id, resource_type, action, date range; pagination: limit/offset; ordered desc by created_at), `count_logs/1`
+- Audit logging wired into: `register_user`, `authenticate_user` (login), `revoke_session` (logout), `confirm_reset` (password reset), `verify_and_enable` (2FA enable), `disable` (2FA disable), `create_company`, `update_company`, `remove_manager`, `create_role_and_accept` (invitation acceptance), `log_account_deletion`
+- GraphQL audit types, resolver, and queries added to schema (restricted to SUPERADMIN/SUPPORT)
+- `Zeny.Auth.RefreshToken` — fixed `created_at` field: removed `autogenerate` (was producing microseconds rejected by `:utc_datetime`); callers must pass truncated value explicitly
+- `anonymize_and_cleanup` — fixed anonymized username to use first 8 chars of UUID (`"deleted_<8chars>"`) to stay within the 30-char DB `username_length` check constraint
 - `start.bat` at repo root — starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches server
 
 ### Tests
@@ -51,7 +57,9 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 - `test/zeny/auth/refresh_token_property_test.exs` — 1 property test (Property 11: token refresh round-trip)
 - `test/zeny/auth/phone_verification_test.exs` — 14 unit tests for phone verification (request, hash storage, expiry, rate limiting, OTP validation, attempt tracking, reuse prevention)
 - `test/zeny/auth/phone_verification_property_test.exs` — 1 property test (Property 26: phone_verified state transition)
-- All 52 unit tests pass, 0 failures
+- `test/zeny/audit/audit_test.exs` — 21 unit tests for audit logging (log creation, query filters, count, immutability, integration with accounts/companies)
+- `test/zeny/audit/audit_property_test.exs` — 4 property tests (Properties 36, 37: required fields, immutability)
+- All 363 tests pass (46 properties + 317 unit tests), 0 failures
 
 ### CI/CD (`.github/workflows/`)
 - `api.yml` — compile (warnings-as-errors), Credo strict, Dialyzer (PLT cached), `mix test --cover`
@@ -108,13 +116,13 @@ The Kiro agent terminal runs inside **WSL (Ubuntu)**, not Windows cmd or PowerSh
 | Phase | Status |
 |---|---|
 | Phase 1: Core Infrastructure | completed — tasks 1–9 done |
-| Phase 2: Authentication & Authorization | in progress — tasks 10–13 done |
-| Phase 3: User & Company Management | not started |
-| Phase 4: Event & Venue Management | not started |
+| Phase 2: Authentication & Authorization | completed — tasks 10–21 done |
+| Phase 3: User & Company Management | completed — tasks 22–29 done (23.5, 23.6 deferred, checkpoint passed) |
+| Phase 4: Event & Venue Management | in progress — task 30 (venues) done, tasks 31–34 pending |
 | Phase 5+ | planned |
 
 ---
 
 ## Next Up
 
-2FA, OAuth, RBAC middleware (tasks 16–21)
+Phase 4: Event management (task 31), Event listing/filtering (task 32), GraphQL schema for events/venues (task 33), Phase 4 checkpoint (task 34)
