@@ -32,9 +32,7 @@ defmodule Zeny.Repo.Migrations.CreateUsers do
     create constraint(:users, :theme_valid, check: "theme IN ('dark', 'light')")
     create constraint(:users, :global_role_valid, check: "global_role IN ('USER', 'SUPPORT', 'SUPERADMIN')")
 
-    # Performance indexes
-    create index(:users, [:email])
-    create index(:users, [:username])
+    # Performance indexes (email/username already covered by unique indexes above)
     create index(:users, [:phone], where: "phone IS NOT NULL")
     create index(:users, [:global_role], where: "global_role != 'USER'")
   end

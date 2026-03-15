@@ -6,6 +6,18 @@ echo  ZENY - Local Development Startup
 echo ============================================================
 echo.
 
+:: ── 0. Initialize Visual Studio build environment ────────────
+set "VCVARSALL=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat"
+if exist "%VCVARSALL%" (
+    echo [0/4] Initializing Visual Studio build environment...
+    call "%VCVARSALL%" amd64 >nul 2>&1
+    echo   VS build environment ready.
+) else (
+    echo   WARNING: vcvarsall.bat not found, bcrypt_elixir may fail to compile.
+    echo   Expected: %VCVARSALL%
+)
+echo.
+
 :: ── 1. Docker services ──────────────────────────────────────
 echo [1/4] Starting Docker infrastructure services...
 
@@ -43,12 +55,21 @@ echo   Services ready.
 echo.
 echo [3/4] Setting up API (deps + database)...
 
-cd apps\api
+pushd apps\api
 
 echo   Fetching Elixir dependencies...
 call mix deps.get
 if %ERRORLEVEL% neq 0 (
     echo   ERROR: mix deps.get failed.
+    popd
+    exit /b 1
+)
+
+echo   Compiling dependencies...
+call mix deps.compile
+if %ERRORLEVEL% neq 0 (
+    echo   ERROR: mix deps.compile failed.
+    popd
     exit /b 1
 )
 
@@ -59,7 +80,7 @@ if %ERRORLEVEL% neq 0 (
     call mix ecto.migrate
 )
 
-cd ..\..
+popd
 
 :: ── 4. Start the API ─────────────────────────────────────────
 echo.
@@ -76,8 +97,10 @@ echo    Meilisearch  http://localhost:7700
 echo ============================================================
 echo.
 echo  Press Ctrl+C to stop the API server.
-echo  To stop Docker services run: docker compose -f infrastructure\docker\docker-compose.yml down
+echo  To stop Docker services run:
+echo    docker compose -f infrastructure\docker\docker-compose.yml down
 echo.
 
-cd apps\api
+pushd apps\api
 call mix phx.server
+popd

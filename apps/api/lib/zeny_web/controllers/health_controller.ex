@@ -39,12 +39,14 @@ defmodule ZenyWeb.HealthController do
   end
 
   defp check_redis do
-    case Redix.command(:redix, ["PING"]) do
+    case Redix.command(:redix_pool_0, ["PING"]) do
       {:ok, "PONG"} -> %{status: "healthy"}
       {:error, reason} -> %{status: "unhealthy", error: inspect(reason)}
     end
   rescue
     error -> %{status: "unhealthy", error: inspect(error)}
+  catch
+    :exit, reason -> %{status: "unhealthy", error: inspect(reason)}
   end
 
   defp check_meilisearch do

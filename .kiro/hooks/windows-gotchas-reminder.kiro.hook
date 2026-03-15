@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Windows Gotchas Reminder",
+  "description": "Before executing any spec task, remind the agent to review the Windows development gotchas in AGENTS.md to avoid known pitfalls",
+  "version": "1",
+  "when": {
+    "type": "preTaskExecution"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before starting this task, review the \"Windows Development — Known Gotchas\" section in AGENTS.md. Key reminders:\n1. Use `cwd` parameter in tool calls, never `cd` commands\n2. Strip `\\r\\n` with `~r/\\r?\\n/` in heredocs used for HTTP headers\n3. Redix pool names are `:redix_pool_0` to `:redix_pool_4`, never `:redix`\n4. `:noproc` is an exit — use `catch :exit` not just `rescue`\n5. `Redix.start_link/2` only takes `(uri, opts)` — use `start_link/1` for keyword config\n6. Check migrations for duplicate index names before running\n7. Oban needs its own migration — `Oban.Migration.up(version: 12)`\n8. Use `use Gettext.Backend` not `use Gettext`\nConfirm you have reviewed these before proceeding."
+  }
+}

@@ -225,6 +225,75 @@ PR template must include:
 
 ---
 
+## Windows Development — Known Gotchas (MUST READ)
+
+This project runs on Windows. Every agent MUST be aware of these before writing any Elixir code:
+
+### 1. Shell commands — never use `&&`
+`cd dir && command` fails on Windows cmd. Always use PowerShell syntax in hooks and scripts:
+```
+powershell -Command "Push-Location apps\api; mix credo --strict; Pop-Location"
+```
+In Kiro tool calls, use the `cwd` parameter instead of `cd`.
+
+### 2. Heredoc line endings — always strip `\r`
+Elixir heredocs in CRLF files embed `\r\n`. When building HTTP header values:
+```elixir
+# WRONG — leaves \r in header, causes Plug.Conn.InvalidHeaderError
+|> String.replace("\n", " ")
+
+# CORRECT
+|> String.replace(~r/\r?\n/, " ")
+```
+
+### 3. Redix pool — correct process names and error handling
+The Redis pool uses `:redix_pool_0` through `:redix_pool_4`. Never use `:redix`.
+`:noproc` is an exit, not an exception — always add `catch :exit` alongside `rescue`:
+```elixir
+rescue
+  error -> %{status: "unhealthy", error: inspect(error)}
+catch
+  :exit, reason -> %{status: "unhealthy", error: inspect(reason)}
+end
+```
+
+### 4. Redix.start_link/2 — keyword opts go to start_link/1
+`start_link/2` only accepts `(binary_uri, keyword)`. For host/port config, merge name into opts:
+```elixir
+opts = [host: "localhost", port: 6379, database: 0, name: :my_conn]
+{Redix, :start_link, [opts]}   # start_link/1, NOT start_link/2
+```
+
+### 5. Migrations — watch for duplicate index names
+`unique_index(:table, [:col])` and `index(:table, [:col])` generate the same index name.
+Remove the redundant non-unique index — the unique one already covers lookups.
+
+### 6. Oban migration — must be created manually
+Oban tables are NOT created by `mix ecto.setup`. Always add a migration:
+```elixir
+def up, do: Oban.Migration.up(version: 12)
+def down, do: Oban.Migration.down(version: 1)
+```
+If migrations are in a dirty state (tables exist but schema_migrations is empty), run `mix ecto.reset`.
+
+### 7. Gettext — use the new backend API
+```elixir
+use Gettext.Backend, otp_app: :zeny   # correct
+use Gettext, otp_app: :zeny           # deprecated
+```
+
+### 8. Quality gate commands on Windows
+Use `pushd`/`popd` instead of `cd`:
+```bat
+pushd apps\api
+mix compile --warnings-as-errors
+mix credo --strict
+mix test
+popd
+```
+
+---
+
 ## Known Risks (keep in mind)
 
 1. Scanner offline conflict resolution correctness

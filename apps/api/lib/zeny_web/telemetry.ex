@@ -13,7 +13,7 @@ defmodule ZenyWeb.Telemetry do
       # every 10_000ms. Learn more here: https://hexdocs.pm/telemetry_metrics
       {:telemetry_poller, measurements: periodic_measurements(), period: 10_000},
       # Prometheus metrics reporter (scrape endpoint on port 9568)
-      {TelemetryMetricsPrometheus, metrics: ZenyWeb.Metrics.metrics(), port: 9568}
+      {TelemetryMetricsPrometheus.Core, metrics: ZenyWeb.Metrics.metrics(), port: 9568}
     ]
 
     Supervisor.init(children, strategy: :one_for_one)

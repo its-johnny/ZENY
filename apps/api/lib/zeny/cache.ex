@@ -30,9 +30,11 @@ defmodule Zeny.Cache do
     pool_size = Keyword.get(config, :pool_size, @pool_size)
 
     for i <- 0..(pool_size - 1) do
+      opts = redis_opts(config) ++ [name: pool_name(i)]
+
       %{
         id: {Redix, i},
-        start: {Redix, :start_link, [redis_opts(config), [name: pool_name(i)]]},
+        start: {Redix, :start_link, [opts]},
         type: :worker,
         restart: :permanent
       }
