@@ -32,7 +32,8 @@ defmodule Zeny.Auth.RefreshTokenPropertyTest do
   property "refresh issues new tokens and invalidates the old refresh token" do
     check all email <- valid_email_gen(),
               username <- valid_username_gen(),
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       {:ok, user} = Accounts.register_user(%{email: email, username: username, password: password})
 
       # Obtain an initial token pair

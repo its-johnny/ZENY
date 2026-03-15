@@ -8,10 +8,12 @@ defmodule Zeny.AuthorizationTest do
 
   alias Absinthe.Adapter.LanguageConventions
   alias Absinthe.Blueprint.Document.Field
+  alias Absinthe.Resolution
   alias Zeny.Accounts.User
   alias Zeny.Accounts.UserCompanyRole
   alias Zeny.Authorization
   alias Zeny.Repo
+  alias ZenyWeb.Middleware.RequireRole
 
   import Zeny.AccountsFixtures
 
@@ -178,7 +180,7 @@ defmodule Zeny.AuthorizationTest do
 
   describe "ZenyWeb.Middleware.RequireRole" do
     defp resolution_with_user(user) do
-      %Absinthe.Resolution{
+      %Resolution{
         context: %{current_user: user},
         arguments: %{},
         errors: [],
@@ -197,7 +199,7 @@ defmodule Zeny.AuthorizationTest do
     end
 
     defp resolution_without_user do
-      %Absinthe.Resolution{
+      %Resolution{
         context: %{},
         arguments: %{},
         errors: [],
@@ -218,7 +220,7 @@ defmodule Zeny.AuthorizationTest do
     test "allows user with sufficient role" do
       user = %User{global_role: "SUPERADMIN"}
       resolution = resolution_with_user(user)
-      result = ZenyWeb.Middleware.RequireRole.call(resolution, "SUPPORT")
+      result = RequireRole.call(resolution, "SUPPORT")
       assert result.state == :unresolved
       assert result.errors == []
     end
@@ -226,14 +228,14 @@ defmodule Zeny.AuthorizationTest do
     test "halts user with insufficient role" do
       user = %User{global_role: "USER"}
       resolution = resolution_with_user(user)
-      result = ZenyWeb.Middleware.RequireRole.call(resolution, "SUPPORT")
+      result = RequireRole.call(resolution, "SUPPORT")
       assert result.state == :resolved
       assert result.errors != []
     end
 
     test "halts unauthenticated request" do
       resolution = resolution_without_user()
-      result = ZenyWeb.Middleware.RequireRole.call(resolution, "USER")
+      result = RequireRole.call(resolution, "USER")
       assert result.state == :resolved
       assert result.errors != []
     end

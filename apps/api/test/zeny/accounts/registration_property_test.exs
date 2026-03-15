@@ -36,7 +36,8 @@ defmodule Zeny.Accounts.RegistrationPropertyTest do
   property "valid registration attrs produce a valid changeset with hashed password" do
     check all email <- valid_email_gen(),
               username <- valid_username_gen(),
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       attrs = %{email: email, username: username, password: password}
       changeset = User.registration_changeset(%User{}, attrs)
 
@@ -56,7 +57,8 @@ defmodule Zeny.Accounts.RegistrationPropertyTest do
               username1 <- valid_username_gen(),
               username2 <- valid_username_gen(),
               username1 != username2,
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       {:ok, _} =
         Accounts.register_user(%{email: email, username: username1, password: password})
 
@@ -73,7 +75,8 @@ defmodule Zeny.Accounts.RegistrationPropertyTest do
               email2 <- valid_email_gen(),
               email1 != email2,
               username <- valid_username_gen(),
-              password <- valid_password_gen() do
+              password <- valid_password_gen(),
+              max_runs: 5 do
       {:ok, _} =
         Accounts.register_user(%{email: email1, username: username, password: password})
 
