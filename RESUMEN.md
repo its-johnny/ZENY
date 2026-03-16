@@ -13,17 +13,17 @@ A día de hoy, el proyecto ha completado sus fases fundamentales de infraestruct
 
 ```mermaid
 gantt
-    title Progreso del Proyecto ZENY
+    title "Progreso del Proyecto ZENY"
     dateFormat  YYYY-MM-DD
-    section Backend Core
-    Fase 1: Infraestructura        :done, des1, 2026-01-01, 2026-01-15
-    Fase 2: Auth & Seguridad        :done, des2, 2026-01-16, 2026-02-15
-    Fase 3: Gestión Empresas        :done, des3, 2026-02-16, 2026-03-10
-    Fase 4: Eventos & Venues        :active, des4, 2026-03-11, 2026-03-30
-    section Frontend
-    Fase 5: Web & Mobile            :todo, des5, 2026-04-01, 2026-05-15
-    section Go-Live
-    Fase 6: Pagos & Hardening       :todo, des6, 2026-05-16, 2026-06-15
+    section "Backend Core"
+    "Fase 1: Infraestructura"        :done, des1, 2026-01-01, 2026-01-15
+    "Fase 2: Auth & Seguridad"        :done, des2, 2026-01-16, 2026-02-15
+    "Fase 3: Gestión Empresas"        :done, des3, 2026-02-16, 2026-03-10
+    "Fase 4: Eventos & Venues"        :active, des4, 2026-03-11, 2026-03-30
+    section "Frontend"
+    "Fase 5: Web & Mobile"            :des5, 2026-04-01, 2026-05-15
+    section "Go-Live"
+    "Fase 6: Pagos & Hardening"       :des6, 2026-05-16, 2026-06-15
 ```
 
 ## 3. Stack Tecnológico
@@ -65,13 +65,13 @@ Para garantizar la consistencia entre el desarrollo local y el entorno de produc
 
 ```mermaid
 flowchart LR
-    QR[Ticket QR] --> Scanner[App Manager / Escáner]
-    Scanner --> Auth{¿Online?}
-    Auth -- Sí --> Server[Servidor Elixir]
-    Server --> Valid[Validación Real-time]
-    Auth -- No --> Cache[Caché Local Segura]
-    Cache --> Offline[Validación Offline]
-    Valid --> Success[Acceso Permitido]
+    QR["Ticket QR"] --> Scanner["App Manager / Escáner"]
+    Scanner --> Auth{"¿Online?"}
+    Auth -- "Sí" --> Server["Servidor Elixir"]
+    Server --> Valid["Validación Real-time"]
+    Auth -- "No" --> Cache["Caché Local Segura"]
+    Cache --> Offline["Validación Offline"]
+    Valid --> Success["Acceso Permitido"]
     Offline --> Success
 ```
 

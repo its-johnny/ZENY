@@ -36,7 +36,7 @@ graph TD
     API --> DB[(PostgreSQL)]
     API --> Cache[(Redis)]
     API --> Search[(Meilisearch)]
-    API --> Mail[Email Service]
+    API --> Mail["Email Service"]
     
     Web --> Client
     UserApp --> Client
@@ -72,22 +72,22 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start[Scan QR Code] --> Decode[Decode QR Payload]
-    Decode --> Connectivity{Network Status?}
+    Start["Scan QR Code"] --> Decode["Decode QR Payload"]
+    Decode --> Connectivity{"Network Status?"}
     
-    Connectivity -- Online --> APIVerify[POST /api/scanner/verify]
-    APIVerify --> Result{Result?}
-    Result -- valid --> Valid[Valid: Green]
-    Result -- used --> Used[Already Used: Orange]
-    Result -- invalid --> Invalid[Invalid: Red]
+    Connectivity -- "Online" --> APIVerify["POST /api/scanner/verify"]
+    APIVerify --> Result{"Result?"}
+    Result -- "valid" --> Valid["Valid: Green"]
+    Result -- "used" --> Used["Already Used: Orange"]
+    Result -- "invalid" --> Invalid["Invalid: Red"]
     
-    Connectivity -- Offline --> HashCache[Check Local Hash Cache]
-    HashCache --> InCache{Found?}
-    InCache -- No --> Manual[Manual Check: Amber]
-    InCache -- Yes --> LocalUsed{Already used locally?}
-    LocalUsed -- Yes --> Used
-    LocalUsed -- No --> LocalValid[Valid: Green + Sync Pending]
-    LocalValid --> SyncQueue[Add to SQLite Sync Queue]
+    Connectivity -- "Offline" --> HashCache["Check Local Hash Cache"]
+    HashCache --> InCache{"Found?"}
+    InCache -- "No" --> Manual["Manual Check: Amber"]
+    InCache -- "Yes" --> LocalUsed{"Already used locally?"}
+    LocalUsed -- "Yes" --> Used
+    LocalUsed -- "No" --> LocalValid["Valid: Green + Sync Pending"]
+    LocalValid --> SyncQueue["Add to SQLite Sync Queue"]
 ```
 
 ### Entity Relationship (High Level) / Relación de Entidades
