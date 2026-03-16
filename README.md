@@ -8,24 +8,111 @@
 
 ## Architecture / Arquitectura
 
-| Layer | Technology |
-|---|---|
-| Backend API | Elixir + Phoenix, GraphQL (Absinthe), Oban |
-| Web | Next.js 14+ (App Router), TailwindCSS + shadcn/ui |
-| Mobile (consumer) | Expo + React Native — `apps/mobile-user` (ZENY) |
-| Mobile (manager) | Expo + React Native — `apps/mobile-manager` (ZENY Manager) |
-| Database | PostgreSQL (primary), Redis (cache/sessions/rate-limiting), Meilisearch (search) |
 | Monorepo | Nx with npm workspaces |
+
+---
+
+## Visual Overview / Resumen Visual
+
+### System Architecture / Arquitectura del Sistema
+
+```mermaid
+graph TD
+    subgraph "Monorepo (Nx)"
+        subgraph "Apps"
+            API["Backend API (Elixir/Phoenix)"]
+            Web["Web Platform (Next.js)"]
+            UserApp["User App (Expo/RN)"]
+            ManagerApp["Manager App (Expo/RN)"]
+        end
+        subgraph "Shared Packages"
+            UI["UI Components"]
+            Types["TypeScript Types"]
+            TOTP["Scanner & TOTP Logic"]
+            Client["API Client"]
+        end
+    end
+
+    API --> DB[(PostgreSQL)]
+    API --> Cache[(Redis)]
+    API --> Search[(Meilisearch)]
+    API --> Mail[Email Service]
+    
+    Web --> Client
+    UserApp --> Client
+    ManagerApp --> Client
+    
+    Client --> API
+```
+
+### Authentication Flow / Flujo de Autenticación
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant App
+    participant API
+    participant DB
+
+    User->>App: Login (Email/Password)
+    App->>API: POST /auth/login
+    API->>DB: Verify credentials
+    
+    alt 2FA Enabled
+        API-->>App: 2FA Required
+        User->>App: Enter TOTP code
+        App->>API: POST /auth/verify-2fa
+    end
+    
+    API->>DB: Create Session & Refresh Token
+    API-->>App: JWT Access Token + Refresh Token
+```
+
+### Ticket Validation Flow (Scanner) / Flujo de Validación de Entradas
+
+```mermaid
+flowchart TD
+    Start[Scan QR Code] --> Decode[Decode QR Payload]
+    Decode --> Connectivity{Network Status?}
+    
+    Connectivity -- Online --> APIVerify[POST /api/scanner/verify]
+    APIVerify --> Result{Result?}
+    Result -- valid --> Valid[Valid: Green]
+    Result -- used --> Used[Already Used: Orange]
+    Result -- invalid --> Invalid[Invalid: Red]
+    
+    Connectivity -- Offline --> HashCache[Check Local Hash Cache]
+    HashCache --> InCache{Found?}
+    InCache -- No --> Manual[Manual Check: Amber]
+    InCache -- Yes --> LocalUsed{Already used locally?}
+    LocalUsed -- Yes --> Used
+    LocalUsed -- No --> LocalValid[Valid: Green + Sync Pending]
+    LocalValid --> SyncQueue[Add to SQLite Sync Queue]
+```
+
+### Entity Relationship (High Level) / Relación de Entidades
+
+```mermaid
+erDiagram
+    USER ||--o{ COMPANY_ROLE : "has"
+    COMPANY ||--o{ COMPANY_ROLE : "has"
+    COMPANY ||--o{ EVENT : "organizes"
+    COMPANY ||--o{ VENUE : "manages"
+    EVENT ||--o| VENUE : "takes place at"
+    EVENT ||--o{ TICKET : "issues"
+    USER ||--o{ TICKET : "owns"
+    USER ||--o{ AUDIT_LOG : "triggers"
+```
 
 ---
 
 ## Prerequisites / Requisitos previos
 
 | Program | Version | Notes |
-|---|---|---|
+| :--- | :--- | :--- |
 | Docker Desktop | Latest | Runs PostgreSQL, Redis, Meilisearch, Mailhog |
-| Elixir | 1.15+ | https://elixir-lang.org/install.html |
-| Erlang/OTP | 26+ | https://www.erlang.org/downloads |
+| Elixir | 1.15+ | <https://elixir-lang.org/install.html> |
+| Erlang/OTP | 26+ | <https://www.erlang.org/downloads> |
 | Node.js | 22+ | For web and mobile apps |
 | Git | Any | |
 
@@ -33,36 +120,40 @@
 
 `bcrypt_elixir` is a C NIF. Without a C compiler, `mix deps.compile` will fail.
 
-**Option A — Visual Studio Build Tools (recommended, free)**
+#### Option A — Visual Studio Build Tools (recommended, free)
 
-1. Download from https://visualstudio.microsoft.com/visual-cpp-build-tools/
+1. Download from <https://visualstudio.microsoft.com/visual-cpp-build-tools/>
 2. Select "Desktop development with C++"
 3. Ensure MSVC, Windows SDK, and CMake are checked
 4. `start.bat` auto-initializes the MSVC environment via `vcvarsall.bat`
 
-**Option B — Docker only**
+#### Option B — Docker only
 
 Run everything inside Docker containers, no C compiler needed on the host.
 
 ### Installing Elixir + Erlang / Instalación de Elixir + Erlang
 
 **Windows:**
+
 ```powershell
 winget install Erlang.OTP
 winget install Elixir.Elixir
 ```
 
 **Linux (Ubuntu/Debian):**
+
 ```bash
 sudo apt-get install erlang elixir
 ```
 
 **macOS:**
+
 ```bash
 brew install elixir
 ```
 
 **Any platform with asdf (recommended for version pinning):**
+
 ```bash
 asdf plugin add erlang && asdf plugin add elixir
 asdf install erlang 26.2 && asdf install elixir 1.15.7-otp-26
@@ -76,22 +167,38 @@ Verify: `elixir --version` (1.15+) and `erl -version` (OTP 26+)
 ## Quick Start / Inicio rápido
 
 **Windows:**
+
 ```bat
 start.bat
 ```
+
 Initializes MSVC, starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches Phoenix.
 
 **Linux / macOS:**
+
 ```bash
 chmod +x start.sh && ./start.sh
 ```
 
 **Manual:**
+
 ```bash
 docker compose -f infrastructure/docker/docker-compose.yml up -d
+```
+
+```bash
 cd apps/api
+```
+
+```bash
 mix deps.get
+```
+
+```bash
 mix ecto.setup
+```
+
+```bash
 mix phx.server
 ```
 
@@ -100,21 +207,21 @@ mix phx.server
 ## Service URLs / URLs de los servicios
 
 | Service | URL | Description |
-|---|---|---|
-| API | http://localhost:4000 | Phoenix REST + GraphQL |
-| GraphiQL | http://localhost:4000/graphiql | Interactive GraphQL explorer |
-| Health check | http://localhost:4000/health | Returns 200/503 with service status |
-| Metrics | http://localhost:4000/metrics | Prometheus scrape endpoint |
-| Mailhog UI | http://localhost:8025 | Catches all outgoing emails in dev |
-| Meilisearch | http://localhost:7700 | Search engine dashboard |
-| PostgreSQL | localhost:5432 | DB: `zeny_dev`, user: `postgres` |
-| Redis | localhost:6379 | |
+| :--- | :--- | :--- |
+| API | <http://localhost:4000> | Phoenix REST + GraphQL |
+| GraphiQL | <http://localhost:4000/graphiql> | Interactive GraphQL explorer |
+| Health check | <http://localhost:4000/health> | Returns 200/503 with service status |
+| Metrics | <http://localhost:4000/metrics> | Prometheus scrape endpoint |
+| Mailhog UI | <http://localhost:8025> | Catches all outgoing emails in dev |
+| Meilisearch | <http://localhost:7700> | Search engine dashboard |
+| PostgreSQL | `localhost:5432` | DB: `zeny_dev`, user: `postgres` |
+| Redis | `localhost:6379` | |
 
 ---
 
 ## Project Structure / Estructura del proyecto
 
-```
+```text
 apps/
   api/              Elixir/Phoenix backend (GraphQL + REST webhooks)
   web/              Next.js web platform (zeny.es)
@@ -139,13 +246,19 @@ infrastructure/
 ```bash
 # Start all services / Iniciar todos los servicios
 docker compose -f infrastructure/docker/docker-compose.yml up -d
+```
 
+```bash
 # Stop / Detener
 docker compose -f infrastructure/docker/docker-compose.yml down
+```
 
+```bash
 # View logs / Ver logs
 docker compose -f infrastructure/docker/docker-compose.yml logs -f
+```
 
+```bash
 # Wipe all data / Borrar todos los datos
 docker compose -f infrastructure/docker/docker-compose.yml down -v
 docker compose -f infrastructure/docker/docker-compose.yml up -d
@@ -156,7 +269,7 @@ docker compose -f infrastructure/docker/docker-compose.yml up -d
 ## Documentation / Documentación
 
 | File | Purpose |
-|---|---|
+| :--- | :--- |
 | `AGENTS.md` | Operating instructions for contributors and AI agents |
 | `STACK.md` | Technology choices and rationale |
 | `CONTEXT.md` | Current system state, known gotchas |
