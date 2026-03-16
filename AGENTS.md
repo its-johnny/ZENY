@@ -352,6 +352,12 @@ mix test
 Pop-Location
 ```
 
+## 11. Git Identity — CRITICAL
+Never run `git config user.name` or `git config user.email`.
+Never modify `.gitconfig` or any Git identity settings.
+The committer identity is already configured by the repository owner.
+All commits must be made using the existing Git configuration as-is.
+
 ---
 
 ## Known Risks (keep in mind)
