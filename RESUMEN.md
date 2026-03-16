@@ -41,9 +41,9 @@ La elección tecnológica se ha realizado para garantizar escalabilidad y rendim
 ```mermaid
 graph TD
     subgraph Capas_del_Sistema
-        API["API Backend"]
-        Web["Plataforma Web"]
-        Mobile["Apps Moviles"]
+        API["API Backend (Elixir)"]
+        Web["Plataforma Web (Next.js)"]
+        Mobile["Apps Móviles (Expo)"]
     end
     API --> DB[(PostgreSQL)]
     API --> Cache[(Redis)]
