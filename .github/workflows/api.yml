@@ -100,3 +100,6 @@ jobs:
           name: coverage-report
           path: apps/api/cover/
           retention-days: 14
+
+      - run: npx nx fix-ci
+        if: always()
