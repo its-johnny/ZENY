@@ -111,6 +111,27 @@ The Kiro agent terminal runs inside **WSL (Ubuntu)**, not Windows cmd or PowerSh
 
 ---
 
+## Known Issues & Technical Debt
+
+Discovered via `/understand` codebase analysis (2026-03-23). These are not blockers for current work but must be addressed before production.
+
+### Critical / Core Differentiator
+- **`packages/totp/` is entirely stubs** — the offline scanner crypto engine is not implemented. The hash cache, TOTP generation, and offline validation are all empty functions. This is ZENY's core differentiator and must be built before any real event scanning.
+
+### GraphQL Schema Violations (violate `graphql-schema-rules.md`)
+- **`audit_queries.ex`** uses offset pagination (`limit`/`offset`) — must be converted to cursor-based (Absinthe Relay `connection_field`). Flagged in steering as non-negotiable.
+- **`event_queries.ex`** same issue — offset pagination on event listing queries.
+- **`auth_queries.ex`** has an inline `Repo.preload` call — bypasses the context layer. Must be moved to the `Accounts` context.
+
+### Performance
+- **`accept_invitation/2`** does a linear scan over all tokens comparing bcrypt hashes — O(n) cost at scale. If a company has many pending invitations this will be slow. Fix: store a hashed lookup key alongside the bcrypt hash, or use a separate indexed token column.
+
+### Design Notes (not bugs, but worth knowing)
+- **Events always start as `visibility: "draft"`** regardless of caller input — this is intentional security design, not a bug. Don't "fix" it.
+- **`audit_logs` uses `nilify_all` on user delete** — intentional GDPR-compliant immutability. Audit records are preserved but user reference is nullified. Do not change to `delete_all`.
+
+---
+
 ## Phase Status
 
 | Phase | Status |

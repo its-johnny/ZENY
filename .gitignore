@@ -40,6 +40,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.iml
+.codex/
+.gemini/
+.cursor/
 
 # Logs
 *.log
@@ -82,3 +85,4 @@ web-build/
 .nx/polygraph
 .claude/worktrees
 .claude/settings.local.json
+.understand-anything/
