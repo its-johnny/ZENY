@@ -84,13 +84,24 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   @doc """
   Lists events with optional filters.
 
+  When `search` argument is provided, delegates to Meilisearch full-text search
+  with automatic fallback to database query if Meilisearch is unavailable.
   Public callers (no auth) see only published events.
   Authenticated managers can filter by visibility.
+
+  Requirements: 56.4, 56.6, 56.7
   """
   def list_events(_parent, args, ctx) do
     filter = Map.get(args, :filter, %{})
-    opts = build_event_opts(filter, ctx)
-    {:ok, Events.list_events(opts)}
+    search_query = Map.get(args, :search)
+
+    if search_query && search_query != "" do
+      params = build_search_params(search_query, filter)
+      Events.search_events(params)
+    else
+      opts = build_event_opts(filter, ctx)
+      {:ok, Events.list_events(opts)}
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -202,6 +213,18 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   defp visibility_to_string(:published), do: "published"
   defp visibility_to_string(:archived), do: "archived"
   defp visibility_to_string(v) when is_binary(v), do: v
+
+  defp build_search_params(query, filter) do
+    %{
+      query: query,
+      category: Map.get(filter, :category),
+      from_date: Map.get(filter, :from_date),
+      to_date: Map.get(filter, :to_date),
+      company_id: Map.get(filter, :company_id),
+      limit: Map.get(filter, :limit, 20),
+      offset: Map.get(filter, :offset, 0)
+    }
+  end
 
   defp format_errors(%Ecto.Changeset{} = changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->

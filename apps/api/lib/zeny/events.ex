@@ -3,7 +3,8 @@ defmodule Zeny.Events do
   Context module for event management operations.
 
   Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7,
-                13.1, 13.3, 13.4, 13.5, 13.7, 15.1, 15.2, 15.3
+                13.1, 13.3, 13.4, 13.5, 13.7, 15.1, 15.2, 15.3,
+                56.2, 56.3, 56.4, 56.5, 56.6, 56.7
   """
 
   import Ecto.Query
@@ -12,6 +13,10 @@ defmodule Zeny.Events do
   alias Zeny.Authorization
   alias Zeny.Events.Event
   alias Zeny.Repo
+  alias Zeny.Search
+  alias Zeny.Workers.SearchIndexWorker
+
+  require Logger
 
   # ---------------------------------------------------------------------------
   # Queries
@@ -61,6 +66,65 @@ defmodule Zeny.Events do
   @spec list_public_events(keyword()) :: [Event.t()]
   def list_public_events(opts \\ []) do
     list_events(Keyword.put(opts, :visibility, "published"))
+  end
+
+  @doc """
+  Lists all published events without pagination.
+  Used by the search sync worker to reindex the full catalogue.
+
+  Requirements: 56.7
+  """
+  @spec list_published_events() :: [Event.t()]
+  def list_published_events do
+    base_query()
+    |> where([e], e.visibility == "published")
+    |> order_by([e], asc: e.start_date)
+    |> Repo.all()
+  end
+
+  @doc """
+  Searches published events using Meilisearch full-text search.
+  Falls back to database query if Meilisearch is unavailable.
+
+  Accepted params:
+    - `:query`      — full-text query string
+    - `:category`   — filter by category string (optional)
+    - `:from_date`  — `%DateTime{}` lower bound on start_date (optional)
+    - `:to_date`    — `%DateTime{}` upper bound on start_date (optional)
+    - `:company_id` — filter by company UUID (optional)
+    - `:limit`      — page size, default 20 (optional)
+    - `:offset`     — page offset, default 0 (optional)
+
+  Requirements: 56.4, 56.5, 56.6, 56.7
+  """
+  @spec search_events(map()) :: {:ok, [Event.t()]}
+  def search_events(params) do
+    case Search.search_events(params) do
+      {:ok, hits} ->
+        ids = Enum.map(hits, & &1["id"])
+
+        events =
+          from(e in Event, where: e.id in ^ids and e.visibility == "published")
+          |> Repo.all()
+          |> Enum.sort_by(fn e -> Enum.find_index(ids, &(&1 == e.id)) end)
+
+        {:ok, events}
+
+      {:error, :unavailable} ->
+        Logger.warning("Meilisearch unavailable, falling back to database search")
+
+        events =
+          list_public_events(
+            category: Map.get(params, :category),
+            from_date: Map.get(params, :from_date),
+            to_date: Map.get(params, :to_date),
+            company_id: Map.get(params, :company_id),
+            limit: Map.get(params, :limit, 20),
+            offset: Map.get(params, :offset, 0)
+          )
+
+        {:ok, events}
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -178,6 +242,7 @@ defmodule Zeny.Events do
                 new_visibility: new_visibility
               })
 
+              schedule_search_update(new_visibility, event_id)
               result
 
             error ->
@@ -188,6 +253,22 @@ defmodule Zeny.Events do
         end
     end
   end
+
+  defp schedule_search_update("published", event_id) do
+    case SearchIndexWorker.new_index(event_id) |> Oban.insert() do
+      {:ok, _} -> :ok
+      {:error, reason} -> Logger.warning("Failed to schedule search index for #{event_id}: #{inspect(reason)}")
+    end
+  end
+
+  defp schedule_search_update("archived", event_id) do
+    case SearchIndexWorker.new_remove(event_id) |> Oban.insert() do
+      {:ok, _} -> :ok
+      {:error, reason} -> Logger.warning("Failed to schedule search remove for #{event_id}: #{inspect(reason)}")
+    end
+  end
+
+  defp schedule_search_update(_visibility, _event_id), do: :ok
 
   # ---------------------------------------------------------------------------
   # Event deletion
@@ -213,7 +294,14 @@ defmodule Zeny.Events do
 
   defp do_delete_event(user, event) do
     if Authorization.has_permission?(user, event.company_id, "MANAGER") do
-      Repo.delete(event)
+      case Repo.delete(event) do
+        {:ok, _} = result ->
+          schedule_search_update("archived", event.id)
+          result
+
+        error ->
+          error
+      end
     else
       {:error, :unauthorized}
     end
