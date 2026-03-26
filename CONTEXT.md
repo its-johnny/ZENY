@@ -46,20 +46,31 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 - GraphQL audit types, resolver, and queries added to schema (restricted to SUPERADMIN/SUPPORT)
 - `Zeny.Auth.RefreshToken` — fixed `created_at` field: removed `autogenerate` (was producing microseconds rejected by `:utc_datetime`); callers must pass truncated value explicitly
 - `anonymize_and_cleanup` — fixed anonymized username to use first 8 chars of UUID (`"deleted_<8chars>"`) to stay within the 30-char DB `username_length` check constraint
+- **Phase 5: Search Integration (COMPLETE)**
+  - `Zeny.Search` — Meilisearch HTTP client (276 lines)
+    - `build_document/1`: Transform event struct to searchable document (Unix timestamps)
+    - `build_filter/1`: Construct Meilisearch filter strings with visibility enforcement (always includes `visibility = "published"`)
+    - `search_events/1`: Full-text search with category, date range, company_id filters, cursor pagination
+    - `index_event/1`, `remove_event/1`: Document lifecycle (add/update/delete in index)
+    - `bulk_index_events/1`: Batch indexing for full resync
+    - `configure_index/0`: Set searchable, filterable, sortable attributes
+    - `wait_for_indexing/0`: Poll task API until async indexing completes
+    - **Critical fix**: Added `?primaryKey=id` query parameter to document POST endpoints (lines 59, 124) to resolve Meilisearch primary key inference failure
+  - `Zeny.Workers.SearchIndexWorker` — Oban job for immediate indexing after event publication
+  - `Zeny.Workers.SearchSyncWorker` — Oban job for periodic full resync (every 6 hours), handles Meilisearch unavailability
+  - `Zeny.Events.search_events/1` — Context function with database fallback when Meilisearch unavailable
+  - GraphQL `searchEvents` query: full-text + filters + cursor pagination, falls back to DB on search service error
+  - Tests: 17 integration tests covering all search functions (all passing, 0 failures)
 - `start.bat` at repo root — starts Docker services, runs `mix deps.get` + `mix ecto.setup`, launches server
 
-### Tests
-- `test/zeny/accounts/user_test.exs` — 7 unit tests for registration changeset
-- `test/zeny/accounts/registration_property_test.exs` — 3 property tests (valid attrs, duplicate email, duplicate username)
-- `test/zeny/accounts/authentication_test.exs` — 17 unit tests for authenticate_user, account lockout, and session management
-- `test/zeny/accounts/authentication_property_test.exs` — 3 property tests (valid credentials, wrong password, non-existent email)
-- `test/zeny/auth/refresh_token_test.exs` — 7 unit tests for refresh token flow (valid refresh, token rotation, expiry, invalid tokens, session touch)
-- `test/zeny/auth/refresh_token_property_test.exs` — 1 property test (Property 11: token refresh round-trip)
-- `test/zeny/auth/phone_verification_test.exs` — 14 unit tests for phone verification (request, hash storage, expiry, rate limiting, OTP validation, attempt tracking, reuse prevention)
-- `test/zeny/auth/phone_verification_property_test.exs` — 1 property test (Property 26: phone_verified state transition)
-- `test/zeny/audit/audit_test.exs` — 21 unit tests for audit logging (log creation, query filters, count, immutability, integration with accounts/companies)
-- `test/zeny/audit/audit_property_test.exs` — 4 property tests (Properties 36, 37: required fields, immutability)
-- All 363 tests pass (46 properties + 317 unit tests), 0 failures
+### Tests (Phase 1–5 Complete)
+- `test/zeny/accounts/` — user registration, authentication, account lockout, session management (13 unit + 6 property tests)
+- `test/zeny/auth/` — refresh tokens, phone verification, tokens (22 unit + 2 property tests)
+- `test/zeny/audit/` — audit logging, immutability, query/filter (21 unit + 4 property tests)
+- `test/zeny/search_test.exs` — Meilisearch client, document building, filtering, integration (17 tests, all async: false for index safety)
+- **Overall: 370 tests + 51 properties, 0 failures**
+  - Property tests use StreamData (50+ random cases per property, takes ~89s total)
+  - Use `mix test.fast` for unit tests only (~2s, skips property tests)
 
 ### CI/CD (`.github/workflows/`)
 - `api.yml` — compile (warnings-as-errors), Credo strict, Dialyzer (PLT cached), `mix test --cover`
@@ -71,13 +82,13 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 
 ---
 
-## What Does NOT Exist Yet
+## What Does NOT Exist Yet (Phase 6 & Beyond)
 
-- `apps/web/package.json` — web app not scaffolded
-- `apps/mobile-user/package.json`, `apps/mobile-manager/package.json` — same
-- GraphQL schema — no types, queries, or mutations
-- Login logic, RBAC middleware
-- Any business logic beyond health/metrics and user registration
+- `apps/web/package.json` — Next.js web app not scaffolded
+- `apps/mobile-user/package.json`, `apps/mobile-manager/package.json` — Expo apps not scaffolded
+- `packages/ui/`, `packages/types/`, `packages/api-client/`, `packages/config/` — shared packages skeleton only (task 38)
+- Web/mobile UI components and pages
+- Scanner offline validation system (`packages/totp/` CRITICAL — core differentiator, currently all stubs)
 
 ---
 
@@ -98,6 +109,9 @@ Working memory for agents. Captures what exists, what's missing, known bugs/gotc
 13. `refresh_tokens` migration uses `created_at` only (no `inserted_at`/`updated_at`) — do NOT use `timestamps()` in `RefreshToken` schema; use `field :created_at, :utc_datetime` and pass a truncated value explicitly in the changeset
 14. Oban `testing: :inline` makes jobs execute immediately but NOT queryable via `assert_enqueued` — use `testing: :manual` in test.exs so jobs are inserted into the DB queue and `assert_enqueued` works correctly
 15. `update_company` and similar context functions must check resource existence BEFORE authorization — otherwise unknown IDs return `:unauthorized` instead of `:not_found`
+16. **Meilisearch primary key inference**: When a document has multiple `*_id` fields (e.g., `id` and `company_id`), Meilisearch cannot auto-infer the primary key. Always add `?primaryKey=id` query parameter to document POST endpoints. Without it, HTTP 202 response hides the actual task failure — the async task fails silently and documents don't get indexed.
+17. **Meilisearch HTTP 202 ≠ success**: Meilisearch returns 202 (Accepted) immediately but the background task can fail later. When debugging search issues, always check task status: `curl http://localhost:7700/tasks/{uid}`. Use `wait_for_indexing()` polling before asserting search results in tests.
+18. **Meilisearch test setup**: Integration tests must use `use Zeny.DataCase, async: false` to disable async execution and avoid race conditions in index operations. Also configure `:manual` Oban mode so jobs are queryable.
 
 ### Agent Terminal Environment (CRITICAL)
 
@@ -120,7 +134,7 @@ Discovered via `/understand` codebase analysis (2026-03-23). These are not block
 
 ### GraphQL Schema Violations (violate `graphql-schema-rules.md`)
 - **`audit_queries.ex`** uses offset pagination (`limit`/`offset`) — must be converted to cursor-based (Absinthe Relay `connection_field`). Flagged in steering as non-negotiable.
-- **`event_queries.ex`** same issue — offset pagination on event listing queries.
+- **`event_queries.ex`** (Partially fixed) — `searchEvents` now uses cursor pagination (Relay), but legacy event listing queries may still use offset pagination.
 - **`auth_queries.ex`** has an inline `Repo.preload` call — bypasses the context layer. Must be moved to the `Accounts` context.
 
 ### Performance
@@ -136,14 +150,16 @@ Discovered via `/understand` codebase analysis (2026-03-23). These are not block
 
 | Phase | Status |
 |---|---|
-| Phase 1: Core Infrastructure | completed — tasks 1–9 done |
-| Phase 2: Authentication & Authorization | completed — tasks 10–21 done |
-| Phase 3: User & Company Management | completed — tasks 22–29 done (23.5, 23.6 deferred, checkpoint passed) |
-| Phase 4: Event & Venue Management | in progress — task 30 (venues) done, tasks 31–34 pending |
-| Phase 5+ | planned |
+| Phase 1: Core Infrastructure | ✅ completed — tasks 1–9 done |
+| Phase 2: Authentication & Authorization | ✅ completed — tasks 10–21 done |
+| Phase 3: User & Company Management | ✅ completed — tasks 22–29 done |
+| Phase 4: Event & Venue Management | ✅ completed — tasks 30–34 done |
+| Phase 5: Search Integration | ✅ completed — tasks 35–37 done (Meilisearch client, GraphQL integration, tests passing) |
+| Phase 6: Frontend Applications | 🚀 in progress — task 38 (shared packages) starting |
+| Phase 7+ | planned |
 
 ---
 
 ## Next Up
 
-Phase 4: Event management (task 31), Event listing/filtering (task 32), GraphQL schema for events/venues (task 33), Phase 4 checkpoint (task 34)
+Phase 6: Task 38 (Set up shared packages: @zeny/ui, @zeny/types, @zeny/api-client, @zeny/config)
