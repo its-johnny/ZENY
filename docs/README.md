@@ -2,7 +2,7 @@
 
 Developer-facing guides for setting up, understanding, and deploying ZENY.
 
-> **For agent context** (what is built, what to build next, architecture decisions): see `AGENTS.md`, `STACK.md`, `CONTEXT.md`, `ROADMAP.md` at the repo root — those are living working documents for agents, not end-user guides.
+> **For agent context** (what is built, what to build next, architecture decisions): see `AGENTS.md`, `STACK.md`, `MEMORY.md`, `ROADMAP.md` at the repo root — those are living working documents for agents, not end-user guides.
 
 ## Index
 
@@ -30,4 +30,4 @@ These docs are for **human developers and external integrators** — setup guide
 - An external team needs to integrate with the API
 - The deployment process changes meaningfully
 
-Specs and implementation details live in `.kiro/specs/`. Agent working memory lives in `CONTEXT.md`.
+Specs and implementation details live in `.kiro/specs/`. Agent working memory lives in `MEMORY.md` (current session state) and Engram (persistent cross-session memory).
