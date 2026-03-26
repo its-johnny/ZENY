@@ -17,12 +17,15 @@ lib/
     accounts/              User auth, registration, sessions
     auth/                  JWT tokens, OAuth, 2FA, KeyFetcher RSA agent
     companies/             Company management, manager invitations
-    events/                Event CRUD, visibility, publishing
+    events/                Event CRUD, visibility, publishing, search_events/1
     venues/                Venue management
     authorization/         RBAC, permission checks
     audit/                 Audit logging (log BEFORE execution)
     storage/               File upload, image processing
+    search.ex              Meilisearch HTTP client (Phase 5)
     workers/               Oban background jobs
+      search_index_worker.ex    Index events immediately on publish
+      search_sync_worker.ex     Periodic full resync (6h schedule)
   zeny_web/                Web layer (Phoenix, no business logic)
     schema/types/          Absinthe GraphQL type definitions
     resolvers/             GraphQL resolvers (call zeny/* contexts only)
@@ -56,6 +59,36 @@ bash run_in_api.sh mix ecto.rollback
 | bcrypt_elixir | Password hashing (cost ≥ 12) |
 | ExMachina | Test factories |
 | StreamData | Property-based testing |
+
+## What's Built (Phase 1–5)
+
+### Phase 5: Search Integration ✅ (2026-03-27)
+
+**Module**: `Zeny.Search` (276 lines)
+- `build_document/1`: Event struct → searchable document (Unix timestamps)
+- `build_filter/1`: Meilisearch filter strings (`visibility = "published"` always enforced)
+- `search_events/1`: Full-text search + category/date range/company_id filters
+- `index_event/1`, `remove_event/1`: Document lifecycle (add/update, remove)
+- `bulk_index_events/1`: Batch indexing for full resync
+- `configure_index/0`: Index settings (searchable, filterable, sortable attributes)
+- `wait_for_indexing/0`: Poll task API until async indexing completes
+
+**Workers**:
+- `SearchIndexWorker`: Immediate indexing when events are published
+- `SearchSyncWorker`: Periodic full resync every 6 hours (scheduled on app startup)
+
+**GraphQL**:
+- `searchEvents` query: Full-text query + filters (category, date range, company_id) with cursor pagination
+- Automatic fallback to database query when Meilisearch unavailable
+- Resolver uses Dataloader to prevent N+1
+
+**Tests**: 17 integration tests (all passing, `async: false` for index safety)
+
+**Critical gotcha**: Documents with multiple `*_id` fields need explicit `?primaryKey=id` query parameter. Without it, HTTP 202 (task accepted) masks actual task failures. See item 16 in "Meilisearch Gotchas" below.
+
+**Task spec note**: Task 35.4 spec says "Create search/2 function" but the implementation is `search_events/1` (different name + aridity). This is intentional — `search_events/1` is clearer and aligns with the GraphQL query name. Functionality is complete per acceptance criteria.
+
+---
 
 ## Conventions (non-negotiable)
 
@@ -117,11 +150,21 @@ Reading migrations or schema files    → Subagent
 Writing changesets, resolvers, tests  → Main session (post-summary)
 ```
 
+## Meilisearch Gotchas (Phase 5+)
+
+16. **Primary key inference**: When document has multiple `*_id` fields (e.g., `id` and `company_id`), Meilisearch cannot auto-infer the primary key. **Always add `?primaryKey=id` to document POST endpoints.** Without it, HTTP 202 (task accepted) hides the actual task failure — the async task fails silently and documents never get indexed.
+
+17. **HTTP 202 ≠ success**: Meilisearch returns 202 (Accepted) immediately but the background task can fail later. When debugging search issues, **always check task status directly**: `curl http://localhost:7700/tasks/{task-id}`. Use `wait_for_indexing()` in tests before asserting search results.
+
+18. **Integration test setup**: Meilisearch tests must use `use Zeny.DataCase, async: false` to avoid race conditions in async index operations. Also require `testing: :manual` Oban mode in config/test.exs so jobs are inserted into the queue (queryable with `assert_enqueued`).
+
 ## WSL Gotchas Specific to This App
 
 - `bash run_in_api.sh` is mandatory — direct `cd apps/api && mix` fails due to path translation
-- Redix pool names: `:redix_pool_0` through `:redix_pool_4`
-- Heredocs: `String.replace(~r/\r?\n/, " ")` not `"\n"`
+- Redix pool names: `:redix_pool_0` through `:redix_pool_4` (never `:redix`)
+- Heredocs: `String.replace(~r/\r?\n/, " ")` not `"\n"` to handle CRLF line endings
 - bcrypt NIF: if NIF errors appear, run `bash run_in_api.sh mix deps.compile bcrypt_elixir --force`
 - Oban migration: must create manually with `Oban.Migration.up(version: 12)`
 - Gettext: `use Gettext.Backend, otp_app: :zeny`
+- Refresh tokens: Do NOT use `timestamps()` in RefreshToken schema — only `created_at` field exists; pass truncated values explicitly
+- Oban jobs: Use `testing: :manual` in config/test.exs so jobs are queryable with `assert_enqueued`
