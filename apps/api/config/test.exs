@@ -36,6 +36,11 @@ config :bcrypt_elixir, :log_rounds, 4
 # Disable Oban queues in test
 config :zeny, Oban, testing: :manual
 
+# Configure Meilisearch for test — uses Docker default key
+config :zeny, :meilisearch,
+  url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
+  api_key: System.get_env("MEILISEARCH_API_KEY") || "masterKey"
+
 # Configure Redis for test
 config :zeny, :redis,
   host: System.get_env("REDIS_HOST") || "localhost",

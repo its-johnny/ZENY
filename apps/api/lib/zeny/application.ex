@@ -38,7 +38,19 @@ defmodule Zeny.Application do
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Zeny.Supervisor]
-    Supervisor.start_link(children, opts)
+    result = Supervisor.start_link(children, opts)
+
+    schedule_search_sync()
+
+    result
+  end
+
+  defp schedule_search_sync do
+    %{}
+    |> Zeny.Workers.SearchSyncWorker.new()
+    |> Oban.insert()
+  rescue
+    error -> require(Logger); Logger.warning("Could not schedule SearchSyncWorker: #{inspect(error)}")
   end
 
   # Tell Phoenix to update the endpoint configuration
