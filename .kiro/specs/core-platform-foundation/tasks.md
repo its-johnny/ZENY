@@ -645,31 +645,31 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 ### Phase 4: Event & Venue Management (Week 7)
 
 - [x] 30. Implement venue management
-  - [ ] 30.1 Create Venue schema and context
+  - [x] 30.1 Create Venue schema and context
     - Define Ecto schema for venues table
     - Implement create_venue/2 with company_id and venue data
     - Validate required fields: name, address
     - Validate capacity is positive integer if specified
     - _Requirements: 14.1, 14.2, 14.3_
-  
-  - [ ] 30.2 Create venue update and delete functions
+
+  - [x] 30.2 Create venue update and delete functions
     - Implement update_venue/2 with authorization check
     - Implement delete_venue/1 with authorization check
     - Verify user has MANAGER or COMPANY_ADMIN role for company
     - _Requirements: 14.5_
-  
-  - [ ] 30.3 Create venue query resolvers
+
+  - [x] 30.3 Create venue query resolvers
     - Implement venue(id) query
     - Implement venues query with company_id filter and pagination
     - _Requirements: 14.6, 35.2_
-  
-  - [ ] 30.4 Write property test for venue capacity validation
+
+  - [x] 30.4 Write property test for venue capacity validation
     - **Property 27: Venue capacity validation**
     - **Validates: Requirements 14.3**
     - Test positive capacity is accepted
     - Test non-positive capacity is rejected
-  
-  - [ ] 30.5 Write unit tests for venue management
+
+  - [x] 30.5 Write unit tests for venue management
     - Test venue creation
     - Test venue update authorization
     - Test venue deletion
@@ -752,7 +752,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test pagination
     - _Requirements: 15.1, 15.2, 15.3, 15.5, 15.6_
 
-- [ ] 33. Create GraphQL schema for events and venues
+- [x] 33. Create GraphQL schema for events and venues
   - Define Event, Venue, EventConnection, VenueConnection types
   - Define EventVisibility, VenueLayoutType enums
   - Define CreateEventInput, UpdateEventInput, CreateVenueInput, UpdateVenueInput types
@@ -761,7 +761,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Create event, events, venue, venues queries
   - _Requirements: 35.1, 35.2, 35.3, 35.5_
 
-- [~] 34. Checkpoint - Verify event and venue management
+- [x] 34. Checkpoint - Verify event and venue management
   - Test venue creation and management
   - Test event creation with venue association
   - Test event visibility transitions
@@ -772,39 +772,39 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 
 ### Phase 5: Search & Discovery (Week 8)
 
-- [ ] 35. Integrate Meilisearch for event search
-  - [ ] 35.1 Configure Meilisearch client
+- [x] 35. Integrate Meilisearch for event search
+  - [x] 35.1 Configure Meilisearch client
     - Set up Meilisearch library
     - Configure connection URL and master key from environment
     - Create search context module
     - _Requirements: 56.1_
   
-  - [ ] 35.2 Configure event search index
+  - [x] 35.2 Configure event search index
     - Define searchable attributes: title, description, category, tags
     - Define filterable attributes: category, visibility, company_id, start_date
     - Define sortable attributes: start_date, created_at
     - Configure ranking rules and synonyms
     - _Requirements: 56.4, 56.5_
   
-  - [ ] 35.3 Implement event indexing
+  - [x] 35.3 Implement event indexing
     - Create index_event/1 function to add event to search index
     - Index events when published
     - Remove events from index when archived
     - _Requirements: 56.2, 56.3_
   
-  - [ ] 35.4 Implement search query function
+  - [x] 35.4 Implement search query function
     - Create search/2 function with query string and filters
     - Build filter expressions for category, date range, visibility
     - Support pagination with limit and offset
     - Return results within 100ms
     - _Requirements: 56.4, 56.5, 56.6_
   
-  - [ ] 35.5 Implement search index synchronization
+  - [x] 35.5 Implement search index synchronization
     - Create Oban job to sync search index with database on startup
     - Handle search service unavailability gracefully (fallback to database)
     - _Requirements: 56.7, 68.2_
   
-  - [ ] 35.6 Write unit tests for search functionality
+  - [x] 35.6 Write unit tests for search functionality
     - Test event indexing on publish
     - Test event removal on archive
     - Test full-text search
@@ -812,14 +812,14 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test search performance (<100ms)
     - _Requirements: 56.2, 56.3, 56.4, 56.5, 56.6_
 
-- [ ] 36. Add search to GraphQL API
+- [x] 36. Add search to GraphQL API
   - Update events query to support search parameter
   - Use Meilisearch when search query provided
   - Fall back to database query when search unavailable
   - Return consistent result format
   - _Requirements: 15.3, 56.4_
 
-- [ ] 37. Checkpoint - Verify search functionality
+- [x] 37. Checkpoint - Verify search functionality
   - Test event search with various queries
   - Test search filters and sorting
   - Test search performance under load
