@@ -829,42 +829,42 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 
 ### Phase 6: Frontend Applications (Weeks 9-11)
 
-- [ ] 38. Set up shared packages
-  - [ ] 38.1 Create @zeny/ui package
+- [x] 38. Set up shared packages
+  - [x] 38.1 Create @zeny/ui package
     - Initialize package with TypeScript and React
     - Set up TailwindCSS and shadcn/ui
     - Create base components: Button, Input, Card, Dialog, Form
     - Export components with consistent styling
     - _Requirements: 31.3_
   
-  - [ ] 38.2 Create @zeny/types package
+  - [x] 38.2 Create @zeny/types package
     - Define TypeScript interfaces for domain models: User, Company, Event, Venue
     - Define utility types and enums
     - Export all types
     - _Requirements: 31.4_
   
-  - [ ] 38.3 Create @zeny/api-client package
+  - [x] 38.3 Create @zeny/api-client package
     - Set up GraphQL Code Generator
     - Configure to generate types from schema
     - Generate React hooks for queries and mutations
     - Create Apollo Client configuration
     - _Requirements: 31.5, 48.1, 48.2, 48.3_
   
-  - [ ] 38.4 Create @zeny/config package
+  - [x] 38.4 Create @zeny/config package
     - Create shared ESLint configuration
     - Create shared Prettier configuration
     - Create shared TypeScript configuration
     - _Requirements: 31.6_
 
-- [ ] 39. Build Next.js web platform
-  - [ ] 39.1 Initialize Next.js application
+- [-] 39. Build Next.js web platform
+  - [x] 39.1 Initialize Next.js application
     - Create Next.js 14+ app in apps/web
     - Configure App Router with route groups
     - Set up TailwindCSS and import @zeny/ui components
     - Configure TypeScript
     - _Requirements: 46.1_
   
-  - [ ] 39.2 Implement authentication flows
+  - [x] 39.2 Implement authentication flows
     - Create login page with email/password form
     - Create registration page
     - Create forgot password page
@@ -873,13 +873,13 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Implement automatic token refresh
     - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5_
   
-  - [ ] 39.3 Create Apollo Client setup
+  - [x] 39.3 Create Apollo Client setup
     - Configure Apollo Client with auth link
     - Implement token refresh on authentication errors
     - Set up error handling
     - _Requirements: 48.4_
   
-  - [ ] 39.4 Build event browsing pages
+  - [x] 39.4 Build event browsing pages
     - Create public events listing page with search and filters
     - Create event detail page
     - Implement pagination
@@ -894,7 +894,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show active sessions with revoke option
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.6, 8.7_
   
-  - [ ] 39.6 Build company management pages
+  - [~] 39.6 Build company management pages
     - Create company creation page
     - Create company detail page with edit form
     - Implement logo upload
@@ -902,14 +902,14 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show list of managers with remove option
     - _Requirements: 10.1, 10.3, 10.5, 11.1, 11.7_
   
-  - [ ] 39.7 Build event management pages
+  - [~] 39.7 Build event management pages
     - Create event creation page
     - Create event edit page
     - Add publish/archive buttons
     - Show event visibility status
     - _Requirements: 12.1, 12.4, 13.3, 13.4_
   
-  - [ ] 39.8 Write component tests
+  - [~] 39.8 Write component tests
     - Test authentication forms
     - Test event cards and listings
     - Test profile forms

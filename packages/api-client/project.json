@@ -1,0 +1,22 @@
+{
+  "name": "api-client",
+  "sourceRoot": "packages/api-client/src",
+  "projectType": "library",
+  "targets": {
+    "codegen": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run codegen",
+        "cwd": "packages/api-client"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit",
+        "cwd": "packages/api-client"
+      }
+    }
+  },
+  "tags": ["scope:shared", "type:api-client"]
+}
