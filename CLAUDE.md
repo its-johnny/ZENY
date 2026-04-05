@@ -145,10 +145,30 @@ Or use `start.bat` (Windows) to start Docker + API in one command.
 
 ### Frontend (Next.js)
 
-- **Styling**: Tailwind CSS + shadcn/ui (customized in `packages/ui`)
-- **State**: TanStack Query (server state) + Zustand (client state)
-- **API**: GraphQL client from `packages/api-client` (auto-generated types)
-- **Routing**: App Router with layout-based organization
+**Detailed guide**: See `docs/guides/web-development.md`
+
+**Route structure** (App Router with route groups):
+- `(public)/` — event browsing, landing pages (unauthenticated)
+- `(auth)/` — login, register, password reset, OAuth callback
+- `(dashboard)/` — manager dashboard (COMPANY_ADMIN, MANAGER roles)
+- `(account)/` — user profile, orders, tickets, company management
+
+**Component patterns**:
+- Server Components by default (no `'use client'`)
+- Client Components only for forms, hooks, browser APIs
+- All GraphQL operations from `@zeny/api-client` (never inline queries)
+- Forms use `react-hook-form` + `zod` for validation
+- Styling with Tailwind CSS + `@zeny/ui` components
+
+**State management**:
+- **Server state**: Apollo Client (caching, queries, mutations)
+- **Client state**: Zustand (UI state, preferences) [configuration pending]
+
+**Key files**:
+- `lib/apollo/client.ts` — Apollo Client instance with auth link
+- `lib/apollo/provider.tsx` — Apollo Provider wrapper
+- `lib/auth/token-store.ts` — Zustand store for auth tokens
+- `components/features/` — feature-specific components (profile, events, companies)
 
 ### Mobile (Expo)
 
