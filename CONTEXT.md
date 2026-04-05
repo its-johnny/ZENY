@@ -34,18 +34,34 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ### Frontend Apps (`apps/`)
 
-- **`apps/web`**: Not scaffolded. Directory structure exists (app/, components/, lib/) but no files. Phase 5.
-- **`apps/mobile-user`**: Not scaffolded. Phase 5.
-- **`apps/mobile-manager`**: Not scaffolded. Phase 5.
+- **`apps/web`**: Scaffolded and partially implemented (Phase 6 in progress).
+  - Next.js 14+ App Router with route groups: `(auth)`, `(public)`, `(dashboard)`, `(account)`
+  - Auth pages: login, register, forgot-password (task 39.2 ✅)
+  - Apollo Client with auth link + token refresh (task 39.3 ✅)
+  - Event browsing: events list + detail pages with search/filters (task 39.4 ✅)
+  - User profile page: avatar upload, profile form, sessions list (task 39.5 ✅)
+  - Pending: company management pages (39.6), event management pages (39.7), component tests (39.8)
+- **`apps/mobile-user`**: Not scaffolded. Phase 6 task 40.
+- **`apps/mobile-manager`**: Not scaffolded. Phase 6 task 41.
+
+### Search Integration (`apps/api/`)
+
+- **Meilisearch**: Fully integrated (Phase 5 complete ✅)
+  - `lib/zeny/search.ex`: client, `index_event/1`, `remove_event/1`, `search_events/1`
+  - `workers/search_index_worker.ex` + `workers/search_sync_worker.ex`
+  - GraphQL `events` query supports `search` parameter with DB fallback
 
 ---
 
 ## What Is Missing / In Progress
 
-- **Phase 4**: Event management (tasks 31-34) - event CRUD, listing/filtering, Meilisearch search, GraphQL schema for events
-- **Phase 5**: All frontend apps (web, mobile-user, mobile-manager)
-- **Phase 6**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS, HTTPS enforcement)
-- **Phase 7**: Kubernetes, seeding, performance testing, monitoring
+- **Phase 6 (in progress)**: Frontend applications
+  - `apps/web` tasks 39.6–39.8: company pages, event management pages, component tests
+  - `apps/web` tasks 40–43: consumer mobile, manager mobile, backoffice, accessibility
+- **Phase 7**: Background jobs & notifications (Oban email workers, templates)
+- **Phase 8**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS)
+- **Phase 9**: Production readiness (Kubernetes, seeding, performance testing, monitoring)
+- **`packages/totp`**: Scanner crypto engine — stubs only, not implemented
 
 ---
 
@@ -81,15 +97,17 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 | Phase 1: Core Infrastructure | completed |
 | Phase 2: Authentication & Authorization | completed |
 | Phase 3: User & Company Management | completed |
-| Phase 4: Event & Venue Management | in progress |
-| Phase 5: Frontend Applications | not started |
-| Phase 6: Security Hardening | not started |
-| Phase 7: Production Readiness | not started |
+| Phase 4: Event & Venue Management | completed |
+| Phase 5: Search & Discovery (Meilisearch) | completed |
+| Phase 6: Frontend Applications | in progress (task 39.5 done, 39.6 next) |
+| Phase 7: Background Jobs & Notifications | not started |
+| Phase 8: Security Hardening | not started |
+| Phase 9: Production Readiness | not started |
 
 ---
 
 ## Next Up
 
-1. Complete Phase 4: tasks 31-34 (event management, listing, search, GraphQL schema)
-2. Complete task 38 shared packages: 38.2 (@zeny/types), 38.3 (@zeny/api-client) - 38.4 already done
-3. Begin Phase 5: scaffold Next.js web app, wire up @zeny/ui and @zeny/api-client
+1. **Task 39.6** — Build company management pages (company creation, edit, logo upload, manager invitation)
+2. **Task 39.7** — Build event management pages (create, edit, publish/archive)
+3. **Task 39.8** — Write component tests for auth forms, event cards, profile forms

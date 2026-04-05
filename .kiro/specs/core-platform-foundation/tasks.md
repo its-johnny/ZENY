@@ -886,7 +886,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Add category and date filters
     - _Requirements: 15.1, 15.2, 15.3_
   
-  - [ ] 39.5 Build user profile pages
+  - [x] 39.5 Build user profile pages
     - Create profile page with edit form
     - Implement avatar upload with preview
     - Add language and theme preferences
