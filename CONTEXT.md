@@ -41,7 +41,7 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
   - Event browsing: events list + detail pages with search/filters (task 39.4 ✅)
   - User profile page: avatar upload, profile form, sessions list (task 39.5 ✅)
   - Pending: company management pages (39.6), event management pages (39.7), component tests (39.8)
-- **`apps/mobile-user`**: Not scaffolded. Phase 6 task 40.
+- **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Not scaffolded. Phase 6 task 41.
 
 ### Search Integration (`apps/api/`)
@@ -82,6 +82,23 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 - Authorization: check resource existence before authorization - return `{:error, :not_found}` before `{:error, :unauthorized}`
 - Heredocs: strip `\r\n` with `~r/\r?\n/` not `\n`
 
+### Mobile User App (`apps/mobile-user`)
+
+- **Token refresh incomplete**: `lib/apollo/client.ts` has a `refreshLink` that detects `UNAUTHENTICATED` errors but does NOT actually call the refresh mutation — fix before production.
+- **OAuth deferred**: Google + Apple Sign-In not implemented. Backend has `ueberauth` support. Needs `expo-auth-session` + `expo-web-browser`.
+- **Avatar upload is a stub**: `profile.tsx` shows ImagePicker but calls `Alert.alert('Próximamente')` instead of calling `UPLOAD_AVATAR_MUTATION`. Wire `expo-image-picker` result → multipart upload.
+- **QR code not rendered**: `ticket/[id]/index.tsx` has a placeholder `View`. Add `react-native-qrcode-svg` with `ticket.qrCode` field.
+- **Purchase flow missing**: "Comprar entradas" button in event detail is a no-op `Pressable`. Needs Stripe/payment integration.
+- **Marketplace screen missing**: `app/marketplace/` has only `.gitkeep`. No screen implemented.
+- **Artist screen missing**: `app/artist/[id]/` has only `.gitkeep`. No screen implemented.
+- **Pagination / infinite scroll**: Home and tickets screens use `limit/offset` but don't load more on scroll. Add `onEndReached` + offset increment.
+- **Loading skeletons**: All loading states use `ActivityIndicator`. Replace with `SkeletonPlaceholder` for perceived performance.
+- **Error boundaries**: No `ErrorBoundary` component wrapping screens — unhandled errors crash the app silently.
+- **Environment config**: Apollo client URL hardcoded to `localhost:4000` fallback. `EXPO_PUBLIC_API_URL` must be set in `.env` — document in `apps/mobile-user/.env.example`.
+- **MY_TICKETS_QUERY / TICKET_QUERY**: Added to api-client but the backend has no `myTickets`/`ticket` GraphQL resolvers yet — these will fail until Phase 7 implements the tickets domain.
+- **api-client offset pagination**: `EVENTS_QUERY` uses `items/total/hasNextPage` (offset) despite CLAUDE.md requiring cursor pagination. Deuda técnica — must be migrated when backend aligns.
+- **Test coverage**: Only 2 test files. Needs auth flow E2E, search integration test, and profile mutation test.
+
 ### Shared Packages
 
 - `@zeny/ui` uses `"moduleResolution": "bundler"` in tsconfig - requires a bundler (Next.js, Vite, Metro) to consume. Not suitable for direct Node.js require.
@@ -99,7 +116,7 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 | Phase 3: User & Company Management | completed |
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
-| Phase 6: Frontend Applications | in progress (task 39.5 done, 39.6 next) |
+| Phase 6: Frontend Applications | in progress (tasks 39.1–39.6 ✅, task 40 ✅, task 41 next) |
 | Phase 7: Background Jobs & Notifications | not started |
 | Phase 8: Security Hardening | not started |
 | Phase 9: Production Readiness | not started |
@@ -108,6 +125,15 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ## Next Up
 
-1. **Task 39.6** — Build company management pages (company creation, edit, logo upload, manager invitation)
-2. **Task 39.7** — Build event management pages (create, edit, publish/archive)
-3. **Task 39.8** — Write component tests for auth forms, event cards, profile forms
+1. **Task 41** — Build manager mobile app (Expo) — event management screens, company screens
+2. **Task 42** — Build backoffice application
+3. **Task 43** — Implement accessibility features
+4. **Task 44** — Checkpoint — verify frontend applications
+
+### mobile-user fixes before production (not blocking task 41)
+- Wire real token refresh in `lib/apollo/client.ts`
+- Implement `UPLOAD_AVATAR_MUTATION` in profile screen
+- Add `react-native-qrcode-svg` for ticket QR rendering
+- Add `expo-auth-session` for Google/Apple OAuth
+- Implement purchase flow (Stripe or similar)
+- Add marketplace and artist screens
