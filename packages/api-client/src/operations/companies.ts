@@ -1,5 +1,37 @@
 import { gql } from '@apollo/client';
 
+export const COMPANY_WITH_MANAGERS_QUERY = gql`
+  query CompanyWithManagers($id: ID!) {
+    company(id: $id) {
+      id
+      name
+      description
+      logoUrl
+      contactEmail
+      website
+      settings
+      createdAt
+      updatedAt
+      managers {
+        id
+        email
+        username
+        avatarUrl
+        role
+      }
+    }
+  }
+`;
+
+export const UPLOAD_COMPANY_LOGO_MUTATION = gql`
+  mutation UploadCompanyLogo($companyId: ID!, $file: Upload!) {
+    uploadCompanyLogo(companyId: $companyId, file: $file) {
+      id
+      logoUrl
+    }
+  }
+`;
+
 export const CREATE_COMPANY_MUTATION = gql`
   mutation CreateCompany($input: CreateCompanyInput!) {
     createCompany(input: $input) {
