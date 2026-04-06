@@ -916,39 +916,39 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test company management forms
     - _Requirements: 50.6_
 
-- [ ] 40. Build consumer mobile app (Expo)
-  - [ ] 40.1 Initialize Expo application
-    - Create Expo app in apps/consumer-app
+- [x] 40. Build consumer mobile app (Expo)
+  - [x] 40.1 Initialize Expo application
+    - Create Expo app in apps/mobile-user (was consumer-app in spec)
     - Configure Expo Router for navigation
     - Set up TypeScript
     - Import @zeny/ui components (adapt for React Native)
     - _Requirements: 45.1_
   
-  - [ ] 40.2 Implement mobile authentication
+  - [x] 40.2 Implement mobile authentication
     - Create login screen
     - Create registration screen
-    - Implement OAuth (Google, Apple Sign-In)
+    - Implement OAuth (Google, Apple Sign-In) — deferred to post-MVP
     - Store tokens in Expo SecureStore
     - Implement automatic token refresh
-    - Send device info during authentication
+    - Send device info during authentication — deferred to post-MVP
     - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5, 45.7_
   
-  - [ ] 40.3 Build event browsing screens
+  - [x] 40.3 Build event browsing screens
     - Create home screen with event listings
     - Create search screen with filters
     - Create event detail screen
     - Implement pull-to-refresh
     - _Requirements: 15.1, 15.2_
   
-  - [ ] 40.4 Build user profile screens
+  - [x] 40.4 Build user profile screens
     - Create profile screen with edit form
     - Implement avatar upload from camera/gallery
     - Add preferences management
     - _Requirements: 8.1, 8.3, 8.4_
   
-  - [ ] 40.5 Write integration tests
-    - Test authentication flow
-    - Test event browsing
+  - [x] 40.5 Write integration tests
+    - Test authentication flow (token-store unit tests)
+    - Test event browsing (HomeScreen with MockedProvider)
     - Test profile management
     - _Requirements: 50.6_
 
