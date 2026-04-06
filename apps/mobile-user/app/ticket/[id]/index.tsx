@@ -1,0 +1,110 @@
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useQuery } from '@apollo/client';
+import { TICKET_QUERY } from '@zeny/api-client';
+
+function statusConfig(status: string): { label: string; color: string; bg: string } {
+  switch (status) {
+    case 'VALID': return { label: 'Válido', color: '#10b981', bg: '#d1fae5' };
+    case 'USED': return { label: 'Usado', color: '#9ca3af', bg: '#f3f4f6' };
+    case 'CANCELLED': return { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' };
+    default: return { label: status, color: '#6b7280', bg: '#f9fafb' };
+  }
+}
+
+export default function TicketDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, loading } = useQuery(TICKET_QUERY, { variables: { id } });
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#6366f1" />
+      </View>
+    );
+  }
+
+  const ticket = data?.ticket;
+
+  if (!ticket) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.notFound}>Ticket no encontrado</Text>
+      </View>
+    );
+  }
+
+  const { label, color, bg } = statusConfig(ticket.status);
+  const eventDate = new Date(ticket.event.startDate).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Text style={styles.eventTitle}>{ticket.event.title}</Text>
+          <View style={[styles.badge, { backgroundColor: bg }]}>
+            <Text style={[styles.badgeText, { color }]}>{label}</Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.row}>
+          <Text style={styles.label}>Tipo</Text>
+          <Text style={styles.value}>{ticket.ticketType.name}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.label}>Fecha</Text>
+          <Text style={styles.value}>{eventDate}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.label}>Venue</Text>
+          <Text style={styles.value}>{ticket.event.venue.name}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.label}>Dirección</Text>
+          <Text style={styles.value}>{ticket.event.venue.address}</Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.qrPlaceholder}>
+          <Text style={styles.qrText}>QR</Text>
+          <Text style={styles.qrSub}>El código QR aparecerá aquí</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#f9fafb', padding: 20 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  notFound: { color: '#9ca3af', fontSize: 16 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 5,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
+  eventTitle: { fontSize: 18, fontWeight: '700', color: '#111827', flex: 1, marginRight: 8 },
+  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: '#f3f4f6', marginVertical: 16 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+  label: { fontSize: 14, color: '#9ca3af' },
+  value: { fontSize: 14, color: '#111827', fontWeight: '500', flex: 1, textAlign: 'right' },
+  qrPlaceholder: { alignItems: 'center', paddingVertical: 32, backgroundColor: '#f9fafb', borderRadius: 12 },
+  qrText: { fontSize: 48, color: '#e5e7eb' },
+  qrSub: { fontSize: 13, color: '#9ca3af', marginTop: 8 },
+});

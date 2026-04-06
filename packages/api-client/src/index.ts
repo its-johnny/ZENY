@@ -7,3 +7,4 @@ export * from './operations/users';
 export * from './operations/companies';
 export * from './operations/events';
 export * from './operations/venues';
+export * from './operations/tickets';

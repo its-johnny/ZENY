@@ -106,3 +106,22 @@ export const ARCHIVE_EVENT_MUTATION = gql`
     }
   }
 `;
+
+export const SEARCH_EVENTS_QUERY = gql`
+  query SearchEvents($query: String!, $filter: EventFilterInput, $pagination: PaginationInput) {
+    searchEvents(query: $query, filter: $filter, pagination: $pagination) {
+      items {
+        id
+        title
+        startDate
+        venue {
+          id
+          name
+          address
+        }
+      }
+      total
+      hasNextPage
+    }
+  }
+`;
