@@ -894,7 +894,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show active sessions with revoke option
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.6, 8.7_
   
-  - [~] 39.6 Build company management pages
+  - [x] 39.6 Build company management pages
     - Create company creation page
     - Create company detail page with edit form
     - Implement logo upload
