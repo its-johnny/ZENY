@@ -19,16 +19,22 @@ interface SearchResult {
   venue: { name: string; address: string };
 }
 
+interface SearchEdge {
+  node: SearchResult;
+  cursor: string;
+}
+
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const [search, { data, loading }] = useLazyQuery(SEARCH_EVENTS_QUERY);
 
-  const results: SearchResult[] = data?.searchEvents?.items ?? [];
+  const results: SearchResult[] =
+    data?.searchEvents?.edges?.map((edge: SearchEdge) => edge.node) ?? [];
 
   const handleSearch = (text: string) => {
     setQuery(text);
     if (text.trim().length >= 2) {
-      search({ variables: { query: text.trim(), pagination: { limit: 20, offset: 0 } } });
+      search({ variables: { search: text.trim(), first: 20 } });
     }
   };
 

@@ -10,6 +10,11 @@ interface Ticket {
   ticketType: { name: string };
 }
 
+interface TicketEdge {
+  node: Ticket;
+  cursor: string;
+}
+
 function statusLabel(status: string): { text: string; color: string } {
   switch (status) {
     case 'VALID': return { text: 'Válido', color: '#10b981' };
@@ -21,10 +26,11 @@ function statusLabel(status: string): { text: string; color: string } {
 
 export default function TicketsScreen() {
   const { data, loading } = useQuery(MY_TICKETS_QUERY, {
-    variables: { pagination: { limit: 50, offset: 0 } },
+    variables: { first: 50 },
   });
 
-  const tickets: Ticket[] = data?.myTickets?.items ?? [];
+  const tickets: Ticket[] =
+    data?.myTickets?.edges?.map((edge: TicketEdge) => edge.node) ?? [];
 
   if (loading) {
     return (

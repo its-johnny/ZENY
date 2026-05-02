@@ -17,14 +17,19 @@ const mocks = [
   {
     request: {
       query: EVENTS_QUERY,
-      variables: { pagination: { limit: 20, offset: 0 } },
+      variables: { first: 20 },
     },
     result: {
       data: {
         events: {
-          items: mockEvents,
-          total: 1,
-          hasNextPage: false,
+          edges: mockEvents.map((event, idx) => ({
+            node: event,
+            cursor: `cursor-${idx}`,
+          })),
+          pageInfo: {
+            hasNextPage: false,
+            endCursor: null,
+          },
         },
       },
     },

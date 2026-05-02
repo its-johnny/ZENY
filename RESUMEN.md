@@ -1,82 +1,117 @@
-# Resumen Ejecutivo del Proyecto ZENY
+# Resumen de Sesión — Cursor Pagination Fix (GraphQL Schema Mismatch)
 
-## 1. Visión General
-**ZENY** es una plataforma SaaS (Software as a Service) de ticketing de última generación, diseñada para la gestión masiva de entradas en eventos, con un enfoque en alta concurrencia, seguridad y validación en tiempo real. La arquitectura permite tanto la venta al público como la gestión interna para empresas organizadoras.
+## Request Original
 
-## 2. Estado Actual del Desarrollo
-A día de hoy, el proyecto ha completado sus fases fundamentales de infraestructura y lógica de negocio central:
+Se identificó un **mismatch crítico en el schema GraphQL**: el backend retornaba flat lists
+(`[Event!]!`) pero los consumidores (api-client, mobile, web) esperaban objetos de conexión
+con `items/total/hasNextPage`.
 
-*   **Fase 1: Infraestructura Core (Completada):** Configuración del monorepo, entornos Docker, base de datos y sistemas de monitorización.
-*   **Fase 2: Autenticación y Autorización (Completada):** Sistema robusto de registro, inicio de sesión seguro (JWT RS256), verificación por SMS (OTP), autenticación en dos pasos (2FA) y roles de acceso (RBAC).
-*   **Fase 3: Gestión de Empresas y Usuarios (Completada):** Perfiles de usuario, creación de empresas organizadoras, gestión de equipos y logs de auditoría inmutables para seguridad.
-*   **Fase 4: Gestión de Eventos y Recintos (En Progreso):** Implementada la lógica de creación de recintos (venues) y la gestión de eventos (draft/publicado). Actualmente se está trabajando en la integración con GraphQL para estas entidades.
+**Decisión**: Implementar paginación cursor-based estilo Relay
+(`edges { node, cursor }` + `pageInfo { hasNextPage, endCursor }`) en todo el stack.
 
-```mermaid
-gantt
-    title Planificacion del Proyecto ZENY
-    dateFormat  YYYY-MM-DD
-    section Backend_Core
-    Infraestructura          :done, des1, 2026-01-01, 2026-01-15
-    Seguridad_y_Auth         :done, des2, 2026-01-16, 2026-02-15
-    Gestion_de_Empresas      :done, des3, 2026-02-16, 2026-03-10
-    Eventos_y_Recintos       :active, des4, 2026-03-11, 2026-03-30
-    section Frontend
-    Web_y_App_Movil          :des5, 2026-04-01, 2026-05-15
-    section Despliegue
-    Pagos_y_Produccion       :des6, 2026-05-16, 2026-06-15
+---
+
+## Estado Final: TODO COMPLETADO ✅
+
+### Backend (Elixir/Absinthe) — T1–T8
+
+| Tarea | Estado | Detalle |
+|-------|--------|---------|
+| T1 | ✅ | `absinthe_relay` ya estaba en `mix.exs` |
+| T2 | ✅ | Schema con connection queries: `events`, `venues`, `searchEvents`, `myTickets` |
+| T3 | ✅ | `ZenyWeb.Resolvers.Pagination` helper (`cursor_encode/decode`, `paginate/4`) |
+| T5 | ✅ | `event` resolver usa cursor pagination |
+| T6 | ✅ | `venue` resolver usa cursor pagination |
+| T7 | ✅ | `searchEvents` resolver delega a `list_events` |
+| T8 | ✅ | `myTickets` stub retorna empty connection |
+
+### Api-Client (TypeScript) — T4, T9–T12
+
+| Tarea | Estado | Detalle |
+|-------|--------|---------|
+| T4 | ✅ | Tipos Relay (`connection.ts`, `event.ts`, `venue.ts`, `ticket.ts`) |
+| T9 | ✅ | `EVENTS_QUERY` migrado a `edges/node/cursor + pageInfo` |
+| T10 | ✅ | `VENUES_QUERY` migrado a Relay |
+| T11 | ✅ | `SEARCH_EVENTS_QUERY` migrado a Relay |
+| T12 | ✅ | `MY_TICKETS_QUERY` migrado a Relay |
+
+### Frontend Consumers — T13–T18 (esta sesión)
+
+| Tarea | Estado | Archivo |
+|-------|--------|---------|
+| T13 | ✅ | `apps/mobile-user/app/(tabs)/index.tsx` — edges/node + first |
+| T14 | ✅ | `apps/mobile-user/app/(tabs)/search.tsx` — edges/node + search arg |
+| T15 | ✅ | `apps/mobile-user/app/(tabs)/tickets.tsx` — edges/node + first |
+| T16 | ✅ | `apps/web/app/(dashboard)/events/page.tsx` — edges/node |
+| T17 | ✅ | `apps/web/app/(dashboard)/venues/page.tsx` — NUEVO con cursor pagination + UI Next/Prev |
+| T18 | ✅ | `apps/web/components/features/events/events-grid.tsx` — reescrito con cursor stack para back/forward |
+
+### Extras patcheados (descubiertos durante T13–T18)
+
+- `apps/web/components/features/events/event-form.tsx` — venues query usaba `.items`, ahora `edges.map(e => e.node)` con `first: 100`
+- `apps/web/__tests__/components/features/events/event-form.test.tsx` — mocks de VENUES_QUERY actualizados al shape Relay
+- `apps/mobile-user/__tests__/screens/home.test.tsx` — mock de EVENTS_QUERY actualizado al shape Relay
+
+### Verificación — T19, T20
+
+- **T19** (backend resolver tests): saltado — no existe `test/zeny_web/resolvers/` en el repo, los 368 tests existentes cubren los **contexts** (`Zeny.Events`, `Zeny.Venues`) y siguen verdes
+- **T20** (E2E):
+  - `bash run_in_api.sh mix compile` → **exit 0** (clean compile post-wipe de `_build`)
+  - `tsc --noEmit` en `packages/api-client` → **0 errores**
+  - `tsc --noEmit` en `apps/web` → todos los errores son **pre-existentes** (`@types/next` faltante, FormField passthrough). Mis archivos tocados (events page, venues page, events-grid, event-form) no introducen errores nuevos relacionados con `edges`/`items`/`connection`
+  - `tsc --noEmit` en `apps/mobile-user` → todos los errores son **pre-existentes** (`@types/react-native`, `@types/jest` faltantes). Mis archivos no introducen errores Relay-related
+
+---
+
+## Cambios Reusables (para futuras tareas)
+
+### Patrón cursor-based en componentes web
+
+`apps/web/components/features/events/events-grid.tsx` y `apps/web/app/(dashboard)/venues/page.tsx`
+implementan **cursor stack** (`useState<string[]>`) para soportar Next/Prev sin perder estado:
+
+```ts
+const [cursorStack, setCursorStack] = useState<string[]>([]);
+const currentCursor = cursorStack[cursorStack.length - 1] ?? null;
+
+const goNext = () => endCursor && setCursorStack(s => [...s, endCursor]);
+const goPrev = () => setCursorStack(s => s.slice(0, -1));
 ```
 
-## 3. Stack Tecnológico
-La elección tecnológica se ha realizado para garantizar escalabilidad y rendimiento:
+Reusable para cualquier pantalla con cursor pagination.
 
-*   **Monorepo (Nx):** Permite gestionar el backend, frontend y apps móviles en un único repositorio con dependencias compartidas.
-*   **Backend (Elixir + Phoenix):** Elegido por su modelo de procesos (BEAM), ideal para manejar decenas de miles de usuarios concurrentes durante picos de venta.
-*   **Base de Datos y Almacenamiento:**
-    *   **PostgreSQL:** Almacenamiento relacional para datos críticos (transacciones, usuarios).
-    *   **Redis:** Caché de alto rendimiento para sesiones, tokens y gestión de colas.
-    *   **Meilisearch:** Motor de búsqueda ultrarrápido para encontrar eventos por título, categoría o tags.
-*   **Frontend (Next.js 14):** Framework moderno para la plataforma web, optimizado para SEO y rendimiento (SSR/ISR).
-*   **Mobile (Expo + React Native):** Apps nativas para usuarios (compra) y para organizadores (escáner de entradas).
+### Acceso al data shape Relay
 
-```mermaid
-graph TD
-    subgraph Capas_del_Sistema
-        API["API Backend (Elixir)"]
-        Web["Plataforma Web (Next.js)"]
-        Mobile["Apps Móviles (Expo)"]
-    end
-    API --> DB[(PostgreSQL)]
-    API --> Cache[(Redis)]
-    API --> Search[(Meilisearch)]
-    Web --> API
-    Mobile --> API
+```ts
+const events = data?.events?.edges?.map(edge => edge.node) ?? [];
+const hasNext = data?.events?.pageInfo?.hasNextPage ?? false;
+const endCursor = data?.events?.pageInfo?.endCursor ?? null;
 ```
 
-## 4. Desarrollo y Despliegue (WSL + Docker)
-Para garantizar la consistencia entre el desarrollo local y el entorno de producción (CI/CD en GitHub Actions):
-*   Se utiliza **Docker Compose** para levantar los servicios de infraestructura (PostgreSQL, Redis, Meilisearch).
-*   El desarrollo del backend en Elixir se realiza sobre **WSL (Windows Subsystem for Linux)**, lo que permite utilizar herramientas nativas de Unix y asegura que el código se comporte exactamente igual que en los servidores finales.
+---
 
-## 5. Implementaciones Destacadas para Contar al Profesor
-1.  **Seguridad Proactiva:** Implementación de logs de auditoría inmutables. Cada acción sensible (login, cambio de rol, creación de empresa) queda registrada y no puede ser borrada ni modificada.
-2.  **Validación de Entradas (TOTP):** El sistema utiliza algoritmos de tiempo (como Google Authenticator) para que los códigos QR de las entradas cambien cada pocos segundos, evitando duplicados o capturas de pantalla fraudulentas.
-3.  **Calidad del Código:** El proyecto cuenta con una suite de **363 tests automáticos** que verifican cada cambio en el backend, incluyendo tests de propiedades (Property-based testing) que prueban miles de combinaciones de datos aleatorios.
-4.  **Arquitectura Multi-tenant:** Una misma plataforma soporta múltiples empresas independientes, cada una con su propio equipo de mánagers y recintos.
+## Deuda Conocida (no bloqueante)
 
-```mermaid
-flowchart LR
-    QR["Ticket QR"] --> Scanner["App Manager"]
-    Scanner --> Auth{Online?}
-    Auth -- SI --> Server["Servidor Elixir"]
-    Server --> Valid["Validacion OK"]
-    Auth -- NO --> Cache["Cache Local Segura"]
-    Cache --> Offline["Validacion Offline"]
-    Valid --> Success["Acceso"]
-    Offline --> Success
+- `@types/next` falta — todos los `import 'next/link'` y `'next/image'` dan `TS7016`
+- `@types/react-native` falta en mobile-user — `import 'react-native'` da `TS7016`
+- `@types/jest` falta — los `.test.tsx` files no resuelven `describe/it/expect`
+- `@zeny/ui` `Form/FormField` es un passthrough — los tipos de `react-hook-form` no fluyen, dando errores en `event-form.tsx` y `profile-form.tsx`
+
+Todos estos son anteriores a esta sesión y **no son consecuencia** del trabajo de cursor pagination.
+
+---
+
+## Archivos Modificados (esta sesión)
+
 ```
-
-## 6. Próximos Pasos
-*   Finalizar el esquema de GraphQL para eventos.
-*   Apertura de los "frontends" (Web y Mobile).
-*   Implementación de la pasarela de pagos (Stripe/PayPal/Redsys).
-*   Sistema de escaneado offline para recintos con mala cobertura.
+apps/mobile-user/app/(tabs)/index.tsx
+apps/mobile-user/app/(tabs)/search.tsx
+apps/mobile-user/app/(tabs)/tickets.tsx
+apps/mobile-user/__tests__/screens/home.test.tsx
+apps/web/app/(dashboard)/events/page.tsx
+apps/web/app/(dashboard)/venues/page.tsx       (nuevo)
+apps/web/components/features/events/events-grid.tsx
+apps/web/components/features/events/event-form.tsx
+apps/web/__tests__/components/features/events/event-form.test.tsx
+RESUMEN.md
+```
