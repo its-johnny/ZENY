@@ -1,18 +1,22 @@
 import { gql } from '@apollo/client';
 
 export const VENUES_QUERY = gql`
-  query Venues($companyId: ID!, $pagination: PaginationInput) {
-    venues(companyId: $companyId, pagination: $pagination) {
-      items {
-        id
-        name
-        address
-        capacity
-        layoutType
+  query Venues($companyId: ID!, $first: Int, $after: String) {
+    venues(companyId: $companyId, first: $first, after: $after) {
+      edges {
+        node {
+          id
+          name
+          address
+          capacity
+          layoutType
+        }
+        cursor
       }
-      total
-      hasNextPage
-      hasPreviousPage
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;

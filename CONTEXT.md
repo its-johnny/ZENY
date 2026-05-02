@@ -40,7 +40,9 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
   - Apollo Client with auth link + token refresh (task 39.3 ✅)
   - Event browsing: events list + detail pages with search/filters (task 39.4 ✅)
   - User profile page: avatar upload, profile form, sessions list (task 39.5 ✅)
-  - Pending: company management pages (39.6), event management pages (39.7), component tests (39.8)
+  - Company management pages: create, detail, logo upload, invite/remove managers (task 39.6 ✅)
+  - Event management pages: events list, create, detail/edit, publish/archive actions (task 39.7 ✅)
+  - Component tests: EventVisibilityBadge, EventCard, EventForm, CompanyForm (task 39.8 ✅)
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Not scaffolded. Phase 6 task 41.
 
@@ -56,8 +58,11 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 ## What Is Missing / In Progress
 
 - **Phase 6 (in progress)**: Frontend applications
-  - `apps/web` tasks 39.6–39.8: company pages, event management pages, component tests
-  - `apps/web` tasks 40–43: consumer mobile, manager mobile, backoffice, accessibility
+  - `apps/web` task 39: ✅ complete (auth, events, profile, companies, event management, tests)
+  - `apps/mobile-user` task 40: ✅ complete (scaffolded, auth, event browsing, profile, tests)
+  - `apps/mobile-manager` task 41: not started — next up
+  - Backoffice app task 42: not started
+  - Accessibility task 43: not started
 - **Phase 7**: Background jobs & notifications (Oban email workers, templates)
 - **Phase 8**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS)
 - **Phase 9**: Production readiness (Kubernetes, seeding, performance testing, monitoring)

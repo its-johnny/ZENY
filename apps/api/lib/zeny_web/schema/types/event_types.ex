@@ -6,6 +6,7 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
   """
 
   use Absinthe.Schema.Notation
+  use Absinthe.Relay.Schema.Notation, :modern
 
   @desc "Event visibility state"
   enum :event_visibility do
@@ -28,8 +29,7 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
   end
 
   @desc "A venue where events are held"
-  object :venue do
-    field :id, non_null(:id)
+  node object :venue do
     field :name, non_null(:string)
     field :address, non_null(:string)
     field :capacity, :integer
@@ -43,8 +43,7 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
   end
 
   @desc "An event hosted by a company"
-  object :event do
-    field :id, non_null(:id)
+  node object :event do
     field :title, non_null(:string)
     field :description, :string
     field :category, :string
@@ -55,6 +54,15 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :metadata, :json
     field :company_id, non_null(:id)
     field :venue_id, :id
+    field :inserted_at, non_null(:datetime)
+    field :updated_at, non_null(:datetime)
+  end
+
+  @desc "A ticket for an event"
+  node object :ticket do
+    field :event_id, non_null(:id)
+    field :user_id, non_null(:id)
+    field :status, non_null(:string)
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
   end

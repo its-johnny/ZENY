@@ -856,7 +856,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Create shared TypeScript configuration
     - _Requirements: 31.6_
 
-- [-] 39. Build Next.js web platform
+- [x] 39. Build Next.js web platform
   - [x] 39.1 Initialize Next.js application
     - Create Next.js 14+ app in apps/web
     - Configure App Router with route groups
@@ -902,14 +902,14 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Show list of managers with remove option
     - _Requirements: 10.1, 10.3, 10.5, 11.1, 11.7_
   
-  - [~] 39.7 Build event management pages
+  - [x] 39.7 Build event management pages
     - Create event creation page
     - Create event edit page
     - Add publish/archive buttons
     - Show event visibility status
     - _Requirements: 12.1, 12.4, 13.3, 13.4_
   
-  - [~] 39.8 Write component tests
+  - [x] 39.8 Write component tests
     - Test authentication forms
     - Test event cards and listings
     - Test profile forms

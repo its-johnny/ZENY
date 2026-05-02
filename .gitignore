@@ -86,3 +86,5 @@ web-build/
 .claude/worktrees
 .claude/settings.local.json
 .understand-anything/
+.omc/
+.sisyphus/
