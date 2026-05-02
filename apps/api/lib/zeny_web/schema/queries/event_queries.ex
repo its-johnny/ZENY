@@ -17,10 +17,21 @@ defmodule ZenyWeb.Schema.Queries.EventQueries do
     end
 
     @desc "List events with optional filters. Pass `search` for full-text search (falls back to DB if Meilisearch unavailable)."
-    field :events, non_null(list_of(non_null(:event))) do
+    field :events, non_null(:event_connection) do
       arg :filter, :events_filter_input
       arg :search, :string
+      arg :first, :integer
+      arg :after, :string
       resolve &EventResolver.list_events/3
+    end
+
+    @desc "Search events using Meilisearch full-text search with cursor pagination."
+    field :search_events, non_null(:event_connection) do
+      arg :filter, :events_filter_input
+      arg :search, :string
+      arg :first, :integer
+      arg :after, :string
+      resolve &EventResolver.search_events/3
     end
 
     @desc "Get a single venue by ID"
@@ -30,11 +41,18 @@ defmodule ZenyWeb.Schema.Queries.EventQueries do
     end
 
     @desc "List venues for a company"
-    field :venues, non_null(list_of(non_null(:venue))) do
+    field :venues, non_null(:venue_connection) do
       arg :company_id, non_null(:id)
-      arg :limit, :integer
-      arg :offset, :integer
+      arg :first, :integer
+      arg :after, :string
       resolve &EventResolver.list_venues/3
+    end
+
+    @desc "Get the current user's tickets"
+    field :my_tickets, non_null(:ticket_connection) do
+      arg :first, :integer
+      arg :after, :string
+      resolve &EventResolver.list_my_tickets/3
     end
   end
 end

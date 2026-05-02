@@ -1,30 +1,34 @@
 import { gql } from '@apollo/client';
 
 export const EVENTS_QUERY = gql`
-  query Events($filter: EventFilterInput, $pagination: PaginationInput) {
-    events(filter: $filter, pagination: $pagination) {
-      items {
-        id
-        title
-        description
-        category
-        tags
-        startDate
-        endDate
-        visibility
-        company {
+  query Events($filter: EventsFilterInput, $first: Int, $after: String) {
+    events(filter: $filter, first: $first, after: $after) {
+      edges {
+        node {
           id
-          name
+          title
+          description
+          category
+          tags
+          startDate
+          endDate
+          visibility
+          company {
+            id
+            name
+          }
+          venue {
+            id
+            name
+            address
+          }
         }
-        venue {
-          id
-          name
-          address
-        }
+        cursor
       }
-      total
-      hasNextPage
-      hasPreviousPage
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;
@@ -108,20 +112,25 @@ export const ARCHIVE_EVENT_MUTATION = gql`
 `;
 
 export const SEARCH_EVENTS_QUERY = gql`
-  query SearchEvents($query: String!, $filter: EventFilterInput, $pagination: PaginationInput) {
-    searchEvents(query: $query, filter: $filter, pagination: $pagination) {
-      items {
-        id
-        title
-        startDate
-        venue {
+  query SearchEvents($search: String, $filter: EventsFilterInput, $first: Int, $after: String) {
+    searchEvents(search: $search, filter: $filter, first: $first, after: $after) {
+      edges {
+        node {
           id
-          name
-          address
+          title
+          startDate
+          venue {
+            id
+            name
+            address
+          }
         }
+        cursor
       }
-      total
-      hasNextPage
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;

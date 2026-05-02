@@ -5,8 +5,13 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   Requirements: 12.1, 12.4, 13.3, 13.4, 13.5, 14.1, 14.5, 14.6, 35.2, 35.3
   """
 
+  import Ecto.Query
+
   alias Zeny.Events
+  alias Zeny.Events.Event
   alias Zeny.Venues
+  alias Zeny.Venues.Venue
+  alias ZenyWeb.Resolvers.Pagination
 
   # ---------------------------------------------------------------------------
   # Venue queries
@@ -20,11 +25,20 @@ defmodule ZenyWeb.Resolvers.EventResolver do
     end
   end
 
-  @doc "Lists venues for a company."
+  @doc "Lists venues for a company with cursor-based pagination."
   def list_venues(_parent, args, _ctx) do
     company_id = Map.get(args, :company_id)
-    opts = build_pagination_opts(args)
-    {:ok, Venues.list_venues(company_id, opts)}
+    first = min(Map.get(args, :first, 20), 100)
+    after_cursor = Map.get(args, :after)
+
+    query =
+      from(v in Venue,
+        where: v.company_id == ^company_id,
+        order_by: [asc: v.id]
+      )
+
+    {:ok, {items, has_next_page}} = Pagination.paginate(query, first, after_cursor, & &1.id)
+    {:ok, build_connection(items, has_next_page)}
   end
 
   # ---------------------------------------------------------------------------
@@ -82,7 +96,7 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   end
 
   @doc """
-  Lists events with optional filters.
+  Lists events with optional filters and cursor-based pagination.
 
   When `search` argument is provided, delegates to Meilisearch full-text search
   with automatic fallback to database query if Meilisearch is unavailable.
@@ -94,14 +108,37 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   def list_events(_parent, args, ctx) do
     filter = Map.get(args, :filter, %{})
     search_query = Map.get(args, :search)
+    first = min(Map.get(args, :first, 20), 100)
+    after_cursor = Map.get(args, :after)
 
     if search_query && search_query != "" do
-      params = build_search_params(search_query, filter)
-      Events.search_events(params)
+      params = build_search_params(search_query, filter, first + 1)
+
+      case Events.search_events(params) do
+        {:ok, items} ->
+          has_next_page = length(items) > first
+          items = if has_next_page, do: Enum.take(items, first), else: items
+          {:ok, build_connection(items, has_next_page)}
+
+        error ->
+          error
+      end
     else
-      opts = build_event_opts(filter, ctx)
-      {:ok, Events.list_events(opts)}
+      query = build_event_query(filter, ctx)
+      {:ok, {items, has_next_page}} = Pagination.paginate(query, first, after_cursor, & &1.id)
+      {:ok, build_connection(items, has_next_page)}
     end
+  end
+
+  @doc "Search events using Meilisearch full-text search. Delegates to list_events/3."
+  def search_events(parent, args, ctx) do
+    list_events(parent, args, ctx)
+  end
+
+  @doc "Returns the current user's tickets. (Placeholder — ticket system not yet implemented.)"
+  def list_my_tickets(_parent, args, _ctx) do
+    _first = min(Map.get(args, :first, 20), 100)
+    {:ok, build_connection([], false)}
   end
 
   # ---------------------------------------------------------------------------
@@ -172,59 +209,82 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   # Private helpers
   # ---------------------------------------------------------------------------
 
-  defp build_pagination_opts(args) do
-    []
-    |> maybe_put(:limit, Map.get(args, :limit))
-    |> maybe_put(:offset, Map.get(args, :offset))
+  defp build_event_query(filter, ctx) do
+    visibility =
+      case {Map.get(filter, :visibility), ctx} do
+        {nil, %{context: %{current_user: _}}} -> nil
+        {nil, _} -> "published"
+        {vis, _} -> visibility_to_string(vis)
+      end
+
+    query = from(e in Event, order_by: [asc: e.id])
+
+    query =
+      case Map.get(filter, :company_id) do
+        nil -> query
+        id -> where(query, [e], e.company_id == ^id)
+      end
+
+    query =
+      case Map.get(filter, :category) do
+        nil -> query
+        cat -> where(query, [e], e.category == ^cat)
+      end
+
+    query =
+      case visibility do
+        nil -> query
+        vis -> where(query, [e], e.visibility == ^vis)
+      end
+
+    query =
+      case Map.get(filter, :from_date) do
+        nil -> query
+        from -> where(query, [e], e.start_date >= ^from)
+      end
+
+    query =
+      case Map.get(filter, :to_date) do
+        nil -> query
+        to -> where(query, [e], e.start_date <= ^to)
+      end
+
+    query
   end
 
-  defp build_event_opts(filter, ctx) do
-    base =
-      []
-      |> maybe_put(:company_id, Map.get(filter, :company_id))
-      |> maybe_put(:category, Map.get(filter, :category))
-      |> maybe_put(:from_date, Map.get(filter, :from_date))
-      |> maybe_put(:to_date, Map.get(filter, :to_date))
-      |> maybe_put(:limit, Map.get(filter, :limit))
-      |> maybe_put(:offset, Map.get(filter, :offset))
-      |> maybe_put(:sort, coerce_sort(Map.get(filter, :sort)))
-
-    # Visibility: authenticated users can filter; unauthenticated see only published
-    case {Map.get(filter, :visibility), ctx} do
-      {nil, %{context: %{current_user: _}}} ->
-        base
-
-      {nil, _} ->
-        Keyword.put(base, :visibility, "published")
-
-      {vis, _} ->
-        Keyword.put(base, :visibility, visibility_to_string(vis))
-    end
-  end
-
-  defp maybe_put(opts, _key, nil), do: opts
-  defp maybe_put(opts, key, value), do: Keyword.put(opts, key, value)
-
-  defp coerce_sort(:start_date_asc), do: :start_date_asc
-  defp coerce_sort(:start_date_desc), do: :start_date_desc
-  defp coerce_sort(_), do: nil
-
-  defp visibility_to_string(:draft), do: "draft"
-  defp visibility_to_string(:published), do: "published"
-  defp visibility_to_string(:archived), do: "archived"
-  defp visibility_to_string(v) when is_binary(v), do: v
-
-  defp build_search_params(query, filter) do
+  defp build_search_params(query, filter, limit) do
     %{
       query: query,
       category: Map.get(filter, :category),
       from_date: Map.get(filter, :from_date),
       to_date: Map.get(filter, :to_date),
       company_id: Map.get(filter, :company_id),
-      limit: Map.get(filter, :limit, 20),
-      offset: Map.get(filter, :offset, 0)
+      limit: limit,
+      offset: 0
     }
   end
+
+  defp build_connection(items, has_next_page) do
+    edges =
+      Enum.map(items, fn item ->
+        cursor = Pagination.cursor_encode(item.id)
+        %{node: item, cursor: cursor}
+      end)
+
+    page_info = %{
+      has_next_page: has_next_page,
+      has_previous_page: false,
+      start_cursor: items |> List.first() |> then(&(&1 && Pagination.cursor_encode(&1.id))),
+      end_cursor: items |> List.last() |> then(&(&1 && Pagination.cursor_encode(&1.id)))
+    }
+
+    %{edges: edges, page_info: page_info}
+  end
+
+  defp visibility_to_string(:draft), do: "draft"
+  defp visibility_to_string(:published), do: "published"
+  defp visibility_to_string(:archived), do: "archived"
+  defp visibility_to_string(v) when is_binary(v), do: v
 
   defp format_errors(%Ecto.Changeset{} = changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->

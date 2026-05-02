@@ -1,29 +1,34 @@
 import { gql } from '@apollo/client';
 
 export const MY_TICKETS_QUERY = gql`
-  query MyTickets($pagination: PaginationInput) {
-    myTickets(pagination: $pagination) {
-      items {
-        id
-        status
-        event {
+  query MyTickets($first: Int, $after: String) {
+    myTickets(first: $first, after: $after) {
+      edges {
+        node {
           id
-          title
-          startDate
-          venue {
+          status
+          event {
+            id
+            title
+            startDate
+            venue {
+              id
+              name
+              address
+            }
+          }
+          ticketType {
             id
             name
-            address
+            price
           }
         }
-        ticketType {
-          id
-          name
-          price
-        }
+        cursor
       }
-      total
-      hasNextPage
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;

@@ -1,5 +1,6 @@
 defmodule ZenyWeb.Schema do
   use Absinthe.Schema
+  use Absinthe.Relay.Schema, :modern
 
   @moduledoc """
   GraphQL schema definition for ZENY API.
@@ -11,6 +12,10 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Types.CompanyTypes
   import_types ZenyWeb.Schema.Types.AuditTypes
   import_types ZenyWeb.Schema.Types.EventTypes
+  import_types ZenyWeb.Schema.Types.EventConnection
+  import_types ZenyWeb.Schema.Types.VenueConnection
+  import_types ZenyWeb.Schema.Types.TicketConnection
+  import_types ZenyWeb.Schema.Types.ConnectionTypes
   import_types ZenyWeb.Schema.Queries.AuthQueries
   import_types ZenyWeb.Schema.Queries.UserQueries
   import_types ZenyWeb.Schema.Queries.CompanyQueries
@@ -21,11 +26,37 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Mutations.CompanyMutations
   import_types ZenyWeb.Schema.Mutations.EventMutations
 
+  alias Zeny.Events
+  alias Zeny.Venues
+
+  node interface do
+    resolve_type fn
+      %Events.Event{}, _ -> :event
+      %Venues.Venue{}, _ -> :venue
+      _, _ -> nil
+    end
+  end
+
   query do
     @desc "Health check query"
     field :health, :string do
       resolve fn _, _ ->
         {:ok, "API is running"}
+      end
+    end
+
+    node field do
+      resolve fn %{type: type, id: id}, _ ->
+        case type do
+          :event ->
+            {:ok, Events.get_event(id)}
+
+          :venue ->
+            {:ok, Venues.get_venue(id)}
+
+          _ ->
+            {:error, "Unknown node type"}
+        end
       end
     end
 
