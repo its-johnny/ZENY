@@ -7,7 +7,7 @@ echo ============================================================
 echo.
 
 :: ── 0. Initialize Visual Studio build environment ────────────
-set "VCVARSALL=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat"
+set "VCVARSALL=C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvarsall.bat"
 if exist "%VCVARSALL%" (
     echo [0/4] Initializing Visual Studio build environment...
     call "%VCVARSALL%" amd64 >nul 2>&1
