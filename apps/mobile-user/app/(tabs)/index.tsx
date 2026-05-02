@@ -18,6 +18,11 @@ interface Event {
   venue: { name: string; address: string };
 }
 
+interface EventEdge {
+  node: Event;
+  cursor: string;
+}
+
 function EventCard({ event }: { event: Event }) {
   const date = new Date(event.startDate).toLocaleDateString('es-ES', {
     day: 'numeric',
@@ -39,11 +44,12 @@ function EventCard({ event }: { event: Event }) {
 
 export default function HomeScreen() {
   const { data, loading, refetch, networkStatus } = useQuery(EVENTS_QUERY, {
-    variables: { pagination: { limit: 20, offset: 0 } },
+    variables: { first: 20 },
     notifyOnNetworkStatusChange: true,
   });
 
-  const events: Event[] = data?.events?.items ?? [];
+  const events: Event[] =
+    data?.events?.edges?.map((edge: EventEdge) => edge.node) ?? [];
   const isRefreshing = networkStatus === 4;
 
   if (loading && !isRefreshing && events.length === 0) {

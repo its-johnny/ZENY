@@ -1,9 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { EVENTS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { EventCard } from './event-card';
 
 const PAGE_SIZE = 12;
@@ -14,15 +14,33 @@ interface EventsGridProps {
     category?: string;
     dateFrom?: string;
     dateTo?: string;
-    page?: string;
   };
 }
 
+interface EventNode {
+  id: string;
+  title: string;
+  description?: string | null;
+  category?: string | null;
+  startDate: string;
+  endDate: string;
+  company: { id: string; name: string };
+  venue?: { id: string; name: string; address: string } | null;
+}
+
+interface EventEdge {
+  node: EventNode;
+  cursor: string;
+}
+
+interface EventsConnection {
+  edges: EventEdge[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+}
+
 export function EventsGrid({ searchParams }: EventsGridProps) {
-  const router = useRouter();
-  const params = useSearchParams();
-  const page = parseInt(searchParams.page ?? '1', 10);
-  const offset = (page - 1) * PAGE_SIZE;
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const currentCursor = cursorStack[cursorStack.length - 1];
 
   const filter: Record<string, unknown> = { visibility: 'PUBLISHED' };
   if (searchParams.search) filter['search'] = searchParams.search;
@@ -30,18 +48,25 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
   if (searchParams.dateFrom) filter['dateFrom'] = searchParams.dateFrom;
   if (searchParams.dateTo) filter['dateTo'] = searchParams.dateTo;
 
-  const { data, loading, error } = useQuery(EVENTS_QUERY, {
-    variables: {
-      filter,
-      pagination: { limit: PAGE_SIZE, offset },
+  const { data, loading, error } = useQuery<{ events: EventsConnection }>(
+    EVENTS_QUERY,
+    {
+      variables: {
+        filter,
+        first: PAGE_SIZE,
+        after: currentCursor ?? null,
+      },
     },
-  });
+  );
 
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-48 rounded-lg bg-background-card animate-pulse border border-border" />
+          <div
+            key={i}
+            className="h-48 rounded-lg bg-background-card animate-pulse border border-border"
+          />
         ))}
       </div>
     );
@@ -50,21 +75,24 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-foreground-secondary">Failed to load events. Please try again.</p>
+        <p className="text-foreground-secondary">
+          Failed to load events. Please try again.
+        </p>
       </div>
     );
   }
 
-  const events = data?.events?.items ?? [];
-  const total = data?.events?.total ?? 0;
-  const hasNext = data?.events?.hasNextPage ?? false;
-  const hasPrev = data?.events?.hasPreviousPage ?? false;
-  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const events = data?.events?.edges?.map((edge) => edge.node) ?? [];
+  const hasNext = data?.events?.pageInfo?.hasNextPage ?? false;
+  const endCursor = data?.events?.pageInfo?.endCursor ?? null;
+  const hasPrev = cursorStack.length > 0;
 
-  const goToPage = (newPage: number) => {
-    const newParams = new URLSearchParams(params.toString());
-    newParams.set('page', String(newPage));
-    router.push(`/events?${newParams.toString()}`);
+  const goNext = () => {
+    if (endCursor) setCursorStack((stack) => [...stack, endCursor]);
+  };
+
+  const goPrev = () => {
+    setCursorStack((stack) => stack.slice(0, -1));
   };
 
   if (events.length === 0) {
@@ -77,20 +105,8 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-foreground-secondary">
-        {total} event{total !== 1 ? 's' : ''} found
-      </p>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {events.map((event: {
-          id: string;
-          title: string;
-          description?: string | null;
-          category?: string | null;
-          startDate: string;
-          endDate: string;
-          company: { id: string; name: string };
-          venue?: { id: string; name: string; address: string } | null;
-        }) => (
+        {events.map((event) => (
           <EventCard
             key={event.id}
             id={event.id}
@@ -105,23 +121,20 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
           />
         ))}
       </div>
-      {totalPages > 1 && (
+      {(hasPrev || hasNext) && (
         <div className="flex items-center justify-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={() => goToPage(page - 1)}
+            onClick={goPrev}
             disabled={!hasPrev}
           >
             Previous
           </Button>
-          <span className="text-sm text-foreground-secondary">
-            Page {page} of {totalPages}
-          </span>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => goToPage(page + 1)}
+            onClick={goNext}
             disabled={!hasNext}
           >
             Next
