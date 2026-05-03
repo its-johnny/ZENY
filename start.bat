@@ -7,15 +7,11 @@ echo ============================================================
 echo.
 
 :: ── 0. Initialize Visual Studio build environment ────────────
-set "VCVARSALL=C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvarsall.bat"
-if exist "%VCVARSALL%" (
-    echo [0/4] Initializing Visual Studio build environment...
-    call "%VCVARSALL%" amd64 >nul 2>&1
-    echo   VS build environment ready.
-) else (
-    echo   WARNING: vcvarsall.bat not found, bcrypt_elixir may fail to compile.
-    echo   Expected: %VCVARSALL%
-)
+echo [0/4] Initializing Windows build environment...
+call "%~dp0scripts\setup_windows_build_env.bat"
+if not exist "%~dp0tmp\mix" mkdir "%~dp0tmp\mix" >nul 2>&1
+set "TEMP=%~dp0tmp\mix"
+set "TMP=%~dp0tmp\mix"
 echo.
 
 :: ── 1. Docker services ──────────────────────────────────────
