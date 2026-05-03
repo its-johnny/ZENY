@@ -90,29 +90,21 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ### Mobile User App (`apps/mobile-user`)
 
-- **Token refresh incomplete**: `lib/apollo/client.ts` has a `refreshLink` that detects `UNAUTHENTICATED` errors but does NOT actually call the refresh mutation — fix before production.
 - **OAuth deferred**: Google + Apple Sign-In not implemented. Backend has `ueberauth` support. Needs `expo-auth-session` + `expo-web-browser`.
-- **Avatar upload is a stub**: `profile.tsx` shows ImagePicker but calls `Alert.alert('Próximamente')` instead of calling `UPLOAD_AVATAR_MUTATION`. Wire `expo-image-picker` result → multipart upload.
-- **QR code not rendered**: `ticket/[id]/index.tsx` has a placeholder `View`. Add `react-native-qrcode-svg` with `ticket.qrCode` field.
 - **Purchase flow missing**: "Comprar entradas" button in event detail is a no-op `Pressable`. Needs Stripe/payment integration.
 - **Marketplace screen missing**: `app/marketplace/` has only `.gitkeep`. No screen implemented.
 - **Artist screen missing**: `app/artist/[id]/` has only `.gitkeep`. No screen implemented.
 - **Pagination / infinite scroll**: Home and tickets screens use `limit/offset` but don't load more on scroll. Add `onEndReached` + offset increment.
 - **Loading skeletons**: All loading states use `ActivityIndicator`. Replace with `SkeletonPlaceholder` for perceived performance.
-- **Error boundaries**: No `ErrorBoundary` component wrapping screens — unhandled errors crash the app silently.
-- **Environment config**: Apollo client URL hardcoded to `localhost:4000` fallback. `EXPO_PUBLIC_API_URL` must be set in `.env` — document in `apps/mobile-user/.env.example`.
 - **MY_TICKETS_QUERY / TICKET_QUERY**: Added to api-client but the backend has no `myTickets`/`ticket` GraphQL resolvers yet — these will fail until Phase 7 implements the tickets domain.
 - **api-client offset pagination**: `EVENTS_QUERY` uses `items/total/hasNextPage` (offset) despite CLAUDE.md requiring cursor pagination. Deuda técnica — must be migrated when backend aligns.
-- **Test coverage**: Only 2 test files. Needs auth flow E2E, search integration test, and profile mutation test.
 
 ### Mobile Manager App (`apps/mobile-manager`)
 
-- **Token refresh incomplete**: `lib/apollo/client.ts` has a `refreshLink` that detects `UNAUTHENTICATED` errors but does NOT actually call the refresh mutation — same deuda técnica as mobile-user. Fix before production.
 - **`MY_COMPANY_EVENTS_QUERY`**: Requires a `myCompanyEvents` GraphQL resolver on the backend — not yet implemented. Will fail until Phase 7+ adds this resolver. Fallback: use `events` query filtered by `companyId`.
 - **`MY_COMPANY_QUERY`**: Requires a `myCompany` GraphQL resolver — not yet implemented. Fallback: use `company(id)` query with the user's first `companyRoles` entry.
 - **QR scanner deferred**: Scanner mode (react-native-vision-camera + hash cache) is Phase 8 work. The scanner tab is not included in this scaffold.
 - **venueId field in create form**: Create event screen uses a raw UUID input for venueId — needs a venue picker (dropdown/search) once venue listing is wired.
-- **Error boundaries**: No `ErrorBoundary` wrapping screens — add before production.
 - **Environment config**: Apollo client URL falls back to `localhost:4000`. Set `EXPO_PUBLIC_API_URL` in `.env`.
 
 ### Shared Packages
@@ -146,9 +138,6 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 3. **Task 44** — Checkpoint — verify frontend applications
 
 ### mobile-user fixes before production (not blocking task 42)
-- Wire real token refresh in `lib/apollo/client.ts`
-- Implement `UPLOAD_AVATAR_MUTATION` in profile screen
-- Add `react-native-qrcode-svg` for ticket QR rendering
 - Add `expo-auth-session` for Google/Apple OAuth
 - Implement purchase flow (Stripe or similar)
 - Add marketplace and artist screens
