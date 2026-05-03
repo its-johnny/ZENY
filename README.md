@@ -125,7 +125,8 @@ erDiagram
 1. Download from <https://visualstudio.microsoft.com/visual-cpp-build-tools/>
 2. Select "Desktop development with C++"
 3. Ensure MSVC, Windows SDK, and CMake are checked
-4. `start.bat` auto-initializes the MSVC environment via `vcvarsall.bat`
+4. `start.bat`, `compile_bcrypt.bat`, and `compile_deps.bat` auto-detect `vcvarsall.bat` with `vswhere` plus common fallback paths
+5. Optional per-developer override: create a repo-root `.env.local` with `VCVARSALL=...`, `ERLANG_HOME=...`, `ELIXIR_HOME=...`, and/or `ZENY_TEMP_DIR=...`
 
 #### Option B — Docker only
 
