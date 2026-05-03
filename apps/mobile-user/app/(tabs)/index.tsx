@@ -55,7 +55,7 @@ export default function HomeScreen() {
   if (loading && !isRefreshing && events.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator testID="loading" size="large" color="#6366f1" />
       </View>
     );
   }
@@ -65,8 +65,8 @@ export default function HomeScreen() {
       style={styles.container}
       contentContainerStyle={styles.content}
       data={events}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <EventCard event={item} />}
+      keyExtractor={(item: Event) => item.id}
+      renderItem={({ item }: { item: Event }) => <EventCard event={item} />}
       ListHeaderComponent={<Text style={styles.heading}>Eventos próximos</Text>}
       ListEmptyComponent={
         <View style={styles.center}>

@@ -11,14 +11,16 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 import { useQuery, useMutation } from '@apollo/client';
-import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION } from '@zeny/api-client';
+import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION, UPLOAD_AVATAR_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
 export default function ProfileScreen() {
   const { clearTokens } = useAuthStore();
-  const { data, loading } = useQuery(CURRENT_USER_QUERY);
+  const { data, loading, refetch } = useQuery(CURRENT_USER_QUERY);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE_MUTATION);
+  const [uploadAvatar, { loading: uploading }] = useMutation(UPLOAD_AVATAR_MUTATION);
   const [username, setUsername] = useState('');
   const [editing, setEditing] = useState(false);
 
@@ -53,8 +55,25 @@ export default function ProfileScreen() {
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      Alert.alert('Próximamente', 'La subida de avatar estará disponible en breve.');
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    const mimeType = asset.mimeType ?? 'image/jpeg';
+
+    try {
+      // Read file as base64 — expo-file-system is included with Expo SDK
+      const base64 = await FileSystem.readAsStringAsync(asset.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      await uploadAvatar({
+        variables: { content: base64, contentType: mimeType },
+      });
+
+      // Refetch to show the new avatar URL
+      await refetch();
+    } catch {
+      Alert.alert('Error', 'No se pudo subir la foto. Inténtalo de nuevo.');
     }
   };
 
@@ -76,8 +95,12 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.avatarSection}>
-        <Pressable onPress={handleAvatarUpload} style={styles.avatarWrapper}>
-          {user?.avatarUrl ? (
+        <Pressable onPress={handleAvatarUpload} style={styles.avatarWrapper} disabled={uploading}>
+          {uploading ? (
+            <View style={[styles.avatar, styles.avatarPlaceholder]}>
+              <ActivityIndicator color="#fff" />
+            </View>
+          ) : user?.avatarUrl ? (
             <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>

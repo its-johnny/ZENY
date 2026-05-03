@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -44,9 +45,11 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   return (
-    <ApolloClientProvider>
-      <StatusBar style="auto" />
-      <RootLayoutNav />
-    </ApolloClientProvider>
+    <ErrorBoundary>
+      <ApolloClientProvider>
+        <StatusBar style="auto" />
+        <RootLayoutNav />
+      </ApolloClientProvider>
+    </ErrorBoundary>
   );
 }

@@ -65,9 +65,9 @@ export default function SearchScreen() {
 
       <FlatList
         data={results}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item: SearchResult) => item.id}
         contentContainerStyle={styles.list}
-        renderItem={({ item }) => {
+        renderItem={({ item }: { item: SearchResult }) => {
           const date = new Date(item.startDate).toLocaleDateString('es-ES', {
             day: 'numeric',
             month: 'short',
