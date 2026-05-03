@@ -97,10 +97,10 @@ export default function CompanyScreen() {
 
       <Text style={styles.sectionTitle}>Equipo</Text>
 
-      <FlatList
+      <FlatList<Manager>
         data={company.managers}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ManagerRow manager={item} />}
+        keyExtractor={(item: Manager) => item.id}
+        renderItem={({ item }: { item: Manager }) => <ManagerRow manager={item} />}
         scrollEnabled={false}
         accessibilityRole="list"
         ListEmptyComponent={

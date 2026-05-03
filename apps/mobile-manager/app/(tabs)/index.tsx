@@ -162,12 +162,12 @@ export default function EventsScreen() {
   }
 
   return (
-    <FlatList
+    <FlatList<EventItem>
       style={styles.container}
       contentContainerStyle={styles.content}
       data={events}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <EventCard event={item} onRefetch={refetch} />}
+      keyExtractor={(item: EventItem) => item.id}
+      renderItem={({ item }: { item: EventItem }) => <EventCard event={item} onRefetch={refetch} />}
       ListHeaderComponent={
         <View style={styles.listHeader}>
           <Text style={styles.heading}>Mis eventos</Text>
