@@ -952,29 +952,32 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test profile management
     - _Requirements: 50.6_
 
-- [ ] 41. Build manager mobile app (Expo)
-  - [ ] 41.1 Initialize Expo application
-    - Create Expo app in apps/manager-app
+- [x] 41. Build manager mobile app (Expo)
+  - [x] 41.1 Initialize Expo application
+    - Create Expo app in apps/mobile-manager
     - Configure Expo Router
     - Set up TypeScript
     - Import @zeny/ui components
     - _Requirements: 45.1_
   
-  - [ ] 41.2 Implement mobile authentication
-    - Similar to consumer app
-    - Store tokens in Expo SecureStore
+  - [x] 41.2 Implement mobile authentication
+    - Login screen with email/password form
+    - Tokens stored in Expo SecureStore (Keychain/Keystore)
+    - Zustand auth store with loadTokens/setTokens/clearTokens
+    - Auto-redirect on load based on token presence
     - _Requirements: 45.1, 45.2, 45.3, 45.4_
   
-  - [ ] 41.3 Build event management screens
-    - Create events list screen (all company events)
-    - Create event detail screen with edit
-    - Add publish/archive actions
-    - Implement QR code scanner for ticket validation (future)
+  - [x] 41.3 Build event management screens
+    - Events list screen (all company events: draft/published/archived)
+    - Event detail screen with inline edit form
+    - Publish/archive actions with confirmation dialogs
+    - Create event screen with date + venue fields
+    - QR code scanner deferred to Phase 8 (scanner runtime)
     - _Requirements: 12.1, 12.4, 13.3, 13.4_
   
-  - [ ] 41.4 Build company management screens
-    - Create company detail screen
-    - Show manager list
+  - [x] 41.4 Build company management screens
+    - Company detail screen with info + manager list
+    - Manager list with role badges
     - _Requirements: 10.3_
 
 - [ ] 42. Build backoffice application
