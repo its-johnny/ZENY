@@ -1,34 +1,35 @@
 /**
  * Unit tests for the manager token store.
- * Verifies SecureStore integration and Zustand state transitions.
+ * Uses explicit @jest/globals imports — no implicit globals needed.
  */
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import * as SecureStore from 'expo-secure-store';
-import { useAuthStore } from '@/lib/auth/token-store';
+import { useAuthStore } from '../../lib/auth/token-store';
 
 jest.mock('expo-secure-store');
 
-const mockSecureStore = SecureStore as jest.Mocked<typeof SecureStore>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyFn = (...args: any[]) => any;
+
+const mockSetItem = (jest.fn() as jest.MockedFunction<AnyFn>).mockResolvedValue(undefined);
+const mockDeleteItem = (jest.fn() as jest.MockedFunction<AnyFn>).mockResolvedValue(undefined);
+const mockGetItem = (jest.fn() as jest.MockedFunction<AnyFn>).mockResolvedValue(null);
+
+(SecureStore as unknown as Record<string, unknown>).setItemAsync = mockSetItem;
+(SecureStore as unknown as Record<string, unknown>).deleteItemAsync = mockDeleteItem;
+(SecureStore as unknown as Record<string, unknown>).getItemAsync = mockGetItem;
 
 describe('useAuthStore', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Reset store state between tests
     useAuthStore.setState({ accessToken: null, refreshToken: null, isLoading: true });
   });
 
   it('setTokens persists tokens to SecureStore and updates state', async () => {
-    mockSecureStore.setItemAsync.mockResolvedValue(undefined);
-
     await useAuthStore.getState().setTokens('access-abc', 'refresh-xyz');
 
-    expect(mockSecureStore.setItemAsync).toHaveBeenCalledWith(
-      'zeny_manager_access_token',
-      'access-abc',
-    );
-    expect(mockSecureStore.setItemAsync).toHaveBeenCalledWith(
-      'zeny_manager_refresh_token',
-      'refresh-xyz',
-    );
+    expect(mockSetItem).toHaveBeenCalledWith('zeny_manager_access_token', 'access-abc');
+    expect(mockSetItem).toHaveBeenCalledWith('zeny_manager_refresh_token', 'refresh-xyz');
 
     const { accessToken, refreshToken } = useAuthStore.getState();
     expect(accessToken).toBe('access-abc');
@@ -36,13 +37,12 @@ describe('useAuthStore', () => {
   });
 
   it('clearTokens removes tokens from SecureStore and clears state', async () => {
-    mockSecureStore.deleteItemAsync.mockResolvedValue(undefined);
     useAuthStore.setState({ accessToken: 'access-abc', refreshToken: 'refresh-xyz' });
 
     await useAuthStore.getState().clearTokens();
 
-    expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith('zeny_manager_access_token');
-    expect(mockSecureStore.deleteItemAsync).toHaveBeenCalledWith('zeny_manager_refresh_token');
+    expect(mockDeleteItem).toHaveBeenCalledWith('zeny_manager_access_token');
+    expect(mockDeleteItem).toHaveBeenCalledWith('zeny_manager_refresh_token');
 
     const { accessToken, refreshToken } = useAuthStore.getState();
     expect(accessToken).toBeNull();
@@ -50,7 +50,7 @@ describe('useAuthStore', () => {
   });
 
   it('loadTokens reads from SecureStore and sets isLoading to false', async () => {
-    mockSecureStore.getItemAsync
+    mockGetItem
       .mockResolvedValueOnce('stored-access')
       .mockResolvedValueOnce('stored-refresh');
 
@@ -63,7 +63,7 @@ describe('useAuthStore', () => {
   });
 
   it('loadTokens sets null tokens when SecureStore is empty', async () => {
-    mockSecureStore.getItemAsync.mockResolvedValue(null);
+    mockGetItem.mockResolvedValue(null);
 
     await useAuthStore.getState().loadTokens();
 
