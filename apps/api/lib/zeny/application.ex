@@ -5,6 +5,8 @@ defmodule Zeny.Application do
 
   use Application
 
+  alias Zeny.Workers.SearchSyncWorker
+
   @impl true
   def start(_type, _args) do
     redis_children = Zeny.Cache.child_spec()
@@ -47,10 +49,12 @@ defmodule Zeny.Application do
 
   defp schedule_search_sync do
     %{}
-    |> Zeny.Workers.SearchSyncWorker.new()
+    |> SearchSyncWorker.new()
     |> Oban.insert()
   rescue
-    error -> require(Logger); Logger.warning("Could not schedule SearchSyncWorker: #{inspect(error)}")
+    error ->
+      require(Logger)
+      Logger.warning("Could not schedule SearchSyncWorker: #{inspect(error)}")
   end
 
   # Tell Phoenix to update the endpoint configuration

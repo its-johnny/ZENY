@@ -112,17 +112,7 @@ defmodule ZenyWeb.Resolvers.EventResolver do
     after_cursor = Map.get(args, :after)
 
     if search_query && search_query != "" do
-      params = build_search_params(search_query, filter, first + 1)
-
-      case Events.search_events(params) do
-        {:ok, items} ->
-          has_next_page = length(items) > first
-          items = if has_next_page, do: Enum.take(items, first), else: items
-          {:ok, build_connection(items, has_next_page)}
-
-        error ->
-          error
-      end
+      list_events_by_search(search_query, filter, first)
     else
       query = build_event_query(filter, ctx)
       {:ok, {items, has_next_page}} = Pagination.paginate(query, first, after_cursor, & &1.id)
@@ -209,48 +199,49 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   # Private helpers
   # ---------------------------------------------------------------------------
 
-  defp build_event_query(filter, ctx) do
-    visibility =
-      case {Map.get(filter, :visibility), ctx} do
-        {nil, %{context: %{current_user: _}}} -> nil
-        {nil, _} -> "published"
-        {vis, _} -> visibility_to_string(vis)
-      end
+  defp list_events_by_search(search_query, filter, first) do
+    params = build_search_params(search_query, filter, first + 1)
 
-    query = from(e in Event, order_by: [asc: e.id])
+    case Events.search_events(params) do
+      {:ok, items} ->
+        has_next_page = length(items) > first
+        items = if has_next_page, do: Enum.take(items, first), else: items
+        {:ok, build_connection(items, has_next_page)}
 
-    query =
-      case Map.get(filter, :company_id) do
-        nil -> query
-        id -> where(query, [e], e.company_id == ^id)
-      end
-
-    query =
-      case Map.get(filter, :category) do
-        nil -> query
-        cat -> where(query, [e], e.category == ^cat)
-      end
-
-    query =
-      case visibility do
-        nil -> query
-        vis -> where(query, [e], e.visibility == ^vis)
-      end
-
-    query =
-      case Map.get(filter, :from_date) do
-        nil -> query
-        from -> where(query, [e], e.start_date >= ^from)
-      end
-
-    query =
-      case Map.get(filter, :to_date) do
-        nil -> query
-        to -> where(query, [e], e.start_date <= ^to)
-      end
-
-    query
+      error ->
+        error
+    end
   end
+
+  defp build_event_query(filter, ctx) do
+    visibility = resolve_visibility(Map.get(filter, :visibility), ctx)
+
+    from(e in Event, order_by: [asc: e.id])
+    |> apply_company_filter(Map.get(filter, :company_id))
+    |> apply_category_filter(Map.get(filter, :category))
+    |> apply_visibility_filter(visibility)
+    |> apply_from_date_filter(Map.get(filter, :from_date))
+    |> apply_to_date_filter(Map.get(filter, :to_date))
+  end
+
+  defp resolve_visibility(nil, %{context: %{current_user: _}}), do: nil
+  defp resolve_visibility(nil, _ctx), do: "published"
+  defp resolve_visibility(vis, _ctx), do: visibility_to_string(vis)
+
+  defp apply_company_filter(query, nil), do: query
+  defp apply_company_filter(query, id), do: where(query, [e], e.company_id == ^id)
+
+  defp apply_category_filter(query, nil), do: query
+  defp apply_category_filter(query, cat), do: where(query, [e], e.category == ^cat)
+
+  defp apply_visibility_filter(query, nil), do: query
+  defp apply_visibility_filter(query, vis), do: where(query, [e], e.visibility == ^vis)
+
+  defp apply_from_date_filter(query, nil), do: query
+  defp apply_from_date_filter(query, from), do: where(query, [e], e.start_date >= ^from)
+
+  defp apply_to_date_filter(query, nil), do: query
+  defp apply_to_date_filter(query, to), do: where(query, [e], e.start_date <= ^to)
 
   defp build_search_params(query, filter, limit) do
     %{

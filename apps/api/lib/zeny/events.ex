@@ -230,27 +230,32 @@ defmodule Zeny.Events do
 
   defp change_visibility(user, event_id, new_visibility, audit_action) do
     case get_event(event_id) do
-      nil ->
-        {:error, :not_found}
+      nil -> {:error, :not_found}
+      event -> do_change_visibility(user, event, new_visibility, audit_action)
+    end
+  end
 
-      event ->
-        if Authorization.has_permission?(user, event.company_id, "MANAGER") do
-          case event |> Event.visibility_changeset(new_visibility) |> Repo.update() do
-            {:ok, _updated} = result ->
-              Audit.log(user.id, audit_action, "event", event_id, %{
-                previous_visibility: event.visibility,
-                new_visibility: new_visibility
-              })
+  defp do_change_visibility(user, event, new_visibility, audit_action) do
+    if Authorization.has_permission?(user, event.company_id, "MANAGER") do
+      apply_visibility_change(user, event, new_visibility, audit_action)
+    else
+      {:error, :unauthorized}
+    end
+  end
 
-              schedule_search_update(new_visibility, event_id)
-              result
+  defp apply_visibility_change(user, event, new_visibility, audit_action) do
+    case event |> Event.visibility_changeset(new_visibility) |> Repo.update() do
+      {:ok, _updated} = result ->
+        Audit.log(user.id, audit_action, "event", event.id, %{
+          previous_visibility: event.visibility,
+          new_visibility: new_visibility
+        })
 
-            error ->
-              error
-          end
-        else
-          {:error, :unauthorized}
-        end
+        schedule_search_update(new_visibility, event.id)
+        result
+
+      error ->
+        error
     end
   end
 
