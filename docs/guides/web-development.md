@@ -10,8 +10,8 @@ ZENY web platform (`apps/web/`) is a Next.js 14+ App Router application for even
 
 ### Prerequisites
 
-- Node.js 18+ (npm workspaces)
-- The monorepo dependencies installed: `npm install` from workspace root
+- Node.js 18+ (pnpm workspaces)
+- The monorepo dependencies installed: `pnpm install` from workspace root
 - Local API running at `http://localhost:4000` (Phoenix GraphQL)
 - Environment variables configured (see [setup.md](./setup.md))
 
@@ -19,11 +19,11 @@ ZENY web platform (`apps/web/`) is a Next.js 14+ App Router application for even
 
 ```bash
 cd apps/web
-npm run dev             # dev server @ http://localhost:3000
-npm run build          # production build
-npm run test           # run tests
-npm run lint           # lint + type check
-npm run typecheck      # TypeScript check only
+pnpm run dev             # dev server @ http://localhost:3000
+pnpm run build          # production build
+pnpm run test           # run tests
+pnpm run lint           # lint + type check
+pnpm run typecheck      # TypeScript check only
 ```
 
 ## Architecture
@@ -190,8 +190,8 @@ NEXT_PUBLIC_GRAPHQL_ENDPOINT=$NEXT_PUBLIC_API_URL/graphql
 
 - **Network tab**: Inspect Apollo Client requests and cache
 - **React DevTools**: Component tree and props
-- **ESLint**: `npm run lint` catches common issues
-- **Type errors**: `npm run typecheck` shows TypeScript issues
+- **ESLint**: `pnpm run lint` catches common issues
+- **Type errors**: `pnpm run typecheck` shows TypeScript issues
 
 ## Next Tasks (39.6 onwards)
 

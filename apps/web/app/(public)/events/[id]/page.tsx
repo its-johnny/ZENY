@@ -7,7 +7,7 @@ interface EventDetailPageProps {
 
 export default function EventDetailPage({ params }: EventDetailPageProps) {
   return (
-    <div className="container mx-auto px-6 py-8 max-w-4xl">
+    <div id="main-content" className="container mx-auto px-6 py-8 max-w-4xl">
       <Suspense fallback={<EventDetailSkeleton />}>
         <EventDetail id={params.id} />
       </Suspense>

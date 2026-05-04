@@ -1,16 +1,14 @@
 import {
   ApolloClient,
-  InMemoryCache,
-  createHttpLink,
-  from,
   ApolloLink,
+  HttpLink,
+  InMemoryCache,
   Observable,
-  FetchResult,
+  from,
 } from '@apollo/client';
-import { onError } from '@apollo/client/link/error';
 import { setAuthToken } from '@zeny/api-client';
 
-const httpLink = createHttpLink({
+const httpLink = new HttpLink({
   uri: process.env.NEXT_PUBLIC_API_URL
     ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
     : 'http://localhost:4000/graphql',
@@ -36,47 +34,64 @@ const authLink = new ApolloLink((operation, forward) => {
   return forward(operation);
 });
 
-// Error link — handles 401/UNAUTHENTICATED by refreshing the token and retrying
-const errorLink = onError(({ graphQLErrors, operation, forward }) => {
-  if (graphQLErrors) {
-    for (const err of graphQLErrors) {
-      if (
-        err.extensions?.['code'] === 'UNAUTHENTICATED' ||
-        err.message === 'Unauthorized'
-      ) {
-        return new Observable<FetchResult>((observer) => {
-          fetch('/api/auth/refresh', { method: 'POST' })
-            .then((res) => {
-              if (!res.ok) throw new Error('Refresh failed');
-              return res.json();
-            })
-            .then((data: { accessToken: string }) => {
-              setWebAccessToken(data.accessToken);
-              // Retry the operation with the new token
-              operation.setContext(({ headers = {} }: { headers: Record<string, string> }) => ({
-                headers: {
-                  ...headers,
-                  authorization: `Bearer ${data.accessToken}`,
-                },
-              }));
-              const subscriber = {
-                next: observer.next.bind(observer),
-                error: observer.error.bind(observer),
-                complete: observer.complete.bind(observer),
-              };
-              forward(operation).subscribe(subscriber);
-            })
-            .catch((err: unknown) => {
-              observer.error(err);
-            });
-        });
-      }
-    }
-  }
+/**
+ * Refresh link — intercepts UNAUTHENTICATED errors in the response, calls
+ * /api/auth/refresh (which reads the httpOnly refresh token cookie), updates
+ * the in-memory token, and retries the original operation.
+ * Uses the same pattern as the mobile clients to avoid the deprecated onError approach.
+ */
+const refreshLink = new ApolloLink((operation, forward) => {
+  return new Observable((observer) => {
+    const sub = forward(operation).subscribe({
+      next: async (response) => {
+        const isUnauthenticated = response.errors?.some(
+          (e) =>
+            e.extensions?.['code'] === 'UNAUTHENTICATED' ||
+            e.message === 'Unauthorized',
+        );
+
+        // Pass through if no auth error, or if this IS the refresh call (avoid loop)
+        if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
+          observer.next(response);
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/auth/refresh', { method: 'POST' });
+          if (!res.ok) throw new Error('Refresh failed');
+
+          const data = (await res.json()) as { accessToken: string };
+          setWebAccessToken(data.accessToken);
+
+          // Retry the original operation with the new token
+          operation.setContext(({ headers = {} }: { headers: Record<string, string> }) => ({
+            headers: {
+              ...headers,
+              authorization: `Bearer ${data.accessToken}`,
+            },
+          }));
+
+          forward(operation).subscribe({
+            next: observer.next.bind(observer),
+            error: observer.error.bind(observer),
+            complete: observer.complete.bind(observer),
+          });
+        } catch {
+          // Refresh failed — pass the original unauthenticated response through
+          // so the UI can react (AuthProvider will clear the session)
+          observer.next(response);
+        }
+      },
+      error: observer.error.bind(observer),
+      complete: observer.complete.bind(observer),
+    });
+
+    return () => sub.unsubscribe();
+  });
 });
 
 export const webApolloClient = new ApolloClient({
-  link: from([errorLink, authLink, httpLink]),
+  link: from([refreshLink, authLink, httpLink]),
   cache: new InMemoryCache(),
   defaultOptions: {
     watchQuery: {

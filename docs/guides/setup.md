@@ -8,7 +8,7 @@
 
 - **Git** — for cloning and version control
 - **Docker & Docker Compose** — for PostgreSQL, Redis, Meilisearch, Mailhog
-- **Node.js 18+** — for web, mobile, and shared packages (`npm` workspaces)
+- **Node.js 18+** — for web, mobile, and shared packages (`pnpm` workspaces)
 
 ### macOS / Linux
 
@@ -40,8 +40,8 @@
 git clone https://github.com/its-johnny/ZENY.git
 cd ZENY
 
-# Install dependencies (npm workspaces + Elixir)
-npm install
+# Install dependencies (pnpm workspaces + Elixir)
+pnpm install
 cd apps/api
 mix deps.get
 ```
@@ -76,7 +76,7 @@ npm run dev
 docker compose -f infrastructure/docker/docker-compose.yml up -d
 wsl bash -c "cd /mnt/c/Users/<user>/Documents/ZENY/apps/api && bash ../../run_in_api.sh mix ecto.setup"
 wsl bash -c "cd /mnt/c/Users/<user>/Documents/ZENY/apps/api && bash ../../run_in_api.sh mix phx.server"
-cd apps/web && npm run dev
+cd apps/web && pnpm run dev
 ```
 
 ## Verify Installation
@@ -107,29 +107,29 @@ bash run_in_api.sh mix ecto.reset       # Drop + recreate DB
 
 ```bash
 cd apps/web
-npm run dev              # Dev server (http://localhost:3000)
-npm run build
-npm run test
-npm run lint
+pnpm run dev              # Dev server (http://localhost:3000)
+pnpm run build
+pnpm run test
+pnpm run lint
 ```
 
 ### Mobile (Expo)
 
 ```bash
 cd apps/mobile-user
-npm run start            # Expo CLI — choose iOS/Android
-npm run test
-npm run lint
+pnpm run start            # Expo CLI — choose iOS/Android
+pnpm run test
+pnpm run lint
 ```
 
 ### Entire Workspace (Nx)
 
 ```bash
-npm run lint             # All projects
-npm run test             # All projects
-npm run typecheck        # All projects
-npm run format:check     # Formatting
-npm run format:write     # Fix formatting
+pnpm run lint             # All projects
+pnpm run test             # All projects
+pnpm run typecheck        # All projects
+pnpm run format:check     # Formatting
+pnpm run format:write     # Fix formatting
 ```
 
 ## Troubleshooting
