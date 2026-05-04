@@ -4,6 +4,9 @@ defmodule Zeny.Workers.ProcessImage do
   @moduledoc """
   Oban worker that processes an uploaded image into multiple size variants.
 
+  Supports two resource types:
+
+  **User avatar** (default):
   Given a source S3 key and a user ID, this worker:
   1. Downloads the original image from S3
   2. Generates three variants: thumbnail (100x100), small (200x200), medium (400x400)
@@ -16,20 +19,45 @@ defmodule Zeny.Workers.ProcessImage do
   - `"user_id"` — UUID of the user whose avatar is being processed
   - `"source_key"` — S3 key of the original uploaded image
 
-  Requirements: 64.1, 64.2, 64.4, 64.5
+  **Company logo** (`"resource_type" => "company_logo"`):
+  Given a source S3 key and a company ID, this worker:
+  1. Downloads the original image from S3
+  2. Generates three variants: small (200x200), medium (400x400), large (800x800)
+  3. Converts each variant to WebP format
+  4. Strips EXIF metadata
+  5. Uploads all variants to S3 at `logos/<company_id>/<size>.webp`
+  6. Updates the company's logo_url to the large variant
+
+  Job args:
+  - `"resource_type"` — `"company_logo"`
+  - `"company_id"` — UUID of the company whose logo is being processed
+  - `"source_key"` — S3 key of the original uploaded image
+
+  Requirements: 64.1, 64.2, 64.4, 64.5, 64.7
   """
 
   require Logger
 
   alias Zeny.Accounts.User
+  alias Zeny.Companies.Company
   alias Zeny.Repo
   alias Zeny.Storage
 
-  @variants [
+  @avatar_variants [
     {:thumbnail, 100},
     {:small, 200},
     {:medium, 400}
   ]
+
+  @logo_variants [
+    {:small, 200},
+    {:medium, 400},
+    {:large, 800}
+  ]
+
+  # Keep @variants as an alias for the avatar variants for backward compatibility
+  # with generate_variants/1 which is used in unit tests.
+  @variants @avatar_variants
 
   @doc """
   Generates all size variants from a `Vix.Vips.Image` without uploading to S3.
@@ -55,7 +83,7 @@ defmodule Zeny.Workers.ProcessImage do
   def perform(%Oban.Job{args: %{"user_id" => user_id, "source_key" => source_key}}) do
     with {:ok, binary} <- download(source_key),
          {:ok, image} <- image_from_binary(binary),
-         {:ok, variant_urls} <- process_and_upload_variants(image, user_id) do
+         {:ok, variant_urls} <- process_and_upload_avatar_variants(image, user_id) do
       medium_url = Map.get(variant_urls, :medium)
 
       if medium_url do
@@ -66,6 +94,31 @@ defmodule Zeny.Workers.ProcessImage do
     else
       {:error, reason} ->
         Logger.error("[ProcessImage] Failed for user=#{user_id}: #{inspect(reason)}")
+        {:error, reason}
+    end
+  end
+
+  @impl Oban.Worker
+  def perform(%Oban.Job{
+        args: %{
+          "resource_type" => "company_logo",
+          "company_id" => company_id,
+          "source_key" => source_key
+        }
+      }) do
+    with {:ok, binary} <- download(source_key),
+         {:ok, image} <- image_from_binary(binary),
+         {:ok, variant_urls} <- process_and_upload_logo_variants(image, company_id) do
+      large_url = Map.get(variant_urls, :large)
+
+      if large_url do
+        update_company_logo(company_id, large_url)
+      end
+
+      :ok
+    else
+      {:error, reason} ->
+        Logger.error("[ProcessImage] Failed for company=#{company_id}: #{inspect(reason)}")
         {:error, reason}
     end
   end
@@ -83,18 +136,34 @@ defmodule Zeny.Workers.ProcessImage do
     end
   end
 
-  defp process_and_upload_variants(image, user_id) do
-    Enum.reduce_while(@variants, {:ok, %{}}, fn {name, size}, {:ok, acc} ->
-      case process_variant(image, user_id, name, size) do
+  defp process_and_upload_avatar_variants(image, user_id) do
+    Enum.reduce_while(@avatar_variants, {:ok, %{}}, fn {name, size}, {:ok, acc} ->
+      case process_avatar_variant(image, user_id, name, size) do
         {:ok, url} -> {:cont, {:ok, Map.put(acc, name, url)}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
   end
 
-  defp process_variant(image, user_id, name, size) do
+  defp process_and_upload_logo_variants(image, company_id) do
+    Enum.reduce_while(@logo_variants, {:ok, %{}}, fn {name, size}, {:ok, acc} ->
+      case process_logo_variant(image, company_id, name, size) do
+        {:ok, url} -> {:cont, {:ok, Map.put(acc, name, url)}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  defp process_avatar_variant(image, user_id, name, size) do
     with {:ok, webp_binary} <- encode_variant(image, size) do
       key = "avatars/#{user_id}/#{name}.webp"
+      Storage.upload(key, webp_binary, "image/webp")
+    end
+  end
+
+  defp process_logo_variant(image, company_id, name, size) do
+    with {:ok, webp_binary} <- encode_variant(image, size) do
+      key = "logos/#{company_id}/#{name}.webp"
       Storage.upload(key, webp_binary, "image/webp")
     end
   end
@@ -133,6 +202,18 @@ defmodule Zeny.Workers.ProcessImage do
       user ->
         user
         |> User.avatar_changeset(%{avatar_url: url})
+        |> Repo.update()
+    end
+  end
+
+  defp update_company_logo(company_id, url) do
+    case Repo.get(Company, company_id) do
+      nil ->
+        Logger.warning("[ProcessImage] Company #{company_id} not found, skipping logo update")
+
+      company ->
+        company
+        |> Company.logo_changeset(%{logo_url: url})
         |> Repo.update()
     end
   end

@@ -9,7 +9,13 @@ defmodule Zeny.Storage.ImageProcessingPropertyTest do
   Property 33: Image aspect ratio is preserved (fit: :cover produces square crops).
 
   Validates: Requirements 64.1, 64.4
+
+  NOTE: These tests require libvips to be installed on the system.
+  They are tagged with :libvips and will be skipped when libvips is not available.
   """
+
+  # Skip all tests in this module when libvips is not available
+  @moduletag :libvips
 
   alias Zeny.Workers.ProcessImage
 

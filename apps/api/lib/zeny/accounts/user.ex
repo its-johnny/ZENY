@@ -17,7 +17,13 @@ defmodule Zeny.Accounts.User do
     field :avatar_url, :string
     field :language, :string, default: "ES"
     field :theme, :string, default: "dark"
-    field :notification_preferences, :map, default: %{"email" => true, "push" => true, "sms" => false}
+    field :notification_preferences, :map,
+      default: %{
+        "email" => true,
+        "push" => true,
+        "sms" => false,
+        "types" => %{"account" => true, "events" => true, "marketing" => false}
+      }
     field :global_role, :string, default: "USER"
     field :pending_email, :string
     field :unsubscribe_token, :string
@@ -186,28 +192,64 @@ defmodule Zeny.Accounts.User do
     |> validate_required([:email, :username, :password_hash])
   end
 
+  @valid_channel_keys MapSet.new(["email", "push", "sms"])
+  @valid_type_keys MapSet.new(["account", "events", "marketing"])
+
   defp validate_notification_preferences(changeset) do
     case get_change(changeset, :notification_preferences) do
       nil ->
         changeset
 
       prefs when is_map(prefs) ->
-        valid_keys = MapSet.new(["email", "push", "sms"])
-        keys = MapSet.new(Map.keys(prefs))
-
-        if MapSet.subset?(keys, valid_keys) and
-             Enum.all?(Map.values(prefs), &is_boolean/1) do
+        with :ok <- validate_channel_keys(prefs),
+             :ok <- validate_types_sub_map(prefs) do
           changeset
         else
-          add_error(
-            changeset,
-            :notification_preferences,
-            "must contain only email, push, sms boolean fields"
-          )
+          {:error, message} ->
+            add_error(changeset, :notification_preferences, message)
         end
 
       _ ->
         add_error(changeset, :notification_preferences, "must be a map")
     end
   end
+
+  # Validates the top-level channel keys (email, push, sms) are booleans.
+  # The "types" key is allowed but handled separately.
+  defp validate_channel_keys(prefs) do
+    channel_prefs = Map.drop(prefs, ["types"])
+    keys = MapSet.new(Map.keys(channel_prefs))
+
+    cond do
+      not MapSet.subset?(keys, @valid_channel_keys) ->
+        {:error, "must contain only email, push, sms boolean fields (and optional types map)"}
+
+      not Enum.all?(Map.values(channel_prefs), &is_boolean/1) ->
+        {:error, "channel preferences (email, push, sms) must be boolean values"}
+
+      true ->
+        :ok
+    end
+  end
+
+  # Validates the optional "types" sub-map (account, events, marketing).
+  defp validate_types_sub_map(%{"types" => types}) when is_map(types) do
+    keys = MapSet.new(Map.keys(types))
+
+    cond do
+      not MapSet.subset?(keys, @valid_type_keys) ->
+        {:error, "notification types must contain only account, events, marketing boolean fields"}
+
+      not Enum.all?(Map.values(types), &is_boolean/1) ->
+        {:error, "notification type preferences must be boolean values"}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp validate_types_sub_map(%{"types" => _}),
+    do: {:error, "notification types must be a map"}
+
+  defp validate_types_sub_map(_prefs), do: :ok
 end

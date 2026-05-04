@@ -67,6 +67,19 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
     field :email, non_null(:boolean)
     field :push, non_null(:boolean)
     field :sms, non_null(:boolean)
+
+    @desc "Per-type notification preferences"
+    field :types, non_null(:notification_type_preferences)
+  end
+
+  @desc "Per-type notification preferences"
+  object :notification_type_preferences do
+    @desc "Account-related notifications (security alerts, profile changes)"
+    field :account, non_null(:boolean)
+    @desc "Event-related notifications (new events, reminders)"
+    field :events, non_null(:boolean)
+    @desc "Marketing communications (promotions, newsletters)"
+    field :marketing, non_null(:boolean)
   end
 
   @desc "A company role assignment for a user"

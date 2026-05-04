@@ -31,6 +31,33 @@ defmodule Zeny.TelemetryHandler do
       &__MODULE__.handle_oban_job_exception/4,
       nil
     )
+
+    attach_image_metrics()
+  end
+
+  @doc """
+  Attaches dedicated telemetry handlers for image processing job metrics.
+
+  Tracks success/failure rates for `Zeny.Workers.ProcessImage` jobs separately
+  from the generic Oban handlers, emitting structured log entries with duration,
+  resource_type, and attempt count.
+
+  Requirements: 64.7
+  """
+  def attach_image_metrics do
+    :telemetry.attach(
+      "zeny-image-processing-stop",
+      [:oban, :job, :stop],
+      &__MODULE__.handle_image_job_stop/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-image-processing-exception",
+      [:oban, :job, :exception],
+      &__MODULE__.handle_image_job_exception/4,
+      nil
+    )
   end
 
   def handle_request_stop(_event, %{duration: duration}, %{conn: conn}, _config) do
@@ -87,4 +114,55 @@ defmodule Zeny.TelemetryHandler do
   end
 
   def handle_oban_job_exception(_event, _measurements, _metadata, _config), do: :ok
+
+  # ---------------------------------------------------------------------------
+  # Image processing metrics
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Handles successful completion of a `Zeny.Workers.ProcessImage` job.
+
+  Logs structured metrics including duration, resource_type, and attempt count.
+  Ignores events from other workers.
+
+  Requirements: 64.7
+  """
+  def handle_image_job_stop(
+        _event,
+        %{duration: duration},
+        %{job: %{worker: "Elixir.Zeny.Workers.ProcessImage"} = job},
+        _config
+      ) do
+    duration_ms = System.convert_time_unit(duration, :native, :millisecond)
+    resource_type = Map.get(job.args, "resource_type", "user_avatar")
+
+    Logger.info(
+      "image_processing_completed resource_type=#{resource_type} duration_ms=#{duration_ms} attempt=#{job.attempt}"
+    )
+  end
+
+  def handle_image_job_stop(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles failure of a `Zeny.Workers.ProcessImage` job.
+
+  Logs structured error metrics including resource_type, error kind/reason,
+  and attempt count. Ignores events from other workers.
+
+  Requirements: 64.7
+  """
+  def handle_image_job_exception(
+        _event,
+        _measurements,
+        %{job: %{worker: "Elixir.Zeny.Workers.ProcessImage"} = job, kind: kind, reason: reason},
+        _config
+      ) do
+    resource_type = Map.get(job.args, "resource_type", "user_avatar")
+
+    Logger.error(
+      "image_processing_failed resource_type=#{resource_type} kind=#{kind} reason=#{inspect(reason)} attempt=#{job.attempt}"
+    )
+  end
+
+  def handle_image_job_exception(_event, _measurements, _metadata, _config), do: :ok
 end
