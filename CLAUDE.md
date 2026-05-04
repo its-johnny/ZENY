@@ -114,7 +114,7 @@ zeny/
 
 | Layer | Technology | Why |
 |-------|-----------|-----|
-| **Monorepo** | Nx + npm workspaces | Multi-app caching, dependency graph |
+| **Monorepo** | Nx + pnpm workspaces | Multi-app caching, dependency graph |
 | **Backend** | Elixir 1.15+ / OTP 26+ / Phoenix 1.7+ | Concurrency, Channels, fault tolerance |
 | **GraphQL** | Absinthe + Absinthe Relay | Cursor pagination, Dataloader |
 | **REST** | Phoenix controllers | Scanner endpoints + payment webhooks only |
@@ -167,24 +167,54 @@ bash run_in_api.sh mix dialyzer
 
 ```bash
 # Workspace-wide
-npm run lint                                  # ESLint all projects
-npm run test                                  # Test all projects
-npm run typecheck                             # tsc --noEmit all
-npm run format:check
-npm run format:write
-npm run graph                                 # visualize dependency graph
+pnpm run lint                                 # ESLint all projects
+pnpm run test                                 # Test all projects
+pnpm run typecheck                            # tsc --noEmit all
+pnpm run format:check
+pnpm run format:write
+pnpm run graph                                # visualize dependency graph
 
 # Single project
-npm exec nx run web:dev                       # http://localhost:3000
-npm exec nx run web:build
-npm exec nx run mobile-user:start             # Expo dev server
-npm exec nx run mobile-manager:start
-npm exec nx run api-client:codegen            # regenerate GraphQL typed ops
+pnpm exec nx run web:dev                      # http://localhost:3000
+pnpm exec nx run web:build
+pnpm exec nx run mobile-user:start            # Expo dev server
+pnpm exec nx run mobile-manager:start
+pnpm exec nx run api-client:codegen           # regenerate GraphQL typed ops
 
 # Affected only (CI optimization)
-npm exec nx affected --target=test
-npm exec nx affected --target=lint
+pnpm exec nx affected --target=test
+pnpm exec nx affected --target=lint
 ```
+
+### Nx Cloud (caché remota compartida)
+
+El workspace usa **Nx Cloud** para caché distribuida. Los resultados de `build`, `test`, `lint` y `typecheck` se comparten entre máquinas y ramas — si el código no ha cambiado, el task se restaura de caché en <1s.
+
+**Requisito**: la variable `NX_CLOUD_ACCESS_TOKEN` debe estar cargada antes de ejecutar cualquier target Nx. El token vive en `.env` (nunca en `nx.json`).
+
+```powershell
+# Cargar el .env en la sesión actual (PowerShell)
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [System.Environment]::SetEnvironmentVariable($Matches[1].Trim(), $Matches[2].Trim(), 'Process')
+  }
+}
+```
+
+Para cargarlo automáticamente en cada sesión, añádelo al `$PROFILE` de PowerShell (solo una vez):
+
+```powershell
+Add-Content $PROFILE "`n`$env:NX_CLOUD_ACCESS_TOKEN='<token>'"
+```
+
+**Si Nx falla con error SQLite (`FOREIGN KEY constraint failed`)**: la caché local está corrupta. Límpiala así:
+
+```powershell
+pnpm exec nx reset
+Remove-Item -Recurse -Force ".nx\cache" -ErrorAction SilentlyContinue
+```
+
+Nx recreará la caché automáticamente en la siguiente ejecución. El error no afecta a los tests — Jest los ejecuta correctamente aunque Nx falle al guardar en caché.
 
 ### Local Services (Docker)
 
@@ -390,9 +420,9 @@ bash run_in_api.sh mix credo --strict
 bash run_in_api.sh mix test
 
 # JS/TS workspace
-npm exec nx affected --target=lint
-npm exec nx affected --target=typecheck
-npm exec nx affected --target=test
+pnpm exec nx affected --target=lint
+pnpm exec nx affected --target=typecheck
+pnpm exec nx affected --target=test
 ```
 
 Plus:
@@ -592,7 +622,7 @@ If a hook blocks you, fix the underlying issue — don't try to circumvent.
 - For scaffolding: invoke `nx-generate` skill **first** before exploring.
 - For config options: check `nx_docs` or `--help` — never guess CLI flags.
 - Prefer `nx run` / `nx run-many` / `nx affected` over underlying tooling (npm, mix, etc.).
-- Prefix Nx with workspace package manager: `npm exec nx ...` or `pnpm nx ...`.
+- Prefix Nx with workspace package manager: `pnpm exec nx ...`.
 
 ---
 

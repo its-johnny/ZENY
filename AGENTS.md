@@ -151,7 +151,7 @@ zeny/
 
 | Layer | Technology |
 |-------|-----------|
-| Monorepo | Nx + npm workspaces |
+| Monorepo | Nx + pnpm workspaces |
 | Backend | Elixir 1.15+ / OTP 26+ / Phoenix 1.7+ |
 | GraphQL | Absinthe + Absinthe Relay (cursor pagination) |
 | REST | Phoenix controllers (scanner + payment webhooks only) |
@@ -197,18 +197,18 @@ bash run_in_api.sh mix dialyzer
 ### JS/TS Workspace (Nx)
 
 ```bash
-npm run lint                                  # all projects
-npm run test                                  # all projects
-npm run typecheck                             # tsc --noEmit all
-npm run format:check
-npm run format:write
+pnpm run lint                                 # all projects
+pnpm run test                                 # all projects
+pnpm run typecheck                            # tsc --noEmit all
+pnpm run format:check
+pnpm run format:write
 
-npm exec nx run web:dev                       # http://localhost:3000
-npm exec nx run mobile-user:start             # Expo dev server
-npm exec nx run mobile-manager:start
-npm exec nx run api-client:codegen            # regenerate typed GraphQL ops
+pnpm exec nx run web:dev                      # http://localhost:3000
+pnpm exec nx run mobile-user:start            # Expo dev server
+pnpm exec nx run mobile-manager:start
+pnpm exec nx run api-client:codegen           # regenerate typed GraphQL ops
 
-npm exec nx affected --target=test            # CI optimization
+pnpm exec nx affected --target=test           # CI optimization
 ```
 
 ### Local Services (Docker)
@@ -283,9 +283,9 @@ bash run_in_api.sh mix credo --strict
 bash run_in_api.sh mix test
 
 # JS/TS
-npm exec nx affected --target=lint
-npm exec nx affected --target=typecheck
-npm exec nx affected --target=test
+pnpm exec nx affected --target=lint
+pnpm exec nx affected --target=typecheck
+pnpm exec nx affected --target=test
 ```
 
 Plus:
@@ -526,8 +526,17 @@ This project has significant depth. Protect the main context window by delegatin
 - For navigation/exploration: invoke the `nx-workspace` skill (when available) for project / target / dependency queries
 - For scaffolding (apps, libs): invoke the `nx-generate` skill **first** before exploring
 - For config options: check `nx_docs` or `--help` — never guess CLI flags
-- Prefer `nx run` / `nx run-many` / `nx affected` over the underlying tooling (npm, mix)
-- Prefix Nx with workspace package manager: `npm exec nx ...` or `pnpm nx ...` (avoids globally-installed CLI)
+- Prefer `nx run` / `nx run-many` / `nx affected` over the underlying tooling (pnpm, mix)
+- Prefix Nx with workspace package manager: `pnpm exec nx ...` (avoids globally-installed CLI)
+
+### Nx Cloud
+
+The workspace uses **Nx Cloud** for distributed caching. Results for `build`, `test`, `lint`, and `typecheck` are shared across machines and branches — unchanged tasks restore from cache in <1s.
+
+- The runner is configured as `nx-cloud` in `nx.json`
+- The access token lives in `.env` as `NX_CLOUD_ACCESS_TOKEN` — **never commit it to `nx.json`**
+- On Windows/PowerShell, load the token before running Nx targets (add to `$PROFILE` for persistence)
+- If a target fails with `FOREIGN KEY constraint failed` (SQLite): run `pnpm exec nx reset` and delete `.nx\cache` — the local cache is corrupted, the tests themselves are unaffected
 
 ---
 

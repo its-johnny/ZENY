@@ -8,7 +8,34 @@
 
 ## Architecture / Arquitectura
 
-| Monorepo | Nx with npm workspaces |
+| Monorepo | Nx with pnpm workspaces |
+
+### Nx Monorepo & Nx Cloud
+
+This repo is managed with **[Nx](https://nx.dev)** — a smart monorepo build system that understands the dependency graph between apps and packages. It only rebuilds and retests what has actually changed.
+
+All JS/TS tasks (`build`, `test`, `lint`, `typecheck`) go through Nx:
+
+```powershell
+pnpm exec nx run <project>:<target>       # single project
+pnpm exec nx run-many --target=test       # all projects
+pnpm exec nx affected --target=test       # only projects affected by your changes
+```
+
+The workspace is connected to **[Nx Cloud](https://nx.app)** for distributed caching. When a task has already run on any machine or branch with the same inputs, Nx restores the result from the remote cache instead of re-running it — making CI and local dev significantly faster.
+
+To use Nx Cloud, set the access token in your environment before running any Nx target. The token lives in `.env`:
+
+```powershell
+# Load .env for the current session (PowerShell)
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [System.Environment]::SetEnvironmentVariable($Matches[1].Trim(), $Matches[2].Trim(), 'Process')
+  }
+}
+```
+
+Without the token, Nx falls back to local cache only — everything still works, just without the shared speedup.
 
 ---
 
@@ -308,3 +335,13 @@ docker compose -f infrastructure/docker/docker-compose.yml logs
 
 **Tests are slow**
 Use `mix test.fast` for unit tests only (~2s). Full `mix test` runs property-based tests (~2min due to bcrypt in DB inserts).
+
+**Nx fails with `FOREIGN KEY constraint failed` (SQLite)**
+The local Nx cache is corrupted. This does NOT affect test results — Jest runs correctly. Fix it with:
+
+```powershell
+pnpm exec nx reset
+Remove-Item -Recurse -Force ".nx\cache" -ErrorAction SilentlyContinue
+```
+
+Nx will rebuild the cache automatically on the next run. Make sure `NX_CLOUD_ACCESS_TOKEN` is set in your environment (it lives in `.env`) — without it, Nx Cloud cache is skipped and results are cached locally only.
