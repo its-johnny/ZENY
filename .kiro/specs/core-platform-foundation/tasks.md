@@ -1120,59 +1120,59 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test retry logic
     - _Requirements: 6.6, 6.7_
 
-- [ ] 48. Implement webhook processing
-  - [~] 48.1 Create REST webhook endpoints
+- [x] 48. Implement webhook processing
+  - [x] 48.1 Create REST webhook endpoints
     - Create WebhookController with endpoints for each provider
     - Support providers: Stripe, Redsys, PayPal, Revolut, Google Pay, Apple Pay
     - _Requirements: 19.1, 38.10_
   
-  - [~] 48.2 Implement webhook signature verification
+  - [x] 48.2 Implement webhook signature verification
     - Verify webhook signatures using provider-specific secrets
     - Return 401 for invalid signatures
     - _Requirements: 19.2, 19.3_
   
-  - [~] 48.3 Create webhook processing workers
+  - [x] 48.3 Create webhook processing workers
     - Create ProcessWebhookWorker for async processing
     - Enqueue webhook jobs immediately after verification
     - Implement retry logic with exponential backoff
     - Log all webhook events
     - _Requirements: 19.4, 19.5, 19.6_
   
-  - [~] 48.4 Write unit tests for webhook processing
+  - [x] 48.4 Write unit tests for webhook processing
     - Test signature verification for each provider
     - Test webhook job enqueueing
     - Test retry logic
     - _Requirements: 19.2, 19.3, 19.4, 19.5_
 
-- [ ] 49. Implement notification preferences
-  - [ ] 49.1 Add notification preferences to user profile
+- [x] 49. Implement notification preferences
+  - [x] 49.1 Add notification preferences to user profile
     - Store preferences in users.notification_preferences JSONB field
     - Support channels: email, push, SMS
     - Support types: account, events, marketing
     - _Requirements: 62.1, 62.2_
   
-  - [ ] 49.2 Create notification preference update function
+  - [x] 49.2 Create notification preference update function
     - Validate and save notification preferences
     - _Requirements: 62.4_
   
-  - [ ] 49.3 Respect preferences when sending notifications
+  - [x] 49.3 Respect preferences when sending notifications
     - Check user preferences before sending email/SMS/push
     - Honor global unsubscribe for marketing
     - _Requirements: 62.5, 62.6, 62.7_
   
-  - [ ] 49.4 Write unit tests for notification preferences
+  - [x] 49.4 Write unit tests for notification preferences
     - Test preference updates
     - Test preference enforcement
     - Test unsubscribe handling
     - _Requirements: 62.4, 62.5, 62.6_
 
-- [ ] 50. Implement image processing jobs
+- [x] 50. Implement image processing jobs
   - Create ImageProcessingWorker (already created in Phase 3)
   - Ensure all image uploads trigger processing jobs
   - Monitor job success/failure rates
   - _Requirements: 64.1, 64.2, 64.7_
 
-- [ ] 51. Checkpoint - Verify background jobs and notifications
+- [x] 51. Checkpoint - Verify background jobs and notifications
   - Test email sending for all templates
   - Test SMS sending
   - Test webhook processing

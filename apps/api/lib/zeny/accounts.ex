@@ -14,6 +14,7 @@ defmodule Zeny.Accounts do
   alias Zeny.Auth.TwoFactor
   alias Zeny.Repo
   alias Zeny.Workers.DataExportWorker
+  alias Zeny.Workers.ProcessImage
   alias Zeny.Workers.SendAccountDeletionEmail
 
   @max_failed_attempts 5
@@ -333,6 +334,10 @@ defmodule Zeny.Accounts do
     with {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
       if old_key, do: Zeny.Storage.delete(old_key)
 
+      %{"user_id" => user.id, "source_key" => key}
+      |> ProcessImage.new()
+      |> Oban.insert()
+
       user
       |> User.avatar_changeset(%{avatar_url: url})
       |> Repo.update()
@@ -353,6 +358,49 @@ defmodule Zeny.Accounts do
     user
     |> User.profile_changeset(attrs)
     |> Repo.update()
+  end
+
+  @doc """
+  Updates a user's notification preferences.
+
+  Accepts a map with any combination of channel keys (email, push, sms) and
+  an optional "types" sub-map (account, events, marketing). Performs a deep
+  merge so callers can update individual keys without resetting the rest.
+
+  Returns `{:ok, user}` or `{:error, changeset}`.
+
+  Requirements: 62.1, 62.2, 62.3, 62.4
+  """
+  @spec update_notification_preferences(User.t(), map()) ::
+          {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+  def update_notification_preferences(%User{} = user, prefs) when is_map(prefs) do
+    merged = deep_merge_preferences(user.notification_preferences || %{}, prefs)
+
+    user
+    |> User.notification_preferences_changeset(%{notification_preferences: merged})
+    |> Repo.update()
+  end
+
+  # Deep-merges the "types" sub-map while shallow-merging top-level channel keys.
+  defp deep_merge_preferences(existing, updates) do
+    existing_types = Map.get(existing, "types", %{})
+    update_types = Map.get(updates, "types")
+
+    merged_types =
+      case update_types do
+        nil -> existing_types
+        types when is_map(types) -> Map.merge(existing_types, types)
+        # Non-map value — pass through as-is so changeset validation catches it
+        other -> other
+      end
+
+    base = Map.merge(existing, Map.drop(updates, ["types"]))
+
+    if merged_types == existing_types and is_nil(update_types) do
+      base
+    else
+      Map.put(base, "types", merged_types)
+    end
   end
 
   @doc """

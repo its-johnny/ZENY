@@ -2,7 +2,7 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
   @moduledoc """
   GraphQL mutation definitions for user profile management.
 
-  Requirements: 8.1, 8.2, 8.4, 35.3
+  Requirements: 8.1, 8.2, 8.4, 35.3, 62.4
   """
 
   use Absinthe.Schema.Notation
@@ -15,6 +15,12 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
     field :update_profile, non_null(:user) do
       arg :input, non_null(:update_profile_input)
       resolve &ProfileResolver.update_profile/3
+    end
+
+    @desc "Update the authenticated user's notification preferences (channels and types)"
+    field :update_notification_preferences, non_null(:user) do
+      arg :input, non_null(:notification_preferences_input)
+      resolve &ProfileResolver.update_notification_preferences/3
     end
 
     @desc "Upload an avatar image for the authenticated user (base64-encoded, max 5MB, JPEG/PNG/WebP)"

@@ -119,6 +119,26 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
 
   def update_profile(_parent, _args, _ctx), do: {:error, "unauthenticated"}
 
+  @doc """
+  Updates the authenticated user's notification preferences.
+
+  Accepts a partial map — only the provided keys are updated; the rest are
+  preserved via deep merge. Supports channel keys (email, push, sms) and
+  the optional types sub-map (account, events, marketing).
+
+  Requirements: 62.4
+  """
+  def update_notification_preferences(_parent, %{input: input}, %{context: %{current_user: user}}) do
+    prefs = normalize_notification_input(input)
+
+    case Accounts.update_notification_preferences(user, prefs) do
+      {:ok, updated_user} -> {:ok, enrich_user(updated_user)}
+      {:error, %Ecto.Changeset{} = cs} -> {:error, format_changeset_errors(cs)}
+    end
+  end
+
+  def update_notification_preferences(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
   @doc "Initiates an email change — stores pending_email, requires verification."
   def request_email_change(_parent, %{new_email: new_email}, %{context: %{current_user: user}}) do
     case Accounts.request_email_change(user, new_email) do
@@ -192,5 +212,32 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
     |> Enum.map_join("; ", fn {field, messages} ->
       "#{field}: #{Enum.join(messages, ", ")}"
     end)
+  end
+
+  # Converts Absinthe atom-keyed input map to string-keyed map expected by the
+  # Accounts context. Handles the nested "types" sub-map.
+  defp normalize_notification_input(input) when is_map(input) do
+    base =
+      input
+      |> Map.take([:email, :push, :sms])
+      |> Enum.reduce(%{}, fn {k, v}, acc ->
+        if v != nil, do: Map.put(acc, Atom.to_string(k), v), else: acc
+      end)
+
+    case Map.get(input, :types) do
+      nil ->
+        base
+
+      types when is_map(types) ->
+        string_types =
+          types
+          |> Enum.reduce(%{}, fn {k, v}, acc ->
+            if v != nil, do: Map.put(acc, Atom.to_string(k), v), else: acc
+          end)
+
+        if map_size(string_types) > 0,
+          do: Map.put(base, "types", string_types),
+          else: base
+    end
   end
 end

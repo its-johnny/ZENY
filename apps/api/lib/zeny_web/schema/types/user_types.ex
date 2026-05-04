@@ -2,7 +2,7 @@ defmodule ZenyWeb.Schema.Types.UserTypes do
   @moduledoc """
   GraphQL input types for user profile management.
 
-  Requirements: 8.1, 8.2, 8.4, 35.1
+  Requirements: 8.1, 8.2, 8.4, 35.1, 62.1, 62.2, 62.3, 62.4
   """
 
   use Absinthe.Schema.Notation
@@ -19,10 +19,25 @@ defmodule ZenyWeb.Schema.Types.UserTypes do
     field :notification_preferences, :notification_preferences_input
   end
 
-  @desc "Input for notification preferences"
+  @desc "Input for notification preferences (channels and types)"
   input_object :notification_preferences_input do
+    @desc "Enable/disable email notifications"
     field :email, :boolean
+    @desc "Enable/disable push notifications"
     field :push, :boolean
+    @desc "Enable/disable SMS notifications"
     field :sms, :boolean
+    @desc "Per-type notification preferences"
+    field :types, :notification_type_preferences_input
+  end
+
+  @desc "Input for per-type notification preferences"
+  input_object :notification_type_preferences_input do
+    @desc "Account-related notifications (security alerts, profile changes)"
+    field :account, :boolean
+    @desc "Event-related notifications (new events, reminders)"
+    field :events, :boolean
+    @desc "Marketing communications (promotions, newsletters)"
+    field :marketing, :boolean
   end
 end

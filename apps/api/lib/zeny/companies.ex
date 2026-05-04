@@ -15,6 +15,7 @@ defmodule Zeny.Companies do
   alias Zeny.Companies.Invitation
   alias Zeny.Repo
   alias Zeny.Workers.SendInvitationEmail
+  alias Zeny.Workers.ProcessImage
 
   # ---------------------------------------------------------------------------
   # Queries
@@ -190,6 +191,10 @@ defmodule Zeny.Companies do
          :ok <- Zeny.Storage.validate_logo_size(binary),
          {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
       if old_key, do: Zeny.Storage.delete(old_key)
+
+      %{"resource_type" => "company_logo", "company_id" => company_id, "source_key" => key}
+      |> ProcessImage.new()
+      |> Oban.insert()
 
       company
       |> Company.logo_changeset(%{logo_url: url})
