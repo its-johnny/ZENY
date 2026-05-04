@@ -13,6 +13,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark">
       <body>
+        {/* Skip to main content - WCAG 2.4.1 (43.3) */}
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <ApolloClientProvider>
           <AuthProvider>{children}</AuthProvider>
         </ApolloClientProvider>

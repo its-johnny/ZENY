@@ -41,6 +41,7 @@ export default function SearchScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.searchBar}>
+        {/* accessibilityLabel + role for VoiceOver/TalkBack (43.5) */}
         <TextInput
           style={styles.input}
           placeholder="Busca eventos, artistas, venues..."
@@ -48,17 +49,23 @@ export default function SearchScreen() {
           onChangeText={handleSearch}
           autoCorrect={false}
           clearButtonMode="while-editing"
+          accessibilityLabel="Buscar eventos"
+          accessibilityHint="Escribe al menos 2 caracteres para buscar"
+          returnKeyType="search"
         />
       </View>
 
       {loading && (
         <View style={styles.center}>
-          <ActivityIndicator color="#6366f1" />
+          <ActivityIndicator
+            color="#6366f1"
+            accessibilityLabel="Buscando eventos"
+          />
         </View>
       )}
 
       {!loading && query.length >= 2 && results.length === 0 && (
-        <View style={styles.center}>
+        <View style={styles.center} accessibilityLiveRegion="polite">
           <Text style={styles.emptyText}>Sin resultados para "{query}"</Text>
         </View>
       )}
@@ -73,13 +80,21 @@ export default function SearchScreen() {
             month: 'short',
           });
           return (
-            <Pressable style={styles.item} onPress={() => router.push(`/event/${item.id}`)}>
+            <Pressable
+              style={styles.item}
+              onPress={() => router.push(`/event/${item.id}`)}
+              /* Screen reader support (43.5) */
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}, ${item.venue.name}, ${date}`}
+              accessibilityHint="Abre los detalles del evento"
+            >
               <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
               <Text style={styles.itemSub}>{item.venue.name} · {date}</Text>
             </Pressable>
           );
         }}
         keyboardShouldPersistTaps="handled"
+        accessibilityLabel="Resultados de búsqueda"
       />
     </View>
   );

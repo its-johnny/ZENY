@@ -129,7 +129,9 @@ export default function RegisterPage() {
               )}
             />
             {serverError && (
-              <p className="text-sm text-destructive">{serverError}</p>
+              <p className="text-sm text-destructive" role="alert" aria-live="assertive">
+                {serverError}
+              </p>
             )}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Creating account...' : 'Create Account'}

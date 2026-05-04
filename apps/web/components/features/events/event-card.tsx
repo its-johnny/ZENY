@@ -32,35 +32,49 @@ export function EventCard({
   venueName,
   venueAddress,
 }: EventCardProps) {
+  const dateRange = `${formatDate(startDate)} — ${formatDate(endDate)}`;
+  const venueText = venueName
+    ? `${venueName}${venueAddress ? `, ${venueAddress}` : ''}`
+    : null;
+
   return (
-    <Link href={`/events/${id}`} className="block hover:opacity-90 transition-opacity">
+    <Link
+      href={`/events/${id}`}
+      className="block hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg"
+      /* Descriptive label for screen readers (43.2) */
+      aria-label={`${title} by ${companyName}, ${dateRange}${venueText ? `, at ${venueText}` : ''}`}
+    >
       <Card className="h-full bg-background-card border-border hover:border-primary transition-colors">
         <CardHeader>
           {category && (
-            <span className="text-xs font-medium uppercase tracking-wide text-primary">
+            /* aria-hidden: covered by the link's aria-label (43.2) */
+            <span
+              className="text-xs font-medium uppercase tracking-wide text-primary"
+              aria-hidden="true"
+            >
               {category}
             </span>
           )}
-          <CardTitle className="text-lg text-foreground line-clamp-2">{title}</CardTitle>
-          <CardDescription className="text-foreground-secondary">
+          <CardTitle className="text-lg text-foreground line-clamp-2" aria-hidden="true">
+            {title}
+          </CardTitle>
+          <CardDescription className="text-foreground-secondary" aria-hidden="true">
             {companyName}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {description && (
-            <p className="text-sm text-foreground-secondary line-clamp-3">{description}</p>
+            <p className="text-sm text-foreground-secondary line-clamp-3" aria-hidden="true">
+              {description}
+            </p>
           )}
         </CardContent>
-        <CardFooter className="flex flex-col items-start gap-1 text-xs text-foreground-secondary">
-          <span>
-            {formatDate(startDate)} — {formatDate(endDate)}
-          </span>
-          {venueName && (
-            <span>
-              {venueName}
-              {venueAddress ? `, ${venueAddress}` : ''}
-            </span>
-          )}
+        <CardFooter
+          className="flex flex-col items-start gap-1 text-xs text-foreground-secondary"
+          aria-hidden="true"
+        >
+          <span>{dateRange}</span>
+          {venueText && <span>{venueText}</span>}
         </CardFooter>
       </Card>
     </Link>

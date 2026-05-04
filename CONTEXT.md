@@ -62,8 +62,13 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
   - `apps/web` task 39: ✅ complete (auth, events, profile, companies, event management, tests)
   - `apps/mobile-user` task 40: ✅ complete (scaffolded, auth, event browsing, profile, tests)
   - `apps/mobile-manager` task 41: ✅ complete (scaffolded, auth, event management, company screens, tests)
-  - Backoffice app task 42: not started
-  - Accessibility task 43: not started
+  - Backoffice app task 42: task 42.1 ✅ (scaffold complete — Next.js 14, App Router, TailwindCSS, Nx targets, auth/apollo providers, admin layout with sidebar, dashboard/users/companies/audit-logs pages, 13 tests passing)
+  - Backoffice app task 42.2 ✅ (auth guard complete — LoginForm with react-hook-form+zod, useAuth hook, role guard enforcing SUPERADMIN/SUPPORT only, AuthProvider with silent refresh + role check, sidebar with logout button, 32 tests passing)
+  - Backoffice app task 42.3 ✅ (user management complete — user detail page with profile info, company roles table, role assignment UI for SUPERADMIN; backend `update_global_role` mutation + Ecto changeset + audit log; `UPDATE_GLOBAL_ROLE_MUTATION` in api-client; 43 tests passing)
+  - Backoffice app task 42.4 ✅ (company management complete — company detail page with logo, description, contact info, website link, managers table with role badges and "view user" links; 55 tests passing)
+  - Backoffice app task 42.5 ✅ (audit log viewer complete — filters by userId/resourceType/action/date range, pagination, expandable metadata rows, user links to detail page; 68 tests passing)
+  - Backoffice app task 42.6 ✅ (system health dashboard complete — HealthDashboard client component fetches /health, shows per-service status cards aligned with actual API response shape, auto-refreshes every 30s, manual refresh button; 78 tests passing)
+  - Accessibility task 43: ✅ complete — semantic HTML landmarks (header/nav/main/article/section/aside/dl), ARIA labels on all interactive elements, skip-to-content link, visible focus rings via `:focus-visible`, `--success` CSS variable for WCAG AA contrast on dark backgrounds, screen reader support on all mobile screens (accessibilityRole/Label/Hint/State)
 - **Phase 7**: Background jobs & notifications (Oban email workers, templates)
 - **Phase 8**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS)
 - **Phase 9**: Production readiness (Kubernetes, seeding, performance testing, monitoring)
@@ -124,7 +129,7 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 | Phase 3: User & Company Management | completed |
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
-| Phase 6: Frontend Applications | in progress (tasks 39.1–39.6 ✅, task 40 ✅, task 41 ✅, task 42 next) |
+| Phase 6: Frontend Applications | in progress (tasks 39–43 ✅, task 44 checkpoint pending) |
 | Phase 7: Background Jobs & Notifications | not started |
 | Phase 8: Security Hardening | not started |
 | Phase 9: Production Readiness | not started |
@@ -133,9 +138,7 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ## Next Up
 
-1. **Task 42** — Build backoffice application
-2. **Task 43** — Implement accessibility features
-3. **Task 44** — Checkpoint — verify frontend applications
+1. **Task 44** — Checkpoint — verify frontend applications
 
 ### mobile-user fixes before production (not blocking task 42)
 - Add `expo-auth-session` for Google/Apple OAuth

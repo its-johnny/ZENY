@@ -282,9 +282,10 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
           )}
         />
 
-        {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+        {serverError && <p className="text-sm text-destructive" role="alert">{serverError}</p>}
         {saved && isEditing && (
-          <p className="text-sm text-green-600">Changes saved successfully.</p>
+          /* text-success uses --success CSS var: WCAG AA on dark bg (43.4) */
+          <p className="text-sm text-success" role="status">Changes saved successfully.</p>
         )}
 
         <Button type="submit" disabled={loading || (venuesLoading && !isEditing)}>

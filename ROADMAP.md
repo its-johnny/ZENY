@@ -56,52 +56,86 @@ Status: completed
 
 ## Phase 4 — Event and Venue Management
 
-Status: in progress
+Status: completed
 
 - [x] Venue management
-- [ ] Event management
-- [ ] Event listing and filtering
-- [ ] Event search (Meilisearch)
-- [ ] GraphQL schema for events and venues
-- [ ] Event checkpoint
+- [x] Event management
+- [x] Event listing and filtering
+- [x] GraphQL schema for events and venues
+- [x] Event checkpoint
 
 ---
 
-## Phase 5 — Frontend Applications
+## Phase 5 — Search and Discovery
+
+Status: completed
+
+- [x] Meilisearch integration
+- [x] Event indexing and removal
+- [x] Full-text search with filters
+- [x] Search fallback to database
+- [x] Search checkpoint
+
+---
+
+## Phase 6 — Frontend Applications
+
+Status: in progress
+
+- [x] Next.js web platform (auth, events, profile, companies, event management, tests)
+- [x] Consumer mobile app (Expo) — auth, event browsing, profile, tests
+- [x] Manager mobile app (Expo) — auth, event management, company screens, tests
+- [x] Backoffice app scaffold (Next.js 14, App Router, TailwindCSS, admin layout)
+- [x] Backoffice auth guard (SUPERADMIN / SUPPORT role check)
+- [x] Backoffice user management interface
+- [x] Backoffice company management interface
+- [x] Backoffice audit log viewer
+- [x] Backoffice system health dashboard
+- [ ] Accessibility features (WCAG AA)
+- [ ] Frontend checkpoint
+
+---
+
+## Phase 7 — Background Jobs and Notifications
 
 Status: not started
 
-- [ ] Next.js web platform scaffold
-- [ ] Authentication UI (web)
-- [ ] Event browsing UI (web)
-- [ ] Manager dashboard (web)
-- [ ] Expo consumer app scaffold
-- [ ] Expo manager app scaffold
+- [ ] Oban job queue configuration
+- [ ] Email infrastructure (Swoosh, templates, workers)
+- [ ] SMS notifications (Twilio)
+- [ ] Webhook processing (Stripe, Redsys, PayPal)
+- [ ] Notification preferences
+- [ ] Image processing jobs
+- [ ] Background jobs checkpoint
 
 ---
 
-## Phase 6 — Security Hardening
+## Phase 8 — Security Hardening
 
 Status: not started
 
 - [ ] Rate limiting (Hammer + Redis)
-- [ ] GraphQL security (depth limits, complexity, introspection off)
-- [ ] CSRF and XSS protections
-- [ ] HTTPS and transport security
 - [ ] Anti-scraping measures
-- [ ] Security audit
+- [ ] Input validation and sanitization
+- [ ] Security headers
+- [ ] HTTPS and transport security
+- [ ] File upload security
+- [ ] Secrets management
+- [ ] SQL injection prevention audit
+- [ ] XSS protection
+- [ ] CSRF protection
+- [ ] Security checkpoint
 
 ---
 
-## Phase 7 — Production Readiness
+## Phase 9 — Monitoring and Observability
 
 Status: not started
 
-- [ ] Kubernetes manifests
-- [ ] Environment configuration for staging/prod
-- [ ] Database seeding for development
-- [ ] Performance testing and optimization
-- [ ] Monitoring and alerting setup
+- [ ] Structured logging (JSON format, request IDs)
+- [ ] Error tracking (Sentry)
+- [ ] Performance monitoring (telemetry, dashboards)
+- [ ] Production readiness checkpoint
 
 ---
 

@@ -50,7 +50,12 @@ const VISIBILITY_COLOR: Record<EventVisibility, string> = {
 
 function VisibilityBadge({ visibility }: { visibility: EventVisibility }) {
   return (
-    <View style={[styles.badge, { backgroundColor: VISIBILITY_COLOR[visibility] + '22' }]}>
+    <View
+      style={[styles.badge, { backgroundColor: VISIBILITY_COLOR[visibility] + '22' }]}
+      /* Announce badge value to screen readers (43.5) */
+      accessibilityLabel={`Estado: ${VISIBILITY_LABEL[visibility]}`}
+      accessibilityRole="text"
+    >
       <Text style={[styles.badgeText, { color: VISIBILITY_COLOR[visibility] }]}>
         {VISIBILITY_LABEL[visibility]}
       </Text>
@@ -100,7 +105,8 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
       style={styles.card}
       onPress={() => router.push(`/event/${event.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Ver evento ${event.title}`}
+      accessibilityLabel={`Ver evento ${event.title}, ${event.venue.name}, ${date}`}
+      accessibilityHint="Abre los detalles del evento"
     >
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle} numberOfLines={2}>
@@ -119,6 +125,8 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
             disabled={publishing}
             accessibilityRole="button"
             accessibilityLabel="Publicar evento"
+            accessibilityHint="Cambia el estado del evento a publicado"
+            accessibilityState={{ disabled: publishing, busy: publishing }}
           >
             <Text style={styles.publishBtnText}>
               {publishing ? 'Publicando\u2026' : 'Publicar'}
@@ -132,6 +140,8 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
             disabled={archiving}
             accessibilityRole="button"
             accessibilityLabel="Archivar evento"
+            accessibilityHint="Cambia el estado del evento a archivado"
+            accessibilityState={{ disabled: archiving, busy: archiving }}
           >
             <Text style={styles.archiveBtnText}>
               {archiving ? 'Archivando\u2026' : 'Archivar'}
@@ -156,7 +166,11 @@ export default function EventsScreen() {
   if (loading && !isRefreshing && events.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator
+          size="large"
+          color="#6366f1"
+          accessibilityLabel="Cargando eventos"
+        />
       </View>
     );
   }
@@ -167,33 +181,46 @@ export default function EventsScreen() {
       contentContainerStyle={styles.content}
       data={events}
       keyExtractor={(item: EventItem) => item.id}
-      renderItem={({ item }: { item: EventItem }) => <EventCard event={item} onRefetch={refetch} />}
+      renderItem={({ item }: { item: EventItem }) => (
+        <EventCard event={item} onRefetch={refetch} />
+      )}
       ListHeaderComponent={
         <View style={styles.listHeader}>
-          <Text style={styles.heading}>Mis eventos</Text>
+          {/* accessibilityRole="header" marks this as a heading (43.5) */}
+          <Text style={styles.heading} accessibilityRole="header">
+            Mis eventos
+          </Text>
           <Pressable
             style={styles.createBtn}
             onPress={() => router.push('/event/create')}
             accessibilityRole="button"
             accessibilityLabel="Crear nuevo evento"
+            accessibilityHint="Abre el formulario para crear un nuevo evento"
           >
             <Text style={styles.createBtnText}>+ Nuevo</Text>
           </Pressable>
         </View>
       }
       ListEmptyComponent={
-        <View style={styles.center}>
+        <View style={styles.center} accessibilityLiveRegion="polite">
           <Text style={styles.emptyText}>No tienes eventos todav\u00eda</Text>
           <Pressable
             style={[styles.createBtn, { marginTop: 16 }]}
             onPress={() => router.push('/event/create')}
+            accessibilityRole="button"
+            accessibilityLabel="Crear primer evento"
           >
             <Text style={styles.createBtnText}>Crear primer evento</Text>
           </Pressable>
         </View>
       }
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={refetch} tintColor="#6366f1" />
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={refetch}
+          tintColor="#6366f1"
+          accessibilityLabel="Actualizar lista de eventos"
+        />
       }
     />
   );
