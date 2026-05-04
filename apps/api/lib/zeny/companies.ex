@@ -34,6 +34,52 @@ defmodule Zeny.Companies do
     )
   end
 
+  @doc """
+  Lists all companies with optional search and cursor-based pagination.
+
+  Options:
+    - `:search` — filter by company name (case-insensitive)
+    - `:first` — number of results (default 20, max 100)
+    - `:after` — opaque cursor (base64-encoded ID) for pagination
+
+  Returns `{companies, has_next_page}`.
+  """
+  @spec list_companies(map()) :: {[Company.t()], boolean()}
+  def list_companies(opts \\ %{}) do
+    limit = min(Map.get(opts, :first, 20), 100)
+    after_cursor = Map.get(opts, :after)
+    search = Map.get(opts, :search)
+
+    after_id =
+      case after_cursor do
+        nil -> nil
+        cursor -> Base.decode64!(cursor)
+      end
+
+    query =
+      from c in Company,
+        order_by: [asc: c.name, asc: c.id]
+
+    query =
+      if search do
+        term = "%#{search}%"
+        where(query, [c], ilike(c.name, ^term))
+      else
+        query
+      end
+
+    query =
+      if after_id do
+        where(query, [c], c.id > ^after_id)
+      else
+        query
+      end
+
+    results = query |> limit(^(limit + 1)) |> Repo.all()
+    has_next = length(results) > limit
+    {Enum.take(results, limit), has_next}
+  end
+
   # ---------------------------------------------------------------------------
   # Company creation
   # ---------------------------------------------------------------------------

@@ -23,8 +23,9 @@ interface AuditLog {
 
 interface AuditLogsData {
   auditLogs: {
-    edges: { node: AuditLog; cursor: string }[];
-    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    entries: AuditLog[];
+    total: number;
+    hasNextPage: boolean;
   };
 }
 
@@ -43,7 +44,7 @@ export default function AuditLogsPage() {
   const [action, setAction] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [after, setAfter] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data, loading, error } = useQuery<AuditLogsData>(AUDIT_LOGS_QUERY, {
@@ -53,13 +54,13 @@ export default function AuditLogsPage() {
       action: action || undefined,
       from: from || undefined,
       to: to || undefined,
-      first: 25,
-      after,
+      limit: 25,
+      offset: page * 25,
     },
   });
 
-  const logs = data?.auditLogs?.edges?.map((e) => e.node) ?? [];
-  const pageInfo = data?.auditLogs?.pageInfo;
+  const logs = data?.auditLogs?.entries ?? [];
+  const hasNextPage = data?.auditLogs?.hasNextPage ?? false;
 
   const handleReset = () => {
     setUserId('');
@@ -67,7 +68,7 @@ export default function AuditLogsPage() {
     setAction('');
     setFrom('');
     setTo('');
-    setAfter(null);
+    setPage(0);
     setExpandedId(null);
   };
 
@@ -97,7 +98,7 @@ export default function AuditLogsPage() {
               type="text"
               placeholder="Filter by user ID..."
               value={userId}
-              onChange={(e) => { setUserId(e.target.value); setAfter(null); }}
+              onChange={(e) => { setUserId(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -108,7 +109,7 @@ export default function AuditLogsPage() {
             <select
               id="filter-resource-type"
               value={resourceType}
-              onChange={(e) => { setResourceType(e.target.value); setAfter(null); }}
+              onChange={(e) => { setResourceType(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {RESOURCE_TYPES.map((rt) => (
@@ -123,7 +124,7 @@ export default function AuditLogsPage() {
             <select
               id="filter-action"
               value={action}
-              onChange={(e) => { setAction(e.target.value); setAfter(null); }}
+              onChange={(e) => { setAction(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {ACTIONS.map((a) => (
@@ -139,7 +140,7 @@ export default function AuditLogsPage() {
               id="filter-from"
               type="datetime-local"
               value={from}
-              onChange={(e) => { setFrom(e.target.value); setAfter(null); }}
+              onChange={(e) => { setFrom(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -151,7 +152,7 @@ export default function AuditLogsPage() {
               id="filter-to"
               type="datetime-local"
               value={to}
-              onChange={(e) => { setTo(e.target.value); setAfter(null); }}
+              onChange={(e) => { setTo(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -261,11 +262,11 @@ export default function AuditLogsPage() {
         </table>
       </div>
 
-      {pageInfo?.hasNextPage && (
+      {hasNextPage && (
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setAfter(pageInfo.endCursor)}
+            onClick={() => setPage((p) => p + 1)}
             className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
           >
             Load more

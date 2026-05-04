@@ -26,6 +26,34 @@ defmodule ZenyWeb.Resolvers.CompanyResolver do
 
   def my_companies(_parent, _args, _ctx), do: {:error, "unauthenticated"}
 
+  @doc "Returns a paginated list of all companies. Requires SUPERADMIN or SUPPORT role."
+  def list_companies(_parent, args, _ctx) do
+    opts = %{
+      search: Map.get(args, :search),
+      first: Map.get(args, :first, 20),
+      after: Map.get(args, :after)
+    }
+
+    {companies, has_next} = Companies.list_companies(opts)
+
+    edges =
+      Enum.map(companies, fn c ->
+        %{node: c, cursor: Base.encode64(c.id)}
+      end)
+
+    {:ok,
+     %{
+       edges: edges,
+       page_info: %{
+         has_next_page: has_next,
+         end_cursor: List.last(edges) |> case do
+           nil -> nil
+           edge -> edge.cursor
+         end
+       }
+     }}
+  end
+
   # ---------------------------------------------------------------------------
   # Mutations
   # ---------------------------------------------------------------------------

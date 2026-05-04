@@ -8,7 +8,7 @@ defmodule Zeny.Accounts.Unsubscribe do
   Requirements: 41.5, 41.6, 62.6
   """
 
-  import Ecto.Query
+  import Ecto.Query, warn: false
 
   alias Zeny.Accounts.User
   alias Zeny.Repo
@@ -26,7 +26,7 @@ defmodule Zeny.Accounts.Unsubscribe do
   Returns `{:ok, token_string}` or `{:error, changeset}`.
   """
   @spec generate_token(User.t()) :: {:ok, String.t()} | {:error, Ecto.Changeset.t()}
-  def generate_token(%User{unsubscribe_token: existing} = user)
+  def generate_token(%User{unsubscribe_token: existing} = _user)
       when is_binary(existing) and existing != "" do
     {:ok, existing}
   end

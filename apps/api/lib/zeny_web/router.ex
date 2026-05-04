@@ -5,6 +5,11 @@ defmodule ZenyWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :graphql do
+    plug :accepts, ["json"]
+    plug ZenyWeb.Plugs.GraphQLContext
+  end
+
   # Health check endpoint (no authentication required)
   scope "/", ZenyWeb do
     pipe_through :api
@@ -16,7 +21,7 @@ defmodule ZenyWeb.Router do
 
   # GraphQL API
   scope "/graphql" do
-    pipe_through :api
+    pipe_through :graphql
 
     forward "/", Absinthe.Plug,
       schema: ZenyWeb.Schema,
@@ -26,7 +31,7 @@ defmodule ZenyWeb.Router do
   # GraphiQL interface (development only)
   if Mix.env() == :dev do
     scope "/graphiql" do
-      pipe_through :api
+      pipe_through :graphql
 
       forward "/", Absinthe.Plug.GraphiQL,
         schema: ZenyWeb.Schema,

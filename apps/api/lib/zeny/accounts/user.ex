@@ -25,6 +25,8 @@ defmodule Zeny.Accounts.User do
     field :locked_until, :utc_datetime
     field :failed_login_attempts, :integer, default: 0
 
+    has_many :user_company_roles, Zeny.Accounts.UserCompanyRole
+
     timestamps(type: :utc_datetime)
   end
 
