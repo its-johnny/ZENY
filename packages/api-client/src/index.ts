@@ -8,3 +8,4 @@ export * from './operations/companies';
 export * from './operations/events';
 export * from './operations/venues';
 export * from './operations/tickets';
+export * from './operations/admin';
