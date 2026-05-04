@@ -6,7 +6,7 @@ Quick reference to get `apps/web` running locally.
 
 - Node.js 20+ (Windows native)
 - Docker Desktop running (for the API + services)
-- Dependencies installed: `npm install` from repo root
+- Dependencies installed: `pnpm install` from repo root
 
 ## 1. Start Backend Services
 
@@ -25,13 +25,13 @@ GraphiQL playground: **http://localhost:4000/graphiql**
 
 ```bash
 cd apps/web
-npm run dev
+pnpm run dev
 ```
 
 Or via Nx from the repo root:
 
 ```bash
-npm exec nx run web:dev
+pnpm exec nx run web:dev
 ```
 
 Web app at **http://localhost:3000**.
@@ -75,9 +75,9 @@ NEXT_PUBLIC_WS_URL=ws://localhost:4000/socket
 ## 6. Useful Commands
 
 ```bash
-npm exec nx run web:lint        # ESLint
-npm exec nx run web:typecheck   # TypeScript check
-npm exec nx run web:build       # Production build
+pnpm exec nx run web:lint        # ESLint
+pnpm exec nx run web:typecheck   # TypeScript check
+pnpm exec nx run web:build       # Production build
 ```
 
 ## 7. Auth Flow (how tokens work)

@@ -43,7 +43,7 @@ export default function DashboardEventsPage() {
 
   if (userLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" aria-live="polite" aria-busy="true">
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
         <div className="h-12 w-64 animate-pulse rounded bg-muted" />
         <div className="space-y-2">
@@ -84,7 +84,7 @@ export default function DashboardEventsPage() {
         </div>
         {activeCompanyId && (
           <Button asChild>
-            <Link href={`/events/new?companyId=${activeCompanyId}`}>New Event</Link>
+            <Link href={/events/new?companyId=}>New Event</Link>
           </Button>
         )}
       </div>
@@ -99,6 +99,7 @@ export default function DashboardEventsPage() {
           </label>
           <select
             id="company-select"
+            aria-label="Select company"
             value={activeCompanyId}
             onChange={(e) => setSelectedCompanyId(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -113,7 +114,7 @@ export default function DashboardEventsPage() {
       )}
 
       {eventsLoading ? (
-        <div className="space-y-2">
+        <div className="space-y-2" aria-live="polite" aria-busy="true">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
           ))}
@@ -123,16 +124,16 @@ export default function DashboardEventsPage() {
           <CardContent className="py-12 text-center">
             <p className="text-sm text-foreground-secondary">No events yet.</p>
             <Button asChild className="mt-4">
-              <Link href={`/events/new?companyId=${activeCompanyId}`}>
+              <Link href={/events/new?companyId=}>
                 Create your first event
               </Link>
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2" aria-live="polite">
           {events.map((event) => (
-            <Link key={event.id} href={`/events/${event.id}`}>
+            <Link key={event.id} href={/events/}>
               <Card className="bg-background-card border-border transition-colors hover:border-primary/50 cursor-pointer">
                 <CardContent className="flex items-center justify-between py-4">
                   <div className="min-w-0">
@@ -144,7 +145,7 @@ export default function DashboardEventsPage() {
                         month: 'short',
                         year: 'numeric',
                       })}
-                      {event.category && ` · ${event.category}`}
+                      {event.category &&  · }
                     </p>
                   </div>
                   <EventVisibilityBadge visibility={event.visibility} />

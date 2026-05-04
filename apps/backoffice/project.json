@@ -1,0 +1,50 @@
+{
+  "name": "backoffice",
+  "sourceRoot": "apps/backoffice",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next dev --port 3001",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next build",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next start --port 3001",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next lint",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "jest --passWithNoTests",
+        "cwd": "apps/backoffice"
+      }
+    }
+  },
+  "tags": ["scope:backoffice", "type:app"]
+}
