@@ -477,6 +477,28 @@ defmodule Zeny.Accounts do
   end
 
   # ---------------------------------------------------------------------------
+  # Global role management
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Updates a user's global role. Only callable by SUPERADMIN.
+  Audit-logs the change BEFORE executing.
+  Returns `{:ok, user}` or `{:error, changeset}`.
+  """
+  @spec update_global_role(User.t(), String.t(), String.t()) ::
+          {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+  def update_global_role(%User{} = user, new_role, actor_id) do
+    Audit.log(actor_id, "global_role_changed", "user", user.id, %{
+      from: user.global_role,
+      to: new_role
+    })
+
+    user
+    |> User.global_role_changeset(%{global_role: new_role})
+    |> Repo.update()
+  end
+
+  # ---------------------------------------------------------------------------
   # Data export (GDPR)
   # ---------------------------------------------------------------------------
 
