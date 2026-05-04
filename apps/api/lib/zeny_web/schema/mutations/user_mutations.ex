@@ -7,6 +7,7 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
 
   use Absinthe.Schema.Notation
 
+  alias ZenyWeb.Resolvers.AdminResolver
   alias ZenyWeb.Resolvers.ProfileResolver
 
   object :user_mutations do
@@ -46,6 +47,14 @@ defmodule ZenyWeb.Schema.Mutations.UserMutations do
     field :revoke_session, non_null(:boolean) do
       arg :session_id, non_null(:id)
       resolve &ProfileResolver.revoke_session/3
+    end
+
+    @desc "Update a user's global role (SUPERADMIN only)"
+    field :update_global_role, non_null(:user) do
+      arg :user_id, non_null(:id)
+      arg :role, non_null(:global_role)
+      middleware ZenyWeb.Middleware.RequireRole, "SUPERADMIN"
+      resolve &AdminResolver.update_global_role/3
     end
   end
 end

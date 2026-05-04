@@ -147,6 +147,15 @@ defmodule Zeny.Accounts.User do
     cast(user, attrs, [:avatar_url])
   end
 
+  @doc "Changeset for updating a user's global role (SUPERADMIN only)."
+  @spec global_role_changeset(%__MODULE__{}, map()) :: Ecto.Changeset.t()
+  def global_role_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:global_role])
+    |> validate_required([:global_role])
+    |> validate_inclusion(:global_role, ["USER", "SUPPORT", "SUPERADMIN"])
+  end
+
   @doc """
   Changeset for anonymizing a deleted user's personal data.
 
