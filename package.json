@@ -3,19 +3,19 @@
   "version": "1.0.0",
   "description": "ZENY es una ticketera SaaS en la nube para gestionar eventos y venta de entradas. Ofrece un ecosistema completo con marketing, distribución, reventa segura Fan-to-Fan y control de aforos. Centrada en la experiencia móvil pero también web, combate la reventa fraudulenta con tickets digitales vinculados al smartphone y QR Cambiante.",
   "private": true,
-  "packageManager": "npm@11.6.0",
+  "packageManager": "pnpm@10.33.2+sha512.a90faf6feeab71ad6c6e57f94e0fe1a12f5dcc22cd754db40ae9593eb6a3e0b6b12e3540218bb37ae083404b1f2ce6db2a4121e979829b4aff94b99f49da1cf8",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "nx": "nx",
-    "graph": "nx graph",
-    "lint": "nx run-many --all --target=lint --parallel=3",
-    "test": "nx run-many --all --target=test --parallel=3",
-    "typecheck": "nx run-many --all --target=typecheck --parallel=3",
-    "format:check": "nx format:check",
-    "format:write": "nx format:write"
+    "nx": "pnpm exec nx",
+    "graph": "pnpm exec nx graph",
+    "lint": "pnpm exec nx run-many --all --target=lint --parallel=3",
+    "test": "pnpm exec nx run-many --all --target=test --parallel=3",
+    "typecheck": "pnpm exec nx run-many --all --target=typecheck --parallel=3",
+    "format:check": "pnpm exec nx format:check",
+    "format:write": "pnpm exec nx format:write"
   },
   "repository": {
     "type": "git",
@@ -30,6 +30,7 @@
   },
   "homepage": "https://github.com/its-johnny/ZENY#readme",
   "devDependencies": {
-    "nx": "^22.5.4"
+    "nx": "^22.5.4",
+    "nx-cloud": "^19.1.3"
   }
 }
