@@ -20,6 +20,7 @@ defmodule Zeny.Accounts.User do
     field :notification_preferences, :map, default: %{"email" => true, "push" => true, "sms" => false}
     field :global_role, :string, default: "USER"
     field :pending_email, :string
+    field :unsubscribe_token, :string
     field :verified_at, :utc_datetime
     field :locked_until, :utc_datetime
     field :failed_login_attempts, :integer, default: 0
@@ -154,6 +155,18 @@ defmodule Zeny.Accounts.User do
     |> cast(attrs, [:global_role])
     |> validate_required([:global_role])
     |> validate_inclusion(:global_role, ["USER", "SUPPORT", "SUPERADMIN"])
+  end
+
+  @doc "Changeset for setting or clearing the unsubscribe token."
+  def unsubscribe_token_changeset(user, attrs) do
+    cast(user, attrs, [:unsubscribe_token])
+  end
+
+  @doc "Changeset for updating notification_preferences (used by unsubscribe flow)."
+  def notification_preferences_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:notification_preferences])
+    |> validate_notification_preferences()
   end
 
   @doc """

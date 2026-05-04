@@ -42,7 +42,8 @@ defmodule ZenyWeb.Endpoint do
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
-    json_decoder: Phoenix.json_library()
+    json_decoder: Phoenix.json_library(),
+    body_reader: {ZenyWeb.Plugs.CacheRawBody, :read_body, []}
 
   plug Plug.MethodOverride
   plug Plug.Head

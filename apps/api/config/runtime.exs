@@ -66,6 +66,8 @@ if config_env() == :prod do
     pool_size: String.to_integer(System.get_env("REDIS_POOL_SIZE") || "5")
 
   # Configure email adapter
+  #
+  # Default: generic SMTP (works with any SMTP relay, e.g. Mailgun, Postmark, etc.)
   config :zeny, Zeny.Mailer,
     adapter: Swoosh.Adapters.SMTP,
     relay: System.get_env("SMTP_HOST"),
@@ -76,6 +78,30 @@ if config_env() == :prod do
     tls: :always,
     auth: :always,
     retries: 2
+
+  # Alternative: SendGrid
+  # Requires adding {:swoosh, "~> 1.14"} (already present) — no extra dep needed.
+  # Set the SENDGRID_API_KEY environment variable.
+  #
+  # config :zeny, Zeny.Mailer,
+  #   adapter: Swoosh.Adapters.Sendgrid,
+  #   api_key: System.get_env("SENDGRID_API_KEY")
+
+  # Alternative: AWS SES (SMTP interface)
+  # Uses the standard SMTP adapter pointed at the SES SMTP endpoint.
+  # Set SMTP_HOST to "email-smtp.<region>.amazonaws.com", SMTP_PORT to "587",
+  # and SMTP_USERNAME / SMTP_PASSWORD to your SES SMTP credentials.
+  #
+  # config :zeny, Zeny.Mailer,
+  #   adapter: Swoosh.Adapters.SMTP,
+  #   relay: System.get_env("SMTP_HOST"),          # e.g. "email-smtp.eu-west-1.amazonaws.com"
+  #   port: String.to_integer(System.get_env("SMTP_PORT") || "587"),
+  #   username: System.get_env("SMTP_USERNAME"),   # SES SMTP access key ID
+  #   password: System.get_env("SMTP_PASSWORD"),   # SES SMTP secret access key
+  #   ssl: false,
+  #   tls: :always,
+  #   auth: :always,
+  #   retries: 2
 
   # Configure S3
   config :ex_aws,
@@ -93,4 +119,10 @@ if config_env() == :prod do
     team_id: System.get_env("APPLE_TEAM_ID"),
     key_id: System.get_env("APPLE_KEY_ID"),
     private_key_path: System.get_env("APPLE_PRIVATE_KEY_PATH")
+
+  # Configure Twilio for SMS
+  config :zeny, :twilio,
+    account_sid: System.get_env("TWILIO_ACCOUNT_SID"),
+    auth_token: System.get_env("TWILIO_AUTH_TOKEN"),
+    from_number: System.get_env("TWILIO_PHONE_NUMBER") || "+15005550006"
 end

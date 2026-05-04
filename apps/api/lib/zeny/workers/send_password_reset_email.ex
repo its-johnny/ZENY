@@ -1,45 +1,38 @@
 defmodule Zeny.Workers.SendPasswordResetEmail do
-  use Oban.Worker, queue: :emails, max_attempts: 3
+  use Oban.Worker, queue: :emails, max_attempts: 5
 
-  @moduledoc "Oban worker that sends a password reset email to the user."
+  @moduledoc """
+  Oban worker that sends a password reset email to the user.
 
-  import Swoosh.Email
+  Args: `%{"email" => email, "reset_token" => token}`
 
+  Exponential backoff: 15s, 30s, 1m, 5m, 15m.
+
+  Requirements: 4.1, 40.3, 40.5
+  """
+
+  require Logger
+
+  alias Zeny.Emails.Templates
   alias Zeny.Mailer
+
+  # Exponential backoff: 15s, 30s, 1m, 5m, 15m
+  @impl Oban.Worker
+  def backoff(%Oban.Job{attempt: attempt}) do
+    trunc(:math.pow(2, attempt) * 15)
+  end
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"email" => email, "reset_token" => reset_token}}) do
-    email
-    |> build_email(reset_token)
-    |> Mailer.deliver()
+    user = %{email: email}
 
-    :ok
-  end
+    case user |> Templates.password_reset(reset_token) |> Mailer.deliver() do
+      {:ok, _} ->
+        Logger.info("Email sent", type: "password_reset", recipient: email)
+        :ok
 
-  defp build_email(to_email, reset_token) do
-    reset_url = reset_url(reset_token)
-
-    new()
-    |> to(to_email)
-    |> from({"ZENY", "noreply@zeny.es"})
-    |> subject("Reset your ZENY password")
-    |> text_body("""
-    Hi,
-
-    You requested a password reset for your ZENY account.
-
-    Click the link below to reset your password (expires in 1 hour):
-
-    #{reset_url}
-
-    If you did not request this, you can safely ignore this email.
-
-    — The ZENY Team
-    """)
-  end
-
-  defp reset_url(token) do
-    base = Application.get_env(:zeny, :web_url, "https://zeny.es")
-    "#{base}/reset-password?token=#{token}"
+      {:error, reason} ->
+        {:error, reason}
+    end
   end
 end

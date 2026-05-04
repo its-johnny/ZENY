@@ -1,11 +1,26 @@
 defmodule Zeny.Workers.SendInvitationEmail do
-  use Oban.Worker, queue: :emails, max_attempts: 3
+  use Oban.Worker, queue: :emails, max_attempts: 5
 
-  @moduledoc "Oban worker that sends a manager invitation email."
+  @moduledoc """
+  Oban worker that sends a manager invitation email.
 
-  import Swoosh.Email
+  Args: `%{"email" => email, "company_name" => name, "role" => role, "invitation_token" => token}`
 
+  Exponential backoff: 15s, 30s, 1m, 5m, 15m.
+
+  Requirements: 11.1, 40.3, 40.5
+  """
+
+  require Logger
+
+  alias Zeny.Emails.Templates
   alias Zeny.Mailer
+
+  # Exponential backoff: 15s, 30s, 1m, 5m, 15m
+  @impl Oban.Worker
+  def backoff(%Oban.Job{attempt: attempt}) do
+    trunc(:math.pow(2, attempt) * 15)
+  end
 
   @impl Oban.Worker
   def perform(%Oban.Job{
@@ -16,40 +31,13 @@ defmodule Zeny.Workers.SendInvitationEmail do
           "role" => role
         }
       }) do
-    email
-    |> build_email(token, company_name, role)
-    |> Mailer.deliver()
+    case Templates.invitation(email, company_name, role, token) |> Mailer.deliver() do
+      {:ok, _} ->
+        Logger.info("Email sent", type: "invitation", recipient: email)
+        :ok
 
-    :ok
-  end
-
-  defp build_email(to_email, token, company_name, role) do
-    accept_url = accept_url(token)
-    role_label = String.capitalize(String.downcase(role))
-
-    new()
-    |> to(to_email)
-    |> from({"ZENY", "noreply@zeny.es"})
-    |> subject("You've been invited to join #{company_name} on ZENY")
-    |> text_body("""
-    Hi,
-
-    You have been invited to join #{company_name} on ZENY as a #{role_label}.
-
-    Click the link below to accept the invitation (expires in 7 days):
-
-    #{accept_url}
-
-    If you do not have a ZENY account, you will be prompted to create one.
-
-    If you did not expect this invitation, you can safely ignore this email.
-
-    — The ZENY Team
-    """)
-  end
-
-  defp accept_url(token) do
-    base = Application.get_env(:zeny, :web_url, "https://zeny.es")
-    "#{base}/invitations/accept?token=#{token}"
+      {:error, reason} ->
+        {:error, reason}
+    end
   end
 end

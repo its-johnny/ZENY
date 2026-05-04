@@ -3,7 +3,9 @@ import Config
 # General application configuration
 config :zeny,
   ecto_repos: [Zeny.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime],
+  web_url: System.get_env("WEB_URL") || "https://zeny.es",
+  api_url: System.get_env("API_URL") || "https://api.zeny.es"
 
 # Configures the endpoint
 config :zeny, ZenyWeb.Endpoint,
@@ -39,7 +41,12 @@ config :zeny, Oban,
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
     {Oban.Plugins.Cron,
      crontab: [
-       {"0 3 * * *", Zeny.Workers.SessionCleanupWorker}
+       # Daily at 2 AM: clean up expired password reset tokens and phone verification codes
+       {"0 2 * * *", Zeny.Workers.TokenCleanupWorker},
+       # Daily at 3 AM: clean up inactive sessions and enforce session limits
+       {"0 3 * * *", Zeny.Workers.SessionCleanupWorker},
+       # Weekly on Sunday at 4 AM: database backup
+       {"0 4 * * 0", Zeny.Workers.DatabaseBackupWorker}
      ]}
   ],
   queues: [
@@ -55,6 +62,17 @@ config :zeny, Oban,
 # Configure Swoosh for email
 config :zeny, Zeny.Mailer,
   adapter: Swoosh.Adapters.Local
+
+# Centralised from-address used by all email workers
+config :zeny, :email,
+  from_name: "ZENY",
+  from_address: "noreply@zeny.es"
+
+# Configure Twilio for SMS (dev/test defaults — no real credentials)
+config :zeny, :twilio,
+  account_sid: nil,
+  auth_token: nil,
+  from_number: System.get_env("TWILIO_PHONE_NUMBER") || "+15005550006"
 
 # Configure ExAws for S3
 config :ex_aws,
