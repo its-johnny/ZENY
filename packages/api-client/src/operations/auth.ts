@@ -46,6 +46,7 @@ export const REFRESH_TOKEN_MUTATION = gql`
         id
         email
         username
+        globalRole
       }
     }
   }
