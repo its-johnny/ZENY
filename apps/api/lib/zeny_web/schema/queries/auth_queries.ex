@@ -16,11 +16,11 @@ defmodule ZenyWeb.Schema.Queries.AuthQueries do
       resolve fn _parent, _args, ctx ->
         case ctx do
           %{context: %{current_user: user}} ->
-            user = Zeny.Repo.preload(user, :user_company_roles)
+            user = Zeny.Repo.preload(user, user_company_roles: :company)
 
             company_roles =
               Enum.map(user.user_company_roles, fn ucr ->
-                %{company_id: ucr.company_id, role: ucr.role, created_at: ucr.created_at}
+                %{company_id: ucr.company_id, company: ucr.company, role: ucr.role, created_at: ucr.created_at}
               end)
 
             enriched =

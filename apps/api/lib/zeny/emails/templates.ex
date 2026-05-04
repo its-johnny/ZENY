@@ -313,7 +313,7 @@ defmodule Zeny.Emails.Templates do
   # Shared HTML layout (inline CSS, max-width 600px)
   # ---------------------------------------------------------------------------
 
-  defp html_layout(content, unsubscribe_url \\ nil) do
+  defp html_layout(content, unsubscribe_url) do
     year = Date.utc_today().year
 
     """

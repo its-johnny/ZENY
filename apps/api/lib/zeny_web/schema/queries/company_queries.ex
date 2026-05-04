@@ -7,6 +7,7 @@ defmodule ZenyWeb.Schema.Queries.CompanyQueries do
 
   use Absinthe.Schema.Notation
 
+  alias ZenyWeb.Middleware.RequireRole
   alias ZenyWeb.Resolvers.CompanyResolver
 
   object :company_queries do
@@ -19,6 +20,16 @@ defmodule ZenyWeb.Schema.Queries.CompanyQueries do
     @desc "List all companies the authenticated user belongs to"
     field :my_companies, non_null(list_of(non_null(:company))) do
       resolve &CompanyResolver.my_companies/3
+    end
+
+    @desc "Returns a paginated list of all companies. Requires SUPERADMIN or SUPPORT role."
+    field :companies, non_null(:company_connection) do
+      arg :search, :string
+      arg :first, :integer
+      arg :after, :string
+
+      middleware RequireRole, "SUPPORT"
+      resolve &CompanyResolver.list_companies/3
     end
   end
 end

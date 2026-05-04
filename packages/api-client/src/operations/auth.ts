@@ -27,6 +27,7 @@ export const LOGIN_MUTATION = gql`
         globalRole
         companyRoles {
           role
+          companyId
           company {
             id
             name

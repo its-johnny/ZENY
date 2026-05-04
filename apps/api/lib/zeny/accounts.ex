@@ -38,6 +38,53 @@ defmodule Zeny.Accounts do
   def get_user_by_email(email), do: Repo.get_by(User, email: email)
 
   @doc """
+  Lists users with optional search and cursor-based pagination.
+
+  Options:
+    - `:search` — filter by email or username (case-insensitive)
+    - `:first` — number of results (default 20, max 100)
+    - `:after` — opaque cursor (base64-encoded ID) for pagination
+
+  Returns `{users, has_next_page}`.
+  """
+  @spec list_users(map()) :: {[User.t()], boolean()}
+  def list_users(opts \\ %{}) do
+    limit = min(Map.get(opts, :first, 20), 100)
+    after_cursor = Map.get(opts, :after)
+    search = Map.get(opts, :search)
+
+    after_id =
+      case after_cursor do
+        nil -> nil
+        cursor -> Base.decode64!(cursor)
+      end
+
+    query =
+      from u in User,
+        order_by: [asc: u.inserted_at, asc: u.id]
+
+    query =
+      if search do
+        term = "%#{search}%"
+        where(query, [u], ilike(u.email, ^term) or ilike(u.username, ^term))
+      else
+        query
+      end
+
+    query =
+      if after_id do
+        where(query, [u], u.id > ^after_id)
+      else
+        query
+      end
+
+    # Fetch one extra to determine has_next_page
+    results = query |> limit(^(limit + 1)) |> Repo.all()
+    has_next = length(results) > limit
+    {Enum.take(results, limit), has_next}
+  end
+
+  @doc """
   Authenticates a user by email and password.
 
   Returns:

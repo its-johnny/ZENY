@@ -12,7 +12,7 @@ defmodule Zeny.Accounts.UserCompanyRole do
   schema "user_company_roles" do
     field :role, :string
     belongs_to :user, Zeny.Accounts.User
-    field :company_id, :binary_id
+    belongs_to :company, Zeny.Companies.Company
 
     field :created_at, :utc_datetime
   end

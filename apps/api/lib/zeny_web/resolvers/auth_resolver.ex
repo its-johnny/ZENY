@@ -69,7 +69,14 @@ defmodule ZenyWeb.Resolvers.AuthResolver do
   @doc "Issues a new access/refresh token pair from a valid refresh token."
   def refresh_token(_parent, %{refresh_token: token}, _ctx) do
     case Accounts.refresh_tokens(token) do
-      {:ok, tokens} -> {:ok, tokens}
+      {:ok, tokens} ->
+        # Load the user from the new access token to include in the payload
+        case Zeny.Auth.Tokens.verify_access_token(tokens.access_token) do
+          {:ok, user, _claims} ->
+            {:ok, Map.put(tokens, :user, enrich_user(user))}
+          _ ->
+            {:ok, Map.put(tokens, :user, nil)}
+        end
       {:error, :invalid_token} -> {:error, "invalid_token"}
     end
   end
@@ -200,11 +207,11 @@ defmodule ZenyWeb.Resolvers.AuthResolver do
   end
 
   defp enrich_user(user) do
-    user = Zeny.Repo.preload(user, :user_company_roles)
+    user = Zeny.Repo.preload(user, user_company_roles: :company)
 
     company_roles =
       Enum.map(user.user_company_roles, fn ucr ->
-        %{company_id: ucr.company_id, role: ucr.role, created_at: ucr.created_at}
+        %{company_id: ucr.company_id, company: ucr.company, role: ucr.role, created_at: ucr.created_at}
       end)
 
     user

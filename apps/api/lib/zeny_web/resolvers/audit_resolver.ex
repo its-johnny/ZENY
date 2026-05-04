@@ -7,19 +7,59 @@ defmodule ZenyWeb.Resolvers.AuditResolver do
   Requirements: 27.6
   """
 
+  import Ecto.Query
+
+  alias Zeny.Accounts.User
   alias Zeny.Audit
+  alias Zeny.Repo
 
   @doc "Returns a paginated list of audit log entries with optional filters."
   def list_audit_logs(_parent, args, _resolution) do
     filters = build_filters(args)
-    entries = Audit.query_logs(filters)
+    limit = min(Map.get(args, :limit, 25), 200)
+    offset = Map.get(args, :offset, 0)
+
+    filters_with_pagination = Map.merge(filters, %{limit: limit, offset: offset})
+    entries = Audit.query_logs(filters_with_pagination)
     total = Audit.count_logs(filters)
-    {:ok, %{entries: entries, total: total}}
+
+    # Enrich entries with user info
+    enriched = enrich_with_users(entries)
+
+    has_next_page = offset + length(entries) < total
+
+    {:ok, %{entries: enriched, total: total, has_next_page: has_next_page}}
   end
 
   # ---------------------------------------------------------------------------
   # Private helpers
   # ---------------------------------------------------------------------------
+
+  defp enrich_with_users(entries) do
+    user_ids =
+      entries
+      |> Enum.map(& &1.user_id)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+
+    users_by_id =
+      if user_ids == [] do
+        %{}
+      else
+        Repo.all(from u in User, where: u.id in ^user_ids, select: {u.id, u})
+        |> Map.new()
+      end
+
+    Enum.map(entries, fn entry ->
+      user =
+        case Map.get(users_by_id, entry.user_id) do
+          nil -> nil
+          u -> %{id: u.id, email: u.email, username: u.username}
+        end
+
+      Map.put(entry, :user, user)
+    end)
+  end
 
   defp build_filters(args) do
     %{}
@@ -28,8 +68,6 @@ defmodule ZenyWeb.Resolvers.AuditResolver do
     |> maybe_put(:action, Map.get(args, :action))
     |> maybe_put(:from, Map.get(args, :from))
     |> maybe_put(:to, Map.get(args, :to))
-    |> maybe_put(:limit, Map.get(args, :limit))
-    |> maybe_put(:offset, Map.get(args, :offset))
   end
 
   defp maybe_put(map, _key, nil), do: map

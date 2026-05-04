@@ -72,6 +72,7 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
   @desc "A company role assignment for a user"
   object :company_role do
     field :company_id, non_null(:id)
+    field :company, non_null(:company)
     field :role, non_null(:company_role_type)
     field :created_at, non_null(:datetime)
   end
@@ -116,6 +117,7 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
   object :refresh_token_payload do
     field :access_token, non_null(:string)
     field :refresh_token, non_null(:string)
+    field :user, non_null(:user)
   end
 
   @desc "2FA setup payload with QR code and backup codes"

@@ -104,10 +104,10 @@ export const AUDIT_LOGS_QUERY = gql`
     $userId: ID
     $resourceType: String
     $action: String
-    $from: DateTime
-    $to: DateTime
-    $first: Int
-    $after: String
+    $from: String
+    $to: String
+    $limit: Int
+    $offset: Int
   ) {
     auditLogs(
       userId: $userId
@@ -115,29 +115,24 @@ export const AUDIT_LOGS_QUERY = gql`
       action: $action
       from: $from
       to: $to
-      first: $first
-      after: $after
+      limit: $limit
+      offset: $offset
     ) {
-      edges {
-        node {
+      entries {
+        id
+        action
+        resourceType
+        resourceId
+        metadata
+        createdAt
+        user {
           id
-          action
-          resourceType
-          resourceId
-          metadata
-          createdAt
-          user {
-            id
-            email
-            username
-          }
+          email
+          username
         }
-        cursor
       }
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
+      total
+      hasNextPage
     }
   }
 `;
