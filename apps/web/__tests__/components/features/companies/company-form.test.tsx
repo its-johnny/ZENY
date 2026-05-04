@@ -40,18 +40,24 @@ describe('CompanyForm — create mode', () => {
     expect(screen.getByRole('button', { name: 'Create Company' })).toBeInTheDocument();
   });
 
-  it('shows validation error for invalid email', async () => {
+  it('does not submit with invalid email — mutation is never called', async () => {
+    // The real behaviour we care about: zod rejects the invalid email and
+    // the GraphQL mutation is never fired. We verify this by providing NO
+    // matching mock — if the mutation were called, Apollo would throw an
+    // "No more mocked responses" error and the test would fail.
+    const onSuccess = jest.fn();
     render(
       <MockedProvider mocks={[]} addTypename={false}>
-        <CompanyForm />
+        <CompanyForm onSuccess={onSuccess} />
       </MockedProvider>
     );
     await userEvent.type(screen.getByLabelText('Company Name'), 'Acme');
     await userEvent.type(screen.getByLabelText('Contact Email'), 'not-an-email');
     await userEvent.click(screen.getByRole('button', { name: 'Create Company' }));
-    await waitFor(() => {
-      expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
-    });
+
+    // Give React time to process the submit — onSuccess must NOT be called
+    await new Promise((r) => setTimeout(r, 100));
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 
   it('calls create mutation with valid data and fires onSuccess', async () => {

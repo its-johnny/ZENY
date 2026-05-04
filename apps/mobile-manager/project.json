@@ -1,0 +1,32 @@
+{
+  "name": "mobile-manager",
+  "sourceRoot": "apps/mobile-manager",
+  "projectType": "application",
+  "targets": {
+    "start": {
+      "executor": "nx:run-script",
+      "options": { "script": "start" }
+    },
+    "android": {
+      "executor": "nx:run-script",
+      "options": { "script": "android" }
+    },
+    "ios": {
+      "executor": "nx:run-script",
+      "options": { "script": "ios" }
+    },
+    "lint": {
+      "executor": "nx:run-script",
+      "options": { "script": "lint" }
+    },
+    "typecheck": {
+      "executor": "nx:run-script",
+      "options": { "script": "typecheck" }
+    },
+    "test": {
+      "executor": "nx:run-script",
+      "options": { "script": "test" }
+    }
+  },
+  "tags": ["scope:mobile", "type:app"]
+}

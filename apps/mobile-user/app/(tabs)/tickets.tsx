@@ -45,14 +45,14 @@ export default function TicketsScreen() {
       style={styles.container}
       contentContainerStyle={styles.content}
       data={tickets}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item: Ticket) => item.id}
       ListHeaderComponent={<Text style={styles.heading}>Mis tickets</Text>}
       ListEmptyComponent={
         <View style={styles.center}>
-          <Text style={styles.emptyText}>No tienes tickets todavía</Text>
+          <Text style={styles.emptyText}>No tienes tickets todav\u00eda</Text>
         </View>
       }
-      renderItem={({ item }) => {
+      renderItem={({ item }: { item: Ticket }) => {
         const { text, color } = statusLabel(item.status);
         const date = new Date(item.event.startDate).toLocaleDateString('es-ES', {
           day: 'numeric',

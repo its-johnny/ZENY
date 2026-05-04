@@ -26,7 +26,7 @@ export function EventFilters() {
       } else {
         params.delete(key);
       }
-      params.delete('page'); // reset pagination on filter change
+      params.delete('page');
       router.push(`/events?${params.toString()}`);
     },
     [router, searchParams]
@@ -38,57 +38,87 @@ export function EventFilters() {
   const currentDateTo = searchParams.get('dateTo') ?? '';
 
   return (
-    <div className="space-y-4">
-      <Input
-        type="search"
-        placeholder="Search events..."
-        defaultValue={currentSearch}
-        onChange={(e) => {
-          const val = e.target.value;
-          const timer = setTimeout(() => updateParam('search', val || null), 400);
-          return () => clearTimeout(timer);
-        }}
-        className="bg-background-surface border-border"
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={!currentCategory ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => updateParam('category', null)}
-        >
-          All
-        </Button>
-        {CATEGORIES.map((cat) => (
+    /* role="search" marks this as a search landmark (43.1) */
+    <div className="space-y-4" role="search" aria-label="Filter events">
+      {/* Explicit label for search input (43.2) */}
+      <div>
+        <label htmlFor="event-search" className="sr-only">
+          Search events
+        </label>
+        <Input
+          id="event-search"
+          type="search"
+          placeholder="Search events..."
+          defaultValue={currentSearch}
+          onChange={(e) => {
+            const val = e.target.value;
+            const timer = setTimeout(() => updateParam('search', val || null), 400);
+            return () => clearTimeout(timer);
+          }}
+          className="bg-background-surface border-border"
+        />
+      </div>
+
+      {/* fieldset/legend groups category buttons for screen readers (43.1, 43.2) */}
+      <fieldset>
+        <legend className="text-xs font-medium text-foreground-secondary mb-2">
+          Category
+        </legend>
+        <div className="flex flex-wrap gap-2">
           <Button
-            key={cat}
-            variant={currentCategory === cat ? 'default' : 'outline'}
+            variant={!currentCategory ? 'default' : 'outline'}
             size="sm"
-            onClick={() => updateParam('category', cat)}
+            onClick={() => updateParam('category', null)}
+            aria-pressed={!currentCategory}
           >
-            {cat}
+            All
           </Button>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <div className="flex-1">
-          <label className="text-xs text-foreground-secondary mb-1 block">From</label>
-          <Input
-            type="date"
-            value={currentDateFrom}
-            onChange={(e) => updateParam('dateFrom', e.target.value || null)}
-            className="bg-background-surface border-border"
-          />
+          {CATEGORIES.map((cat) => (
+            <Button
+              key={cat}
+              variant={currentCategory === cat ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => updateParam('category', cat)}
+              aria-pressed={currentCategory === cat}
+            >
+              {cat}
+            </Button>
+          ))}
         </div>
-        <div className="flex-1">
-          <label className="text-xs text-foreground-secondary mb-1 block">To</label>
-          <Input
-            type="date"
-            value={currentDateTo}
-            onChange={(e) => updateParam('dateTo', e.target.value || null)}
-            className="bg-background-surface border-border"
-          />
+      </fieldset>
+
+      {/* Date range with explicit htmlFor labels (43.2) */}
+      <fieldset>
+        <legend className="text-xs font-medium text-foreground-secondary mb-2">
+          Date range
+        </legend>
+        <div className="flex gap-2">
+          <div className="flex-1">
+            <label htmlFor="date-from" className="text-xs text-foreground-secondary mb-1 block">
+              From
+            </label>
+            <Input
+              id="date-from"
+              type="date"
+              value={currentDateFrom}
+              onChange={(e) => updateParam('dateFrom', e.target.value || null)}
+              className="bg-background-surface border-border"
+            />
+          </div>
+          <div className="flex-1">
+            <label htmlFor="date-to" className="text-xs text-foreground-secondary mb-1 block">
+              To
+            </label>
+            <Input
+              id="date-to"
+              type="date"
+              value={currentDateTo}
+              onChange={(e) => updateParam('dateTo', e.target.value || null)}
+              className="bg-background-surface border-border"
+            />
+          </div>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

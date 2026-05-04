@@ -31,11 +31,27 @@ function EventCard({ event }: { event: Event }) {
   });
 
   return (
-    <Pressable style={styles.card} onPress={() => router.push(`/event/${event.id}`)}>
-      <View style={[styles.cardImage, styles.cardImagePlaceholder]} />
+    <Pressable
+      style={styles.card}
+      onPress={() => router.push(`/event/${event.id}`)}
+      /* Screen reader support — VoiceOver / TalkBack (43.5) */
+      accessibilityRole="button"
+      accessibilityLabel={`${event.title}, ${event.venue.name}, ${date}`}
+      accessibilityHint="Opens event details"
+    >
+      {/* Cover placeholder — decorative, hidden from screen readers (43.5) */}
+      <View
+        style={[styles.cardImage, styles.cardImagePlaceholder]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
       <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={2}>{event.title}</Text>
-        <Text style={styles.cardVenue} numberOfLines={1}>{event.venue.name}</Text>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {event.title}
+        </Text>
+        <Text style={styles.cardVenue} numberOfLines={1}>
+          {event.venue.name}
+        </Text>
         <Text style={styles.cardDate}>{date}</Text>
       </View>
     </Pressable>
@@ -55,7 +71,12 @@ export default function HomeScreen() {
   if (loading && !isRefreshing && events.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator
+          testID="loading"
+          size="large"
+          color="#6366f1"
+          accessibilityLabel="Loading events"
+        />
       </View>
     );
   }
@@ -65,16 +86,26 @@ export default function HomeScreen() {
       style={styles.container}
       contentContainerStyle={styles.content}
       data={events}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <EventCard event={item} />}
-      ListHeaderComponent={<Text style={styles.heading}>Eventos próximos</Text>}
+      keyExtractor={(item: Event) => item.id}
+      renderItem={({ item }: { item: Event }) => <EventCard event={item} />}
+      ListHeaderComponent={
+        /* accessibilityRole="header" marks this as a heading for TalkBack (43.5) */
+        <Text style={styles.heading} accessibilityRole="header">
+          Eventos próximos
+        </Text>
+      }
       ListEmptyComponent={
-        <View style={styles.center}>
+        <View style={styles.center} accessibilityLiveRegion="polite">
           <Text style={styles.emptyText}>No hay eventos disponibles</Text>
         </View>
       }
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={refetch} tintColor="#6366f1" />
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={refetch}
+          tintColor="#6366f1"
+          accessibilityLabel="Pull to refresh events"
+        />
       }
     />
   );

@@ -66,12 +66,19 @@ export default function RegisterScreen() {
         <Text style={styles.title}>ZENY</Text>
         <Text style={styles.subtitle}>Crea tu cuenta</Text>
 
-        {([
-          { name: 'username' as const, placeholder: 'Nombre de usuario' },
-          { name: 'email' as const, placeholder: 'Email', keyboardType: 'email-address' as const },
-          { name: 'password' as const, placeholder: 'Contraseña', secure: true },
-          { name: 'confirmPassword' as const, placeholder: 'Confirmar contraseña', secure: true },
-        ] as const).map(({ name, placeholder, secure, keyboardType }) => (
+        {(
+          [
+            { name: 'username' as const, placeholder: 'Nombre de usuario', secure: false, keyboardType: 'default' as const },
+            { name: 'email' as const, placeholder: 'Email', secure: false, keyboardType: 'email-address' as const },
+            { name: 'password' as const, placeholder: 'Contrase\u00f1a', secure: true, keyboardType: 'default' as const },
+            { name: 'confirmPassword' as const, placeholder: 'Confirmar contrase\u00f1a', secure: true, keyboardType: 'default' as const },
+          ] satisfies Array<{
+            name: keyof RegisterForm;
+            placeholder: string;
+            secure: boolean;
+            keyboardType: 'default' | 'email-address';
+          }>
+        ).map(({ name, placeholder, secure, keyboardType }) => (
           <Controller
             key={name}
             control={control}
@@ -82,7 +89,7 @@ export default function RegisterScreen() {
                   style={[styles.input, errors[name] && styles.inputError]}
                   placeholder={placeholder}
                   secureTextEntry={secure}
-                  keyboardType={keyboardType ?? 'default'}
+                  keyboardType={keyboardType}
                   autoCapitalize={name === 'email' ? 'none' : 'none'}
                   onBlur={onBlur}
                   onChangeText={onChange}

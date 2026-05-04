@@ -181,8 +181,8 @@ export function ProfileForm({ user }: ProfileFormProps) {
           </div>
         </div>
 
-        {serverError && <p className="text-sm text-destructive">{serverError}</p>}
-        {saved && <p className="text-sm text-green-600">Changes saved successfully.</p>}
+        {serverError && <p className="text-sm text-destructive" role="alert">{serverError}</p>}
+        {saved && <p className="text-sm text-success" role="status">Changes saved successfully.</p>}
 
         <Button type="submit" disabled={loading}>
           {loading ? 'Saving…' : 'Save Changes'}

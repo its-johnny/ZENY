@@ -134,3 +134,36 @@ export const SEARCH_EVENTS_QUERY = gql`
     }
   }
 `;
+
+/**
+ * Query for manager's company events — includes all visibility states (draft, published, archived).
+ * Used by mobile-manager events list screen.
+ */
+export const MY_COMPANY_EVENTS_QUERY = gql`
+  query MyCompanyEvents($first: Int, $after: String) {
+    myCompanyEvents(first: $first, after: $after) {
+      edges {
+        node {
+          id
+          title
+          startDate
+          endDate
+          visibility
+          venue {
+            id
+            name
+          }
+          company {
+            id
+            name
+          }
+        }
+        cursor
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;

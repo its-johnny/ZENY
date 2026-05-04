@@ -51,8 +51,8 @@ export const UPDATE_PROFILE_MUTATION = gql`
 `;
 
 export const UPLOAD_AVATAR_MUTATION = gql`
-  mutation UploadAvatar($file: Upload!) {
-    uploadAvatar(file: $file) {
+  mutation UploadAvatar($content: String!, $contentType: String!) {
+    uploadAvatar(content: $content, contentType: $contentType) {
       id
       avatarUrl
     }

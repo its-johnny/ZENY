@@ -20,6 +20,9 @@ export function EventVisibilityBadge({ visibility }: EventVisibilityBadgeProps) 
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[visibility]}`}
+      /* role="status" lets screen readers announce the visibility state (43.2) */
+      role="status"
+      aria-label={`Event status: ${labels[visibility]}`}
     >
       {labels[visibility]}
     </span>
