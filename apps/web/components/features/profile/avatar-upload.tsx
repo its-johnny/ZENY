@@ -73,11 +73,16 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
           size="sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={loading}
+          aria-label={loading ? 'Uploading photo' : 'Change profile photo'}
         >
           {loading ? 'Uploading…' : 'Change Photo'}
         </Button>
-        <p className="text-xs text-foreground-secondary">JPEG, PNG or WebP · Max 5 MB</p>
-        {uploadError && <p className="text-xs text-destructive">{uploadError}</p>}
+        <p className="text-xs text-foreground-secondary" id="avatar-hint">
+          JPEG, PNG or WebP · Max 5 MB
+        </p>
+        {uploadError && (
+          <p className="text-xs text-destructive" role="alert">{uploadError}</p>
+        )}
       </div>
 
       <input
@@ -86,6 +91,8 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={handleFileChange}
+        aria-label="Upload profile photo"
+        aria-describedby="avatar-hint"
       />
     </div>
   );

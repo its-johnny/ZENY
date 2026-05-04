@@ -10,7 +10,11 @@ export default function EventDetailScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator
+          size="large"
+          color="#6366f1"
+          accessibilityLabel="Cargando evento"
+        />
       </View>
     );
   }
@@ -19,7 +23,11 @@ export default function EventDetailScreen() {
 
   if (!event) {
     return (
-      <View style={styles.center}>
+      <View
+        style={styles.center}
+        accessibilityLiveRegion="assertive"
+        accessibilityLabel="Evento no encontrado"
+      >
         <Text style={styles.notFound}>Evento no encontrado</Text>
       </View>
     );
@@ -34,32 +42,57 @@ export default function EventDetailScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      <View style={[styles.cover, styles.coverPlaceholder]} />
+      {/* Cover placeholder — decorative, hidden from screen readers (43.5) */}
+      <View
+        style={[styles.cover, styles.coverPlaceholder]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
 
       <View style={styles.body}>
-        <Text style={styles.title}>{event.title}</Text>
-        <Text style={styles.date}>{date}</Text>
+        {/* accessibilityRole="header" marks the title as a heading (43.5) */}
+        <Text style={styles.title} accessibilityRole="header">
+          {event.title}
+        </Text>
+        <Text style={styles.date} accessibilityLabel={`Fecha: ${date}`}>
+          {date}
+        </Text>
 
-        <View style={styles.venueRow}>
+        <View
+          style={styles.venueRow}
+          accessibilityLabel={`Lugar: ${event.venue.name}, ${event.venue.address}`}
+        >
           <Text style={styles.venueName}>{event.venue.name}</Text>
           <Text style={styles.venueAddress}>{event.venue.address}</Text>
         </View>
 
         {event.description && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sobre el evento</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Sobre el evento
+            </Text>
             <Text style={styles.description}>{event.description}</Text>
           </View>
         )}
 
         {event.category && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Categoría</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Categoría
+            </Text>
             <Text style={styles.description}>{event.category}</Text>
           </View>
         )}
 
-        <Pressable style={styles.buyBtn}>
+        {/* Buy button — disabled until purchase flow is implemented (43.5) */}
+        <Pressable
+          style={[styles.buyBtn, { opacity: 0.5 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Comprar entradas"
+          accessibilityHint="Abre el proceso de compra de entradas"
+          accessibilityState={{ disabled: true }}
+          disabled
+        >
           <Text style={styles.buyBtnText}>Comprar entradas</Text>
         </Pressable>
       </View>
@@ -80,7 +113,14 @@ const styles = StyleSheet.create({
   venueName: { fontSize: 16, fontWeight: '600', color: '#374151' },
   venueAddress: { fontSize: 14, color: '#9ca3af', marginTop: 2 },
   section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#9ca3af',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 12,
+  },
   description: { fontSize: 15, color: '#374151', lineHeight: 22 },
   buyBtn: {
     backgroundColor: '#6366f1',
