@@ -54,7 +54,7 @@ defmodule Zeny.Workers.ProcessImage do
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"user_id" => user_id, "source_key" => source_key}}) do
     with {:ok, binary} <- download(source_key),
-         {:ok, image} <- Image.from_binary(binary),
+         {:ok, image} <- image_from_binary(binary),
          {:ok, variant_urls} <- process_and_upload_variants(image, user_id) do
       medium_url = Map.get(variant_urls, :medium)
 
@@ -100,8 +100,28 @@ defmodule Zeny.Workers.ProcessImage do
   end
 
   defp encode_variant(image, size) do
-    with {:ok, resized} <- Image.thumbnail(image, size, fit: :cover) do
-      Image.write(resized, :memory, suffix: ".webp", strip_metadata: true)
+    image_mod = image_module()
+
+    with {:ok, resized} <- image_mod.thumbnail(image, size, fit: :cover) do
+      image_mod.write(resized, :memory, suffix: ".webp", strip_metadata: true)
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Image library wrappers (runtime dispatch to avoid compile-time NIF dependency)
+  # ---------------------------------------------------------------------------
+
+  defp image_from_binary(binary) do
+    image_module().from_binary(binary)
+  end
+
+  # Returns the Image module if available, raises otherwise.
+  # Using a function instead of a module attribute so it's resolved at runtime.
+  defp image_module do
+    if Code.ensure_loaded?(Image) do
+      Image
+    else
+      raise "Image library (vix/libvips) is not available on this platform"
     end
   end
 

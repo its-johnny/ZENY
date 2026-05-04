@@ -11,6 +11,7 @@ defmodule ZenyWeb.Router do
 
     get "/health", HealthController, :index
     get "/metrics", MetricsController, :index
+    get "/unsubscribe", UnsubscribeController, :unsubscribe
   end
 
   # GraphQL API

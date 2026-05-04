@@ -1,5 +1,5 @@
 defmodule Zeny.Workers.SendAccountDeletionEmail do
-  use Oban.Worker, queue: :emails, max_attempts: 3
+  use Oban.Worker, queue: :emails, max_attempts: 5
 
   @moduledoc """
   Oban worker that sends an account deletion confirmation email.
@@ -12,42 +12,45 @@ defmodule Zeny.Workers.SendAccountDeletionEmail do
   - `"email"` — email address to send the confirmation to (captured before
     anonymization so the address is still available).
 
-  Requirements: 9.7
+  If the user record is not found (already anonymized), a minimal map is
+  built from the args so the email can still be delivered.
+
+  Exponential backoff: 15s, 30s, 1m, 5m, 15m.
+
+  Requirements: 9.7, 40.3, 40.5
   """
 
-  import Swoosh.Email
+  require Logger
 
+  alias Zeny.Accounts
+  alias Zeny.Emails.Templates
   alias Zeny.Mailer
 
+  # Exponential backoff: 15s, 30s, 1m, 5m, 15m
   @impl Oban.Worker
-  @doc "Sends the account deletion confirmation email."
-  def perform(%Oban.Job{args: %{"email" => email, "user_id" => _user_id}}) do
-    email
-    |> build_email()
-    |> Mailer.deliver()
-
-    :ok
+  def backoff(%Oban.Job{attempt: attempt}) do
+    trunc(:math.pow(2, attempt) * 15)
   end
 
-  defp build_email(to_email) do
-    new()
-    |> to(to_email)
-    |> from({"ZENY", "noreply@zeny.es"})
-    |> subject("Your ZENY account has been deleted")
-    |> text_body("""
-    Hi,
+  @impl Oban.Worker
+  def perform(%Oban.Job{args: %{"email" => email, "user_id" => user_id}}) do
+    user =
+      case Accounts.get_user(user_id) do
+        nil ->
+          # Account may already be anonymized — build minimal map from args
+          %{email: email, username: "User"}
 
-    We have received your account deletion request and your ZENY account
-    has been permanently deleted.
+        found ->
+          found
+      end
 
-    Your personal data has been anonymized in accordance with our Privacy
-    Policy and GDPR obligations. Audit logs are retained for compliance
-    purposes as required by law.
+    case user |> Templates.account_deletion() |> Mailer.deliver() do
+      {:ok, _} ->
+        Logger.info("Email sent", type: "account_deletion", recipient: email)
+        :ok
 
-    If you did not request this deletion, please contact support immediately
-    at support@zeny.es.
-
-    — The ZENY Team
-    """)
+      {:error, reason} ->
+        {:error, reason}
+    end
   end
 end

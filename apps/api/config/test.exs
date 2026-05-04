@@ -21,6 +21,11 @@ config :zeny, ZenyWeb.Endpoint,
   secret_key_base: "test_secret_key_base_at_least_64_bytes_long_for_testing_purposes_only",
   server: false
 
+# Override web_url and api_url for tests
+config :zeny,
+  web_url: "http://localhost:3000",
+  api_url: "http://localhost:4000"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
@@ -29,6 +34,9 @@ config :phoenix, :plug_init_mode, :runtime
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
+
+# Use the test adapter so emails can be asserted in tests
+config :zeny, Zeny.Mailer, adapter: Swoosh.Adapters.Test
 
 # Configure bcrypt to use faster hashing for tests
 config :bcrypt_elixir, :log_rounds, 4
@@ -66,3 +74,9 @@ config :ex_aws, :s3,
   host: "localhost",
   port: 4566,
   region: "us-east-1"
+
+# Configure Twilio for test — no real credentials, uses test magic number
+config :zeny, :twilio,
+  account_sid: nil,
+  auth_token: nil,
+  from_number: "+15005550006"
