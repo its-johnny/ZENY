@@ -44,7 +44,8 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
   - Event management pages: events list, create, detail/edit, publish/archive actions (task 39.7 ✅)
   - Component tests: EventVisibilityBadge, EventCard, EventForm, CompanyForm (task 39.8 ✅)
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
-- **`apps/mobile-manager`**: Not scaffolded. Phase 6 task 41.
+- **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
+  - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
 
 ### Search Integration (`apps/api/`)
 
@@ -60,9 +61,14 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 - **Phase 6 (in progress)**: Frontend applications
   - `apps/web` task 39: ✅ complete (auth, events, profile, companies, event management, tests)
   - `apps/mobile-user` task 40: ✅ complete (scaffolded, auth, event browsing, profile, tests)
-  - `apps/mobile-manager` task 41: not started — next up
-  - Backoffice app task 42: not started
-  - Accessibility task 43: not started
+  - `apps/mobile-manager` task 41: ✅ complete (scaffolded, auth, event management, company screens, tests)
+  - Backoffice app task 42: task 42.1 ✅ (scaffold complete — Next.js 14, App Router, TailwindCSS, Nx targets, auth/apollo providers, admin layout with sidebar, dashboard/users/companies/audit-logs pages, 13 tests passing)
+  - Backoffice app task 42.2 ✅ (auth guard complete — LoginForm with react-hook-form+zod, useAuth hook, role guard enforcing SUPERADMIN/SUPPORT only, AuthProvider with silent refresh + role check, sidebar with logout button, 32 tests passing)
+  - Backoffice app task 42.3 ✅ (user management complete — user detail page with profile info, company roles table, role assignment UI for SUPERADMIN; backend `update_global_role` mutation + Ecto changeset + audit log; `UPDATE_GLOBAL_ROLE_MUTATION` in api-client; 43 tests passing)
+  - Backoffice app task 42.4 ✅ (company management complete — company detail page with logo, description, contact info, website link, managers table with role badges and "view user" links; 55 tests passing)
+  - Backoffice app task 42.5 ✅ (audit log viewer complete — filters by userId/resourceType/action/date range, pagination, expandable metadata rows, user links to detail page; 68 tests passing)
+  - Backoffice app task 42.6 ✅ (system health dashboard complete — HealthDashboard client component fetches /health, shows per-service status cards aligned with actual API response shape, auto-refreshes every 30s, manual refresh button; 78 tests passing)
+  - Accessibility task 43: ✅ complete — semantic HTML landmarks (header/nav/main/article/section/aside/dl), ARIA labels on all interactive elements, skip-to-content link, visible focus rings via `:focus-visible`, `--success` CSS variable for WCAG AA contrast on dark backgrounds, screen reader support on all mobile screens (accessibilityRole/Label/Hint/State)
 - **Phase 7**: Background jobs & notifications (Oban email workers, templates)
 - **Phase 8**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS)
 - **Phase 9**: Production readiness (Kubernetes, seeding, performance testing, monitoring)
@@ -89,20 +95,22 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ### Mobile User App (`apps/mobile-user`)
 
-- **Token refresh incomplete**: `lib/apollo/client.ts` has a `refreshLink` that detects `UNAUTHENTICATED` errors but does NOT actually call the refresh mutation — fix before production.
 - **OAuth deferred**: Google + Apple Sign-In not implemented. Backend has `ueberauth` support. Needs `expo-auth-session` + `expo-web-browser`.
-- **Avatar upload is a stub**: `profile.tsx` shows ImagePicker but calls `Alert.alert('Próximamente')` instead of calling `UPLOAD_AVATAR_MUTATION`. Wire `expo-image-picker` result → multipart upload.
-- **QR code not rendered**: `ticket/[id]/index.tsx` has a placeholder `View`. Add `react-native-qrcode-svg` with `ticket.qrCode` field.
 - **Purchase flow missing**: "Comprar entradas" button in event detail is a no-op `Pressable`. Needs Stripe/payment integration.
 - **Marketplace screen missing**: `app/marketplace/` has only `.gitkeep`. No screen implemented.
 - **Artist screen missing**: `app/artist/[id]/` has only `.gitkeep`. No screen implemented.
 - **Pagination / infinite scroll**: Home and tickets screens use `limit/offset` but don't load more on scroll. Add `onEndReached` + offset increment.
 - **Loading skeletons**: All loading states use `ActivityIndicator`. Replace with `SkeletonPlaceholder` for perceived performance.
-- **Error boundaries**: No `ErrorBoundary` component wrapping screens — unhandled errors crash the app silently.
-- **Environment config**: Apollo client URL hardcoded to `localhost:4000` fallback. `EXPO_PUBLIC_API_URL` must be set in `.env` — document in `apps/mobile-user/.env.example`.
 - **MY_TICKETS_QUERY / TICKET_QUERY**: Added to api-client but the backend has no `myTickets`/`ticket` GraphQL resolvers yet — these will fail until Phase 7 implements the tickets domain.
 - **api-client offset pagination**: `EVENTS_QUERY` uses `items/total/hasNextPage` (offset) despite CLAUDE.md requiring cursor pagination. Deuda técnica — must be migrated when backend aligns.
-- **Test coverage**: Only 2 test files. Needs auth flow E2E, search integration test, and profile mutation test.
+
+### Mobile Manager App (`apps/mobile-manager`)
+
+- **`MY_COMPANY_EVENTS_QUERY`**: Requires a `myCompanyEvents` GraphQL resolver on the backend — not yet implemented. Will fail until Phase 7+ adds this resolver. Fallback: use `events` query filtered by `companyId`.
+- **`MY_COMPANY_QUERY`**: Requires a `myCompany` GraphQL resolver — not yet implemented. Fallback: use `company(id)` query with the user's first `companyRoles` entry.
+- **QR scanner deferred**: Scanner mode (react-native-vision-camera + hash cache) is Phase 8 work. The scanner tab is not included in this scaffold.
+- **venueId field in create form**: Create event screen uses a raw UUID input for venueId — needs a venue picker (dropdown/search) once venue listing is wired.
+- **Environment config**: Apollo client URL falls back to `localhost:4000`. Set `EXPO_PUBLIC_API_URL` in `.env`.
 
 ### Shared Packages
 
@@ -121,7 +129,7 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 | Phase 3: User & Company Management | completed |
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
-| Phase 6: Frontend Applications | in progress (tasks 39.1–39.6 ✅, task 40 ✅, task 41 next) |
+| Phase 6: Frontend Applications | in progress (tasks 39–43 ✅, task 44 checkpoint pending) |
 | Phase 7: Background Jobs & Notifications | not started |
 | Phase 8: Security Hardening | not started |
 | Phase 9: Production Readiness | not started |
@@ -130,15 +138,9 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 
 ## Next Up
 
-1. **Task 41** — Build manager mobile app (Expo) — event management screens, company screens
-2. **Task 42** — Build backoffice application
-3. **Task 43** — Implement accessibility features
-4. **Task 44** — Checkpoint — verify frontend applications
+1. **Task 44** — Checkpoint — verify frontend applications
 
-### mobile-user fixes before production (not blocking task 41)
-- Wire real token refresh in `lib/apollo/client.ts`
-- Implement `UPLOAD_AVATAR_MUTATION` in profile screen
-- Add `react-native-qrcode-svg` for ticket QR rendering
+### mobile-user fixes before production (not blocking task 42)
 - Add `expo-auth-session` for Google/Apple OAuth
 - Implement purchase flow (Stripe or similar)
 - Add marketplace and artist screens

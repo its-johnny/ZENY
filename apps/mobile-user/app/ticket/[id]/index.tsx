@@ -1,11 +1,12 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@apollo/client';
 import { TICKET_QUERY } from '@zeny/api-client';
 
 function statusConfig(status: string): { label: string; color: string; bg: string } {
   switch (status) {
-    case 'VALID': return { label: 'Válido', color: '#10b981', bg: '#d1fae5' };
+    case 'VALID': return { label: 'V\u00e1lido', color: '#10b981', bg: '#d1fae5' };
     case 'USED': return { label: 'Usado', color: '#9ca3af', bg: '#f3f4f6' };
     case 'CANCELLED': return { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' };
     default: return { label: status, color: '#6b7280', bg: '#f9fafb' };
@@ -67,16 +68,29 @@ export default function TicketDetailScreen() {
           <Text style={styles.value}>{ticket.event.venue.name}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>Dirección</Text>
+          <Text style={styles.label}>Direcci\u00f3n</Text>
           <Text style={styles.value}>{ticket.event.venue.address}</Text>
         </View>
 
         <View style={styles.divider} />
 
-        <View style={styles.qrPlaceholder}>
-          <Text style={styles.qrText}>QR</Text>
-          <Text style={styles.qrSub}>El código QR aparecerá aquí</Text>
-        </View>
+        {ticket.qrCode ? (
+          <View style={styles.qrContainer}>
+            {/* expo-image handles base64 data URIs natively on iOS and Android */}
+            <Image
+              source={{ uri: `data:image/png;base64,${ticket.qrCode}` }}
+              style={styles.qrImage}
+              accessibilityLabel="C\u00f3digo QR del ticket"
+              contentFit="contain"
+            />
+            <Text style={styles.qrSub}>Muestra este c\u00f3digo en la entrada</Text>
+          </View>
+        ) : (
+          <View style={styles.qrContainer}>
+            <Text style={styles.qrText}>QR</Text>
+            <Text style={styles.qrSub}>El c\u00f3digo QR aparecer\u00e1 aqu\u00ed</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -104,7 +118,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   label: { fontSize: 14, color: '#9ca3af' },
   value: { fontSize: 14, color: '#111827', fontWeight: '500', flex: 1, textAlign: 'right' },
-  qrPlaceholder: { alignItems: 'center', paddingVertical: 32, backgroundColor: '#f9fafb', borderRadius: 12 },
+  qrContainer: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#f9fafb', borderRadius: 12 },
+  qrImage: { width: 200, height: 200, borderRadius: 8 },
   qrText: { fontSize: 48, color: '#e5e7eb' },
   qrSub: { fontSize: 13, color: '#9ca3af', marginTop: 8 },
 });

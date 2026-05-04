@@ -91,3 +91,28 @@ export const REMOVE_MANAGER_MUTATION = gql`
     }
   }
 `;
+
+/**
+ * Query for the current user's primary company — used by mobile-manager company screen.
+ * Returns company info + manager list.
+ */
+export const MY_COMPANY_QUERY = gql`
+  query MyCompany {
+    myCompany {
+      id
+      name
+      description
+      contactEmail
+      website
+      managers {
+        id
+        role
+        user {
+          id
+          username
+          email
+        }
+      }
+    }
+  }
+`;
