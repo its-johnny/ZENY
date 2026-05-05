@@ -3,11 +3,31 @@ defmodule ZenyWeb.Router do
 
   pipeline :api do
     plug :accepts, ["json"]
+    plug ZenyWeb.Plugs.BotDetection
   end
 
   pipeline :graphql do
     plug :accepts, ["json"]
+    plug ZenyWeb.Plugs.BotDetection
+    plug ZenyWeb.Plugs.RequestValidator
+    plug ZenyWeb.Plugs.SuspiciousActivityMonitor
     plug ZenyWeb.Plugs.GraphQLContext
+    plug ZenyWeb.Plugs.RateLimit,
+      limit: 100,
+      authenticated_limit: 1000,
+      superadmin_limit: 5000,
+      window: 60_000,
+      bucket: "general"
+  end
+
+  # Auth endpoints: 5 requests per 15 minutes (unauthenticated only)
+  pipeline :rate_limit_auth do
+    plug ZenyWeb.Plugs.RateLimit,
+      limit: 5,
+      authenticated_limit: 5,
+      superadmin_limit: 5,
+      window: 900_000,
+      bucket: "auth"
   end
 
   # Health check endpoint (no authentication required)
@@ -41,8 +61,9 @@ defmodule ZenyWeb.Router do
   end
 
   # OAuth2 callbacks — Ueberauth handles the redirect and callback phases
+  # Rate limited: 5 requests per 15 minutes to prevent brute-force attacks
   scope "/auth", ZenyWeb do
-    pipe_through :api
+    pipe_through [:api, :rate_limit_auth]
 
     get "/:provider", OAuthController, :request
     get "/:provider/callback", OAuthController, :callback

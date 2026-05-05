@@ -149,6 +149,9 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
     field :email, non_null(:string)
     field :username, non_null(:string)
     field :password, non_null(:string)
+    # Honeypot field — must remain empty for legitimate users.
+    # Bots that auto-fill forms will populate this field, triggering a silent fake success.
+    field :website, :string
   end
 
   @desc "Input for email/password login"

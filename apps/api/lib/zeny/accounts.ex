@@ -302,6 +302,10 @@ defmodule Zeny.Accounts do
   end
 
   defp matching_refresh_tokens(user_id, device_info) do
+    # APPROVED_RAW_SQL: Ecto fragment with positional `?` placeholders and `^`
+    # pin operators — fully parameterized. Required for the JSONB containment
+    # operator (@>) which has no native Ecto DSL equivalent.
+    # Approved exception SQL-EX-002 (see SECURITY_SQL_AUDIT.md).
     from rt in RefreshToken,
       where: rt.user_id == ^user_id and fragment("?::jsonb @> ?::jsonb", rt.device_info, ^device_info)
   end
@@ -322,7 +326,8 @@ defmodule Zeny.Accounts do
   """
   def upload_avatar(%User{} = user, binary, content_type) do
     with :ok <- Zeny.Storage.validate_avatar_type(content_type),
-         :ok <- Zeny.Storage.validate_avatar_size(binary) do
+         :ok <- Zeny.Storage.validate_avatar_size(binary),
+         :ok <- Zeny.Storage.validate_file_security(binary, content_type) do
       do_upload_avatar(user, binary, content_type)
     end
   end

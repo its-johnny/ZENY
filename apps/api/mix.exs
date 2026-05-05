@@ -115,7 +115,9 @@ defmodule Zeny.MixProject do
       # Full test suite including property tests
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       # Fast unit tests only — skips slow property tests
-      "test.fast": ["ecto.create --quiet", "ecto.migrate --quiet", "test --exclude property"]
+      "test.fast": ["ecto.create --quiet", "ecto.migrate --quiet", "test --exclude property"],
+      # Pure function tests — no DB required (runs Mix.Tasks.Test directly, bypassing ecto setup)
+      "test.pure": &Mix.Tasks.Test.run/1
     ]
   end
 end

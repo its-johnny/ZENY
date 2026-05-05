@@ -2,6 +2,8 @@ defmodule Zeny.Accounts.User do
   use Ecto.Schema
   import Ecto.Changeset
 
+  alias Zeny.Validation
+
   @moduledoc "User account schema and changesets."
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -41,7 +43,7 @@ defmodule Zeny.Accounts.User do
     user
     |> cast(attrs, [:email, :username, :password, :phone, :language, :theme])
     |> validate_required([:email, :username, :password])
-    |> validate_format(:email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/, message: "must be a valid email address")
+    |> Validation.validate_email_format(:email)
     |> validate_length(:username, min: 3, max: 50)
     |> validate_length(:password, min: 8, max: 72)
     |> validate_password_strength()
@@ -89,7 +91,7 @@ defmodule Zeny.Accounts.User do
     user
     |> cast(attrs, [:email, :username, :password, :avatar_url, :verified_at, :language, :theme])
     |> validate_required([:email, :username, :password])
-    |> validate_format(:email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/, message: "must be a valid email address")
+    |> Validation.validate_email_format(:email)
     |> validate_length(:username, min: 3, max: 50)
     |> validate_length(:password, min: 8, max: 72)
     |> unique_constraint(:email)
@@ -145,9 +147,7 @@ defmodule Zeny.Accounts.User do
     user
     |> cast(attrs, [:pending_email])
     |> validate_required([:pending_email])
-    |> validate_format(:pending_email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/,
-      message: "must be a valid email address"
-    )
+    |> Validation.validate_email_format(:pending_email)
     |> unique_constraint(:email, name: :users_email_index, message: "has already been taken")
   end
 

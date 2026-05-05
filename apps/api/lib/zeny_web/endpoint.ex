@@ -39,11 +39,17 @@ defmodule ZenyWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # HTTP→HTTPS redirect (Requirement 25.1, 25.2)
+  # Only active in production when :force_ssl is true.
+  # The /health path is excluded for load balancer health checks.
+  plug ZenyWeb.Plugs.ForceSSL
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
     json_decoder: Phoenix.json_library(),
-    body_reader: {ZenyWeb.Plugs.CacheRawBody, :read_body, []}
+    body_reader: {ZenyWeb.Plugs.CacheRawBody, :read_body, []},
+    length: 10_485_760
 
   plug Plug.MethodOverride
   plug Plug.Head

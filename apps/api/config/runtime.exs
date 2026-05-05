@@ -38,15 +38,82 @@ if config_env() == :prod do
 
   config :zeny, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :zeny, ZenyWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
-    http: [
-      # Enable IPv6 and bind on all interfaces.
-      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
-      ip: {0, 0, 0, 0, 0, 0, 0, 0},
-      port: port
-    ],
-    secret_key_base: secret_key_base
+  # SSL/TLS certificate paths (Requirement 25.6, 25.7)
+  # In Kubernetes: cert-manager mounts certificates to /etc/ssl/certs/
+  # In standalone: provide paths via environment variables
+  ssl_cert_path = System.get_env("SSL_CERT_PATH")
+  ssl_key_path = System.get_env("SSL_KEY_PATH")
+  ssl_ca_cert_path = System.get_env("SSL_CA_CERT_PATH")
+
+  # Strong cipher suites for TLS 1.2 and 1.3 (Requirement 25.4, 25.5)
+  # Excludes weak ciphers: RC4, DES, 3DES, MD5-based, NULL, EXPORT
+  # Uses only AEAD ciphers (GCM, CHACHA20_POLY1305) for TLS 1.2
+  cipher_suites =
+    [
+      # TLS 1.3 cipher suites (preferred)
+      %{cipher: :aes_256_gcm, key_exchange: :any, mac: :aead, prf: :sha384},
+      %{cipher: :aes_128_gcm, key_exchange: :any, mac: :aead, prf: :sha256},
+      %{cipher: :chacha20_poly1305, key_exchange: :any, mac: :aead, prf: :sha256},
+      # TLS 1.2 cipher suites (strong AEAD only)
+      %{cipher: :aes_256_gcm, key_exchange: :ecdhe_rsa, mac: :aead, prf: :sha384},
+      %{cipher: :aes_128_gcm, key_exchange: :ecdhe_rsa, mac: :aead, prf: :sha256},
+      %{cipher: :aes_256_gcm, key_exchange: :ecdhe_ecdsa, mac: :aead, prf: :sha384},
+      %{cipher: :aes_128_gcm, key_exchange: :ecdhe_ecdsa, mac: :aead, prf: :sha256},
+      %{cipher: :chacha20_poly1305, key_exchange: :ecdhe_rsa, mac: :aead, prf: :sha256},
+      %{cipher: :chacha20_poly1305, key_exchange: :ecdhe_ecdsa, mac: :aead, prf: :sha256}
+    ]
+
+  # Build HTTPS configuration if certificates are provided
+  https_config =
+    if ssl_cert_path && ssl_key_path do
+      base_config = [
+        port: 443,
+        cipher_suite: :strong,
+        otp_app: :zeny,
+        keyfile: ssl_key_path,
+        certfile: ssl_cert_path,
+        versions: [:"tlsv1.2", :"tlsv1.3"],
+        ciphers: cipher_suites,
+        # Prefer server cipher order for better security
+        honor_cipher_order: true,
+        # Disable client-initiated renegotiation
+        secure_renegotiate: true,
+        reuse_sessions: true
+      ]
+
+      # Add CA certificate if provided (for certificate chain validation)
+      if ssl_ca_cert_path do
+        Keyword.put(base_config, :cacertfile, ssl_ca_cert_path)
+      else
+        base_config
+      end
+    else
+      nil
+    end
+
+  # HTTP listener configuration (for health checks and HTTP→HTTPS redirect)
+  # Runs on a separate port (default 4001) to allow load balancer health checks
+  http_config = [
+    ip: {0, 0, 0, 0, 0, 0, 0, 0},
+    port: port
+  ]
+
+  endpoint_config =
+    [
+      url: [host: host, port: 443, scheme: "https"],
+      http: http_config,
+      secret_key_base: secret_key_base
+    ]
+
+  # Add HTTPS listener if certificates are configured
+  endpoint_config =
+    if https_config do
+      Keyword.put(endpoint_config, :https, https_config)
+    else
+      endpoint_config
+    end
+
+  config :zeny, ZenyWeb.Endpoint, endpoint_config
 
   # Configure Guardian JWT keys (RS256)
   # Generate with: openssl genrsa -out private.pem 2048 && openssl rsa -in private.pem -pubout -out public.pem
@@ -126,3 +193,15 @@ if config_env() == :prod do
     auth_token: System.get_env("TWILIO_AUTH_TOKEN"),
     from_number: System.get_env("TWILIO_PHONE_NUMBER") || "+15005550006"
 end
+
+# Secrets management backend configuration (all environments)
+# Controls where Zeny.Secrets fetches secrets from at runtime.
+# See apps/api/docs/secrets.md for full documentation.
+config :zeny, :secrets,
+  backend: System.get_env("SECRETS_BACKEND") || "env",
+  aws_region: System.get_env("AWS_REGION") || "eu-west-1",
+  aws_secrets_prefix: System.get_env("AWS_SECRETS_PREFIX") || "zeny/",
+  vault_url: System.get_env("VAULT_URL"),
+  vault_token: System.get_env("VAULT_TOKEN"),
+  vault_path: System.get_env("VAULT_PATH") || "secret/zeny",
+  cache_ttl_seconds: String.to_integer(System.get_env("SECRETS_CACHE_TTL") || "300")

@@ -9,6 +9,11 @@ config :zeny, ZenyWeb.Endpoint,
   cache_static_manifest: "priv/static/cache_manifest.json",
   server: true
 
+# Enable HTTP→HTTPS redirect in production (Requirement 25.1, 25.2)
+# The ForceSSL plug reads this flag and redirects plain HTTP requests to HTTPS.
+# The /health endpoint is excluded so load balancer health checks still work.
+config :zeny, :force_ssl, true
+
 # Configures Swoosh API Client
 config :swoosh, api_client: Swoosh.ApiClient.Finch, finch_name: Zeny.Finch
 
