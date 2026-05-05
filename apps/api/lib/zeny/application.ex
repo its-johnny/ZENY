@@ -9,6 +9,9 @@ defmodule Zeny.Application do
 
   @impl true
   def start(_type, _args) do
+    # Attach log sanitization filter before anything else starts logging
+    attach_log_filter()
+
     redis_children = Zeny.Cache.child_spec()
 
     children =
@@ -17,6 +20,8 @@ defmodule Zeny.Application do
         ZenyWeb.Telemetry,
         # Start the Ecto repository
         Zeny.Repo,
+        # Start secrets management service (ETS-backed, encrypted cache)
+        Zeny.Secrets,
         # Start JWT key fetcher (RS256 key pair)
         Zeny.Auth.KeyFetcher,
         # Start rate limiter (Redis-backed, distributed)
@@ -63,6 +68,20 @@ defmodule Zeny.Application do
   def config_change(changed, _new, removed) do
     ZenyWeb.Endpoint.config_change(changed, removed)
     :ok
+  end
+
+  # ---------------------------------------------------------------------------
+  # Private helpers
+  # ---------------------------------------------------------------------------
+
+  # Attach the log sanitization filter to the default Erlang logger handler.
+  # This ensures sensitive data is redacted from all log output at the handler
+  # level, regardless of where the log call originates.
+  # Requirements: 20.7, 72.7
+  defp attach_log_filter do
+    :logger.add_handler_filter(:default, :zeny_sanitize, {&Zeny.LogFilter.filter/2, :ok})
+  rescue
+    _ -> :ok
   end
 
 end

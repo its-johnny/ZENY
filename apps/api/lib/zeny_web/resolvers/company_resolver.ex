@@ -129,6 +129,15 @@ defmodule ZenyWeb.Resolvers.CompanyResolver do
       {:error, :file_too_large} ->
         {:error, "file_too_large"}
 
+      {:error, :mime_mismatch} ->
+        {:error, "mime_mismatch"}
+
+      {:error, :executable_file} ->
+        {:error, "executable_file_rejected"}
+
+      {:error, :malware_detected} ->
+        {:error, "malware_detected"}
+
       {:error, reason} ->
         {:error, inspect(reason)}
     end

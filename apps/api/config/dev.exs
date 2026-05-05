@@ -8,7 +8,11 @@ config :zeny, Zeny.Repo,
   database: System.get_env("DATABASE_NAME") || "zeny_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
-  pool_size: String.to_integer(System.get_env("DATABASE_POOL_SIZE") || "10")
+  pool_size: String.to_integer(System.get_env("DATABASE_POOL_SIZE") || "10"),
+  # Enable query logging in development for security review (Requirement 22.6).
+  # All SQL statements (including parameterized values) are printed to the console
+  # so developers can verify that user input is never interpolated into query text.
+  log: :debug
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

@@ -32,6 +32,8 @@ defmodule ZenyWeb.HealthController do
   end
 
   defp check_database do
+    # APPROVED_RAW_SQL: Hardcoded connectivity probe with no user input and an
+    # empty parameter list. Approved exception SQL-EX-001 (see SECURITY_SQL_AUDIT.md).
     case SQL.query(Zeny.Repo, "SELECT 1", []) do
       {:ok, _} -> %{status: "healthy"}
       {:error, reason} -> %{status: "unhealthy", error: inspect(reason)}

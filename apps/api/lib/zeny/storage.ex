@@ -10,6 +10,8 @@ defmodule Zeny.Storage do
 
   require Logger
 
+  alias Zeny.FileSecurity
+
   @allowed_image_types ~w(image/jpeg image/png image/webp)
   @allowed_logo_types ~w(image/jpeg image/png image/webp image/svg+xml)
   @max_avatar_bytes 5 * 1024 * 1024
@@ -139,6 +141,24 @@ defmodule Zeny.Storage do
     else
       {:error, :file_too_large}
     end
+  end
+
+  @doc """
+  Runs full security validation on an uploaded file binary.
+
+  Checks:
+  1. MIME type — magic bytes must match the declared `content_type`
+  2. Executable detection — rejects ELF, PE, Mach-O, scripts, etc.
+  3. Malware scan — rejects files containing known malware signatures
+
+  Returns `:ok` or the first `{:error, reason}` encountered.
+
+  Requirements: 23.4, 69.6, 69.7
+  """
+  @spec validate_file_security(binary(), String.t()) ::
+          :ok | {:error, :mime_mismatch | :executable_file | :malware_detected}
+  def validate_file_security(binary, content_type) do
+    FileSecurity.validate_file(binary, content_type)
   end
 
   @doc "Returns the configured S3 bucket name."

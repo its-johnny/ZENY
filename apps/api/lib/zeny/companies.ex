@@ -189,6 +189,7 @@ defmodule Zeny.Companies do
 
     with :ok <- Zeny.Storage.validate_logo_type(content_type),
          :ok <- Zeny.Storage.validate_logo_size(binary),
+         :ok <- Zeny.Storage.validate_file_security(binary, content_type),
          {:ok, url} <- Zeny.Storage.upload(key, binary, content_type) do
       if old_key, do: Zeny.Storage.delete(old_key)
 

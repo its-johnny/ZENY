@@ -80,3 +80,6 @@ config :zeny, :twilio,
   account_sid: nil,
   auth_token: nil,
   from_number: "+15005550006"
+
+# Use the in-memory ETS rate limiter in tests (no Redis required)
+config :zeny, :rate_limiter_module, Zeny.TestRateLimiter

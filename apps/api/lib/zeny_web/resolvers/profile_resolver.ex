@@ -103,6 +103,9 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
       {:ok, updated_user} -> {:ok, enrich_user(updated_user)}
       {:error, :invalid_file_type} -> {:error, "invalid_file_type"}
       {:error, :file_too_large} -> {:error, "file_too_large"}
+      {:error, :mime_mismatch} -> {:error, "mime_mismatch"}
+      {:error, :executable_file} -> {:error, "executable_file_rejected"}
+      {:error, :malware_detected} -> {:error, "malware_detected"}
       {:error, reason} -> {:error, inspect(reason)}
     end
   end

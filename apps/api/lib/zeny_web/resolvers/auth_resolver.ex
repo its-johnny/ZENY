@@ -8,6 +8,8 @@ defmodule ZenyWeb.Resolvers.AuthResolver do
   Requirements: 35.1, 35.2, 35.3
   """
 
+  require Logger
+
   alias Zeny.Accounts
   alias Zeny.Auth.Tokens
 
@@ -17,18 +19,56 @@ defmodule ZenyWeb.Resolvers.AuthResolver do
 
   @doc "Registers a new user and returns an auth payload."
   def register(_parent, %{input: input}, _ctx) do
-    device_info = build_device_info(input)
+    # Honeypot check — Requirements 26.1, 26.2.
+    # The `website` field is hidden from real users. If it is filled, the
+    # request is almost certainly from a bot. Return a fake success response
+    # without creating an account so the bot cannot distinguish success from
+    # failure.
+    website = Map.get(input, :website)
 
-    with {:ok, user} <- Accounts.register_user(input),
-         {:ok, tokens} <- Tokens.generate_token_pair(user, device_info),
-         {:ok, _session} <- Accounts.create_session(user.id, device_info) do
-      {:ok, build_auth_payload(tokens, user)}
+    if is_binary(website) and website != "" do
+      Logger.debug("Honeypot triggered during registration (website field filled)")
+
+      {:ok,
+       %{
+         access_token: "honeypot",
+         refresh_token: "honeypot",
+         user: %{
+           id: Ecto.UUID.generate(),
+           email: Map.get(input, :email, ""),
+           username: Map.get(input, :username, ""),
+           phone: nil,
+           phone_verified: false,
+           avatar_url: nil,
+           language: "ES",
+           theme: "dark",
+           notification_preferences: %{
+             email: true,
+             push: true,
+             sms: false,
+             types: %{account: true, events: true, marketing: false}
+           },
+           global_role: "USER",
+           company_roles: [],
+           verified: false,
+           created_at: DateTime.utc_now(),
+           updated_at: DateTime.utc_now()
+         }
+       }}
     else
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:error, format_changeset_errors(changeset)}
+      device_info = build_device_info(input)
 
-      {:error, reason} ->
-        {:error, format_error(reason)}
+      with {:ok, user} <- Accounts.register_user(input),
+           {:ok, tokens} <- Tokens.generate_token_pair(user, device_info),
+           {:ok, _session} <- Accounts.create_session(user.id, device_info) do
+        {:ok, build_auth_payload(tokens, user)}
+      else
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:error, format_changeset_errors(changeset)}
+
+        {:error, reason} ->
+          {:error, format_error(reason)}
+      end
     end
   end
 
