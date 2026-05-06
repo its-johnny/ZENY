@@ -1,5 +1,5 @@
 {
-  "__inputs": [
+  "__inputs_unused": [
     {
       "name": "DS_PROMETHEUS",
       "label": "Prometheus",
@@ -41,7 +41,7 @@
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "HTTP request duration percentiles (p50, p95, p99) across all routes. Alert threshold: 300ms p99.",
       "fieldConfig": {
         "defaults": {
@@ -85,19 +85,19 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.50, sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.95, sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.99, sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p99",
           "refId": "C"
@@ -107,7 +107,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "p99 response time per route. Helps identify slow endpoints.",
       "fieldConfig": {
         "defaults": {
@@ -139,7 +139,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "sort_desc(histogram_quantile(0.99, sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le, route)))",
           "format": "table",
           "instant": true,
@@ -160,7 +160,7 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Total HTTP requests per second across all routes.",
       "fieldConfig": {
         "defaults": {
@@ -184,7 +184,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count[1m]))",
           "legendFormat": "Requests/sec",
           "refId": "A"
@@ -194,7 +194,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "HTTP error rate (4xx + 5xx responses).",
       "fieldConfig": {
         "defaults": {
@@ -218,7 +218,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count{status=~\"4..|5..\"}[1m])) / sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count[1m]))",
           "legendFormat": "Error Rate",
           "refId": "A"
@@ -228,7 +228,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "GraphQL error count over time.",
       "fieldConfig": {
         "defaults": {
@@ -251,7 +251,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "sum(increase(zeny_graphql_error_count_total[5m])) by (operation, error_type)",
           "legendFormat": "{{ operation }} / {{ error_type }}",
           "refId": "A"
@@ -268,7 +268,7 @@
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Database query duration percentiles. Alert threshold: 1000ms p99.",
       "fieldConfig": {
         "defaults": {
@@ -300,19 +300,19 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.50, sum(rate(zeny_repo_query_total_time_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.95, sum(rate(zeny_repo_query_total_time_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.99, sum(rate(zeny_repo_query_total_time_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p99",
           "refId": "C"
@@ -322,7 +322,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Database query throughput (queries per second).",
       "fieldConfig": {
         "defaults": {
@@ -346,7 +346,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "sum(rate(zeny_repo_query_total_time_milliseconds_count[1m]))",
           "legendFormat": "Queries/sec",
           "refId": "A"
@@ -363,7 +363,7 @@
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "BEAM VM total memory usage in MB. Alert threshold: 1024MB.",
       "fieldConfig": {
         "defaults": {
@@ -395,7 +395,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "zeny_vm_memory_total_megabytes",
           "legendFormat": "VM Memory (MB)",
           "refId": "A"
@@ -405,7 +405,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "BEAM scheduler run queue length — proxy for CPU saturation. Alert threshold: 10.",
       "fieldConfig": {
         "defaults": {
@@ -437,7 +437,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "zeny_vm_run_queue_total",
           "legendFormat": "Run Queue Length",
           "refId": "A"
@@ -454,7 +454,7 @@
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Redis cache hit rate over time. Low hit rate (<50%) triggers an alert.",
       "fieldConfig": {
         "defaults": {
@@ -488,7 +488,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "rate(zeny_cache_hit_count_total[5m]) / (rate(zeny_cache_hit_count_total[5m]) + rate(zeny_cache_miss_count_total[5m]) + 0.001)",
           "legendFormat": "Hit Rate",
           "refId": "A"
@@ -498,7 +498,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Cache hits and misses per second.",
       "fieldConfig": {
         "defaults": {
@@ -522,13 +522,13 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "rate(zeny_cache_hit_count_total[1m])",
           "legendFormat": "Hits/sec",
           "refId": "A"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "rate(zeny_cache_miss_count_total[1m])",
           "legendFormat": "Misses/sec",
           "refId": "B"
@@ -538,7 +538,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Current cache hit rate gauge.",
       "fieldConfig": {
         "defaults": {
@@ -575,7 +575,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "rate(zeny_cache_hit_count_total[5m]) / (rate(zeny_cache_hit_count_total[5m]) + rate(zeny_cache_miss_count_total[5m]) + 0.001)",
           "legendFormat": "Hit Rate",
           "refId": "A"
@@ -592,7 +592,7 @@
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "External HTTP service call duration percentiles (Finch). Alert threshold: 500ms p99.",
       "fieldConfig": {
         "defaults": {
@@ -624,19 +624,19 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.50, sum(rate(finch_request_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.95, sum(rate(finch_request_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.99, sum(rate(finch_request_stop_duration_milliseconds_bucket[5m])) by (le))",
           "legendFormat": "p99",
           "refId": "C"
@@ -646,7 +646,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "description": "Oban background job duration percentiles by worker.",
       "fieldConfig": {
         "defaults": {
@@ -670,7 +670,7 @@
       },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "histogram_quantile(0.99, sum(rate(oban_job_stop_duration_milliseconds_bucket[5m])) by (le, worker))",
           "legendFormat": "{{ worker }} p99",
           "refId": "A"
