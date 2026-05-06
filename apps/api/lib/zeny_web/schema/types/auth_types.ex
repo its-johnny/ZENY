@@ -73,6 +73,22 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
     field :sms, non_null(:boolean) do
       resolve fn prefs, _, _ -> {:ok, Map.get(prefs, "sms", false)} end
     end
+    field :types, :notification_type_preferences do
+      resolve fn prefs, _, _ -> {:ok, Map.get(prefs, "types")} end
+    end
+  end
+
+  @desc "Per-type notification preferences"
+  object :notification_type_preferences do
+    field :account, non_null(:boolean) do
+      resolve fn types, _, _ -> {:ok, Map.get(types, "account", true)} end
+    end
+    field :events, non_null(:boolean) do
+      resolve fn types, _, _ -> {:ok, Map.get(types, "events", true)} end
+    end
+    field :marketing, non_null(:boolean) do
+      resolve fn types, _, _ -> {:ok, Map.get(types, "marketing", false)} end
+    end
   end
 
   @desc "A company role assignment for a user"
