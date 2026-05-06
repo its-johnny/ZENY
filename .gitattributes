@@ -1,0 +1,170 @@
+# =============================================================================
+#  ZENY — .gitattributes
+#  Controls line endings, diff drivers, and binary handling.
+# =============================================================================
+
+# ── Default: let Git normalise line endings automatically ────────────────────
+* text=auto eol=lf
+
+# ── Shell scripts — always LF (bash breaks on CRLF) ─────────────────────────
+*.sh        text eol=lf
+*.bash      text eol=lf
+run_in_api.sh text eol=lf
+
+# ── Windows-native scripts — keep CRLF ──────────────────────────────────────
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+*.psm1      text eol=crlf
+*.psd1      text eol=crlf
+
+# ── Web / TypeScript / JavaScript ───────────────────────────────────────────
+*.ts        text eol=lf
+*.tsx       text eol=lf
+*.js        text eol=lf
+*.jsx       text eol=lf
+*.mjs       text eol=lf
+*.cjs       text eol=lf
+*.json      text eol=lf
+*.jsonc     text eol=lf
+*.json5     text eol=lf
+
+# ── Elixir ───────────────────────────────────────────────────────────────────
+*.ex        text eol=lf
+*.exs       text eol=lf
+*.heex      text eol=lf
+*.eex       text eol=lf
+*.leex      text eol=lf
+
+# ── Erlang ───────────────────────────────────────────────────────────────────
+*.erl       text eol=lf
+*.hrl       text eol=lf
+*.app.src   text eol=lf
+
+# ── Styles ───────────────────────────────────────────────────────────────────
+*.css       text eol=lf
+*.scss      text eol=lf
+*.sass      text eol=lf
+*.less      text eol=lf
+
+# ── Markup / Templates ───────────────────────────────────────────────────────
+*.html      text eol=lf
+*.htm       text eol=lf
+*.xml       text eol=lf
+*.svg       text eol=lf
+*.md        text eol=lf
+*.mdx       text eol=lf
+*.txt       text eol=lf
+*.rst       text eol=lf
+
+# ── Config / Infrastructure ──────────────────────────────────────────────────
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.toml      text eol=lf
+*.ini       text eol=lf
+*.cfg       text eol=lf
+*.conf      text eol=lf
+*.env       text eol=lf
+*.env.*     text eol=lf
+Dockerfile  text eol=lf
+*.dockerfile text eol=lf
+.dockerignore text eol=lf
+*.nginx     text eol=lf
+*.lock      text eol=lf
+Makefile    text eol=lf
+makefile    text eol=lf
+
+# ── GraphQL ──────────────────────────────────────────────────────────────────
+*.graphql   text eol=lf
+*.gql       text eol=lf
+
+# ── C / NIF (bcrypt_elixir) ──────────────────────────────────────────────────
+*.c         text eol=lf
+*.h         text eol=lf
+
+# ── Diff drivers ─────────────────────────────────────────────────────────────
+*.ex        diff=elixir
+*.exs       diff=elixir
+*.ts        diff=typescript
+*.tsx       diff=typescript
+*.js        diff=javascript
+*.jsx       diff=javascript
+
+# ── Binary files — no diff, no merge, no line-ending conversion ──────────────
+# Images
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.webp      binary
+*.avif      binary
+*.bmp       binary
+*.tiff      binary
+*.tif       binary
+
+# Fonts
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.otf       binary
+*.eot       binary
+
+# Archives / compiled
+*.zip       binary
+*.tar       binary
+*.gz        binary
+*.tgz       binary
+*.bz2       binary
+*.7z        binary
+*.rar       binary
+*.jar       binary
+*.war       binary
+*.ear       binary
+
+# Elixir compiled / BEAM
+*.beam      binary
+*.ez        binary
+
+# Certificates / keys
+*.pem       binary
+*.p12       binary
+*.pfx       binary
+*.p8        binary
+*.cer       binary
+*.der       binary
+*.crt       binary
+
+# Mobile / native
+*.apk       binary
+*.ipa       binary
+*.aab       binary
+*.jks       binary
+*.mobileprovision binary
+*.xcarchive binary
+
+# SQLite
+*.db        binary
+*.sqlite    binary
+*.sqlite3   binary
+
+# PDF / Office
+*.pdf       binary
+*.doc       binary
+*.docx      binary
+*.xls       binary
+*.xlsx      binary
+*.ppt       binary
+*.pptx      binary
+
+# Audio / Video
+*.mp3       binary
+*.mp4       binary
+*.wav       binary
+*.ogg       binary
+*.webm      binary
+*.mov       binary
+*.avi       binary
+
+# Nx cache artifacts
+*.tar.gz    binary
