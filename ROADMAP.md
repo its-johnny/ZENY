@@ -91,51 +91,63 @@ Status: in progress
 - [x] Backoffice company management interface
 - [x] Backoffice audit log viewer
 - [x] Backoffice system health dashboard
-- [ ] Accessibility features (WCAG AA)
+- [x] Accessibility features (WCAG AA)
+- [x] Backoffice deployment fixes (CORS, GraphQL context plug, route conflicts, schema fixes)
 - [ ] Frontend checkpoint
 
 ---
 
 ## Phase 7 — Background Jobs and Notifications
 
-Status: not started
+Status: substantially complete (Cerezo)
 
-- [ ] Oban job queue configuration
-- [ ] Email infrastructure (Swoosh, templates, workers)
-- [ ] SMS notifications (Twilio)
-- [ ] Webhook processing (Stripe, Redsys, PayPal)
-- [ ] Notification preferences
-- [ ] Image processing jobs
+- [x] Oban job queue configuration
+- [x] Email infrastructure (Swoosh, templates, workers — welcome, password reset, invitation, account deletion)
+- [x] SMS notifications (Twilio worker)
+- [x] Webhook processing (Stripe, Redsys, PayPal, Revolut, Google Pay, Apple Pay)
+- [x] Notification preferences (granular email/push/sms/types management)
+- [x] Image processing jobs (variants, EXIF stripping)
+- [x] Unsubscribe flow (token-based one-click)
+- [x] Token cleanup worker (Oban cron)
+- [x] Database backup worker (Oban cron)
 - [ ] Background jobs checkpoint
 
 ---
 
 ## Phase 8 — Security Hardening
 
-Status: not started
+Status: substantially complete (Cerezo)
 
-- [ ] Rate limiting (Hammer + Redis)
-- [ ] Anti-scraping measures
-- [ ] Input validation and sanitization
-- [ ] Security headers
-- [ ] HTTPS and transport security
-- [ ] File upload security
-- [ ] Secrets management
-- [ ] SQL injection prevention audit
-- [ ] XSS protection
-- [ ] CSRF protection
+- [x] Rate limiting (Hammer + Redis) — plugs implemented
+- [x] Anti-scraping / bot detection plug
+- [x] Input validation and sanitization modules (`Zeny.Validation`, `Zeny.Sanitization`)
+- [x] Security headers plug (CSP, HSTS, X-Frame-Options, etc.)
+- [x] Force SSL plug
+- [x] File upload security (`Zeny.FileSecurity`)
+- [x] Secrets management module (`Zeny.Secrets`)
+- [x] SQL injection prevention audit (SECURITY_SQL_AUDIT.md)
+- [x] Log sanitizer (prevent PII/token leakage in logs)
+- [x] Request validator plug
+- [x] Suspicious activity monitor plug
+- [x] Auth resolver honeypot (register honeypot field)
+- [x] CSRF protection (web app)
+- [x] Comprehensive security test suite (property tests, SQL injection tests)
+- [ ] GraphQL depth/complexity limits
 - [ ] Security checkpoint
 
 ---
 
 ## Phase 9 — Monitoring and Observability
 
-Status: not started
+Status: substantially complete (Cerezo)
 
-- [ ] Structured logging (JSON format, request IDs)
-- [ ] Error tracking (Sentry)
-- [ ] Performance monitoring (telemetry, dashboards)
-- [ ] Production readiness checkpoint
+- [x] Structured logging (JSON format, request IDs — `Zeny.LogFormatter`, `RequestId` plug)
+- [x] Error tracking (Sentry integration — `Zeny.ErrorTracker`, `SentryContext` plug)
+- [x] Error alerting module (`Zeny.ErrorAlerting`)
+- [x] Telemetry handler with structured event tracking
+- [x] VM health metrics (memory + run queue monitoring)
+- [x] Prometheus `/metrics` endpoint
+- [ ] Production readiness checkpoint (Kubernetes, seeding, load testing)
 
 ---
 
