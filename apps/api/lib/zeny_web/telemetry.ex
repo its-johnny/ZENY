@@ -79,6 +79,16 @@ defmodule ZenyWeb.Telemetry do
       summary("vm.total_run_queue_lengths.cpu"),
       summary("vm.total_run_queue_lengths.io"),
 
+      # Custom VM health metrics emitted by check_vm_health/0
+      # Requirements: 74.4
+      last_value("zeny.vm.memory.total",
+        unit: {:byte, :megabyte},
+        description: "Total VM memory usage in megabytes"
+      ),
+      last_value("zeny.vm.run_queue.total",
+        description: "Total run queue length"
+      ),
+
       # Oban Metrics
       summary("oban.job.start.system_time",
         unit: {:native, :millisecond}
@@ -96,9 +106,45 @@ defmodule ZenyWeb.Telemetry do
 
   defp periodic_measurements do
     [
-      # A module, function and arguments to be invoked periodically.
-      # This function must call :telemetry.execute/3 and a metric must be added above.
-      # {ZenyWeb, :count_users, []}
+      # Emit VM memory and scheduler metrics every 10 seconds.
+      # These are consumed by the metrics/0 definitions above and also checked
+      # for alerting thresholds in check_vm_health/0.
+      # Requirements: 74.4, 74.5
+      {__MODULE__, :check_vm_health, []}
     ]
+  end
+
+  @doc """
+  Periodic measurement that emits VM memory and run-queue telemetry events and
+  logs alerts when thresholds are exceeded.
+
+  - Memory alert threshold: 1 GB (1_073_741_824 bytes) — Req 74.4, 74.5
+  - Run-queue alert threshold: 10 — Req 74.4, 74.5
+  """
+  def check_vm_health do
+    memory_bytes = :erlang.memory(:total)
+    run_queue = :erlang.statistics(:total_run_queue_lengths) |> elem(0)
+
+    :telemetry.execute([:zeny, :vm, :memory], %{total: memory_bytes}, %{})
+    :telemetry.execute([:zeny, :vm, :run_queue], %{total: run_queue}, %{})
+
+    if memory_bytes > 1_073_741_824 do
+      require Logger
+
+      Logger.warning("high_memory_usage",
+        memory_bytes: memory_bytes,
+        memory_mb: div(memory_bytes, 1_048_576),
+        alert: :high_memory
+      )
+    end
+
+    if run_queue > 10 do
+      require Logger
+
+      Logger.warning("high_cpu_usage",
+        run_queue: run_queue,
+        alert: :high_cpu
+      )
+    end
   end
 end

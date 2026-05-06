@@ -83,3 +83,7 @@ config :zeny, :twilio,
 
 # Use the in-memory ETS rate limiter in tests (no Redis required)
 config :zeny, :rate_limiter_module, Zeny.TestRateLimiter
+
+# Disable Sentry in test — errors are logged locally instead
+config :zeny, :sentry_enabled, false
+config :sentry, dsn: nil

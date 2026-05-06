@@ -11,6 +11,7 @@ defmodule ZenyWeb.Plugs.GraphQLContext do
   @behaviour Plug
 
   import Plug.Conn
+  require Logger
 
   alias Zeny.Auth.Tokens
 
@@ -20,6 +21,29 @@ defmodule ZenyWeb.Plugs.GraphQLContext do
   @impl Plug
   def call(conn, _opts) do
     context = build_context(conn)
+
+    # Inject user_id (and primary company_id if available) into Logger metadata
+    # so every log line emitted during this request includes them automatically.
+    # This is picked up by Zeny.LogFormatter for structured log correlation.
+    # Requirements: 53.1, 53.3
+    if user = Map.get(context, :current_user) do
+      company_id =
+        case user.user_company_roles do
+          %Ecto.Association.NotLoaded{} ->
+            nil
+
+          [%{company_id: cid} | _] ->
+            cid
+
+          _ ->
+            nil
+        end
+
+      metadata = [user_id: user.id]
+      metadata = if company_id, do: [{:company_id, company_id} | metadata], else: metadata
+      Logger.metadata(metadata)
+    end
+
     Absinthe.Plug.put_options(conn, context: context)
   end
 

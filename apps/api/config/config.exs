@@ -19,9 +19,11 @@ config :zeny, ZenyWeb.Endpoint,
   live_view: [signing_salt: "zeny_secret"]
 
 # Configures Elixir's Logger
+# Default: human-readable console output for development.
+# Production overrides this to JSON format in config/prod.exs.
 config :logger, :console,
   format: "$time $metadata[$level] $message\n",
-  metadata: [:request_id]
+  metadata: [:request_id, :user_id, :company_id]
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
@@ -106,6 +108,19 @@ config :ueberauth, Ueberauth.Strategy.Apple.OAuth,
   team_id: System.get_env("APPLE_TEAM_ID"),
   key_id: System.get_env("APPLE_KEY_ID"),
   private_key: System.get_env("APPLE_PRIVATE_KEY")
+
+# ---------------------------------------------------------------------------
+# Sentry error tracking (Requirement 20.6)
+# ---------------------------------------------------------------------------
+# Disabled by default; enabled in prod.exs / runtime.exs for staging and prod.
+# The DSN and environment are read from environment variables at runtime.
+config :sentry,
+  dsn: nil,
+  environment_name: config_env(),
+  enable_source_code_context: true,
+  root_source_code_paths: [File.cwd!()],
+  tags: %{app: "zeny-api"},
+  included_environments: [:prod, :staging]
 
 # Import environment specific config
 import_config "#{config_env()}.exs"

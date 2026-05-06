@@ -53,8 +53,14 @@ defmodule Zeny.Cache do
   @spec get(String.t()) :: {:ok, term()} | {:error, :not_found}
   def get(key) do
     case command(["GET", key]) do
-      {:ok, nil} -> {:error, :not_found}
-      {:ok, value} -> {:ok, deserialize(value)}
+      {:ok, nil} ->
+        :telemetry.execute([:zeny, :cache, :miss], %{count: 1}, %{key: key})
+        {:error, :not_found}
+
+      {:ok, value} ->
+        :telemetry.execute([:zeny, :cache, :hit], %{count: 1}, %{key: key})
+        {:ok, deserialize(value)}
+
       {:error, reason} ->
         Logger.warning("Cache GET failed for key=#{key}: #{inspect(reason)}")
         {:error, :not_found}

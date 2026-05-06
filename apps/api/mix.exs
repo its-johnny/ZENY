@@ -96,6 +96,10 @@ defmodule Zeny.MixProject do
       {:dns_cluster, "~> 0.2"},
       {:bandit, "~> 1.0"},
 
+      # Error Tracking
+      {:sentry, "~> 11.0"},
+      {:hackney, "~> 1.8"},
+
       # Development & Testing
       {:phoenix_live_reload, "~> 1.4", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

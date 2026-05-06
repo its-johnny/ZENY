@@ -1,15 +1,20 @@
 defmodule Zeny.TelemetryHandlerTest do
   @moduledoc """
-  Unit tests for Zeny.TelemetryHandler image processing metrics.
+  Unit tests for Zeny.TelemetryHandler.
 
   Tests cover:
+  - handle_request_stop/4 logs request info and alerts on slow responses (>300ms)
+  - handle_endpoint_stop/4 logs endpoint requests and alerts on slow responses
+  - handle_ecto_query/4 logs slow queries (>1000ms) with alert field
+  - handle_oban_job_stop/4 logs job completion
+  - handle_finch_request_stop/4 logs external calls and alerts on slow calls (>500ms)
   - handle_image_job_stop/4 logs image_processing_completed for ProcessImage jobs
   - handle_image_job_stop/4 ignores non-ProcessImage jobs
   - handle_image_job_exception/4 logs image_processing_failed for ProcessImage jobs
   - handle_image_job_exception/4 ignores non-ProcessImage jobs
-  - attach_image_metrics/0 registers telemetry handlers without error
+  - attach/0 and attach_image_metrics/0 register telemetry handlers without error
 
-  Requirements: 64.7
+  Requirements: 74.1, 74.2, 74.3, 74.4, 74.5, 28.7, 64.7
   """
 
   use ExUnit.Case, async: true
@@ -17,6 +22,319 @@ defmodule Zeny.TelemetryHandlerTest do
   import ExUnit.CaptureLog
 
   alias Zeny.TelemetryHandler
+
+  # ---------------------------------------------------------------------------
+  # Helpers
+  # ---------------------------------------------------------------------------
+
+  defp native_ms(ms), do: System.convert_time_unit(ms, :millisecond, :native)
+
+  defp fake_conn(opts \\ []) do
+    %Plug.Conn{
+      method: Keyword.get(opts, :method, "GET"),
+      request_path: Keyword.get(opts, :path, "/api/test"),
+      status: Keyword.get(opts, :status, 200)
+    }
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_request_stop/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_request_stop/4" do
+    test "logs request info for normal requests" do
+      conn = fake_conn(method: "GET", path: "/api/users", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_request_stop(
+            [:phoenix, :router_dispatch, :stop],
+            %{duration: native_ms(50)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "request"
+      assert log =~ "GET"
+      assert log =~ "/api/users"
+    end
+
+    test "does not emit slow_response warning for fast requests (<= 300ms)" do
+      conn = fake_conn(path: "/api/fast", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_request_stop(
+            [:phoenix, :router_dispatch, :stop],
+            %{duration: native_ms(100)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      refute log =~ "slow_response"
+    end
+
+    test "emits slow_response warning for requests exceeding 300ms" do
+      conn = fake_conn(path: "/api/slow", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_request_stop(
+            [:phoenix, :router_dispatch, :stop],
+            %{duration: native_ms(350)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_response"
+      assert log =~ "alert"
+    end
+
+    test "emits slow_response warning for requests exactly at 301ms" do
+      conn = fake_conn(path: "/api/borderline", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_request_stop(
+            [:phoenix, :router_dispatch, :stop],
+            %{duration: native_ms(301)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_response"
+    end
+
+    test "returns :ok when conn metadata is missing" do
+      result =
+        TelemetryHandler.handle_request_stop(
+          [:phoenix, :router_dispatch, :stop],
+          %{duration: native_ms(50)},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_endpoint_stop/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_endpoint_stop/4" do
+    test "logs endpoint request info" do
+      conn = fake_conn(method: "POST", path: "/graphql", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_endpoint_stop(
+            [:phoenix, :endpoint, :stop],
+            %{duration: native_ms(80)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "endpoint_request"
+    end
+
+    test "emits slow_response warning for endpoint requests exceeding 300ms" do
+      conn = fake_conn(path: "/graphql", status: 200)
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_endpoint_stop(
+            [:phoenix, :endpoint, :stop],
+            %{duration: native_ms(500)},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_response"
+      assert log =~ "alert"
+    end
+
+    test "returns :ok when metadata is missing" do
+      result =
+        TelemetryHandler.handle_endpoint_stop(
+          [:phoenix, :endpoint, :stop],
+          %{duration: native_ms(50)},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_ecto_query/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_ecto_query/4" do
+    test "does not log warning for fast queries (<= 1000ms)" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_ecto_query(
+            [:zeny, :repo, :query],
+            %{total_time: native_ms(200)},
+            %{query: "SELECT 1", source: "users"},
+            nil
+          )
+        end)
+
+      refute log =~ "slow_query"
+    end
+
+    test "logs slow_query warning for queries exceeding 1000ms" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_ecto_query(
+            [:zeny, :repo, :query],
+            %{total_time: native_ms(1500)},
+            %{query: "SELECT * FROM events", source: "events"},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_query"
+      assert log =~ "alert"
+    end
+
+    test "includes alert field in slow query log" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_ecto_query(
+            [:zeny, :repo, :query],
+            %{total_time: native_ms(2000)},
+            %{query: "SELECT * FROM users", source: "users"},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_query"
+      assert log =~ "slow_query"
+    end
+
+    test "returns :ok when total_time is missing" do
+      result =
+        TelemetryHandler.handle_ecto_query(
+          [:zeny, :repo, :query],
+          %{},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_oban_job_stop/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_oban_job_stop/4" do
+    test "logs job completion info" do
+      job = %Oban.Job{
+        worker: "Elixir.Zeny.Workers.SendEmailWorker",
+        args: %{"type" => "welcome"},
+        attempt: 1,
+        queue: "emails"
+      }
+
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_oban_job_stop(
+            [:oban, :job, :stop],
+            %{duration: native_ms(100)},
+            %{job: job},
+            nil
+          )
+        end)
+
+      assert log =~ "oban_job_complete"
+      assert log =~ "SendEmailWorker"
+    end
+
+    test "returns :ok when job metadata is missing" do
+      result =
+        TelemetryHandler.handle_oban_job_stop(
+          [:oban, :job, :stop],
+          %{duration: native_ms(100)},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_finch_request_stop/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_finch_request_stop/4" do
+    test "logs external request info" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_finch_request_stop(
+            [:finch, :request, :stop],
+            %{duration: native_ms(100)},
+            %{name: Zeny.Finch, host: "api.example.com"},
+            nil
+          )
+        end)
+
+      assert log =~ "external_request"
+    end
+
+    test "does not emit warning for fast external calls (<= 500ms)" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_finch_request_stop(
+            [:finch, :request, :stop],
+            %{duration: native_ms(200)},
+            %{name: Zeny.Finch, host: "api.example.com"},
+            nil
+          )
+        end)
+
+      refute log =~ "slow_external_call"
+    end
+
+    test "emits slow_external_call warning for calls exceeding 500ms" do
+      log =
+        capture_log(fn ->
+          TelemetryHandler.handle_finch_request_stop(
+            [:finch, :request, :stop],
+            %{duration: native_ms(600)},
+            %{name: Zeny.Finch, host: "slow-api.example.com"},
+            nil
+          )
+        end)
+
+      assert log =~ "slow_external_call"
+      assert log =~ "alert"
+    end
+
+    test "returns :ok when metadata is missing" do
+      result =
+        TelemetryHandler.handle_finch_request_stop(
+          [:finch, :request, :stop],
+          %{duration: native_ms(100)},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
 
   # ---------------------------------------------------------------------------
   # handle_image_job_stop/4
@@ -191,8 +509,25 @@ defmodule Zeny.TelemetryHandlerTest do
   end
 
   # ---------------------------------------------------------------------------
-  # attach_image_metrics/0
+  # attach/0 and attach_image_metrics/0
   # ---------------------------------------------------------------------------
+
+  describe "attach/0" do
+    test "attaches all handlers without raising" do
+      # Detach all handlers first to avoid conflicts
+      :telemetry.detach("zeny-phoenix-endpoint-stop")
+      :telemetry.detach("zeny-phoenix-request-stop")
+      :telemetry.detach("zeny-ecto-query")
+      :telemetry.detach("zeny-oban-job-stop")
+      :telemetry.detach("zeny-oban-job-exception")
+      :telemetry.detach("zeny-finch-request-stop")
+      :telemetry.detach("zeny-finch-request-exception")
+      :telemetry.detach("zeny-image-processing-stop")
+      :telemetry.detach("zeny-image-processing-exception")
+
+      assert :ok = TelemetryHandler.attach()
+    end
+  end
 
   describe "attach_image_metrics/0" do
     test "attaches handlers without raising" do

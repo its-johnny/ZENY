@@ -132,6 +132,37 @@ if config_env() == :prod do
     url: redis_url,
     pool_size: String.to_integer(System.get_env("REDIS_POOL_SIZE") || "5")
 
+  # ---------------------------------------------------------------------------
+  # Centralized logging service (Requirement 53.4, 53.7)
+  # ---------------------------------------------------------------------------
+  # ZENY supports three logging backends selectable via LOG_BACKEND env var:
+  #   "datadog"   – ships logs to Datadog Agent (DD_AGENT_HOST / DD_API_KEY)
+  #   "newrelic"  – ships logs to New Relic via OTLP (NEW_RELIC_LICENSE_KEY)
+  #   "cloudwatch"– ships logs to AWS CloudWatch Logs (LOG_GROUP / LOG_STREAM)
+  #   "stdout"    – default: JSON to stdout, consumed by the container runtime
+  #
+  # In all cases the JSON formatter (Zeny.LogFormatter) is used so that the
+  # log shipper receives structured data.  Log retention (≥ 90 days) is
+  # configured in the logging service itself:
+  #   - Datadog:    set index retention to 90+ days in the Datadog UI
+  #   - New Relic:  set data retention to 90+ days in the NR account settings
+  #   - CloudWatch: set log group retention policy to 90+ days via AWS console
+  #                 or IaC (e.g. `aws logs put-retention-policy --retention-in-days 90`)
+  #
+  # The application emits structured JSON to stdout; the container/pod log
+  # driver (Fluentd, Fluent Bit, Datadog Agent, etc.) is responsible for
+  # forwarding and retention enforcement.
+  config :zeny, :logging,
+    backend: System.get_env("LOG_BACKEND") || "stdout",
+    datadog_host: System.get_env("DD_AGENT_HOST") || "localhost",
+    datadog_port: String.to_integer(System.get_env("DD_AGENT_PORT") || "10518"),
+    newrelic_license_key: System.get_env("NEW_RELIC_LICENSE_KEY"),
+    cloudwatch_log_group: System.get_env("LOG_GROUP") || "/zeny/api",
+    cloudwatch_log_stream: System.get_env("LOG_STREAM") || "api",
+    # Minimum retention in days — used for documentation and alerting only;
+    # actual enforcement is done in the logging service.
+    min_retention_days: 90
+
   # Configure email adapter
   #
   # Default: generic SMTP (works with any SMTP relay, e.g. Mailgun, Postmark, etc.)
@@ -192,6 +223,29 @@ if config_env() == :prod do
     account_sid: System.get_env("TWILIO_ACCOUNT_SID"),
     auth_token: System.get_env("TWILIO_AUTH_TOKEN"),
     from_number: System.get_env("TWILIO_PHONE_NUMBER") || "+15005550006"
+
+  # ---------------------------------------------------------------------------
+  # Sentry error tracking — runtime config for staging/production (Req 20.6)
+  # ---------------------------------------------------------------------------
+  sentry_dsn = System.get_env("SENTRY_DSN")
+  sentry_env = System.get_env("SENTRY_ENVIRONMENT") || "production"
+
+  if sentry_dsn && sentry_dsn != "" do
+    config :sentry,
+      dsn: sentry_dsn,
+      environment_name: String.to_atom(sentry_env),
+      enable_source_code_context: true,
+      root_source_code_paths: [File.cwd!()],
+      tags: %{
+        app: "zeny-api",
+        app_version: Application.spec(:zeny, :vsn) |> to_string()
+      },
+      included_environments: [:prod, :staging, :production]
+
+    config :zeny, :sentry_enabled, true
+  else
+    config :zeny, :sentry_enabled, false
+  end
 end
 
 # Secrets management backend configuration (all environments)
