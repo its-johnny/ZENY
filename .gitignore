@@ -1,94 +1,324 @@
-# Dependencies
+# =============================================================================
+#  ZENY — .gitignore
+#  Monorepo: Nx + Elixir/Phoenix + Next.js + Expo + Docker
+# =============================================================================
+
+# =============================================================================
+#  DEPENDENCIES
+# =============================================================================
+
+# Node
 node_modules/
+.pnp
+.pnp.js
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Elixir / Mix
 _build/
 deps/
 .elixir_ls/
+.elixir-tools/
 
-# Lockfiles (keep only pnpm-lock.yaml)
+# Keep only pnpm lockfile
 package-lock.json
 yarn.lock
 
-# Build outputs
+
+# =============================================================================
+#  BUILD OUTPUTS
+# =============================================================================
+
 dist/
 build/
+out/
+
+# Next.js
 .next/
+.vercel/
+
+# Expo / React Native
 .expo/
-.turbo/
+.expo-shared/
+web-build/
+android/
+ios/
 
-# Testing
-coverage/
-*.cover
-.hypothesis/
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-!.env.example
-
-# OS files
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
-*~
+# Elixir releases
+_build/prod/rel/
 
 # Nx
-.nx/cache
-.nx/workspace-data
+.nx/cache/
+.nx/workspace-data/
 .nx/installation/
+.nx/polygraph/
 
-# IDEs
-.vscode/
-.idea/
-*.iml
-.codex/
-.gemini/
-.cursor/
 
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-erl_crash.dump
+# =============================================================================
+#  ENVIRONMENT & SECRETS
+# =============================================================================
 
-# Temporary files
-tmp/
-temp/
-*.tmp
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test.local
+.env.production
+.env.production.local
+.env.staging
 
-# Database
-*.db
-*.sqlite
-*.sqlite3
+# Keep examples
+!.env.example
+!**/.env.example
 
-# Secrets and keys
+# Secrets / keys
+secrets/
 *.pem
 *.key
 *.p12
 *.pfx
-secrets/
-
-# Elixir/Phoenix specific
-priv/static/
-priv/cert/
-
-# Mobile specific
-*.jks
 *.p8
-*.mobileprovision
-*.orig.*
-web-build/
+*.cer
+*.der
+*.crt
+priv/cert/
+priv/static/cache_manifest.json
 
-# Misc
-.vercel
-.turbo
-.nx/polygraph
-.claude/worktrees
+
+# =============================================================================
+#  LOGS
+# =============================================================================
+
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+erl_crash.dump
+crash.dump
+
+
+# =============================================================================
+#  TESTING & COVERAGE
+# =============================================================================
+
+coverage/
+.coverage
+*.cover
+htmlcov/
+.hypothesis/
+test-results/
+playwright-report/
+playwright/.cache/
+
+
+# =============================================================================
+#  TEMPORARY FILES
+# =============================================================================
+
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.cache/
+
+
+# =============================================================================
+#  OS FILES
+# =============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+
+# =============================================================================
+#  IDEs & EDITORS
+# =============================================================================
+
+# VS Code (keep shared settings if desired — currently excluded)
+.vscode/
+*.code-workspace
+
+# JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.idea_modules/
+
+# Vim / Neovim
+*.swp
+*.swo
+Session.vim
+.netrwhist
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+
+# =============================================================================
+#  AI AGENT TOOLS
+# =============================================================================
+
+.codex/
+.gemini/
+.cursor/
+.claude/worktrees/
 .claude/settings.local.json
-.understand-anything/
 .omc/
 .sisyphus/
+.understand-anything/
+.atl/
+
+
+# =============================================================================
+#  DOCKER
+# =============================================================================
+
+# Local Docker override files (keep base compose files)
+docker-compose.override.yml
+infrastructure/docker/.env
+
+# Grafana / Prometheus runtime data (managed by Docker volumes, not git)
+# Config files ARE tracked; runtime data is not
+infrastructure/docker/grafana/data/
+infrastructure/docker/prometheus/data/
+
+
+# =============================================================================
+#  ELIXIR / PHOENIX SPECIFIC
+# =============================================================================
+
+# Static assets generated by Phoenix
+priv/static/assets/
+priv/static/cache_manifest.json
+
+# Dialyzer
+.dialyzer_ignore.exs
+*.plt
+*.plt.hash
+priv/plts/
+
+# ExCoveralls
+cover/
+
+# Docs
+doc/
+
+
+# =============================================================================
+#  MOBILE (Expo / React Native)
+# =============================================================================
+
+*.jks
+*.mobileprovision
+*.orig.*
+*.keystore
+!debug.keystore
+
+# EAS
+.eas/
+eas-build-local-nodejs/
+
+
+# =============================================================================
+#  DATABASES
+# =============================================================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+
+# =============================================================================
+#  CERTIFICATES & SECURITY
+# =============================================================================
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.cer
+*.der
+*.crt
+ssl/
+certs/
+
+
+# =============================================================================
+#  MISC
+# =============================================================================
+
+# Turbo
+.turbo/
+
+# Storybook
+storybook-static/
+
+# TypeScript incremental compilation
+*.tsbuildinfo
+
+# ESLint cache
+.eslintcache
+
+# Prettier cache
+.prettiercache
+
+# Stylelint cache
+.stylelintcache
+
+# Parcel cache
+.parcel-cache/
+
+# Webpack
+.webpack/
+
+# Rollup
+.rollup.cache/
+
+# Vite
+.vite/
+
+# SWC
+.swc/
