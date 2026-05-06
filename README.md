@@ -208,6 +208,49 @@ Initializes MSVC, starts Docker services, runs `mix deps.get` + `mix ecto.setup`
 chmod +x start.sh && ./start.sh
 ```
 
+### Startup Scripts (recommended)
+
+| Script | Platform | Best for | Runtime model |
+| :--- | :--- | :--- | :--- |
+| `start.ps1` | Windows PowerShell | **Most advanced manager** | Auto-detects `WSL` vs `native` Elixir, switchable at runtime |
+| `start.bat` | Windows CMD | Native Windows flow | Elixir + Mix in Windows (no WSL) |
+| `start_wsl.bat` | Windows CMD + WSL2 | Hybrid flow | API in WSL, web/backoffice/mobile in Windows |
+| `start.sh` | Linux/macOS | Unix native flow | All services in Linux/macOS |
+
+Common commands (all scripts support equivalent actions):
+
+```text
+up | down | restart | status | logs | gates
+```
+
+PowerShell manager examples:
+
+```powershell
+.\start.ps1
+.\start.ps1 -Command up -Mode auto
+.\start.ps1 -Command status -Mode wsl
+```
+
+Batch examples:
+
+```bat
+start.bat up
+start_wsl.bat status
+```
+
+Shell examples:
+
+```bash
+./start.sh up
+./start.sh logs
+```
+
+Notes:
+- All scripts write persistent logs under `logs/`.
+- Live logs are process-native: service windows are the real-time source.
+- Scripts detect running ports/containers and skip duplicate starts.
+- If API runs in WSL, use `start_wsl.bat` or `start.ps1 -Mode wsl` so API logs/commands point to the correct runtime.
+
 **Manual:**
 
 ```bash
@@ -239,11 +282,15 @@ mix phx.server
 | API | <http://localhost:4000> | Phoenix REST + GraphQL |
 | GraphiQL | <http://localhost:4000/graphiql> | Interactive GraphQL explorer |
 | Health check | <http://localhost:4000/health> | Returns 200/503 with service status |
-| Metrics | <http://localhost:4000/metrics> | Prometheus scrape endpoint |
+| Metrics (Prometheus scrape) | <http://localhost:4000/metrics> | Raw Prometheus metrics endpoint (port 9568 also available) |
+| Web | <http://localhost:3000> | Next.js web platform |
+| Backoffice | <http://localhost:3001> | Internal admin interface |
 | Mailhog UI | <http://localhost:8025> | Catches all outgoing emails in dev |
 | Meilisearch | <http://localhost:7700> | Search engine dashboard |
+| Prometheus | <http://localhost:9090> | Metrics storage and alerting |
+| Grafana | <http://localhost:3002> | Performance dashboards (admin / admin) |
 | PostgreSQL | `localhost:5432` | DB: `zeny_dev`, user: `postgres` |
-| Redis | `localhost:6379` | |
+| Redis | `localhost:6379` | Cache, sessions, rate limiting |
 
 ---
 

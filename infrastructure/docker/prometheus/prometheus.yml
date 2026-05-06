@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: development
+
+# Alerting rules (Requirements: 28.7, 74.5)
+rule_files:
+  - "alerts.yml"
+
+scrape_configs:
+  # Scrape the Phoenix API Prometheus metrics endpoint
+  # The API exposes metrics on port 9568 via TelemetryMetricsPrometheus.Core
+  # Requirements: 74.1, 74.2, 74.3, 74.4, 74.6
+  - job_name: "zeny-api"
+    static_configs:
+      - targets: ["host.docker.internal:9568"]
+        labels:
+          app: "zeny-api"
+          environment: "development"
+    scrape_interval: 10s
+    metrics_path: /metrics
+
+  # Scrape Prometheus itself for meta-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

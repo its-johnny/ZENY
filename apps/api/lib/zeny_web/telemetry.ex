@@ -1,4 +1,27 @@
 defmodule ZenyWeb.Telemetry do
+  @moduledoc """
+  Telemetry supervisor for ZENY.
+
+  Starts:
+  - A telemetry_poller that emits VM health metrics every 10 seconds and
+    checks alerting thresholds (Req 74.4, 74.5).
+  - A TelemetryMetricsPrometheus.Core reporter that exposes all metrics at
+    port 9568 for Prometheus scraping (Req 74.1–74.6).
+
+  The `metrics/0` function is also consumed by Phoenix LiveDashboard at
+  `/dev/dashboard` in development, providing real-time charts for:
+  - Response time percentiles (p50, p95, p99) — Req 74.1
+  - Database query performance — Req 74.2
+  - External service call latency (Finch) — Req 74.3
+  - VM memory and CPU run queue — Req 74.4
+  - Cache hit/miss rates — Req 74.6
+  - Oban job performance — Req 74.4
+
+  For production dashboards, see:
+  - Grafana: infrastructure/docker/grafana/provisioning/dashboards/zeny-performance.json
+  - Prometheus alerts: infrastructure/docker/prometheus/alerts.yml
+  """
+
   use Supervisor
   import Telemetry.Metrics
 
@@ -19,9 +42,22 @@ defmodule ZenyWeb.Telemetry do
     Supervisor.init(children, strategy: :one_for_one)
   end
 
+  @doc """
+  Returns the list of Telemetry.Metrics definitions consumed by Phoenix
+  LiveDashboard at `/dev/dashboard`.
+
+  Covers all performance monitoring requirements:
+  - Req 74.1: Phoenix endpoint and router dispatch metrics
+  - Req 74.2: Ecto/database query performance
+  - Req 74.3: External service call latency (Finch)
+  - Req 74.4: VM memory and CPU run queue
+  - Req 74.6: Cache hit/miss rates
+  """
   def metrics do
     [
-      # Phoenix Metrics
+      # -----------------------------------------------------------------------
+      # Phoenix Metrics — response time percentiles (Req 74.1)
+      # -----------------------------------------------------------------------
       summary("phoenix.endpoint.start.system_time",
         unit: {:native, :millisecond}
       ),
@@ -51,7 +87,9 @@ defmodule ZenyWeb.Telemetry do
         unit: {:native, :millisecond}
       ),
 
-      # Database Metrics
+      # -----------------------------------------------------------------------
+      # Database Metrics — query performance (Req 74.2)
+      # -----------------------------------------------------------------------
       summary("zeny.repo.query.total_time",
         unit: {:native, :millisecond},
         description: "The sum of the other measurements"
@@ -73,14 +111,23 @@ defmodule ZenyWeb.Telemetry do
         description: "The time the connection spent waiting before being checked out for the query"
       ),
 
-      # VM Metrics
+      # -----------------------------------------------------------------------
+      # External Service Latency — Finch HTTP client (Req 74.3)
+      # -----------------------------------------------------------------------
+      summary("finch.request.stop.duration",
+        unit: {:native, :millisecond},
+        description: "External HTTP service call duration"
+      ),
+
+      # -----------------------------------------------------------------------
+      # VM Metrics — memory and CPU (Req 74.4)
+      # -----------------------------------------------------------------------
       summary("vm.memory.total", unit: {:byte, :kilobyte}),
       summary("vm.total_run_queue_lengths.total"),
       summary("vm.total_run_queue_lengths.cpu"),
       summary("vm.total_run_queue_lengths.io"),
 
-      # Custom VM health metrics emitted by check_vm_health/0
-      # Requirements: 74.4
+      # Custom VM health metrics emitted by check_vm_health/0 (Req 74.4)
       last_value("zeny.vm.memory.total",
         unit: {:byte, :megabyte},
         description: "Total VM memory usage in megabytes"
@@ -89,7 +136,27 @@ defmodule ZenyWeb.Telemetry do
         description: "Total run queue length"
       ),
 
-      # Oban Metrics
+      # -----------------------------------------------------------------------
+      # Cache Metrics — hit/miss rates (Req 74.6)
+      # -----------------------------------------------------------------------
+      counter("zeny.cache.hit.count",
+        description: "Total Redis cache hits"
+      ),
+      counter("zeny.cache.miss.count",
+        description: "Total Redis cache misses"
+      ),
+
+      # -----------------------------------------------------------------------
+      # GraphQL Metrics
+      # -----------------------------------------------------------------------
+      counter("zeny.graphql.error.count",
+        tags: [:operation, :error_type],
+        description: "Total GraphQL errors"
+      ),
+
+      # -----------------------------------------------------------------------
+      # Oban Metrics — background job performance (Req 74.4)
+      # -----------------------------------------------------------------------
       summary("oban.job.start.system_time",
         unit: {:native, :millisecond}
       ),

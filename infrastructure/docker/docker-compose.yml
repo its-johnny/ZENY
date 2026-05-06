@@ -77,6 +77,65 @@ services:
     networks:
       - zeny-network
 
+  # Prometheus — scrapes metrics from the Phoenix API (port 9568)
+  # Requirements: 74.1, 74.2, 74.3, 74.4, 74.5, 74.6
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: zeny-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    extra_hosts:
+      # Allow Prometheus to reach the Phoenix API running on the host
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - zeny-network
+
+  # Grafana — performance dashboards for response times, DB, memory/CPU, cache
+  # Requirements: 74.6
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: zeny-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: "http://localhost:${GRAFANA_PORT:-3002}"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "${GRAFANA_PORT:-3002}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - zeny-network
+
 networks:
   zeny-network:
     driver: bridge
@@ -89,3 +148,7 @@ volumes:
     name: zeny-redis-data
   meili_data:
     name: zeny-meili-data
+  prometheus_data:
+    name: zeny-prometheus-data
+  grafana_data:
+    name: zeny-grafana-data

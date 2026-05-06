@@ -1,0 +1,88 @@
+groups:
+  - name: zeny_performance
+    interval: 30s
+    rules:
+      # Alert when p99 API response time exceeds 300ms (Requirement 28.7, 74.5)
+      - alert: HighP99ResponseTime
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le, route)
+          ) > 300
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p99 response time on {{ $labels.route }}"
+          description: "p99 response time is {{ $value | humanizeDuration }} (threshold: 300ms)"
+
+      # Alert when p99 endpoint duration exceeds 300ms (all requests including unmatched)
+      - alert: HighEndpointP99
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(phoenix_endpoint_stop_duration_milliseconds_bucket[5m])) by (le)
+          ) > 300
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p99 endpoint response time"
+          description: "p99 endpoint duration is {{ $value | humanizeDuration }} (threshold: 300ms)"
+
+      # Alert on slow database queries (Requirement 74.5)
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(zeny_repo_query_total_time_milliseconds_bucket[5m])) by (le)
+          ) > 1000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow database queries detected"
+          description: "p99 DB query time is {{ $value | humanizeDuration }} (threshold: 1000ms)"
+
+      # Alert on high VM memory usage (Requirement 74.5)
+      - alert: HighMemoryUsage
+        expr: zeny_vm_memory_total_megabytes > 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High VM memory usage"
+          description: "VM memory is {{ $value }}MB (threshold: 1024MB)"
+
+      # Alert on high CPU run queue (Requirement 74.5)
+      - alert: HighCPURunQueue
+        expr: zeny_vm_run_queue_total > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU run queue"
+          description: "Run queue length is {{ $value }} (threshold: 10)"
+
+      # Alert on low cache hit rate (Requirement 74.6)
+      - alert: LowCacheHitRate
+        expr: |
+          rate(zeny_cache_hit_count_total[5m]) /
+          (rate(zeny_cache_hit_count_total[5m]) + rate(zeny_cache_miss_count_total[5m]) + 0.001)
+          < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 50%)"
+
+      # Alert on slow external service calls (Requirement 74.3, 74.5)
+      - alert: SlowExternalServiceCalls
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(finch_request_stop_duration_milliseconds_bucket[5m])) by (le)
+          ) > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow external service calls"
+          description: "p99 external call duration is {{ $value | humanizeDuration }} (threshold: 500ms)"
