@@ -144,9 +144,15 @@ Status: substantially complete (Cerezo)
 - [x] Structured logging (JSON format, request IDs — `Zeny.LogFormatter`, `RequestId` plug)
 - [x] Error tracking (Sentry integration — `Zeny.ErrorTracker`, `SentryContext` plug)
 - [x] Error alerting module (`Zeny.ErrorAlerting`)
-- [x] Telemetry handler with structured event tracking
-- [x] VM health metrics (memory + run queue monitoring)
-- [x] Prometheus `/metrics` endpoint
+- [x] Telemetry handler with structured event tracking (Phoenix, Ecto, Oban, Finch)
+- [x] VM health metrics (memory + run queue monitoring with alerting thresholds)
+- [x] Prometheus `/metrics` endpoint (port 9568)
+- [x] Performance alerting (slow response >300ms, slow query >1000ms, high memory/CPU)
+- [x] Performance dashboards (Grafana + Prometheus in docker-compose, provisioned dashboard)
+- [x] Prometheus alert rules (HighP99ResponseTime, SlowDatabaseQueries, HighMemoryUsage, etc.)
+- [x] Telemetry unit tests (28 tests, 0 failures)
+- [ ] Distributed tracing (OpenTelemetry — task 66)
+- [ ] Cache monitoring (task 67)
 - [ ] Production readiness checkpoint (Kubernetes, seeding, load testing)
 
 ---
