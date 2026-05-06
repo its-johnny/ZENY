@@ -119,8 +119,7 @@ config :sentry,
   environment_name: config_env(),
   enable_source_code_context: true,
   root_source_code_paths: [File.cwd!()],
-  tags: %{app: "zeny-api"},
-  included_environments: [:prod, :staging]
+  tags: %{app: "zeny-api"}
 
 # Import environment specific config
 import_config "#{config_env()}.exs"
