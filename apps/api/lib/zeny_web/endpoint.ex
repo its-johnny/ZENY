@@ -6,11 +6,20 @@ defmodule ZenyWeb.Endpoint do
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
+  #
+  # CSRF Protection (Requirement 24.1):
+  # same_site: "Strict" ensures the browser never sends this session cookie
+  # on cross-site requests, preventing CSRF attacks on any session-protected
+  # route (e.g. LiveDashboard in development).
+  #
+  # The GraphQL API and all REST endpoints use Bearer token authentication
+  # (Authorization header), which is not vulnerable to CSRF regardless of
+  # cookie settings. Mobile apps also use Bearer tokens (Requirement 24.7).
   @session_options [
     store: :cookie,
     key: "_zeny_key",
     signing_salt: "zeny_signing_salt",
-    same_site: "Lax"
+    same_site: "Strict"
   ]
 
   socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]]
@@ -36,7 +45,9 @@ defmodule ZenyWeb.Endpoint do
     param_key: "request_logger",
     cookie_key: "request_logger"
 
-  plug Plug.RequestId
+  # Custom request ID plug: generates/propagates X-Request-ID and injects
+  # request_id into Logger metadata for structured log correlation (Req 53.2).
+  plug ZenyWeb.Plugs.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
   # HTTP→HTTPS redirect (Requirement 25.1, 25.2)

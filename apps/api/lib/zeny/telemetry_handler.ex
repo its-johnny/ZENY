@@ -1,9 +1,32 @@
 defmodule Zeny.TelemetryHandler do
-  @moduledoc "Attaches telemetry handlers for Phoenix requests, Ecto queries, and Oban jobs."
+  @moduledoc """
+  Attaches telemetry handlers for Phoenix requests, Ecto queries, Oban jobs,
+  and external HTTP service calls via Finch.
+
+  Requirements: 74.1, 74.2, 74.3, 74.4, 74.5, 28.7
+  """
 
   require Logger
 
+  # Threshold in milliseconds for slow-response alerting (Req 28.7, 74.5)
+  @slow_response_threshold_ms 300
+  # Threshold in milliseconds for slow external service call alerting (Req 74.3, 74.5)
+  @slow_external_call_threshold_ms 500
+  # Threshold in milliseconds for slow DB query alerting (Req 74.2, 74.5)
+  @slow_query_threshold_ms 1000
+
   def attach do
+    # Track every request at the endpoint level (fires even for unmatched routes)
+    # Requirements: 74.1
+    :telemetry.attach(
+      "zeny-phoenix-endpoint-stop",
+      [:phoenix, :endpoint, :stop],
+      &__MODULE__.handle_endpoint_stop/4,
+      nil
+    )
+
+    # Track matched-route requests with route/status metadata
+    # Requirements: 74.1
     :telemetry.attach(
       "zeny-phoenix-request-stop",
       [:phoenix, :router_dispatch, :stop],
@@ -11,6 +34,7 @@ defmodule Zeny.TelemetryHandler do
       nil
     )
 
+    # Track Ecto query performance (Req 74.2)
     :telemetry.attach(
       "zeny-ecto-query",
       [:zeny, :repo, :query],
@@ -18,6 +42,7 @@ defmodule Zeny.TelemetryHandler do
       nil
     )
 
+    # Track Oban job performance (Req 74.4)
     :telemetry.attach(
       "zeny-oban-job-stop",
       [:oban, :job, :stop],
@@ -29,6 +54,21 @@ defmodule Zeny.TelemetryHandler do
       "zeny-oban-job-exception",
       [:oban, :job, :exception],
       &__MODULE__.handle_oban_job_exception/4,
+      nil
+    )
+
+    # Track external HTTP service call latency via Finch (Req 74.3)
+    :telemetry.attach(
+      "zeny-finch-request-stop",
+      [:finch, :request, :stop],
+      &__MODULE__.handle_finch_request_stop/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-finch-request-exception",
+      [:finch, :request, :exception],
+      &__MODULE__.handle_finch_request_exception/4,
       nil
     )
 
@@ -60,6 +100,48 @@ defmodule Zeny.TelemetryHandler do
     )
   end
 
+  # ---------------------------------------------------------------------------
+  # Phoenix endpoint handler (fires for every request, including unmatched routes)
+  # Requirements: 74.1
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Handles `[:phoenix, :endpoint, :stop]` events.
+
+  Logs every request at the endpoint level (including those that don't match a
+  route). Emits a slow-response alert when duration exceeds
+  #{@slow_response_threshold_ms}ms (Req 28.7, 74.5).
+  """
+  def handle_endpoint_stop(_event, %{duration: duration}, %{conn: conn}, _config) do
+    duration_ms = System.convert_time_unit(duration, :native, :millisecond)
+
+    Logger.info("endpoint_request",
+      method: conn.method,
+      path: conn.request_path,
+      status: conn.status,
+      duration_ms: duration_ms
+    )
+
+    if duration_ms > @slow_response_threshold_ms do
+      Logger.warning("slow_response",
+        method: conn.method,
+        path: conn.request_path,
+        status: conn.status,
+        duration_ms: duration_ms,
+        alert: :slow_response
+      )
+    end
+
+    :ok
+  end
+
+  def handle_endpoint_stop(_event, _measurements, _metadata, _config), do: :ok
+
+  # ---------------------------------------------------------------------------
+  # Phoenix router dispatch handler (fires for matched routes)
+  # Requirements: 74.1, 28.7, 74.5
+  # ---------------------------------------------------------------------------
+
   def handle_request_stop(_event, %{duration: duration}, %{conn: conn}, _config) do
     duration_ms = System.convert_time_unit(duration, :native, :millisecond)
 
@@ -69,23 +151,46 @@ defmodule Zeny.TelemetryHandler do
       status: conn.status,
       duration_ms: duration_ms
     )
+
+    if duration_ms > @slow_response_threshold_ms do
+      Logger.warning("slow_response",
+        method: conn.method,
+        path: conn.request_path,
+        status: conn.status,
+        duration_ms: duration_ms,
+        alert: :slow_response
+      )
+    end
+
+    :ok
   end
 
   def handle_request_stop(_event, _measurements, _metadata, _config), do: :ok
 
+  # ---------------------------------------------------------------------------
+  # Ecto query handler
+  # Requirements: 74.2, 74.5
+  # ---------------------------------------------------------------------------
+
   def handle_ecto_query(_event, %{total_time: total_time} = _measurements, metadata, _config) do
     duration_ms = System.convert_time_unit(total_time, :native, :millisecond)
 
-    if duration_ms > 1000 do
+    if duration_ms > @slow_query_threshold_ms do
       Logger.warning("slow_query",
         query: metadata[:query],
         duration_ms: duration_ms,
-        source: metadata[:source]
+        source: metadata[:source],
+        alert: :slow_query
       )
     end
   end
 
   def handle_ecto_query(_event, _measurements, _metadata, _config), do: :ok
+
+  # ---------------------------------------------------------------------------
+  # Oban job handlers
+  # Requirements: 74.4
+  # ---------------------------------------------------------------------------
 
   def handle_oban_job_stop(_event, %{duration: duration}, %{job: job}, _config) do
     duration_ms = System.convert_time_unit(duration, :native, :millisecond)
@@ -114,6 +219,68 @@ defmodule Zeny.TelemetryHandler do
   end
 
   def handle_oban_job_exception(_event, _measurements, _metadata, _config), do: :ok
+
+  # ---------------------------------------------------------------------------
+  # Finch HTTP client handlers (external service call latency)
+  # Requirements: 74.3, 74.5
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Handles `[:finch, :request, :stop]` events for external HTTP calls.
+
+  Logs latency for every outbound request and emits a warning alert when the
+  call exceeds #{@slow_external_call_threshold_ms}ms (Req 74.3, 74.5).
+  """
+  def handle_finch_request_stop(
+        _event,
+        %{duration: duration},
+        %{name: name} = metadata,
+        _config
+      ) do
+    duration_ms = System.convert_time_unit(duration, :native, :millisecond)
+
+    Logger.info("external_request",
+      finch_name: name,
+      host: Map.get(metadata, :host),
+      duration_ms: duration_ms
+    )
+
+    if duration_ms > @slow_external_call_threshold_ms do
+      Logger.warning("slow_external_call",
+        finch_name: name,
+        host: Map.get(metadata, :host),
+        duration_ms: duration_ms,
+        alert: :slow_external_call
+      )
+    end
+
+    :ok
+  end
+
+  def handle_finch_request_stop(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles `[:finch, :request, :exception]` events for failed external HTTP calls.
+
+  Logs the error details for observability.
+
+  Requirements: 74.3
+  """
+  def handle_finch_request_exception(
+        _event,
+        _measurements,
+        %{name: name, kind: kind, reason: reason} = metadata,
+        _config
+      ) do
+    Logger.error("external_request_failed",
+      finch_name: name,
+      host: Map.get(metadata, :host),
+      kind: kind,
+      reason: inspect(reason)
+    )
+  end
+
+  def handle_finch_request_exception(_event, _measurements, _metadata, _config), do: :ok
 
   # ---------------------------------------------------------------------------
   # Image processing metrics

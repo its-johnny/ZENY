@@ -4,11 +4,13 @@ defmodule ZenyWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
     plug ZenyWeb.Plugs.BotDetection
+    plug ZenyWeb.Plugs.SentryContext
   end
 
   pipeline :graphql do
     plug :accepts, ["json"]
     plug ZenyWeb.Plugs.BotDetection
+    plug ZenyWeb.Plugs.SentryContext
     plug ZenyWeb.Plugs.RequestValidator
     plug ZenyWeb.Plugs.SuspiciousActivityMonitor
     plug ZenyWeb.Plugs.GraphQLContext

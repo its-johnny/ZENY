@@ -66,3 +66,7 @@ config :zeny, :redis,
 config :zeny, :meilisearch,
   url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
   api_key: System.get_env("MEILISEARCH_API_KEY") || ""
+
+# Disable Sentry in development — errors are logged locally instead
+config :zeny, :sentry_enabled, false
+config :sentry, dsn: nil

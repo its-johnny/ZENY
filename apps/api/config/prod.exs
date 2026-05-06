@@ -24,5 +24,34 @@ config :zeny, ZenyWeb.Schema,
 # Do not print debug messages in production
 config :logger, level: :info
 
+# Use structured JSON logging in production (Requirement 53.1, 53.3).
+# Switches the default Erlang logger handler to emit one JSON object per line,
+# including request_id, user_id, and company_id metadata fields.
+# The Zeny.LogFilter sanitizer (attached at startup) runs before this formatter.
+config :logger, :default_handler,
+  formatter: {Zeny.LogFormatter, []}
+
+# Retain the :console backend for compatibility but silence it in production
+# (the :default_handler above handles all output via the JSON formatter).
+config :logger, :console,
+  level: :none
+
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.
+
+# ---------------------------------------------------------------------------
+# Sentry error tracking — enabled in production (Requirement 20.6)
+# ---------------------------------------------------------------------------
+# DSN and environment name are read from env vars in runtime.exs.
+# Source code context is enabled so Sentry can show the relevant code lines.
+config :sentry,
+  environment_name: :prod,
+  enable_source_code_context: true,
+  root_source_code_paths: [File.cwd!()],
+  tags: %{app: "zeny-api"},
+  included_environments: [:prod, :staging]
+
+# Capture unhandled exceptions via Sentry's logger handler.
+# Only active when Sentry is enabled (staging/prod).
+config :logger, Sentry.LoggerHandler,
+  metadata: [:request_id, :user_id]

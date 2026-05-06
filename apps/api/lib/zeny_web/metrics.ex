@@ -1,5 +1,15 @@
 defmodule ZenyWeb.Metrics do
-  @moduledoc "Defines Telemetry.Metrics metrics for Prometheus reporting."
+  @moduledoc """
+  Defines Telemetry.Metrics metrics for Prometheus reporting.
+
+  Includes:
+  - HTTP request counters and duration distributions
+  - Database query performance distributions (Req 74.2)
+  - External service call latency distributions (Req 74.3)
+  - VM memory and CPU metrics (Req 74.4)
+  - Cache hit/miss counters for cache hit rate dashboards (Req 74.6)
+  - GraphQL error counters
+  """
 
   import Telemetry.Metrics
 
@@ -11,12 +21,20 @@ defmodule ZenyWeb.Metrics do
         tag_values: &request_tags/1,
         description: "Total HTTP requests"
       ),
-      # http_request_duration - distribution in ms
+      # http_request_duration - distribution in ms (p50, p95, p99 via buckets)
+      # Requirements: 74.1
       distribution("phoenix.router_dispatch.stop.duration",
         unit: {:native, :millisecond},
         tags: [:method, :route],
         tag_values: &request_tags/1,
         description: "HTTP request duration in milliseconds",
+        reporter_options: [buckets: [10, 50, 100, 200, 300, 500, 1000, 2000]]
+      ),
+      # Phoenix endpoint duration (all requests, including unmatched routes)
+      # Requirements: 74.1
+      distribution("phoenix.endpoint.stop.duration",
+        unit: {:native, :millisecond},
+        description: "Phoenix endpoint duration in milliseconds",
         reporter_options: [buckets: [10, 50, 100, 200, 300, 500, 1000, 2000]]
       ),
       # active_connections - last_value from VM
@@ -27,6 +45,41 @@ defmodule ZenyWeb.Metrics do
       counter("zeny.graphql.error.count",
         tags: [:operation, :error_type],
         description: "Total GraphQL errors"
+      ),
+
+      # Database query performance distribution
+      # Requirements: 74.2
+      distribution("zeny.repo.query.total_time",
+        unit: {:native, :millisecond},
+        description: "Database query total time distribution in milliseconds",
+        reporter_options: [buckets: [10, 50, 100, 200, 500, 1000, 2000, 5000]]
+      ),
+
+      # External service call latency distribution (Finch)
+      # Requirements: 74.3
+      distribution("finch.request.stop.duration",
+        unit: {:native, :millisecond},
+        description: "External HTTP service call duration in milliseconds",
+        reporter_options: [buckets: [50, 100, 200, 500, 1000, 2000, 5000]]
+      ),
+
+      # VM memory and CPU usage
+      # Requirements: 74.4
+      last_value("zeny.vm.memory.total",
+        unit: {:byte, :megabyte},
+        description: "Total VM memory usage in megabytes"
+      ),
+      last_value("zeny.vm.run_queue.total",
+        description: "Total run queue length"
+      ),
+
+      # Cache hit/miss counters for cache hit rate dashboards
+      # Requirements: 74.6
+      counter("zeny.cache.hit.count",
+        description: "Total cache hits"
+      ),
+      counter("zeny.cache.miss.count",
+        description: "Total cache misses"
       )
     ]
   end
