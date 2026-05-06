@@ -64,22 +64,15 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
 
   @desc "Notification preferences for a user"
   object :notification_preferences do
-    field :email, non_null(:boolean)
-    field :push, non_null(:boolean)
-    field :sms, non_null(:boolean)
-
-    @desc "Per-type notification preferences"
-    field :types, non_null(:notification_type_preferences)
-  end
-
-  @desc "Per-type notification preferences"
-  object :notification_type_preferences do
-    @desc "Account-related notifications (security alerts, profile changes)"
-    field :account, non_null(:boolean)
-    @desc "Event-related notifications (new events, reminders)"
-    field :events, non_null(:boolean)
-    @desc "Marketing communications (promotions, newsletters)"
-    field :marketing, non_null(:boolean)
+    field :email, non_null(:boolean) do
+      resolve fn prefs, _, _ -> {:ok, Map.get(prefs, "email", true)} end
+    end
+    field :push, non_null(:boolean) do
+      resolve fn prefs, _, _ -> {:ok, Map.get(prefs, "push", true)} end
+    end
+    field :sms, non_null(:boolean) do
+      resolve fn prefs, _, _ -> {:ok, Map.get(prefs, "sms", false)} end
+    end
   end
 
   @desc "A company role assignment for a user"
@@ -104,7 +97,13 @@ defmodule ZenyWeb.Schema.Types.AuthTypes do
     field :global_role, non_null(:global_role)
     field :company_roles, non_null(list_of(non_null(:company_role)))
     field :verified, non_null(:boolean)
-    field :created_at, non_null(:datetime)
+
+    field :created_at, non_null(:datetime) do
+      resolve fn user, _, _ ->
+        {:ok, Map.get(user, :inserted_at) || Map.get(user, :created_at)}
+      end
+    end
+
     field :updated_at, non_null(:datetime)
   end
 
