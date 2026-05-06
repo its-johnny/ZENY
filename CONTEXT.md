@@ -8,21 +8,25 @@ Working memory for the ZENY project. Tracks what is built, what is missing, and 
 
 ### Backend API (`apps/api/`)
 
-Fully implemented through Phase 3. The Elixir/Phoenix API has:
+Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complete. The Elixir/Phoenix API has:
 
 - **Auth**: Registration, login, JWT (RS256, Guardian), refresh tokens, password reset, phone OTP, 2FA (TOTP + backup codes), OAuth2 (Google, Apple via ueberauth), account lockout
 - **RBAC**: Global roles (SUPERADMIN, SUPPORT, USER), company-scoped roles (COMPANY_ADMIN, MANAGER), Absinthe middleware for authorization
-- **Users**: Profile management, avatar upload (S3), account deletion (anonymization), data export (async Oban job)
+- **Users**: Profile management, avatar upload (S3), account deletion (anonymization), data export (async Oban job), notification preferences (email/push/sms + granular types: account/events/marketing)
 - **Companies**: Creation, update, logo upload, manager invitation system (token-based, 7-day expiry), manager removal
 - **Venues**: Full CRUD with authorization, capacity validation, coordinate storage
+- **Events**: Full CRUD, visibility management, Meilisearch indexing
 - **Audit logging**: Immutable audit_logs table, logged for all sensitive operations
 - **Sessions**: Device tracking, session listing, revocation, auto-cleanup (Oban)
-- **Background jobs**: Oban workers for email, image processing, data export, session cleanup
+- **Background jobs (Phase 7 ✅)**: Oban workers — email (welcome, password reset, invitation, account deletion), SMS (Twilio), image processing (variants, EXIF), data export, session cleanup, token cleanup, database backup, webhook processing
+- **Email (Phase 7 ✅)**: Swoosh + Mailhog (dev), full HTML/text templates, unsubscribe flow (token-based), `Zeny.Mailer`, `Zeny.Emails.Templates`
+- **Webhooks (Phase 7 ✅)**: Signature verification (HMAC), idempotency, workers for Stripe/Redsys/PayPal/Revolut/Google Pay/Apple Pay
+- **Security (Phase 8 ✅)**: Rate limiting (Hammer+Redis), bot detection, input validation (`Zeny.Validation`), sanitization (`Zeny.Sanitization`), file security (`Zeny.FileSecurity`), secrets management (`Zeny.Secrets`), log sanitizer, request validator, suspicious activity monitor, force SSL, auth honeypot, CSRF (web), SQL injection audit
+- **Observability (Phase 9 ✅)**: Structured logging (`Zeny.LogFormatter`), request ID plug, Sentry integration (`Zeny.ErrorTracker`, `SentryContext` plug), error alerting (`Zeny.ErrorAlerting`), telemetry handler, VM health metrics, Prometheus `/metrics`
 - **Storage**: ExAws S3 integration, image variants (thumbnail/small/medium), EXIF stripping
 - **Health/metrics**: `/health` endpoint, Prometheus `/metrics`, telemetry handlers
-- **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues
-
-Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
+- **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues, events. Admin queries: `users` (cursor pagination), `companies` (cursor pagination), `auditLogs` (offset pagination with user enrichment). `GraphQLContext` plug injects `current_user` from Bearer token.
+- **GraphQL context auth**: `ZenyWeb.Plugs.GraphQLContext` reads Bearer token, verifies via `Tokens.verify_access_token/1`, injects `current_user` into Absinthe context
 
 ### Shared Packages (`packages/`)
 
@@ -43,9 +47,18 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
   - Company management pages: create, detail, logo upload, invite/remove managers (task 39.6 ✅)
   - Event management pages: events list, create, detail/edit, publish/archive actions (task 39.7 ✅)
   - Component tests: EventVisibilityBadge, EventCard, EventForm, CompanyForm (task 39.8 ✅)
+  - Security utilities: CSRF protection (`lib/security/csrf.ts`), input sanitization (`lib/security/sanitize.ts`)
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
   - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
+- **`apps/backoffice`**: Fully operational (tasks 42.1–42.6 ✅, task 43 ✅).
+  - Next.js 14 App Router, port 3001, route group `(admin)` (resolved conflict with obsolete `(dashboard)` group)
+  - Auth: LoginForm, `useAuth` hook, `AuthProvider` with silent refresh, role guard (SUPERADMIN/SUPPORT only)
+  - Pages: Dashboard, Users (cursor pagination), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), System Health (auto-refresh 30s)
+  - Apollo client points to `http://localhost:4000/graphql` with Bearer token auth
+  - Refresh token stored in httpOnly cookie (`zeny_backoffice_refresh_token`)
+  - `refresh_token_payload` now includes `user` field for silent refresh role check
+  - Accessibility: WCAG AA compliant (task 43 ✅)
 
 ### Search Integration (`apps/api/`)
 
@@ -59,19 +72,15 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 ## What Is Missing / In Progress
 
 - **Phase 6 (in progress)**: Frontend applications
-  - `apps/web` task 39: ✅ complete (auth, events, profile, companies, event management, tests)
-  - `apps/mobile-user` task 40: ✅ complete (scaffolded, auth, event browsing, profile, tests)
-  - `apps/mobile-manager` task 41: ✅ complete (scaffolded, auth, event management, company screens, tests)
-  - Backoffice app task 42: task 42.1 ✅ (scaffold complete — Next.js 14, App Router, TailwindCSS, Nx targets, auth/apollo providers, admin layout with sidebar, dashboard/users/companies/audit-logs pages, 13 tests passing)
-  - Backoffice app task 42.2 ✅ (auth guard complete — LoginForm with react-hook-form+zod, useAuth hook, role guard enforcing SUPERADMIN/SUPPORT only, AuthProvider with silent refresh + role check, sidebar with logout button, 32 tests passing)
-  - Backoffice app task 42.3 ✅ (user management complete — user detail page with profile info, company roles table, role assignment UI for SUPERADMIN; backend `update_global_role` mutation + Ecto changeset + audit log; `UPDATE_GLOBAL_ROLE_MUTATION` in api-client; 43 tests passing)
-  - Backoffice app task 42.4 ✅ (company management complete — company detail page with logo, description, contact info, website link, managers table with role badges and "view user" links; 55 tests passing)
-  - Backoffice app task 42.5 ✅ (audit log viewer complete — filters by userId/resourceType/action/date range, pagination, expandable metadata rows, user links to detail page; 68 tests passing)
-  - Backoffice app task 42.6 ✅ (system health dashboard complete — HealthDashboard client component fetches /health, shows per-service status cards aligned with actual API response shape, auto-refreshes every 30s, manual refresh button; 78 tests passing)
-  - Accessibility task 43: ✅ complete — semantic HTML landmarks (header/nav/main/article/section/aside/dl), ARIA labels on all interactive elements, skip-to-content link, visible focus rings via `:focus-visible`, `--success` CSS variable for WCAG AA contrast on dark backgrounds, screen reader support on all mobile screens (accessibilityRole/Label/Hint/State)
-- **Phase 7**: Background jobs & notifications (Oban email workers, templates)
-- **Phase 8**: Security hardening (rate limiting, GraphQL depth/complexity limits, CSRF/XSS)
-- **Phase 9**: Production readiness (Kubernetes, seeding, performance testing, monitoring)
+  - `apps/web` task 39: ✅ complete
+  - `apps/mobile-user` task 40: ✅ complete
+  - `apps/mobile-manager` task 41: ✅ complete
+  - Backoffice tasks 42.1–42.6: ✅ complete (fully operational, deployed locally)
+  - Accessibility task 43: ✅ complete
+  - Task 44 (frontend checkpoint): pending
+- **Phase 7 (substantially complete)**: Background jobs & notifications — all workers implemented, checkpoint pending
+- **Phase 8 (substantially complete)**: Security hardening — all modules implemented, GraphQL depth/complexity limits pending, checkpoint pending
+- **Phase 9 (substantially complete)**: Observability — structured logging, Sentry, telemetry all implemented, production readiness checkpoint pending
 - **`packages/totp`**: Scanner crypto engine — stubs only, not implemented
 
 ---
@@ -83,6 +92,8 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 - Always use `bash run_in_api.sh mix <cmd>` - never `cd apps/api && mix`. The `cwd` param in tool calls converts to Windows path and fails in WSL.
 - Repo path contains `!TFG` - triggers bash history expansion. Use the helper script.
 - `bcrypt_elixir` NIF must be compiled separately for WSL: `bash run_in_api.sh mix deps.compile bcrypt_elixir --force`
+- **WSL2 port forwarding**: Phoenix runs in WSL2 at its own IP (e.g. `172.29.x.x`). Browser on Windows cannot reach `localhost:4000` without port forwarding. Run as Administrator: `netsh interface portproxy add v4tov4 listenport=4000 listenaddress=127.0.0.1 connectport=4000 connectaddress=<WSL_IP>`. WSL IP changes on restart — add to PowerShell `$PROFILE` for persistence.
+- **WSL2 inotify**: Phoenix live-reload cannot watch files in WSL2 — `inotify-tools` warning is expected and harmless. Does not affect API functionality.
 
 ### Elixir / Phoenix
 
@@ -92,6 +103,10 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 - Migrations: avoid duplicate index names - `unique_index` and `index` on same column generate same name
 - Authorization: check resource existence before authorization - return `{:error, :not_found}` before `{:error, :unauthorized}`
 - Heredocs: strip `\r\n` with `~r/\r?\n/` not `\n`
+- **`notification_preferences` schema**: stored as JSONB with string keys `"email"`, `"push"`, `"sms"`, `"types"` (nested map). GraphQL resolvers must use `Map.get(prefs, "key", default)` — not atom keys.
+- **`User.inserted_at` vs `created_at`**: Ecto `timestamps()` generates `inserted_at`, not `created_at`. GraphQL `:user` type has an explicit resolver mapping `inserted_at → created_at`.
+- **`UserCompanyRole`**: has `belongs_to :company` (not a raw `company_id` field). Preload with `user_company_roles: :company` to get the nested company object.
+- **`refresh_token_payload`**: includes `user` field — required by backoffice silent refresh route to check role after token renewal.
 
 ### Mobile User App (`apps/mobile-user`)
 
@@ -130,17 +145,20 @@ Phase 4 is in progress — venues are done, events (tasks 31-34) are pending.
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
 | Phase 6: Frontend Applications | in progress (tasks 39–43 ✅, task 44 checkpoint pending) |
-| Phase 7: Background Jobs & Notifications | not started |
-| Phase 8: Security Hardening | not started |
-| Phase 9: Production Readiness | not started |
+| Phase 7: Background Jobs & Notifications | substantially complete (checkpoint pending) |
+| Phase 8: Security Hardening | substantially complete (GraphQL limits + checkpoint pending) |
+| Phase 9: Monitoring & Observability | substantially complete (production readiness checkpoint pending) |
 
 ---
 
 ## Next Up
 
 1. **Task 44** — Checkpoint — verify frontend applications
+2. **Phase 7 checkpoint** — verify all background job workers
+3. **Phase 8** — GraphQL depth/complexity limits (remaining item)
+4. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
 
-### mobile-user fixes before production (not blocking task 42)
+### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth
 - Implement purchase flow (Stripe or similar)
 - Add marketplace and artist screens
