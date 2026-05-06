@@ -123,7 +123,7 @@ defmodule ZenyWeb.Telemetry do
   """
   def check_vm_health do
     memory_bytes = :erlang.memory(:total)
-    run_queue = :erlang.statistics(:total_run_queue_lengths) |> elem(0)
+    run_queue = :erlang.statistics(:run_queue)
 
     :telemetry.execute([:zeny, :vm, :memory], %{total: memory_bytes}, %{})
     :telemetry.execute([:zeny, :vm, :run_queue], %{total: run_queue}, %{})
