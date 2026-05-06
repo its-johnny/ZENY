@@ -32,9 +32,16 @@ defmodule ZenyWeb.Router do
       bucket: "auth"
   end
 
+  # Infrastructure endpoints — no bot detection, no rate limiting
+  # These are called by Prometheus, load balancers, and health checkers
+  pipeline :infra do
+    plug :accepts, ["json", "text"]
+    plug ZenyWeb.Plugs.SentryContext
+  end
+
   # Health check endpoint (no authentication required)
   scope "/", ZenyWeb do
-    pipe_through :api
+    pipe_through :infra
 
     get "/health", HealthController, :index
     get "/metrics", MetricsController, :index
