@@ -59,13 +59,14 @@ const systemLog = {
   user: null,
 };
 
-type LogFixture = typeof logWithMetadata;
+type LogFixture = typeof logWithMetadata | typeof logWithoutMetadata | typeof systemLog;
 
-function makeData(logs: LogFixture[]) {
+function makeData(logs: LogFixture[], hasNextPage = false) {
   return {
     auditLogs: {
-      edges: logs.map((l) => ({ node: l, cursor: l.id })),
-      pageInfo: { hasNextPage: false, endCursor: null },
+      entries: logs,
+      total: logs.length,
+      hasNextPage,
     },
   };
 }
@@ -184,12 +185,7 @@ describe('AuditLogsPage', () => {
 
   it('shows Load more button when hasNextPage is true', () => {
     mockUseQuery.mockReturnValue({
-      data: {
-        auditLogs: {
-          edges: [{ node: logWithMetadata, cursor: 'c1' }],
-          pageInfo: { hasNextPage: true, endCursor: 'cursor-abc' },
-        },
-      },
+      data: makeData([logWithMetadata], true),
       loading: false,
       error: null,
     });

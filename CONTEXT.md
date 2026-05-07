@@ -59,7 +59,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **`apps/backoffice`**: Fully operational (tasks 42.1–42.6 ✅, task 43 ✅).
   - Next.js 14 App Router, port 3001, route group `(admin)` (resolved conflict with obsolete `(dashboard)` group)
   - Auth: LoginForm, `useAuth` hook, `AuthProvider` with silent refresh, role guard (SUPERADMIN/SUPPORT only)
-  - Pages: Dashboard, Users (cursor pagination), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), System Health (auto-refresh 30s)
+  - Pages: Dashboard, Users (cursor pagination with search + role filter), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), System Health (auto-refresh 30s)
   - Apollo client points to `http://localhost:4000/graphql` with Bearer token auth
   - Refresh token stored in httpOnly cookie (`zeny_backoffice_refresh_token`)
   - `refresh_token_payload` now includes `user` field for silent refresh role check
