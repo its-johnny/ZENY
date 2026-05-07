@@ -145,6 +145,26 @@ defmodule ZenyWeb.Telemetry do
       counter("zeny.cache.miss.count",
         description: "Total Redis cache misses"
       ),
+      counter("zeny.cache.error.count",
+        description: "Total cache errors"
+      ),
+      last_value("zeny.cache.stats.hit_rate",
+        description: "Cache hit rate (rolling window, 0.0–1.0)"
+      ),
+
+      # Cache memory and size metrics (Req 57.7)
+      last_value("zeny.cache.memory.used_bytes",
+        description: "Redis used memory in bytes"
+      ),
+      last_value("zeny.cache.memory.used_rss_bytes",
+        description: "Redis used memory RSS in bytes"
+      ),
+      last_value("zeny.cache.memory.used_peak_bytes",
+        description: "Redis peak memory usage in bytes"
+      ),
+      last_value("zeny.cache.keyspace.size",
+        description: "Total number of keys in the Redis database"
+      ),
 
       # -----------------------------------------------------------------------
       # GraphQL Metrics
@@ -177,7 +197,13 @@ defmodule ZenyWeb.Telemetry do
       # These are consumed by the metrics/0 definitions above and also checked
       # for alerting thresholds in check_vm_health/0.
       # Requirements: 74.4, 74.5
-      {__MODULE__, :check_vm_health, []}
+      {__MODULE__, :check_vm_health, []},
+      # Emit cache hit-rate stats every 10 seconds and alert on degradation.
+      # Requirements: 57.7
+      {__MODULE__, :check_cache_health, []},
+      # Emit cache memory and size stats every 10 seconds.
+      # Requirements: 57.7
+      {__MODULE__, :check_cache_memory, []}
     ]
   end
 
@@ -212,6 +238,86 @@ defmodule ZenyWeb.Telemetry do
         run_queue: run_queue,
         alert: :high_cpu
       )
+    end
+  end
+
+  @doc """
+  Periodic measurement that reads cache hit/miss counters from `:persistent_term`,
+  computes the hit rate, emits a `[:zeny, :cache, :stats]` telemetry event, and
+  logs a warning when the hit rate drops below 50%.
+
+  Resets the counters after each read to provide a rolling window view.
+
+  Requirements: 57.7
+  """
+  def check_cache_health do
+    cache_counters_key = {Zeny.Cache, :counters}
+
+    case :persistent_term.get(cache_counters_key, nil) do
+      nil ->
+        :ok
+
+      counters ->
+        hits = :counters.get(counters, 1)
+        misses = :counters.get(counters, 2)
+
+        # Reset counters for next window
+        :counters.put(counters, 1, 0)
+        :counters.put(counters, 2, 0)
+
+        total = hits + misses
+
+        hit_rate =
+          if total > 0 do
+            hits / total
+          else
+            1.0
+          end
+
+        :telemetry.execute([:zeny, :cache, :stats], %{hit_rate: hit_rate}, %{
+          hits: hits,
+          misses: misses
+        })
+
+        # Alert when hit rate drops below 50% (Req 57.7)
+        if total > 0 and hit_rate < 0.5 do
+          require Logger
+
+          Logger.warning("low_cache_hit_rate",
+            hit_rate: Float.round(hit_rate, 3),
+            hits: hits,
+            misses: misses,
+            alert: :low_cache_hit_rate
+          )
+        end
+    end
+  end
+
+  @doc """
+  Periodic measurement that queries Redis for memory and keyspace size metrics,
+  emits telemetry events for Prometheus, and logs a warning if Redis is
+  unreachable (cache connection failure alert).
+
+  Requirements: 57.7
+  """
+  def check_cache_memory do
+    case Zeny.Cache.memory_stats() do
+      {:ok, stats} ->
+        :telemetry.execute([:zeny, :cache, :memory], %{
+          used_bytes: stats.used_memory_bytes,
+          used_rss_bytes: stats.used_memory_rss_bytes,
+          used_peak_bytes: stats.used_memory_peak_bytes
+        }, %{})
+
+        :telemetry.execute([:zeny, :cache, :keyspace], %{size: stats.keyspace_size}, %{})
+
+      {:error, reason} ->
+        require Logger
+
+        Logger.warning("cache_connection_failure",
+          reason: inspect(reason),
+          alert: :cache_connection_failure
+        )
     end
   end
 end

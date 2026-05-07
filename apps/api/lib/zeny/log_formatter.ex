@@ -7,6 +7,8 @@ defmodule Zeny.LogFormatter do
   - `level`      – debug | info | warning | error
   - `message`    – the log message string
   - `request_id` – propagated from Logger metadata (set by `RequestId` plug)
+  - `trace_id`   – OpenTelemetry trace ID (set by `TraceContextPlug`); enables
+                   correlated log/trace lookup in Jaeger, Grafana Tempo, etc.
   - `user_id`    – propagated from Logger metadata when available
   - `company_id` – propagated from Logger metadata when available
   - any extra metadata keys attached to the log call
@@ -21,7 +23,7 @@ defmodule Zeny.LogFormatter do
       config :logger, :default_handler,
         formatter: {Zeny.LogFormatter, []}
 
-  Requirements: 53.1, 53.3
+  Requirements: 53.1, 53.3, 53.5
   """
 
   @behaviour :logger_formatter
@@ -49,6 +51,7 @@ defmodule Zeny.LogFormatter do
     # Attach standard tracing metadata when present
     base
     |> maybe_put(:request_id, meta)
+    |> maybe_put(:trace_id, meta)
     |> maybe_put(:user_id, meta)
     |> maybe_put(:company_id, meta)
     |> merge_extra_metadata(meta)

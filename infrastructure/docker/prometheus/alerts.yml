@@ -1,4 +1,50 @@
 groups:
+  # Health check and service availability alerts (Requirements: 43.1–43.5)
+  - name: zeny_health
+    interval: 30s
+    rules:
+      # Alert when the zeny-api scrape target is down (Prometheus cannot reach it).
+      # The `up` metric is set to 0 by Prometheus when a scrape fails, which
+      # indicates the /health endpoint (or the API process itself) is unreachable.
+      # Requirements: 43.1, 43.4, 43.5
+      - alert: ServiceDown
+        expr: up{job="zeny-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZENY API is down"
+          description: "The zeny-api scrape target has been unreachable for more than 1 minute. The /health endpoint is not responding."
+
+      # Alert when the blackbox probe of /health returns a non-2xx status.
+      # This fires when the API is up but /health itself returns 503 (unhealthy).
+      # Requires the zeny-health-probe scrape job (blackbox exporter) to be active.
+      # Requirements: 43.4, 43.5
+      - alert: HealthEndpointUnhealthy
+        expr: probe_success{job="zeny-health-probe"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZENY /health endpoint is reporting unhealthy"
+          description: "The /health probe has been failing for more than 1 minute. One or more critical services (database, Redis) may be down."
+
+      # Alert when the HTTP 5xx error rate exceeds 1% of total requests for 2 minutes.
+      # Uses Phoenix router dispatch metrics exposed via /metrics.
+      # Requirements: 43.5, 28.7
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count{status=~"5.."}[2m]))
+          /
+          (sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count[2m])) + 0.001)
+          > 0.01
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "HTTP 5xx error rate is {{ $value | humanizePercentage }} (threshold: 1%) over the last 2 minutes."
+
   - name: zeny_performance
     interval: 30s
     rules:
@@ -73,6 +119,29 @@ groups:
         annotations:
           summary: "Low cache hit rate"
           description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 50%)"
+
+      # Alert on critically low cache hit rate (Requirement 57.7)
+      - alert: CriticalCacheHitRate
+        expr: |
+          rate(zeny_cache_hit_count_total[5m]) /
+          (rate(zeny_cache_hit_count_total[5m]) + rate(zeny_cache_miss_count_total[5m]) + 0.001)
+          < 0.2
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 20%)"
+
+      # Alert on cache connection failures (Requirement 57.7)
+      - alert: CacheConnectionFailure
+        expr: rate(zeny_cache_error_count_total[5m]) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cache connection failures detected"
+          description: "Cache error rate is {{ $value }} errors/sec"
 
       # Alert on slow external service calls (Requirement 74.3, 74.5)
       - alert: SlowExternalServiceCalls

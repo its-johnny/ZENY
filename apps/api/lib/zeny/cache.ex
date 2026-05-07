@@ -63,6 +63,11 @@ defmodule Zeny.Cache do
 
       {:error, reason} ->
         Logger.warning("Cache GET failed for key=#{key}: #{inspect(reason)}")
+        :telemetry.execute([:zeny, :cache, :error], %{count: 1}, %{
+          key: key,
+          reason: reason,
+          operation: :get
+        })
         {:error, :not_found}
     end
   end
@@ -80,6 +85,11 @@ defmodule Zeny.Cache do
       {:ok, _} -> :ok
       {:error, reason} ->
         Logger.warning("Cache SET failed for key=#{key}: #{inspect(reason)}")
+        :telemetry.execute([:zeny, :cache, :error], %{count: 1}, %{
+          key: key,
+          reason: reason,
+          operation: :set
+        })
         {:error, reason}
     end
   end
@@ -95,6 +105,11 @@ defmodule Zeny.Cache do
       {:ok, _} -> :ok
       {:error, reason} ->
         Logger.warning("Cache DEL failed for key=#{key}: #{inspect(reason)}")
+        :telemetry.execute([:zeny, :cache, :error], %{count: 1}, %{
+          key: key,
+          reason: reason,
+          operation: :delete
+        })
         :ok
     end
   end
@@ -126,6 +141,41 @@ defmodule Zeny.Cache do
         value = fun.()
         set(key, value, ttl)
         {:ok, value}
+    end
+  end
+
+  @doc """
+  Returns Redis memory and keyspace size metrics.
+
+  Executes `INFO memory` and `DBSIZE` commands against Redis and returns a map
+  with the following keys:
+
+  - `:used_memory_bytes` — bytes currently allocated by Redis
+  - `:used_memory_rss_bytes` — bytes allocated by Redis as seen by the OS
+  - `:used_memory_peak_bytes` — peak memory usage in bytes
+  - `:keyspace_size` — total number of keys in the current database
+
+  Returns `{:ok, metrics_map}` on success or `{:error, reason}` on failure.
+
+  Requirements: 57.7
+  """
+  @spec memory_stats() :: {:ok, map()} | {:error, term()}
+  def memory_stats do
+    with {:ok, info_raw} <- command(["INFO", "memory"]),
+         {:ok, dbsize} <- command(["DBSIZE"]) do
+      stats = parse_info_memory(info_raw)
+
+      {:ok,
+       %{
+         used_memory_bytes: Map.get(stats, "used_memory", 0),
+         used_memory_rss_bytes: Map.get(stats, "used_memory_rss", 0),
+         used_memory_peak_bytes: Map.get(stats, "used_memory_peak", 0),
+         keyspace_size: dbsize
+       }}
+    else
+      {:error, reason} ->
+        Logger.warning("Cache memory_stats failed: #{inspect(reason)}")
+        {:error, reason}
     end
   end
 
@@ -186,4 +236,26 @@ defmodule Zeny.Cache do
         [url: url]
     end
   end
+
+  # Parses the Redis `INFO memory` bulk string into a map of string key → integer value.
+  # Only numeric fields are included; non-numeric values are skipped.
+  defp parse_info_memory(raw) when is_binary(raw) do
+    raw
+    |> String.split("\r\n", trim: true)
+    |> Enum.reject(&String.starts_with?(&1, "#"))
+    |> Enum.reduce(%{}, fn line, acc ->
+      case String.split(line, ":", parts: 2) do
+        [k, v] ->
+          case Integer.parse(String.trim(v)) do
+            {int_val, _} -> Map.put(acc, String.trim(k), int_val)
+            :error -> acc
+          end
+
+        _ ->
+          acc
+      end
+    end)
+  end
+
+  defp parse_info_memory(_), do: %{}
 end

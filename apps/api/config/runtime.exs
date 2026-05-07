@@ -259,3 +259,44 @@ config :zeny, :secrets,
   vault_token: System.get_env("VAULT_TOKEN"),
   vault_path: System.get_env("VAULT_PATH") || "secret/zeny",
   cache_ttl_seconds: String.to_integer(System.get_env("SECRETS_CACHE_TTL") || "300")
+
+# ---------------------------------------------------------------------------
+# OpenTelemetry distributed tracing — runtime config (Requirements: 53.5, 74.7)
+# ---------------------------------------------------------------------------
+# Override the OTLP endpoint and sampler from environment variables so that
+# each deployment environment can point to its own collector (Jaeger, Tempo, etc.).
+#
+# OTEL_EXPORTER_OTLP_ENDPOINT — full URL of the OTLP HTTP receiver
+#   dev default:  http://localhost:4318  (local Jaeger all-in-one)
+#   prod example: http://otel-collector:4318
+#
+# OTEL_SAMPLER — "always_on" | "always_off" | "traceidratio"
+#   dev default:  always_on
+#   prod default: always_on (adjust to "traceidratio" with OTEL_SAMPLER_RATIO for high-traffic)
+otlp_endpoint =
+  System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT") || "http://localhost:4318"
+
+sampler =
+  case System.get_env("OTEL_SAMPLER") do
+    "always_off" -> {:otel_sampler_always_off, %{}}
+    "traceidratio" ->
+      ratio = System.get_env("OTEL_SAMPLER_RATIO", "1.0") |> String.to_float()
+      {:otel_sampler_trace_id_ratio_based, %{ratio: ratio}}
+    _ -> {:otel_sampler_always_on, %{}}
+  end
+
+deploy_env = System.get_env("DEPLOYMENT_ENVIRONMENT") || Atom.to_string(config_env())
+app_version = System.get_env("APP_VERSION") || "0.1.0"
+
+config :opentelemetry,
+  service: [name: "zeny-api", version: app_version],
+  resource: [
+    {"service.name", "zeny-api"},
+    {"service.version", app_version},
+    {"deployment.environment", deploy_env}
+  ],
+  sampler: sampler
+
+config :opentelemetry_exporter,
+  otlp_protocol: :http_protobuf,
+  otlp_endpoint: otlp_endpoint
