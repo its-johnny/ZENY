@@ -64,11 +64,14 @@ graph TD
     API --> Cache[(Redis)]
     API --> Search[(Meilisearch)]
     API --> Mail["Email Service"]
-    
+    API --> Jaeger["Jaeger (Tracing)"]
+    API --> Prometheus["Prometheus (Metrics)"]
+    Prometheus --> Grafana["Grafana (Dashboards)"]
+
     Web --> Client
     UserApp --> Client
     ManagerApp --> Client
-    
+
     Client --> API
 ```
 
@@ -289,6 +292,7 @@ mix phx.server
 | Meilisearch | <http://localhost:7700> | Search engine dashboard |
 | Prometheus | <http://localhost:9090> | Metrics storage and alerting |
 | Grafana | <http://localhost:3002> | Performance dashboards (admin / admin) |
+| Jaeger UI | <http://localhost:16686> | Distributed tracing — search and inspect traces |
 | PostgreSQL | `localhost:5432` | DB: `zeny_dev`, user: `postgres` |
 | Redis | `localhost:6379` | Cache, sessions, rate limiting |
 
@@ -337,6 +341,41 @@ docker compose -f infrastructure/docker/docker-compose.yml logs -f
 # Wipe all data / Borrar todos los datos
 docker compose -f infrastructure/docker/docker-compose.yml down -v
 docker compose -f infrastructure/docker/docker-compose.yml up -d
+```
+
+### Services included / Servicios incluidos
+
+| Container | Image | Purpose |
+| :--- | :--- | :--- |
+| `zeny-postgres` | `postgres:16` | Primary database |
+| `zeny-redis` | `redis:7` | Cache, sessions, rate limiting |
+| `zeny-meilisearch` | `getmeili/meilisearch:v1.11` | Full-text search engine |
+| `zeny-mailhog` | `mailhog/mailhog:v1.0.1` | Email catcher (dev only) |
+| `zeny-prometheus` | `prom/prometheus:v2.51.0` | Metrics scraping and alerting rules |
+| `zeny-grafana` | `grafana/grafana:10.4.0` | Performance dashboards — response times, DB, cache, memory |
+| `zeny-jaeger` | `jaegertracing/all-in-one:1.57` | Distributed tracing UI + OTLP collector |
+| `zeny-blackbox-exporter` | `prom/blackbox-exporter:v0.25.0` | HTTP probe for uptime monitoring (`--profile monitoring` only) |
+
+### Jaeger — Distributed Tracing
+
+Jaeger collects OpenTelemetry traces from the Phoenix API and lets you inspect request spans, latency breakdowns, and cross-service call chains.
+
+- **UI**: <http://localhost:16686> — search traces by service, operation, tags, or duration
+- **OTLP receiver**: `http://localhost:4318` — the Phoenix API sends traces here automatically
+- The API injects a `trace_id` into every structured log line and Sentry event, so you can jump from a log entry directly to the full trace
+
+```bash
+# Start Jaeger alongside the rest of the stack
+docker compose -f infrastructure/docker/docker-compose.yml up -d jaeger
+
+# Or start the full monitoring stack at once
+docker compose -f infrastructure/docker/docker-compose.yml up -d prometheus grafana jaeger
+```
+
+To enable the optional Blackbox Exporter (uptime probing):
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml --profile monitoring up -d
 ```
 
 ---

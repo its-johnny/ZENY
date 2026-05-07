@@ -142,6 +142,7 @@ goto :main
     call :wait_healthy mailhog
     call :wait_healthy prometheus
     call :wait_healthy grafana
+    call :wait_healthy jaeger
     exit /b 0
 
 :docker_down
@@ -243,7 +244,7 @@ goto :main
     echo   %CYAN%Web/Backoffice runtime%RESET% Windows native
     echo.
     echo %BOLD%  ── Docker Services ────────────────────────────────────────%RESET%
-    for %%S in (postgres redis meilisearch mailhog prometheus grafana) do (
+    for %%S in (postgres redis meilisearch mailhog prometheus grafana jaeger) do (
         set "_h="
         for /f "tokens=*" %%H in ('docker inspect --format "{{.State.Health.Status}}" zeny-%%S 2^>nul') do set "_h=%%H"
         if /i "!_h!"=="healthy"   echo   %GREEN%●%RESET%  zeny-%%S  !_h!
@@ -281,6 +282,7 @@ goto :main
     echo   Meili:      http://localhost:7700
     echo   Prometheus: http://localhost:9090
     echo   Grafana:    http://localhost:3002  (admin / admin)
+    echo   Jaeger:     http://localhost:16686
     echo.
     echo %BOLD%  ── API Endpoints ───────────────────────────────────────────%RESET%
     echo   POST   /graphql
@@ -330,6 +332,7 @@ goto :main
     start "" "http://localhost:8025"
     start "" "http://localhost:7700"
     start "" "http://localhost:3002"
+    start "" "http://localhost:16686"
     goto :eof
 
 :full_start

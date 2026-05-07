@@ -36,6 +36,7 @@ defmodule ZenyWeb.WebhookControllerTest do
 
     conn
     |> put_req_header("content-type", "application/json")
+    |> put_req_header("user-agent", "WebhookTest/1.0")
     |> post(path, body)
   end
 

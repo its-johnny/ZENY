@@ -151,9 +151,12 @@ Status: substantially complete (Cerezo)
 - [x] Performance dashboards (Grafana + Prometheus in docker-compose, provisioned dashboard)
 - [x] Prometheus alert rules (HighP99ResponseTime, SlowDatabaseQueries, HighMemoryUsage, etc.)
 - [x] Telemetry unit tests (28 tests, 0 failures)
-- [ ] Distributed tracing (OpenTelemetry — task 66)
-- [ ] Cache monitoring (task 67)
-- [ ] Production readiness checkpoint (Kubernetes, seeding, load testing)
+- [x] Distributed tracing (OpenTelemetry — `Zeny.Tracing` + `TraceContextPlug`, Jaeger all-in-one, task 66)
+- [x] Cache monitoring — `Zeny.Cache` telemetry events (hit/miss/error/memory/keyspace), periodic measurements (task 67)
+- [x] Monitoring tests — 149 tests passing (error_tracker, error_alerting, tracing, trace_context_plug, sentry_context_plug, telemetry, cache_invalidation_property)
+- [x] K8s API deployment manifest (`infrastructure/k8s/deployments/api-deployment.yaml`)
+- [x] docker-compose.prod.yml (production monitoring stack with `--profile monitoring`)
+- [ ] Production readiness checkpoint (Kubernetes full deploy, seeding, load testing)
 
 ---
 

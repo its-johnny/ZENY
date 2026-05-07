@@ -16,15 +16,7 @@ defmodule ZenyWeb.Plugs.RateLimitPropertyTest do
 
   @moduletag timeout: 120_000
 
-  # Start the ETS rate limiter once for this test module.
-  setup_all do
-    case Zeny.TestRateLimiter.start_link(clean_period: :timer.minutes(10)) do
-      {:ok, _pid} -> :ok
-      {:error, {:already_started, _pid}} -> :ok
-    end
-
-    :ok
-  end
+  # TestRateLimiter is started once in test_helper.exs — no setup_all needed here.
 
   # ---------------------------------------------------------------------------
   # Generators

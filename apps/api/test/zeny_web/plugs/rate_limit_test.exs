@@ -5,7 +5,7 @@ defmodule ZenyWeb.Plugs.RateLimitTest do
   Requirements: 17.1, 17.2, 17.3, 17.4, 17.5
   """
 
-  use ExUnit.Case, async: false
+  use Zeny.DataCase, async: false
 
   import Plug.Conn
   import Plug.Test
@@ -14,16 +14,7 @@ defmodule ZenyWeb.Plugs.RateLimitTest do
   alias Zeny.Accounts
   alias ZenyWeb.Plugs.RateLimit
 
-  # Start the ETS rate limiter once for this test module.
-  # Each test resets the ETS table by using unique bucket names.
-  setup_all do
-    case Zeny.TestRateLimiter.start_link(clean_period: :timer.minutes(10)) do
-      {:ok, _pid} -> :ok
-      {:error, {:already_started, _pid}} -> :ok
-    end
-
-    :ok
-  end
+  # TestRateLimiter is started once in test_helper.exs — no setup_all needed here.
 
   # Use a unique bucket per test to avoid cross-test interference
   setup context do
@@ -217,20 +208,21 @@ defmodule ZenyWeb.Plugs.RateLimitTest do
     # Exhaust unauthenticated limit
     call_plug(unauth_conn, unauth_opts)
     call_plug(unauth_conn, unauth_opts)
-    call_plug(unauth_conn, unauth_opts)
+    last_allowed_unauth = call_plug(unauth_conn, unauth_opts)
     denied_unauth = call_plug(unauth_conn, unauth_opts)
 
     # Authenticated user should still have capacity (limit is 6)
-    for _ <- 1..6, do: call_plug(auth_conn, unauth_opts)
+    last_allowed_auth = for _ <- 1..6, do: call_plug(auth_conn, unauth_opts) |> then(& &1)
+    last_allowed_auth = List.last(last_allowed_auth)
     denied_auth = call_plug(auth_conn, unauth_opts)
 
     assert denied_unauth.halted
     assert denied_unauth.status == 429
     assert denied_auth.halted
     assert denied_auth.status == 429
-    # Authenticated user was allowed 6 requests vs 3 for unauthenticated
-    assert get_resp_header(denied_auth, "x-ratelimit-limit") == ["6"]
-    assert get_resp_header(denied_unauth, "x-ratelimit-limit") == ["3"]
+    # Verify limits via the last allowed response (limit header is only set on allowed requests)
+    assert get_resp_header(last_allowed_auth, "x-ratelimit-limit") == ["6"]
+    assert get_resp_header(last_allowed_unauth, "x-ratelimit-limit") == ["3"]
   end
 
   # ---------------------------------------------------------------------------
@@ -260,12 +252,13 @@ defmodule ZenyWeb.Plugs.RateLimitTest do
     # Make 10 requests — all should be allowed for SUPERADMIN
     results = for _ <- 1..10, do: call_plug(conn, opts)
     assert Enum.all?(results, fn r -> not r.halted end)
+    # Verify the limit header on the last allowed response
+    assert get_resp_header(List.last(results), "x-ratelimit-limit") == ["10"]
 
     # 11th request should be denied
     denied = call_plug(conn, opts)
     assert denied.halted
     assert denied.status == 429
-    assert get_resp_header(denied, "x-ratelimit-limit") == ["10"]
   end
 
   # ---------------------------------------------------------------------------

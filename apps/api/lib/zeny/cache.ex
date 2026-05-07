@@ -161,21 +161,27 @@ defmodule Zeny.Cache do
   """
   @spec memory_stats() :: {:ok, map()} | {:error, term()}
   def memory_stats do
-    with {:ok, info_raw} <- command(["INFO", "memory"]),
-         {:ok, dbsize} <- command(["DBSIZE"]) do
-      stats = parse_info_memory(info_raw)
+    try do
+      with {:ok, info_raw} <- command(["INFO", "memory"]),
+           {:ok, dbsize} <- command(["DBSIZE"]) do
+        stats = parse_info_memory(info_raw)
 
-      {:ok,
-       %{
-         used_memory_bytes: Map.get(stats, "used_memory", 0),
-         used_memory_rss_bytes: Map.get(stats, "used_memory_rss", 0),
-         used_memory_peak_bytes: Map.get(stats, "used_memory_peak", 0),
-         keyspace_size: dbsize
-       }}
-    else
-      {:error, reason} ->
-        Logger.warning("Cache memory_stats failed: #{inspect(reason)}")
-        {:error, reason}
+        {:ok,
+         %{
+           used_memory_bytes: Map.get(stats, "used_memory", 0),
+           used_memory_rss_bytes: Map.get(stats, "used_memory_rss", 0),
+           used_memory_peak_bytes: Map.get(stats, "used_memory_peak", 0),
+           keyspace_size: dbsize
+         }}
+      else
+        {:error, reason} ->
+          Logger.warning("Cache memory_stats failed: #{inspect(reason)}")
+          {:error, reason}
+      end
+    catch
+      :exit, reason ->
+        Logger.warning("Cache memory_stats exit: #{inspect(reason)}")
+        {:error, {:exit, reason}}
     end
   end
 
