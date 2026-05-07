@@ -50,7 +50,11 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :tags, non_null(list_of(non_null(:string)))
     field :start_date, non_null(:datetime)
     field :end_date, non_null(:datetime)
-    field :visibility, non_null(:event_visibility)
+    # The Ecto schema stores visibility as a :string; convert to atom so
+    # Absinthe's enum serializer (which uses atom keys) can resolve it.
+    field :visibility, non_null(:event_visibility) do
+      resolve fn event, _, _ -> {:ok, String.to_existing_atom(event.visibility)} end
+    end
     field :metadata, :json
     field :company_id, non_null(:id)
     field :venue_id, :id
