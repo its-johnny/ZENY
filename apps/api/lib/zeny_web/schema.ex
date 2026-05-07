@@ -73,6 +73,12 @@ defmodule ZenyWeb.Schema do
     import_fields :event_mutations
   end
 
+  # Append ErrorTracker after every resolver so resolution errors emit telemetry
+  # that feeds the Prometheus `zeny_graphql_error_count` counter.
+  def middleware(middleware, _field, _object) do
+    middleware ++ [ZenyWeb.Middleware.ErrorTracker]
+  end
+
   # Subscription support (for future real-time features)
   # subscription do
   # end

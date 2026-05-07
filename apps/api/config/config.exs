@@ -58,7 +58,8 @@ config :zeny, Oban,
     webhooks: 15,
     notifications: 25,
     images: 10,
-    exports: 5
+    exports: 5,
+    search: 5
   ]
 
 # Configure Swoosh for email
