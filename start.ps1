@@ -189,6 +189,7 @@ function Docker-Up {
   Wait-Healthy "mailhog"
   Wait-Healthy "prometheus"
   Wait-Healthy "grafana"
+  Wait-Healthy "jaeger"
 }
 
 function Docker-Down {
@@ -293,6 +294,7 @@ function Show-Status {
   Write-Host "  Meili:      http://localhost:7700"
   Write-Host "  Prometheus: http://localhost:9090"
   Write-Host "  Grafana:    http://localhost:3002  (admin / admin)"
+  Write-Host "  Jaeger:     http://localhost:16686 (distributed tracing)"
 }
 
 function Show-LogsMenu {

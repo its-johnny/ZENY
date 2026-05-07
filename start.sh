@@ -57,7 +57,7 @@ docker_up() {
   [ -f "$REPO_ROOT/infrastructure/docker/.env" ] || cp "$REPO_ROOT/infrastructure/docker/.env.example" "$REPO_ROOT/infrastructure/docker/.env"
   docker compose -f "$DOCKER_COMPOSE" up -d >> "$LOG_DIR/docker.log" 2>&1
   wait_healthy postgres; wait_healthy redis; wait_healthy meilisearch; wait_healthy mailhog
-  wait_healthy prometheus; wait_healthy grafana
+  wait_healthy prometheus; wait_healthy grafana; wait_healthy jaeger
 }
 docker_down() { log STEP "Docker down..."; docker compose -f "$DOCKER_COMPOSE" down >> "$LOG_DIR/docker.log" 2>&1; }
 docker_restart() { docker_down; docker_up; }
@@ -88,6 +88,9 @@ db_reset() { read -r -p "Type YES to reset DB: " c; [ "$c" = "YES" ] && bash "$R
 show_status() {
   echo; echo "${BOLD}Docker${RESET}"
   for s in postgres redis meilisearch mailhog; do h="$(docker inspect --format '{{.State.Health.Status}}' "zeny-$s" 2>/dev/null || true)"; [ -n "$h" ] && echo " - zeny-$s: $h" || echo " - zeny-$s: stopped"; done
+  echo " - zeny-prometheus: $(docker inspect --format '{{.State.Health.Status}}' zeny-prometheus 2>/dev/null || echo stopped)"
+  echo " - zeny-grafana:    $(docker inspect --format '{{.State.Health.Status}}' zeny-grafana 2>/dev/null || echo stopped)"
+  echo " - zeny-jaeger:     $(docker inspect --format '{{.State.Health.Status}}' zeny-jaeger 2>/dev/null || echo stopped)"
   echo; echo "${BOLD}Apps${RESET}"
   echo " - API :4000        $(is_running api 4000 && echo running || echo stopped)"
   echo " - Web :3000        $(is_running web 3000 && echo running || echo stopped)"
@@ -100,6 +103,7 @@ show_status() {
   echo " - http://localhost:7700"
   echo " - http://localhost:9090  (Prometheus)"
   echo " - http://localhost:3002  (Grafana — admin/admin)"
+  echo " - http://localhost:16686 (Jaeger — distributed tracing)"
   echo; echo "${BOLD}API Endpoints${RESET}"
   echo " - POST /graphql"
   echo " - GET /health , /metrics"
@@ -120,7 +124,7 @@ show_logs() {
   esac
 }
 
-open_urls() { opener="xdg-open"; [[ "$OSTYPE" == darwin* ]] && opener="open"; "$opener" "http://localhost:4000/graphiql" >/dev/null 2>&1 & "$opener" "http://localhost:3000" >/dev/null 2>&1 & "$opener" "http://localhost:3001" >/dev/null 2>&1 & "$opener" "http://localhost:3002" >/dev/null 2>&1 & }
+open_urls() { opener="xdg-open"; [[ "$OSTYPE" == darwin* ]] && opener="open"; "$opener" "http://localhost:4000/graphiql" >/dev/null 2>&1 & "$opener" "http://localhost:3000" >/dev/null 2>&1 & "$opener" "http://localhost:3001" >/dev/null 2>&1 & "$opener" "http://localhost:3002" >/dev/null 2>&1 & "$opener" "http://localhost:16686" >/dev/null 2>&1 & }
 
 full_start() { check_docker || return 1; docker_up; api_setup; api_start; web_start; backoffice_start; show_status; }
 full_stop() { api_stop; web_stop; backoffice_stop; mobile_user_stop; mobile_manager_stop; docker_down; }

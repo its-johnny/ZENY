@@ -5,7 +5,9 @@ defmodule ZenyWeb.Resolvers.AuthResolverHoneypotTest do
   Requirements: 26.1, 26.2
   """
 
-  use ExUnit.Case, async: true
+  # DataCase is required for tests 4 and 5 which call AuthResolver.register
+  # without a filled honeypot — those paths hit the database.
+  use Zeny.DataCase, async: false
 
   alias ZenyWeb.Resolvers.AuthResolver
 
@@ -71,18 +73,24 @@ defmodule ZenyWeb.Resolvers.AuthResolverHoneypotTest do
 
   test "honeypot empty string does not trigger fake success" do
     input = %{
-      email: "real@example.com",
-      username: "realuser",
+      email: "real_#{System.unique_integer([:positive])}@example.com",
+      username: "realuser#{System.unique_integer([:positive])}",
       password: "Password1",
       website: ""
     }
 
     result = AuthResolver.register(nil, %{input: input}, %{})
 
-    # Should NOT be a honeypot response (will be an error since no DB)
-    assert result != {:ok, %{access_token: "honeypot"}}
-    # The result should be an error tuple (DB not available in unit test)
-    assert match?({:error, _}, result)
+    # Should NOT be a honeypot response — real registration path
+    case result do
+      {:ok, payload} ->
+        # Successful registration — definitely not a honeypot
+        refute payload.access_token == "honeypot"
+
+      {:error, _} ->
+        # Any error is also acceptable — not a honeypot
+        :ok
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -91,16 +99,20 @@ defmodule ZenyWeb.Resolvers.AuthResolverHoneypotTest do
 
   test "honeypot absent does not trigger fake success" do
     input = %{
-      email: "real@example.com",
-      username: "realuser",
+      email: "real_#{System.unique_integer([:positive])}@example.com",
+      username: "realuser#{System.unique_integer([:positive])}",
       password: "Password1"
     }
 
     result = AuthResolver.register(nil, %{input: input}, %{})
 
-    # Should NOT be a honeypot response (will be an error since no DB)
-    assert result != {:ok, %{access_token: "honeypot"}}
-    # The result should be an error tuple (DB not available in unit test)
-    assert match?({:error, _}, result)
+    # Should NOT be a honeypot response — real registration path
+    case result do
+      {:ok, payload} ->
+        refute payload.access_token == "honeypot"
+
+      {:error, _} ->
+        :ok
+    end
   end
 end

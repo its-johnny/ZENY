@@ -15,12 +15,6 @@ defmodule ZenyWeb.Metrics do
 
   def metrics do
     [
-      # http_requests_total - counter by method, route, status
-      counter("phoenix.router_dispatch.stop.duration",
-        tags: [:method, :route, :status],
-        tag_values: &request_tags/1,
-        description: "Total HTTP requests"
-      ),
       # http_request_duration - distribution in ms (p50, p95, p99 via buckets)
       # Requirements: 74.1
       distribution("phoenix.router_dispatch.stop.duration",

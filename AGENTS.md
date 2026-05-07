@@ -236,10 +236,14 @@ Initializes MSVC, starts Docker, runs Elixir setup, launches Phoenix.
 | Health | http://localhost:4000/health |
 | Metrics | http://localhost:4000/metrics |
 | Web | http://localhost:3000 |
+| Backoffice | http://localhost:3001 |
 | Mailhog UI | http://localhost:8025 |
 | Meilisearch | http://localhost:7700 |
 | PostgreSQL | localhost:5432 (db: `zeny_dev`, user: `postgres`) |
 | Redis | localhost:6379 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3002 (admin/admin) |
+| Jaeger UI | http://localhost:16686 |
 
 ---
 
