@@ -73,6 +73,22 @@ defmodule ZenyWeb.Metrics do
         description: "Total run queue length"
       ),
 
+      # Oban background job performance distribution (successful completions)
+      # Requirements: 74.4
+      distribution("oban.job.stop.duration",
+        unit: {:native, :millisecond},
+        tags: [:worker],
+        description: "Oban background job duration in milliseconds",
+        reporter_options: [buckets: [10, 50, 100, 500, 1000, 5000, 30_000]]
+      ),
+      # Oban jobs that raised an unhandled exception (separate telemetry event)
+      distribution("oban.job.exception.duration",
+        unit: {:native, :millisecond},
+        tags: [:worker],
+        description: "Oban background job exception duration in milliseconds",
+        reporter_options: [buckets: [10, 50, 100, 500, 1000, 5000, 30_000]]
+      ),
+
       # Cache hit/miss counters for cache hit rate dashboards
       # Requirements: 74.6
       counter("zeny.cache.hit.count",

@@ -185,7 +185,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "sum(rate(phoenix_endpoint_stop_duration_count[1m]))",
+          "expr": "sum(rate(phoenix_endpoint_stop_duration_count[$__rate_interval]))",
           "legendFormat": "Requests/sec",
           "refId": "A"
         }
@@ -219,7 +219,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count{status=~\"4..|5..\"}[1m])) / sum(rate(phoenix_endpoint_stop_duration_count[1m]))",
+          "expr": "sum(rate(phoenix_router_dispatch_stop_duration{status=~\"4..|5..\"}[$__rate_interval])) / sum(rate(phoenix_router_dispatch_stop_duration[$__rate_interval]))",
           "legendFormat": "Error Rate",
           "refId": "A"
         }
@@ -252,7 +252,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "sum(increase(zeny_graphql_error_count[5m])) by (operation, error_type)",
+          "expr": "sum(increase(zeny_graphql_error_count[$__rate_interval])) by (operation, error_type)",
           "legendFormat": "{{ operation }} / {{ error_type }}",
           "refId": "A"
         }
@@ -301,19 +301,19 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.50, sum(rate(zeny_repo_query_total_time_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(zeny_repo_query_total_time_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.95, sum(rate(zeny_repo_query_total_time_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.95, sum(rate(zeny_repo_query_total_time_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.99, sum(rate(zeny_repo_query_total_time_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.99, sum(rate(zeny_repo_query_total_time_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p99",
           "refId": "C"
         }
@@ -347,7 +347,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "sum(rate(zeny_repo_query_total_time_count[1m]))",
+          "expr": "sum(rate(zeny_repo_query_total_time_count[$__rate_interval]))",
           "legendFormat": "Queries/sec",
           "refId": "A"
         }
@@ -489,7 +489,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "rate(zeny_cache_hit_count[5m]) / (rate(zeny_cache_hit_count[5m]) + rate(zeny_cache_miss_count[5m]) + 0.001)",
+          "expr": "rate(zeny_cache_hit_count[$__rate_interval]) / (rate(zeny_cache_hit_count[$__rate_interval]) + rate(zeny_cache_miss_count[$__rate_interval]) + 0.001)",
           "legendFormat": "Hit Rate",
           "refId": "A"
         }
@@ -523,13 +523,13 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "rate(zeny_cache_hit_count[1m])",
+          "expr": "rate(zeny_cache_hit_count[$__rate_interval])",
           "legendFormat": "Hits/sec",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "rate(zeny_cache_miss_count[1m])",
+          "expr": "rate(zeny_cache_miss_count[$__rate_interval])",
           "legendFormat": "Misses/sec",
           "refId": "B"
         }
@@ -576,7 +576,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "rate(zeny_cache_hit_count[5m]) / (rate(zeny_cache_hit_count[5m]) + rate(zeny_cache_miss_count[5m]) + 0.001)",
+          "expr": "rate(zeny_cache_hit_count[$__rate_interval]) / (rate(zeny_cache_hit_count[$__rate_interval]) + rate(zeny_cache_miss_count[$__rate_interval]) + 0.001)",
           "legendFormat": "Hit Rate",
           "refId": "A"
         }
@@ -625,19 +625,19 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.50, sum(rate(finch_request_stop_duration_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(finch_request_stop_duration_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.95, sum(rate(finch_request_stop_duration_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.95, sum(rate(finch_request_stop_duration_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.99, sum(rate(finch_request_stop_duration_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.99, sum(rate(finch_request_stop_duration_bucket[$__rate_interval])) by (le))",
           "legendFormat": "p99",
           "refId": "C"
         }
@@ -671,9 +671,15 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "expr": "histogram_quantile(0.99, sum(rate(oban_job_stop_duration_bucket[5m])) by (le, worker))",
-          "legendFormat": "{{ worker }} p99",
+          "expr": "histogram_quantile(0.99, sum(rate(oban_job_stop_duration_bucket[$__rate_interval])) by (le, worker))",
+          "legendFormat": "{{ worker }} p99 (ok)",
           "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+          "expr": "histogram_quantile(0.99, sum(rate(oban_job_exception_duration_bucket[$__rate_interval])) by (le, worker))",
+          "legendFormat": "{{ worker }} p99 (exception)",
+          "refId": "B"
         }
       ],
       "title": "Oban Job Duration p99 by Worker",
