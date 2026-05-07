@@ -31,6 +31,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **Health/metrics**: `/health` endpoint, Prometheus `/metrics`, telemetry handlers
 - **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues, events. Admin queries: `users` (cursor pagination), `companies` (cursor pagination), `auditLogs` (offset pagination with user enrichment). `GraphQLContext` plug injects `current_user` from Bearer token.
 - **GraphQL context auth**: `ZenyWeb.Plugs.GraphQLContext` reads Bearer token, verifies via `Tokens.verify_access_token/1`, injects `current_user` into Absinthe context
+- **GraphiQL dev UI**: `/graphiql` uses the stable Absinthe `:simple` GraphiQL interface with local checked-in assets (`priv/static/absinthe_graphiql`) so it is not dependent on the old GraphQL Playground CDN bundle.
 
 ### Shared Packages (`packages/`)
 

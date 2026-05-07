@@ -26,6 +26,10 @@ config :zeny,
   web_url: "http://localhost:3000",
   api_url: "http://localhost:4000"
 
+# Enable dev-only routes in tests so /graphiql can be covered without
+# exposing it in production.
+config :zeny, dev_routes: true
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
