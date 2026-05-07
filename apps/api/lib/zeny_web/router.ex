@@ -22,6 +22,12 @@ defmodule ZenyWeb.Router do
       bucket: "general"
   end
 
+  pipeline :graphiql do
+    plug :accepts, ["html", "json"]
+    plug ZenyWeb.Plugs.SentryContext
+    plug ZenyWeb.Plugs.GraphQLContext
+  end
+
   # Auth endpoints: 5 requests per 15 minutes (unauthenticated only)
   pipeline :rate_limit_auth do
     plug ZenyWeb.Plugs.RateLimit,
@@ -57,14 +63,14 @@ defmodule ZenyWeb.Router do
       json_codec: Jason
   end
 
-  # GraphiQL interface (development only)
-  if Mix.env() == :dev do
+  # GraphiQL interface (development/test only)
+  if Application.compile_env(:zeny, :dev_routes) do
     scope "/graphiql" do
-      pipe_through :graphql
+      pipe_through :graphiql
 
       forward "/", Absinthe.Plug.GraphiQL,
         schema: ZenyWeb.Schema,
-        interface: :playground,
+        interface: :simple,
         json_codec: Jason
     end
   end
