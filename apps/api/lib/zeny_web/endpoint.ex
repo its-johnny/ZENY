@@ -50,6 +50,11 @@ defmodule ZenyWeb.Endpoint do
   plug ZenyWeb.Plugs.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # Distributed tracing: extract W3C TraceContext from incoming headers and
+  # inject trace_id into Logger metadata for correlated log/trace lookup.
+  # Requirements: 53.5
+  plug ZenyWeb.Plugs.TraceContextPlug
+
   # HTTP→HTTPS redirect (Requirement 25.1, 25.2)
   # Only active in production when :force_ssl is true.
   # The /health path is excluded for load balancer health checks.

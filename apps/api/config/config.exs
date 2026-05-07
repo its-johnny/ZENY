@@ -122,5 +122,24 @@ config :sentry,
   root_source_code_paths: [File.cwd!()],
   tags: %{app: "zeny-api"}
 
+# ---------------------------------------------------------------------------
+# OpenTelemetry distributed tracing (Requirements: 53.5, 74.7)
+# ---------------------------------------------------------------------------
+# Base configuration — service name and resource attributes.
+# The OTLP exporter endpoint and sampler are configured at runtime in
+# config/runtime.exs so they can be overridden via environment variables.
+config :opentelemetry,
+  service: [name: "zeny-api", version: "0.1.0"],
+  resource: [
+    {"service.name", "zeny-api"},
+    {"service.version", "0.1.0"},
+    {"deployment.environment", Atom.to_string(config_env())}
+  ],
+  sampler: {:otel_sampler_always_on, %{}}
+
+config :opentelemetry_exporter,
+  otlp_protocol: :http_protobuf,
+  otlp_endpoint: "http://localhost:4318"
+
 # Import environment specific config
 import_config "#{config_env()}.exs"

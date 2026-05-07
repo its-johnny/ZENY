@@ -96,6 +96,26 @@ defmodule ZenyWeb.Metrics do
       ),
       counter("zeny.cache.miss.count",
         description: "Total cache misses"
+      ),
+      counter("zeny.cache.error.count",
+        description: "Total cache errors"
+      ),
+      last_value("zeny.cache.stats.hit_rate",
+        description: "Cache hit rate (rolling window, 0.0–1.0)"
+      ),
+
+      # Cache memory and keyspace size metrics (Req 57.7)
+      last_value("zeny.cache.memory.used_bytes",
+        description: "Redis used memory in bytes"
+      ),
+      last_value("zeny.cache.memory.used_rss_bytes",
+        description: "Redis used memory RSS in bytes"
+      ),
+      last_value("zeny.cache.memory.used_peak_bytes",
+        description: "Redis peak memory usage in bytes"
+      ),
+      last_value("zeny.cache.keyspace.size",
+        description: "Total number of keys in the Redis database"
       )
     ]
   end

@@ -22,6 +22,24 @@ scrape_configs:
     scrape_interval: 10s
     metrics_path: /metrics
 
+  # Blackbox probe — actively polls /health and records probe_success metric.
+  # Requires the blackbox-exporter service (see docker-compose.yml, profile: monitoring).
+  # Requirements: 43.1, 43.4, 43.5
+  - job_name: "zeny-health-probe"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://host.docker.internal:4000/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
   # Scrape Prometheus itself for meta-monitoring
   - job_name: "prometheus"
     static_configs:

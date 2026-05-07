@@ -513,6 +513,11 @@ defmodule Zeny.TelemetryHandlerTest do
       :telemetry.detach("zeny-finch-request-exception")
       :telemetry.detach("zeny-image-processing-stop")
       :telemetry.detach("zeny-image-processing-exception")
+      :telemetry.detach("zeny-cache-hit")
+      :telemetry.detach("zeny-cache-miss")
+      :telemetry.detach("zeny-cache-error")
+      :telemetry.detach("zeny-cache-memory")
+      :telemetry.detach("zeny-cache-keyspace")
 
       assert :ok = TelemetryHandler.attach()
     end
@@ -525,6 +530,66 @@ defmodule Zeny.TelemetryHandlerTest do
       :telemetry.detach("zeny-image-processing-exception")
 
       assert :ok = TelemetryHandler.attach_image_metrics()
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_cache_memory/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_cache_memory/4" do
+    test "returns :ok for valid memory measurements" do
+      result =
+        TelemetryHandler.handle_cache_memory(
+          [:zeny, :cache, :memory],
+          %{used_bytes: 1_048_576, used_rss_bytes: 2_097_152, used_peak_bytes: 3_145_728},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+
+    test "returns :ok when measurements are missing" do
+      result =
+        TelemetryHandler.handle_cache_memory(
+          [:zeny, :cache, :memory],
+          %{},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # handle_cache_keyspace/4
+  # ---------------------------------------------------------------------------
+
+  describe "handle_cache_keyspace/4" do
+    test "returns :ok for valid keyspace size" do
+      result =
+        TelemetryHandler.handle_cache_keyspace(
+          [:zeny, :cache, :keyspace],
+          %{size: 42},
+          %{},
+          nil
+        )
+
+      assert result == :ok
+    end
+
+    test "returns :ok when measurements are missing" do
+      result =
+        TelemetryHandler.handle_cache_keyspace(
+          [:zeny, :cache, :keyspace],
+          %{},
+          %{},
+          nil
+        )
+
+      assert result == :ok
     end
   end
 end

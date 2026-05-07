@@ -1,9 +1,9 @@
 defmodule Zeny.TelemetryHandler do
   @moduledoc """
   Attaches telemetry handlers for Phoenix requests, Ecto queries, Oban jobs,
-  and external HTTP service calls via Finch.
+  external HTTP service calls via Finch, and cache hit/miss/error events.
 
-  Requirements: 74.1, 74.2, 74.3, 74.4, 74.5, 28.7
+  Requirements: 74.1, 74.2, 74.3, 74.4, 74.5, 28.7, 57.7
   """
 
   require Logger
@@ -14,6 +14,10 @@ defmodule Zeny.TelemetryHandler do
   @slow_external_call_threshold_ms 500
   # Threshold in milliseconds for slow DB query alerting (Req 74.2, 74.5)
   @slow_query_threshold_ms 1000
+
+  # :persistent_term key for the cache hit/miss counters array.
+  # Index 1 = hits, index 2 = misses.
+  @cache_counters_key {Zeny.Cache, :counters}
 
   def attach do
     # Track every request at the endpoint level (fires even for unmatched routes)
@@ -73,6 +77,7 @@ defmodule Zeny.TelemetryHandler do
     )
 
     attach_image_metrics()
+    attach_cache_metrics()
   end
 
   @doc """
@@ -96,6 +101,58 @@ defmodule Zeny.TelemetryHandler do
       "zeny-image-processing-exception",
       [:oban, :job, :exception],
       &__MODULE__.handle_image_job_exception/4,
+      nil
+    )
+  end
+
+  @doc """
+  Attaches telemetry handlers for cache hit, miss, and error events.
+
+  Initialises a `:counters` array in `:persistent_term` (index 1 = hits,
+  index 2 = misses) so that `ZenyWeb.Telemetry.check_cache_health/0` can
+  read and reset the running totals.
+
+  Requirements: 57.7
+  """
+  def attach_cache_metrics do
+    # Initialise counters only once; if already present, reuse them.
+    unless :persistent_term.get(@cache_counters_key, nil) do
+      counters = :counters.new(2, [:atomics])
+      :persistent_term.put(@cache_counters_key, counters)
+    end
+
+    :telemetry.attach(
+      "zeny-cache-hit",
+      [:zeny, :cache, :hit],
+      &__MODULE__.handle_cache_hit/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-cache-miss",
+      [:zeny, :cache, :miss],
+      &__MODULE__.handle_cache_miss/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-cache-error",
+      [:zeny, :cache, :error],
+      &__MODULE__.handle_cache_error/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-cache-memory",
+      [:zeny, :cache, :memory],
+      &__MODULE__.handle_cache_memory/4,
+      nil
+    )
+
+    :telemetry.attach(
+      "zeny-cache-keyspace",
+      [:zeny, :cache, :keyspace],
+      &__MODULE__.handle_cache_keyspace/4,
       nil
     )
   end
@@ -332,4 +389,111 @@ defmodule Zeny.TelemetryHandler do
   end
 
   def handle_image_job_exception(_event, _measurements, _metadata, _config), do: :ok
+
+  # ---------------------------------------------------------------------------
+  # Cache metrics handlers
+  # Requirements: 57.7
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Handles `[:zeny, :cache, :hit]` events.
+
+  Logs the cache hit and increments the hit counter (index 1) in the shared
+  `:counters` array stored in `:persistent_term`.
+
+  Requirements: 57.7
+  """
+  def handle_cache_hit(_event, %{count: count}, %{key: key}, _config) do
+    Logger.debug("cache_hit", key: key, count: count)
+
+    case :persistent_term.get(@cache_counters_key, nil) do
+      nil -> :ok
+      counters -> :counters.add(counters, 1, count)
+    end
+
+    :ok
+  end
+
+  def handle_cache_hit(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles `[:zeny, :cache, :miss]` events.
+
+  Logs the cache miss and increments the miss counter (index 2) in the shared
+  `:counters` array stored in `:persistent_term`.
+
+  Requirements: 57.7
+  """
+  def handle_cache_miss(_event, %{count: count}, %{key: key}, _config) do
+    Logger.debug("cache_miss", key: key, count: count)
+
+    case :persistent_term.get(@cache_counters_key, nil) do
+      nil -> :ok
+      counters -> :counters.add(counters, 2, count)
+    end
+
+    :ok
+  end
+
+  def handle_cache_miss(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles `[:zeny, :cache, :error]` events.
+
+  Logs cache errors at warning level for observability.
+
+  Requirements: 57.7
+  """
+  def handle_cache_error(_event, _measurements, %{key: key, reason: reason, operation: op}, _config) do
+    Logger.warning("cache_error",
+      key: key,
+      operation: op,
+      reason: inspect(reason),
+      alert: :cache_error
+    )
+
+    :ok
+  end
+
+  def handle_cache_error(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles `[:zeny, :cache, :memory]` events emitted by
+  `ZenyWeb.Telemetry.check_cache_memory/0`.
+
+  Logs Redis memory usage at debug level for observability.
+
+  Requirements: 57.7
+  """
+  def handle_cache_memory(
+        _event,
+        %{used_bytes: used, used_rss_bytes: rss, used_peak_bytes: peak},
+        _metadata,
+        _config
+      ) do
+    Logger.debug("cache_memory_stats",
+      used_bytes: used,
+      used_rss_bytes: rss,
+      used_peak_bytes: peak
+    )
+
+    :ok
+  end
+
+  def handle_cache_memory(_event, _measurements, _metadata, _config), do: :ok
+
+  @doc """
+  Handles `[:zeny, :cache, :keyspace]` events emitted by
+  `ZenyWeb.Telemetry.check_cache_memory/0`.
+
+  Logs the total number of Redis keys at debug level for observability.
+
+  Requirements: 57.7
+  """
+  def handle_cache_keyspace(_event, %{size: size}, _metadata, _config) do
+    Logger.debug("cache_keyspace_size", size: size)
+    :ok
+  end
+
+  def handle_cache_keyspace(_event, _measurements, _metadata, _config), do: :ok
 end

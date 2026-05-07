@@ -136,6 +136,43 @@ services:
     networks:
       - zeny-network
 
+  # Jaeger — distributed tracing UI and OTLP collector for local development
+  # Access the Jaeger UI at http://localhost:16686
+  # The Phoenix API sends traces to http://localhost:4318 (OTLP HTTP receiver)
+  # Requirements: 53.5, 74.7
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: zeny-jaeger
+    restart: unless-stopped
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"   # Jaeger UI
+      - "${JAEGER_OTLP_PORT:-4318}:4318"   # OTLP HTTP receiver
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://localhost:16686"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - zeny-network
+
+  # Blackbox Exporter — probes the /health endpoint and exposes probe_success metric.
+  # Used by Prometheus zeny-health-probe job for uptime monitoring.
+  # Enable with: docker compose --profile monitoring up
+  # Requirements: 43.1, 43.4, 43.5
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: zeny-blackbox-exporter
+    restart: unless-stopped
+    profiles:
+      - monitoring
+    ports:
+      - "${BLACKBOX_PORT:-9115}:9115"
+    networks:
+      - zeny-network
+
 networks:
   zeny-network:
     driver: bridge

@@ -42,6 +42,14 @@ defmodule Zeny.Application do
 
     Zeny.TelemetryHandler.attach()
 
+    # Set up OpenTelemetry auto-instrumentation.
+    # These calls register telemetry handlers that create OTel spans for
+    # Phoenix requests, Ecto queries, and outbound Finch HTTP calls.
+    # Requirements: 53.5, 74.7
+    OpentelemetryPhoenix.setup(adapter: :bandit)
+    OpentelemetryEcto.setup([:zeny, :repo])
+    OpentelemetryFinch.setup()
+
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Zeny.Supervisor]
