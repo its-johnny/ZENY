@@ -60,6 +60,7 @@ describe('HealthDashboard', () => {
     mockHealthResponse(healthyResponse);
     render(<HealthDashboard />);
     expect(screen.getByRole('heading', { name: /system health/i })).toBeInTheDocument();
+    await screen.findAllByText('OK');
   });
 
   it('shows loading state initially', () => {
@@ -104,6 +105,7 @@ describe('HealthDashboard', () => {
     mockHealthResponse(healthyResponse);
     render(<HealthDashboard />);
     expect(await screen.findByRole('button', { name: /refresh health status/i })).toBeInTheDocument();
+    await screen.findAllByText('OK');
   });
 
   it('re-fetches on Refresh click', async () => {
