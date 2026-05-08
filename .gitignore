@@ -322,3 +322,4 @@ storybook-static/
 
 # SWC
 .swc/
+.claude/scheduled_tasks.lock
