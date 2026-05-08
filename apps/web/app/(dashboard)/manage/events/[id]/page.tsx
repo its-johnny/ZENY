@@ -67,7 +67,7 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
           Could not load event. It may not exist or you may not have access.
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/events">Back to Events</Link>
+          <Link href="/manage/events">Back to Events</Link>
         </Button>
       </div>
     );
@@ -109,7 +109,7 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
             </Button>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href="/events">All Events</Link>
+            <Link href="/manage/events">All Events</Link>
           </Button>
         </div>
       </div>

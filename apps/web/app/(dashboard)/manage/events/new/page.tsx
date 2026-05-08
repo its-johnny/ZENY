@@ -18,7 +18,7 @@ export default function NewEventPage() {
           No company selected. Please start from the Events page.
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/events">Back to Events</Link>
+          <Link href="/manage/events">Back to Events</Link>
         </Button>
       </div>
     );
@@ -34,7 +34,7 @@ export default function NewEventPage() {
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/events">Back to Events</Link>
+          <Link href="/manage/events">Back to Events</Link>
         </Button>
       </div>
 
@@ -45,7 +45,7 @@ export default function NewEventPage() {
         <CardContent>
           <EventForm
             companyId={companyId}
-            onSuccess={(id) => router.push(`/events/${id}`)}
+            onSuccess={(id) => router.push(`/manage/events/${id}`)}
           />
         </CardContent>
       </Card>

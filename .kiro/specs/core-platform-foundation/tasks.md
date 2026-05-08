@@ -1626,17 +1626,21 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test retry logic
     - _Requirements: 50.1_
 
-- [ ] 73. Implement E2E tests
-  - [ ] 73.1 Set up Playwright for E2E testing
-    - Configure Playwright
-    - Set up test environment
+- [x] 73. Implement E2E tests
+  - [x] 73.1 Set up Playwright for E2E testing
+    - Configure Playwright with projects for web and backoffice
+    - Set up test environment with webServer for Phoenix, web, and backoffice
+    - Add e2e scripts to root package.json and Nx targets
     - _Requirements: 50.7_
-  
-  - [ ] 73.2 Write E2E tests for critical user flows
-    - Test user registration and login
-    - Test event browsing and search
-    - Test company creation and management
-    - Test event creation and publication
+
+  - [x] 73.2 Write E2E tests for critical user flows
+    - Test user registration and login (web)
+    - Test event browsing and search (web)
+    - Test profile management (web)
+    - Test admin login and access control (backoffice)
+    - Test company creation and management (backoffice)
+    - Test event creation and publication (backoffice)
+    - Test audit log viewing and filtering (backoffice)
     - _Requirements: 50.7_
 
 - [ ] 74. Verify test coverage
