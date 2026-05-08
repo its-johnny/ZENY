@@ -1,19 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { registerUser, seedWebAuth } from '../fixtures';
+import { registerUser, seedWebAuth, uid } from '../fixtures';
 
 test.describe('Web Profile Management', () => {
-  const testUser = {
-    email: `e2e-profile-${Date.now()}@zeny.test`,
-    username: `e2eprofile${Date.now()}`,
-    password: 'TestPass123',
-  };
-
   test('user can view and update profile', async ({ page }) => {
-    const tokens = await registerUser(testUser);
+    const user = {
+      email: `e2e-profile-${uid()}@zeny.test`,
+      username: `e2eprofile${uid()}`,
+      password: 'TestPass123',
+    };
+    const tokens = await registerUser(user);
     await seedWebAuth(page, tokens);
 
     await page.goto('/profile');
-    await expect(page.getByRole('heading', { name: /profile/i })).toBeVisible();
+
+    // The page heading is "Your Profile" — wait for Apollo query to resolve.
+    await expect(
+      page.getByRole('heading', { name: /your profile|profile/i }),
+    ).toBeVisible({ timeout: 10_000 });
 
     const displayNameInput = page.locator('input[name="username"]').first();
     if (await displayNameInput.isVisible().catch(() => false)) {
@@ -26,6 +29,6 @@ test.describe('Web Profile Management', () => {
 
   test('profile page requires authentication', async ({ page }) => {
     await page.goto('/profile');
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
   });
 });

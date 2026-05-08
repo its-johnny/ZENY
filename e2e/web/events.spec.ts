@@ -13,7 +13,8 @@ test.describe('Web Event Discovery', () => {
 
     const searchInput = page.locator('#event-search');
     await searchInput.fill('music');
-    await page.waitForTimeout(500);
+    // Debounce is 400ms — wait for the URL to update.
+    await page.waitForURL(/search=music/, { timeout: 5_000 });
 
     await expect(page.getByRole('region', { name: 'Event results' })).toBeVisible();
   });
@@ -22,10 +23,11 @@ test.describe('Web Event Discovery', () => {
     await page.goto('/events');
 
     await page.getByRole('button', { name: 'Music' }).click();
-    await expect(page.getByRole('region', { name: 'Event results' })).toBeVisible();
+    // router.push is async — wait for the URL to reflect the new param.
+    await page.waitForURL(/category=Music/, { timeout: 5_000 });
 
-    const url = page.url();
-    expect(url).toContain('category=Music');
+    await expect(page.getByRole('region', { name: 'Event results' })).toBeVisible();
+    expect(page.url()).toContain('category=Music');
   });
 
   test('user can filter events by date range', async ({ page }) => {
@@ -37,10 +39,12 @@ test.describe('Web Event Discovery', () => {
       .split('T')[0];
 
     await page.locator('#date-from').fill(today);
+    // Wait for the URL to update after the onChange fires.
+    await page.waitForURL(/dateFrom=/, { timeout: 5_000 });
+
     await page.locator('#date-to').fill(future);
 
     await expect(page.getByRole('region', { name: 'Event results' })).toBeVisible();
-    const url = page.url();
-    expect(url).toContain('dateFrom=');
+    expect(page.url()).toContain('dateFrom=');
   });
 });

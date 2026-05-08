@@ -1,12 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { loginUser, seedBackofficeAuth } from '../fixtures';
 
 test.describe('Backoffice Company Management', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel(/email/i).fill('admin@zeny.es');
-    await page.getByLabel(/password/i).fill('AdminPass123!');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForURL(/\/dashboard/);
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    await seedBackofficeAuth(page, tokens);
   });
 
   test('companies list page loads', async ({ page }) => {

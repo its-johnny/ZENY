@@ -25,7 +25,6 @@ import {
   Input,
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
-import { setRefreshToken } from '@/app/actions/auth';
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -52,11 +51,23 @@ export default function RegisterPage() {
 
   const [register, { loading }] = useMutation(REGISTER_MUTATION, {
     onCompleted: async (data: { register: { accessToken: string; refreshToken: string; user: { id: string; email: string; username: string; globalRole: string } } }) => {
-      const { accessToken, refreshToken, user } = data.register;
-      await setRefreshToken(refreshToken);
-      setAuth(accessToken, user);
-      setAuthToken(accessToken);
-      router.push('/dashboard');
+      try {
+        const { accessToken, refreshToken, user } = data.register;
+        // Use an absolute URL so the fetch resolves correctly regardless of
+        // the current page origin (important under Playwright parallel workers).
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        const res = await fetch(`${origin}/api/auth/set-refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) throw new Error('Failed to persist session');
+        setAuth(accessToken, user);
+        setAuthToken(accessToken);
+        router.push('/dashboard');
+      } catch {
+        setServerError('Account created but session setup failed. Please sign in.');
+      }
     },
     onError: (error: { message?: string }) => {
       setServerError(error.message || 'Registration failed. Please try again.');
@@ -128,11 +139,16 @@ export default function RegisterPage() {
                 </FormItem>
               )}
             />
-            {serverError && (
-              <p className="text-sm text-destructive" role="alert" aria-live="assertive">
-                {serverError}
-              </p>
-            )}
+            {/* Always-present live region so screen readers and Playwright
+                can reliably target it. Empty when there is no error. */}
+            <p
+              className="text-sm text-destructive"
+              role="alert"
+              aria-live="assertive"
+              aria-atomic="true"
+            >
+              {serverError ?? ''}
+            </p>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Creating account...' : 'Create Account'}
             </Button>

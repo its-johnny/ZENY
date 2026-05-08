@@ -12,7 +12,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             className="text-lg font-semibold text-foreground hover:text-primary transition-colors"
             aria-label="ZENY Dashboard home"
           >
-            ZENY Dashboard
+            ZENY
           </Link>
         </nav>
       </header>
