@@ -38,7 +38,10 @@ const authLink = new ApolloLink((operation, forward) => {
  * Refresh link — intercepts UNAUTHENTICATED errors in the response, calls
  * /api/auth/refresh (which reads the httpOnly refresh token cookie), updates
  * the in-memory token, and retries the original operation.
- * Uses the same pattern as the mobile clients to avoid the deprecated onError approach.
+ *
+ * IMPORTANT: for non-UNAUTHENTICATED responses we must call both
+ * observer.next() AND observer.complete() so Apollo's pipeline correctly
+ * routes GraphQL errors to mutation/query onError callbacks.
  */
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
@@ -53,6 +56,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
         // Pass through if no auth error, or if this IS the refresh call (avoid loop)
         if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
           observer.next(response);
+          observer.complete();
           return;
         }
 
@@ -80,10 +84,13 @@ const refreshLink = new ApolloLink((operation, forward) => {
           // Refresh failed — pass the original unauthenticated response through
           // so the UI can react (AuthProvider will clear the session)
           observer.next(response);
+          observer.complete();
         }
       },
       error: observer.error.bind(observer),
-      complete: observer.complete.bind(observer),
+      complete: () => {
+        // complete is called by the inner link after next — don't double-complete
+      },
     });
 
     return () => sub.unsubscribe();

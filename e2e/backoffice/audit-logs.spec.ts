@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { loginUser, seedBackofficeAuth } from '../fixtures';
 
 test.describe('Backoffice Audit Logs', () => {
+  // Seed auth once via API — faster and more reliable than UI login per test.
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel(/email/i).fill('admin@zeny.es');
-    await page.getByLabel(/password/i).fill('AdminPass123!');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForURL(/\/dashboard/);
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    await seedBackofficeAuth(page, tokens);
   });
 
   test('audit logs page loads with filters', async ({ page }) => {
@@ -37,11 +36,12 @@ test.describe('Backoffice Audit Logs', () => {
     await expect(page.locator('#filter-action')).toHaveValue('');
   });
 
-  test('audit logs are not accessible to non-admins', async ({ browser }) => {
-    const nonAdminContext = await browser.newContext();
-    const page = await nonAdminContext.newPage();
+  test('audit logs are not accessible to unauthenticated users', async ({ browser }) => {
+    // Fresh context with no cookies/localStorage.
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
     await page.goto('/audit-logs');
-    await expect(page).toHaveURL(/\/login|unauthorized/);
-    await nonAdminContext.close();
+    await expect(page).toHaveURL(/\/login|unauthorized/, { timeout: 10_000 });
+    await ctx.close();
   });
 });

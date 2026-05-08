@@ -25,7 +25,6 @@ import {
   Input,
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
-import { setRefreshToken } from '@/app/actions/auth';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -46,11 +45,23 @@ export default function LoginPage() {
 
   const [login, { loading }] = useMutation(LOGIN_MUTATION, {
     onCompleted: async (data: { login: { accessToken: string; refreshToken: string; user: { id: string; email: string; username: string; globalRole: string } } }) => {
-      const { accessToken, refreshToken, user } = data.login;
-      await setRefreshToken(refreshToken);
-      setAuth(accessToken, user);
-      setAuthToken(accessToken);
-      router.push('/dashboard');
+      try {
+        const { accessToken, refreshToken, user } = data.login;
+        // Use an absolute URL so the fetch resolves correctly regardless of
+        // the current page origin (important under Playwright parallel workers).
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        const res = await fetch(`${origin}/api/auth/set-refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) throw new Error('Failed to persist session');
+        setAuth(accessToken, user);
+        setAuthToken(accessToken);
+        router.push('/dashboard');
+      } catch {
+        setServerError('Login succeeded but session setup failed. Please try again.');
+      }
     },
     onError: (error: { message?: string }) => {
       setServerError(error.message || 'Invalid email or password');
@@ -109,11 +120,17 @@ export default function LoginPage() {
                 </FormItem>
               )}
             />
-            {serverError && (
-              <p className="text-sm text-destructive" role="alert" aria-live="assertive">
-                {serverError}
-              </p>
-            )}
+            {/* Always-present live region — empty when no error.
+                Screen readers and Playwright can reliably target this
+                element regardless of whether an error is shown. */}
+            <p
+              className="text-sm text-destructive"
+              role="alert"
+              aria-live="assertive"
+              aria-atomic="true"
+            >
+              {serverError ?? ''}
+            </p>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Signing in...' : 'Sign In'}
             </Button>

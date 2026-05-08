@@ -1,12 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { loginUser, seedBackofficeAuth } from '../fixtures';
 
 test.describe('Backoffice Event Manager', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel(/email/i).fill('admin@zeny.es');
-    await page.getByLabel(/password/i).fill('AdminPass123!');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForURL(/\/dashboard/);
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    await seedBackofficeAuth(page, tokens);
   });
 
   test('events page requires company context', async ({ page }) => {
@@ -25,7 +23,6 @@ test.describe('Backoffice Event Manager', () => {
 
   test('can publish an existing draft event', async ({ page }) => {
     await page.goto('/events');
-
     const publishButton = page.getByRole('button', { name: /publish/i }).first();
     if (await publishButton.isVisible().catch(() => false)) {
       await publishButton.click();
@@ -35,7 +32,6 @@ test.describe('Backoffice Event Manager', () => {
 
   test('can archive a published event', async ({ page }) => {
     await page.goto('/events');
-
     const archiveButton = page.getByRole('button', { name: /archive/i }).first();
     if (await archiveButton.isVisible().catch(() => false)) {
       await archiveButton.click();
