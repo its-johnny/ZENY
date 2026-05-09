@@ -24,23 +24,37 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Install root dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint mobile-manager app
         if: hashFiles('apps/mobile-manager/package.json') != ''
-        run: npm run lint --workspace=apps/mobile-manager
+        run: pnpm exec nx run mobile-manager:lint
 
       - name: Type check mobile-manager app
         if: hashFiles('apps/mobile-manager/package.json') != ''
-        run: npm run typecheck --workspace=apps/mobile-manager
+        run: pnpm exec nx run mobile-manager:typecheck
+
+      - name: Test mobile-manager app with coverage
+        if: hashFiles('apps/mobile-manager/package.json') != ''
+        run: pnpm exec nx run mobile-manager:coverage
 
       - name: Expo export (dry run)
         if: hashFiles('apps/mobile-manager/package.json') != ''
-        run: npm run export --workspace=apps/mobile-manager
+        run: pnpm --filter mobile-manager run export
         continue-on-error: true
+
+      - name: Upload mobile-manager coverage report
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('apps/mobile-manager/package.json') != ''
+        with:
+          name: mobile-manager-coverage-report
+          path: apps/mobile-manager/coverage/
+          retention-days: 14
 
       - name: Skip mobile-manager steps (no package.json yet)
         if: hashFiles('apps/mobile-manager/package.json') == ''

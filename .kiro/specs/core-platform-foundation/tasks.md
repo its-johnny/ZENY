@@ -1643,21 +1643,22 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test audit log viewing and filtering (backoffice)
     - _Requirements: 50.7_
 
-- [ ] 74. Verify test coverage
-  - [ ] 74.1 Generate test coverage reports
+- [ ] 74. Verify test coverage (partial)
+  - [x] 74.1 Generate test coverage reports
     - Run mix coveralls for backend
     - Run jest --coverage for frontend
     - _Requirements: 50.2_
   
-  - [ ] 74.2 Ensure coverage targets are met
+  - [ ] 74.2 Ensure coverage targets are met (partial: frontend meets line targets; API is 68.8% total)
     - Verify 90%+ coverage for critical paths (auth, authorization, payments)
     - Verify 80%+ coverage for business logic
     - Verify 80%+ overall coverage
     - _Requirements: 50.2_
   
-  - [ ] 74.3 Add coverage reporting to CI
+  - [ ] 74.3 Add coverage reporting to CI (partial)
     - Upload coverage to Codecov or similar
     - Fail CI if coverage drops below thresholds
+    - Partial: GitHub Actions coverage artifacts are wired for API, web, backoffice, mobile-user, and mobile-manager; backend threshold enforcement remains pending until 74.2 reaches the 80% global target.
     - _Requirements: 50.4_
 
 - [ ] 75. Create API documentation

@@ -1,0 +1,51 @@
+name: backoffice
+
+on:
+  push:
+    paths:
+      - 'apps/backoffice/**'
+      - 'packages/**'
+      - '.github/workflows/backoffice.yml'
+  pull_request:
+    paths:
+      - 'apps/backoffice/**'
+      - 'packages/**'
+      - '.github/workflows/backoffice.yml'
+
+jobs:
+  backoffice-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint backoffice app
+        run: pnpm exec nx run backoffice:lint
+
+      - name: Type check backoffice app
+        run: pnpm exec nx run backoffice:typecheck
+
+      - name: Test backoffice app with coverage
+        run: pnpm exec nx run backoffice:coverage
+
+      - name: Build backoffice app
+        run: pnpm exec nx run backoffice:build
+
+      - name: Upload backoffice coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backoffice-coverage-report
+          path: apps/backoffice/coverage/
+          retention-days: 14

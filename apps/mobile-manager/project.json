@@ -26,6 +26,11 @@
     "test": {
       "executor": "nx:run-script",
       "options": { "script": "test" }
+    },
+    "coverage": {
+      "executor": "nx:run-script",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": { "script": "test:coverage" }
     }
   },
   "tags": ["scope:mobile", "type:app"]

@@ -13,6 +13,8 @@
     "graph": "pnpm exec nx graph",
     "lint": "pnpm exec nx run-many --all --target=lint --parallel=3",
     "test": "pnpm exec nx run-many --all --target=test --parallel=3",
+    "test:coverage": "pnpm exec nx run-many --all --target=coverage --parallel=3",
+    "test:coverage:api": "bash run_in_api.sh mix coveralls.json",
     "typecheck": "pnpm exec nx run-many --all --target=typecheck --parallel=3",
     "format:check": "pnpm exec nx format:check",
     "format:write": "pnpm exec nx format:write",
