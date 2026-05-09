@@ -4,22 +4,58 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Phase 6: Frontend Applications (In Progress)
-- Task 38: Set up shared packages (@zeny/ui, @zeny/types, @zeny/api-client, @zeny/config)
-- Task 73: Playwright E2E coverage for web and backoffice is in place, with stabilized auth/profile flows and seeded backoffice authentication.
+### Phase 6: Frontend Applications
+- Completed shared frontend packages: `@zeny/ui`, `@zeny/types`, `@zeny/api-client`, and `@zeny/config`.
+- Built the Next.js web platform with auth, public event browsing, dashboard/account routes, profile management, company management, event management, and Relay-style cursor pagination updates.
+- Built the Expo consumer app with auth, event browsing/search, profile/tickets screens, Apollo integration, secure token storage, and app-level error boundaries.
+- Built the Expo manager app with auth, event/company/profile screens, Apollo integration, secure token storage, and test coverage; scanner runtime remains future scanner-domain work.
+- Built the Next.js backoffice app with admin layout, SUPERADMIN/SUPPORT auth guard, users, companies, audit logs, health dashboard, role filtering, and event-management routes.
+- Implemented WCAG AA accessibility work across web/mobile surfaces, including semantic markup, focus states, route-announcement fixes, form label/input wiring, and improved UI state handling.
+- Added admin API/client support for user/company listing, audit-log enrichment, global-role updates, and backoffice pagination/filters.
+- Migrated frontend consumers and API-client operations toward cursor pagination where backend support exists.
+- Completed the frontend checkpoint with the local Playwright suite green: web 10/10 + backoffice 17/17 (27/27).
 
 ### Testing
 - Tasks 70-72 are marked complete: API unit tests, property-based tests, GraphQL integration tests, and webhook integration tests are documented as done in `.kiro/specs/core-platform-foundation/tasks.md`.
+- Task 73 is marked complete: Playwright E2E coverage for web and backoffice is in place, with stabilized auth/profile flows and seeded backoffice authentication.
+- Added GraphQL resolver unit tests, full-stack GraphQL integration tests, webhook integration coverage, and focused regression tests for profile/current-user behavior.
 
-### Changed
+### Phase 7: Background Jobs and Notifications
+- Added notification preferences, notification-type preferences, and profile resolver support for preference management.
+- Implemented image-processing worker improvements with variant generation, EXIF stripping behavior, and worker/property tests.
+- Added telemetry around background jobs and notification/image-processing flows.
+- Implemented and documented background-job domains now listed in `CONTEXT.md`: email workers, SMS/Twilio worker, webhook processing, token cleanup, database backup, data export, and session cleanup.
+- Added webhook processing for Stripe, Redsys, PayPal, Revolut, Google Pay, and Apple Pay with signature verification and idempotent worker flow.
+
+### Phase 8: Security Hardening
+- Added rate limiting, bot detection, request validation, suspicious-activity monitoring, force-SSL support, security headers, auth honeypot checks, and web CSRF helpers.
+- Added validation and sanitization modules, frontend sanitization helper, log filtering/sanitization, and SQL-injection audit documentation.
+- Added file-upload security, MIME validation, secrets management, SSL/certificate docs, runtime environment validation, and security-focused test suites.
+- Added broad property/unit coverage for validation, sanitization, file security, rate limiting, security headers, bot detection, suspicious activity, honeypot behavior, CSRF, and SQL-injection prevention.
+
+### Phase 9: Monitoring and Observability
+- Added structured JSON logging, request IDs, Sentry error tracking/context, error alerting, VM health metrics, and expanded Phoenix/Ecto/Oban/Finch telemetry.
+- Added Prometheus and Grafana local monitoring stack, provisioned dashboard, alert rules, fixed Grafana datasource handling, and kept `/metrics` scrapeable without bot-detection interference.
+- Added distributed tracing with OpenTelemetry, `Zeny.Tracing`, trace-context propagation, Jaeger all-in-one, start-script support, and trace IDs in logs/Sentry context.
+- Added cache telemetry for hit/miss/error/memory/keyspace events, periodic cache measurements, LiveDashboard cache counters, and cache monitoring tests.
+- Added production-readiness scaffolding: production docker-compose monitoring stack and Kubernetes API deployment manifest.
+
+### Fixed
+- Stabilized GraphiQL dev UI and monitoring test regressions.
+- Fixed non-nullable GraphQL null errors for `created_at`, notification preferences, and notification-type preferences.
+- Removed deprecated Sentry `included_environments` config and fixed telemetry run-queue stat handling.
+- Fixed Grafana dashboard datasource and Prometheus query issues.
+- Disabled the stale Codex `Stop` hook that displayed `Running final verification...` and returned invalid stop-hook JSON output.
+- Stabilized frontend E2E authentication by serializing token refreshes, restoring the `currentUser` GraphQL query path, and hardening profile/backoffice test setup.
+
+### Tooling
+- Set up Nx Cloud workspace and self-healing CI support.
+- Migrated the workspace to pnpm workspaces and updated root Nx/package configuration.
+- Expanded `.gitattributes` and `.gitignore` for full monorepo coverage.
 - Synchronized `AGENTS.md` and `CLAUDE.md` under 200 lines with Jaeger service URL and the supported local tooling set: IntelliJ, Kiro, VS Code, Cursor, OpenCode, and automation/test harnesses.
 - Simplified agent skills and disabled fragile local hooks; generated TypeScript build info and local Claude lock files are no longer tracked.
 - Organized repository tool folders around the supported set: IntelliJ/Kiro/VS Code/Cursor/OpenCode plus agent harnesses. Gemini, ATL, OMC local state, Visual Studio cache, and generated tool caches stay ignored.
 - Synchronized OpenCode skills with the compact `.agents` and `.github` skill definitions.
-
-### Fixed
-- Disabled the stale Codex `Stop` hook that displayed `Running final verification...` and returned invalid stop-hook JSON output.
-- Stabilized frontend E2E authentication by serializing token refreshes, restoring the `currentUser` GraphQL query path, and hardening profile/backoffice test setup.
 
 ---
 
