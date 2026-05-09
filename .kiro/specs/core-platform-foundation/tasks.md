@@ -1661,32 +1661,33 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Partial: GitHub Actions coverage artifacts are wired for API, web, backoffice, mobile-user, and mobile-manager; backend threshold enforcement remains pending until 74.2 reaches the 80% global target.
     - _Requirements: 50.4_
 
-- [ ] 75. Create API documentation
-  - [ ] 75.1 Generate GraphQL schema documentation
+- [ ] 75. Create API documentation (partial: public deployment URL pending)
+  - [x] 75.1 Generate GraphQL schema documentation
     - Use GraphQL introspection to generate docs
     - Include descriptions for all types, fields, arguments
     - _Requirements: 35.7, 65.1_
   
-  - [ ] 75.2 Create REST API documentation
+  - [x] 75.2 Create REST API documentation
     - Document webhook endpoints using OpenAPI/Swagger
     - Include request/response examples
     - _Requirements: 65.2_
   
-  - [ ] 75.3 Document authentication requirements
+  - [x] 75.3 Document authentication requirements
     - Explain JWT token flow
     - Document OAuth2 integration
     - Document 2FA setup
     - _Requirements: 65.4_
   
-  - [ ] 75.4 Document rate limits and error codes
+  - [x] 75.4 Document rate limits and error codes
     - List all rate limits by endpoint type
     - Document all error codes and meanings
     - Provide error handling examples
     - _Requirements: 36.6, 65.5, 65.6_
   
-  - [ ] 75.5 Make documentation accessible
+  - [ ] 75.5 Make documentation accessible (partial)
     - Host documentation at /docs endpoint in development
     - Deploy documentation to public URL
+    - Partial: development/test endpoints are live at /docs, /docs/openapi.json, /docs/graphql.json, and /docs/graphql.sdl; public deployment remains pending.
     - _Requirements: 65.7_
 
 - [ ] 76. Create developer documentation
