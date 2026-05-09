@@ -1,0 +1,14 @@
+{
+  "skip_files": [
+    "deps",
+    "test/support"
+  ],
+  "coverage_options": {
+    "minimum_coverage": 0,
+    "output_dir": "cover/"
+  },
+  "terminal_options": {
+    "file_column_width": 48,
+    "print_files": true
+  }
+}

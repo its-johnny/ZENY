@@ -32,6 +32,16 @@
       ],
       "cache": true
     },
+    "coverage": {
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "outputs": [
+        "{projectRoot}/coverage"
+      ],
+      "cache": true
+    },
     "lint": {
       "inputs": [
         "default",

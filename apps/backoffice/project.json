@@ -45,6 +45,14 @@
         "cwd": "apps/backoffice"
       }
     },
+    "coverage": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": {
+        "command": "jest --coverage --passWithNoTests",
+        "cwd": "apps/backoffice"
+      }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "options": {

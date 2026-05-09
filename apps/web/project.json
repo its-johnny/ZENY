@@ -45,6 +45,14 @@
         "cwd": "apps/web"
       }
     },
+    "coverage": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": {
+        "command": "jest --coverage --passWithNoTests",
+        "cwd": "apps/web"
+      }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "options": {

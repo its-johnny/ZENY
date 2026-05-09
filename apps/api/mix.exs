@@ -8,13 +8,22 @@ defmodule Zeny.MixProject do
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
+      test_coverage: [tool: ExCoveralls],
       aliases: aliases(),
       deps: deps()
     ]
   end
 
   def cli do
-    [preferred_envs: ["test.fast": :test]]
+    [
+      preferred_envs: [
+        "test.fast": :test,
+        coveralls: :test,
+        "coveralls.detail": :test,
+        "coveralls.html": :test,
+        "coveralls.json": :test
+      ]
+    ]
   end
 
   # Configuration for the OTP application.
@@ -112,6 +121,7 @@ defmodule Zeny.MixProject do
       {:phoenix_live_reload, "~> 1.4", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:excoveralls, "~> 0.18", only: :test},
       {:ex_machina, "~> 2.7", only: :test},
       {:faker, "~> 0.17", only: [:dev, :test]},
       {:stream_data, "~> 1.0", only: :test}

@@ -23,23 +23,37 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Install root dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint mobile-user app
         if: hashFiles('apps/mobile-user/package.json') != ''
-        run: npm run lint --workspace=apps/mobile-user
+        run: pnpm exec nx run mobile-user:lint
 
       - name: Type check mobile-user app
         if: hashFiles('apps/mobile-user/package.json') != ''
-        run: npm run typecheck --workspace=apps/mobile-user
+        run: pnpm exec nx run mobile-user:typecheck
+
+      - name: Test mobile-user app with coverage
+        if: hashFiles('apps/mobile-user/package.json') != ''
+        run: pnpm exec nx run mobile-user:coverage
 
       - name: Expo export (dry run)
         if: hashFiles('apps/mobile-user/package.json') != ''
-        run: npm run export --workspace=apps/mobile-user
+        run: pnpm --filter mobile-user run export
         continue-on-error: true
+
+      - name: Upload mobile-user coverage report
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('apps/mobile-user/package.json') != ''
+        with:
+          name: mobile-user-coverage-report
+          path: apps/mobile-user/coverage/
+          retention-days: 14
 
       - name: Skip mobile-user steps (no package.json yet)
         if: hashFiles('apps/mobile-user/package.json') == ''
