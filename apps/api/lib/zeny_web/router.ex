@@ -14,6 +14,7 @@ defmodule ZenyWeb.Router do
     plug ZenyWeb.Plugs.RequestValidator
     plug ZenyWeb.Plugs.SuspiciousActivityMonitor
     plug ZenyWeb.Plugs.GraphQLContext
+
     plug ZenyWeb.Plugs.RateLimit,
       limit: 100,
       authenticated_limit: 1000,
@@ -26,6 +27,11 @@ defmodule ZenyWeb.Router do
     plug :accepts, ["html", "json"]
     plug ZenyWeb.Plugs.SentryContext
     plug ZenyWeb.Plugs.GraphQLContext
+  end
+
+  pipeline :docs do
+    plug :accepts, ["html", "json", "text"]
+    plug ZenyWeb.Plugs.SentryContext
   end
 
   # Auth endpoints: 5 requests per 15 minutes (unauthenticated only)
@@ -72,6 +78,15 @@ defmodule ZenyWeb.Router do
         schema: ZenyWeb.Schema,
         interface: :simple,
         json_codec: Jason
+    end
+
+    scope "/docs", ZenyWeb do
+      pipe_through :docs
+
+      get "/", DocsController, :index
+      get "/openapi.json", DocsController, :openapi
+      get "/graphql.json", DocsController, :graphql
+      get "/graphql.sdl", DocsController, :graphql_sdl
     end
   end
 
