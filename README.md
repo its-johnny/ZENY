@@ -6,6 +6,14 @@
 
 ---
 
+## Current Status / Estado actual
+
+The current focus is the backend/API foundation. The web, backoffice, and mobile apps have functional checkpoints and E2E coverage, but they are not final product experiences yet.
+
+Pending core product work includes ticket purchase, TOTP/rotating QR generation, scanner mode in ZENY Manager, offline validation, sync conflict resolution, and the final UX pass across web/mobile/backoffice after the backend is complete.
+
+---
+
 ## Architecture / Arquitectura
 
 | Monorepo | Nx with pnpm workspaces |
@@ -99,6 +107,8 @@ sequenceDiagram
 ```
 
 ### Ticket Validation Flow (Scanner) / Flujo de Validación de Entradas
+
+> Planned flow. QR/TOTP ticket generation, scanner runtime, offline hash cache, and sync queue behavior remain pending implementation.
 
 ```mermaid
 flowchart TD
