@@ -3,18 +3,15 @@
 import { useEffect } from 'react';
 import { setWebAccessToken } from '@/lib/apollo/client';
 import { useAuthStore } from './token-store';
+import { fetchRefresh } from './refresh-lock';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { accessToken, setAuth, clearAuth } = useAuthStore();
 
   useEffect(() => {
     if (!accessToken) {
-      fetch('/api/auth/refresh', { method: 'POST' })
-        .then((res) => {
-          if (res.ok) return res.json();
-          throw new Error('Refresh failed');
-        })
-        .then((data: { accessToken: string; user: { id: string; email: string; username: string; globalRole: string } }) => {
+      fetchRefresh()
+        .then((data) => {
           setAuth(data.accessToken, data.user);
           setWebAccessToken(data.accessToken);
         })

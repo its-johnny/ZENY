@@ -7,6 +7,7 @@ import {
   from,
 } from '@apollo/client';
 import { setAuthToken } from '@zeny/api-client';
+import { fetchRefresh } from '@/lib/auth/refresh-lock';
 
 const httpLink = new HttpLink({
   uri: process.env.NEXT_PUBLIC_API_URL
@@ -45,55 +46,89 @@ const authLink = new ApolloLink((operation, forward) => {
  */
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
-    const sub = forward(operation).subscribe({
-      next: async (response) => {
-        const isUnauthenticated = response.errors?.some(
-          (e) =>
-            e.extensions?.['code'] === 'UNAUTHENTICATED' ||
-            e.message === 'Unauthorized',
-        );
+    let sub: { unsubscribe: () => void } | null = null;
+    let retrySub: { unsubscribe: () => void } | null = null;
+    let cancelled = false;
 
-        // Pass through if no auth error, or if this IS the refresh call (avoid loop)
-        if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
-          observer.next(response);
-          observer.complete();
-          return;
-        }
+    const retryWithAccessToken = (accessToken: string) => {
+      operation.setContext(({ headers = {} }: { headers: Record<string, string> }) => ({
+        headers: {
+          ...headers,
+          authorization: `Bearer ${accessToken}`,
+        },
+      }));
 
+      retrySub = forward(operation).subscribe({
+        next: observer.next.bind(observer),
+        error: observer.error.bind(observer),
+        complete: observer.complete.bind(observer),
+      });
+    };
+
+    const start = async () => {
+      if (!currentAccessToken && operation.operationName !== 'RefreshToken') {
         try {
-          const res = await fetch('/api/auth/refresh', { method: 'POST' });
-          if (!res.ok) throw new Error('Refresh failed');
-
-          const data = (await res.json()) as { accessToken: string };
+          const data = await fetchRefresh();
           setWebAccessToken(data.accessToken);
-
-          // Retry the original operation with the new token
-          operation.setContext(({ headers = {} }: { headers: Record<string, string> }) => ({
-            headers: {
-              ...headers,
-              authorization: `Bearer ${data.accessToken}`,
-            },
-          }));
-
-          forward(operation).subscribe({
-            next: observer.next.bind(observer),
-            error: observer.error.bind(observer),
-            complete: observer.complete.bind(observer),
-          });
         } catch {
-          // Refresh failed — pass the original unauthenticated response through
-          // so the UI can react (AuthProvider will clear the session)
-          observer.next(response);
-          observer.complete();
+          // No refresh cookie or expired session: continue anonymously and let
+          // protected resolvers return their normal auth errors.
         }
-      },
-      error: observer.error.bind(observer),
-      complete: () => {
-        // complete is called by the inner link after next — don't double-complete
-      },
-    });
+      }
 
-    return () => sub.unsubscribe();
+      if (cancelled) return;
+
+      const tokenAtStart = currentAccessToken;
+
+      sub = forward(operation).subscribe({
+        next: async (response) => {
+          const isUnauthenticated = response.errors?.some((e) => {
+            const code = (e.extensions?.['code'] as string | undefined)?.toLowerCase();
+            const msg = e.message?.toLowerCase();
+            return (
+              code === 'unauthenticated' ||
+              msg === 'unauthenticated' ||
+              msg === 'unauthorized'
+            );
+          });
+
+          // Pass through if no auth error, or if this IS the refresh call (avoid loop)
+          if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
+            observer.next(response);
+            observer.complete();
+            return;
+          }
+
+          try {
+            if (tokenAtStart === null && currentAccessToken) {
+              retryWithAccessToken(currentAccessToken);
+              return;
+            }
+
+            const data = await fetchRefresh();
+            setWebAccessToken(data.accessToken);
+            retryWithAccessToken(data.accessToken);
+          } catch {
+            // Refresh failed — pass the original unauthenticated response through
+            // so the UI can react (AuthProvider will clear the session)
+            observer.next(response);
+            observer.complete();
+          }
+        },
+        error: observer.error.bind(observer),
+        complete: () => {
+          // complete is called by the inner link after next — don't double-complete
+        },
+      });
+    };
+
+    void start();
+
+    return () => {
+      cancelled = true;
+      sub?.unsubscribe();
+      retrySub?.unsubscribe();
+    };
   });
 });
 

@@ -17,7 +17,7 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
     {:ok, enrich_user(user)}
   end
 
-  def current_user(_parent, _args, _ctx), do: {:ok, nil}
+  def current_user(_parent, _args, _ctx), do: {:error, "unauthenticated"}
 
   @doc """
   Returns a user by ID.
@@ -63,10 +63,12 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
        edges: edges,
        page_info: %{
          has_next_page: has_next,
-         end_cursor: List.last(edges) |> case do
-           nil -> nil
-           edge -> edge.cursor
-         end
+         end_cursor:
+           List.last(edges)
+           |> case do
+             nil -> nil
+             edge -> edge.cursor
+           end
        }
      }}
   end
@@ -114,6 +116,8 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
 
   @doc "Updates the authenticated user's profile fields."
   def update_profile(_parent, %{input: input}, %{context: %{current_user: user}}) do
+    input = normalize_profile_input(input)
+
     case Accounts.update_profile(user, input) do
       {:ok, updated_user} -> {:ok, enrich_user(updated_user)}
       {:error, %Ecto.Changeset{} = cs} -> {:error, format_changeset_errors(cs)}
@@ -198,7 +202,12 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
 
     company_roles =
       Enum.map(user.user_company_roles, fn ucr ->
-        %{company_id: ucr.company_id, company: ucr.company, role: ucr.role, created_at: ucr.created_at}
+        %{
+          company_id: ucr.company_id,
+          company: ucr.company,
+          role: ucr.role,
+          created_at: ucr.created_at
+        }
       end)
 
     user
@@ -241,6 +250,16 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
         if map_size(string_types) > 0,
           do: Map.put(base, "types", string_types),
           else: base
+    end
+  end
+
+  defp normalize_profile_input(input) when is_map(input) do
+    case Map.get(input, :notification_preferences) do
+      nil ->
+        input
+
+      prefs when is_map(prefs) ->
+        Map.put(input, :notification_preferences, normalize_notification_input(prefs))
     end
   end
 end

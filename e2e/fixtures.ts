@@ -96,37 +96,36 @@ export async function loginUser(input: {
 
 /**
  * Seed auth state for the web app (port 3000).
- * Sets the Zustand store key in localStorage and plants the httpOnly
- * refresh-token cookie via the /api/auth/set-refresh route.
+ *
+ * Plants the httpOnly refresh-token cookie via the /api/auth/set-refresh route.
+ * Access tokens stay memory-only in the app, so protected-page navigations let
+ * AuthProvider perform the same silent refresh a real browser session would.
  */
 export async function seedWebAuth(page: Page, tokens: AuthTokens) {
-  // Navigate to the app root so localStorage and cookies are scoped correctly.
-  await page.goto('/');
-  await page.evaluate(
-    (data: { accessToken: string; user: AuthTokens['user'] }) => {
-      localStorage.setItem('zeny_auth', JSON.stringify(data));
-    },
-    { accessToken: tokens.accessToken, user: tokens.user },
-  );
-  await page.request.post('/api/auth/set-refresh', {
+  const response = await page.request.post('/api/auth/set-refresh', {
     data: { refreshToken: tokens.refreshToken },
   });
+
+  if (!response.ok()) {
+    throw new Error(`seedWebAuth failed: ${response.status()}`);
+  }
 }
 
 /**
  * Seed auth state for the backoffice app (port 3001).
- * Identical flow to seedWebAuth — the page's baseURL is already set to the
- * backoffice origin by the Playwright project config.
+ * Loads the app once so its AuthProvider refreshes the planted cookie and
+ * performs the admin role guard before each test navigates to admin pages.
  */
 export async function seedBackofficeAuth(page: Page, tokens: AuthTokens) {
   await page.goto('/');
-  await page.evaluate(
-    (data: { accessToken: string; user: AuthTokens['user'] }) => {
-      localStorage.setItem('zeny_auth', JSON.stringify(data));
-    },
-    { accessToken: tokens.accessToken, user: tokens.user },
-  );
-  await page.request.post('/api/auth/set-refresh', {
+  const response = await page.request.post('/api/auth/set-refresh', {
     data: { refreshToken: tokens.refreshToken },
   });
+
+  if (!response.ok()) {
+    throw new Error(`seedBackofficeAuth failed: ${response.status()}`);
+  }
+
+  await page.reload();
+  await page.waitForLoadState('networkidle');
 }

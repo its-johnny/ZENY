@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { registerUser, seedWebAuth, uid } from '../fixtures';
 
+const PROFILE_LOAD_TIMEOUT = 30_000;
+
 test.describe('Web Profile Management', () => {
   test('user can view and update profile', async ({ page }) => {
     const user = {
@@ -16,14 +18,14 @@ test.describe('Web Profile Management', () => {
     // The page heading is "Your Profile" — wait for Apollo query to resolve.
     await expect(
       page.getByRole('heading', { name: /your profile|profile/i }),
-    ).toBeVisible({ timeout: 10_000 });
+    ).toBeVisible({ timeout: PROFILE_LOAD_TIMEOUT });
 
     const displayNameInput = page.locator('input[name="username"]').first();
     if (await displayNameInput.isVisible().catch(() => false)) {
       const newName = `Updated${Date.now()}`;
       await displayNameInput.fill(newName);
       await page.getByRole('button', { name: /save|update/i }).click();
-      await expect(page.getByText(/saved|updated|success/i)).toBeVisible();
+      await expect(page.getByText(/saved|updated|success/i)).toBeVisible({ timeout: 10_000 });
     }
   });
 

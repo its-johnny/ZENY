@@ -38,8 +38,8 @@ defmodule ZenyWeb.Resolvers.ProfileResolverTest do
   # ---------------------------------------------------------------------------
 
   describe "current_user/3" do
-    test "returns nil when no user in context" do
-      assert {:ok, nil} = ProfileResolver.current_user(nil, %{}, %{})
+    test "returns unauthenticated when no user in context" do
+      assert {:error, "unauthenticated"} = ProfileResolver.current_user(nil, %{}, %{})
     end
 
     test "returns enriched user with verified and company_roles fields" do
@@ -141,6 +141,29 @@ defmodule ZenyWeb.Resolvers.ProfileResolverTest do
 
       assert result.username == new_username
       assert Map.has_key?(result, :company_roles)
+    end
+
+    test "normalizes Absinthe atom-keyed notification preferences" do
+      user = create_user()
+
+      assert {:ok, result} =
+               ProfileResolver.update_profile(
+                 nil,
+                 %{
+                   input: %{
+                     notification_preferences: %{
+                       email: false,
+                       push: true,
+                       sms: true
+                     }
+                   }
+                 },
+                 auth_ctx(user)
+               )
+
+      assert result.notification_preferences["email"] == false
+      assert result.notification_preferences["push"] == true
+      assert result.notification_preferences["sms"] == true
     end
 
     test "returns validation error for a duplicate username" do

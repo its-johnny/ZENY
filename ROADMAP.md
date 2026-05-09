@@ -80,7 +80,7 @@ Status: completed
 
 ## Phase 6 — Frontend Applications
 
-Status: in progress
+Status: completed
 
 - [x] Next.js web platform (auth, events, profile, companies, event management, tests)
 - [x] Consumer mobile app (Expo) — auth, event browsing, profile, tests
@@ -93,7 +93,7 @@ Status: in progress
 - [x] Backoffice system health dashboard
 - [x] Accessibility features (WCAG AA)
 - [x] Backoffice deployment fixes (CORS, GraphQL context plug, route conflicts, schema fixes)
-- [ ] Frontend checkpoint
+- [x] Frontend checkpoint — full local Playwright suite green: web 10/10 + backoffice 17/17 (27/27)
 
 ---
 
