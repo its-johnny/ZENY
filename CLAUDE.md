@@ -105,7 +105,7 @@ Service URLs:
 - If `bcrypt_elixir` fails, run `bash run_in_api.sh mix deps.compile bcrypt_elixir --force`.
 - Prefer PowerShell working-directory parameters over chained shell commands.
 - Do not modify global git identity or `.gitconfig`.
-- Local IDEs are IntelliJ, Kiro, VS Code, and Cursor. Keep extra config limited to those IDEs or automation/test harnesses.
+- Local tools are IntelliJ, Kiro, VS Code, Cursor, OpenCode, and automation/test harnesses. Do not add repo config for unused IDEs.
 
 ## Security Rules
 
@@ -195,3 +195,4 @@ Read first, then act decisively.
 Prefer existing patterns over new abstractions.
 Keep edits scoped to the request.
 Surface conflicts with specs or steering rules instead of silently working around them.
+Tracked tool folders are `.kiro`, `.vscode`, `.cursor`, `.opencode`, `.codex`, `.agents`, and `.github`; local caches stay ignored.

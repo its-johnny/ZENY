@@ -6,10 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ### Phase 6: Frontend Applications (In Progress)
 - Task 38: Set up shared packages (@zeny/ui, @zeny/types, @zeny/api-client, @zeny/config)
+- Task 73: Playwright E2E coverage for web and backoffice is in place, with stabilized auth/profile flows and seeded backoffice authentication.
+
+### Testing
+- Tasks 70-72 are marked complete: API unit tests, property-based tests, GraphQL integration tests, and webhook integration tests are documented as done in `.kiro/specs/core-platform-foundation/tasks.md`.
 
 ### Changed
-- Synchronized `AGENTS.md` and `CLAUDE.md` under 200 lines with Jaeger service URL and the supported local tooling set: IntelliJ, Kiro, VS Code, Cursor, and automation/test harnesses.
+- Synchronized `AGENTS.md` and `CLAUDE.md` under 200 lines with Jaeger service URL and the supported local tooling set: IntelliJ, Kiro, VS Code, Cursor, OpenCode, and automation/test harnesses.
 - Simplified agent skills and disabled fragile local hooks; generated TypeScript build info and local Claude lock files are no longer tracked.
+- Organized repository tool folders around the supported set: IntelliJ/Kiro/VS Code/Cursor/OpenCode plus agent harnesses. Gemini, ATL, OMC local state, Visual Studio cache, and generated tool caches stay ignored.
+- Synchronized OpenCode skills with the compact `.agents` and `.github` skill definitions.
+
+### Fixed
+- Disabled the stale Codex `Stop` hook that displayed `Running final verification...` and returned invalid stop-hook JSON output.
+- Stabilized frontend E2E authentication by serializing token refreshes, restoring the `currentUser` GraphQL query path, and hardening profile/backoffice test setup.
 
 ---
 

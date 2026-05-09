@@ -1,0 +1,16 @@
+{
+    "kiroAgent.configureMCP": "Disabled",
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "zeny-pg",
+            "database": "zeny_dev",
+            "username": "postgres",
+            "group": "zeny"
+        }
+    ]
+}

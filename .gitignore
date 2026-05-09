@@ -161,9 +161,14 @@ $RECYCLE.BIN/
 #  IDEs & EDITORS
 # =============================================================================
 
-# VS Code (keep shared settings if desired — currently excluded)
-.vscode/
+# VS Code
+.vscode/*
+!.vscode/
+!.vscode/settings.json
 *.code-workspace
+
+# Visual Studio local cache
+.vs/
 
 # JetBrains
 .idea/
@@ -198,12 +203,26 @@ tramp
 #  AI AGENT TOOLS
 # =============================================================================
 
-.codex/
+# Codex / Cursor shared harness config
+.codex/*
+!.codex/
+!.codex/config.toml
+!.codex/hooks.json
+!.codex/agents/
+!.codex/agents/**
+.codex/hooks/
+
+.cursor/*
+!.cursor/
+!.cursor/agents/
+!.cursor/agents/**
+
 .gemini/
-.cursor/
 .claude/worktrees/
 .claude/settings.local.json
 .omc/
+.opencode/node_modules/
+.opencode/bun.lock
 .sisyphus/
 .understand-anything/
 .atl/
