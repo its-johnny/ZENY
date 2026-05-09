@@ -31,6 +31,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **Storage**: ExAws S3 integration, image variants (thumbnail/small/medium), EXIF stripping
 - **Health/metrics**: `/health` endpoint, Prometheus `/metrics`, telemetry handlers
 - **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues, events. Admin queries: `users` (cursor pagination), `companies` (cursor pagination), `auditLogs` (offset pagination with user enrichment). `GraphQLContext` plug injects `current_user` from Bearer token.
+- **GraphQL current user**: `currentUser` is exposed on the root query via `AuthQueries` and delegates to `ProfileResolver.current_user/3`; unauthenticated requests return a GraphQL `unauthenticated` error (not silent `null`) so web clients can refresh/retry.
 - **GraphQL context auth**: `ZenyWeb.Plugs.GraphQLContext` reads Bearer token, verifies via `Tokens.verify_access_token/1`, injects `current_user` into Absinthe context
 - **GraphiQL dev UI**: `/graphiql` uses the stable Absinthe `:simple` GraphiQL interface with local checked-in assets (`priv/static/absinthe_graphiql`) so it is not dependent on the old GraphQL Playground CDN bundle.
 
@@ -44,10 +45,11 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ### Frontend Apps (`apps/`)
 
-- **`apps/web`**: Scaffolded and partially implemented (Phase 6 in progress).
+- **Phase 6 frontend checkpoint ✅**: Full local E2E suite is green on Windows/WSL dev services: `pnpm exec playwright test` → 27/27 (web 10/10 + backoffice 17/17). Backend fast suite also passes: `bash run_in_api.sh mix test.fast` → 1147 tests, 0 failures, 5 skipped.
+- **`apps/web`**: Implemented and E2E-verified (task 39 ✅).
   - Next.js 14+ App Router with route groups: `(auth)`, `(public)`, `(dashboard)`, `(account)`
   - Auth pages: login, register, forgot-password (task 39.2 ✅)
-  - Apollo Client with auth link + token refresh (task 39.3 ✅)
+  - Apollo Client with auth link + shared silent-refresh lock (task 39.3 ✅). Access tokens stay memory-only; GraphQL operations wait for the in-flight refresh before sending protected queries after a full-page navigation.
   - Event browsing: events list + detail pages with search/filters (task 39.4 ✅)
   - User profile page: avatar upload, profile form, sessions list (task 39.5 ✅)
   - Company management pages: create, detail, logo upload, invite/remove managers (task 39.6 ✅)
@@ -60,7 +62,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **`apps/backoffice`**: Fully operational (tasks 42.1–42.6 ✅, task 43 ✅).
   - Next.js 14 App Router, port 3001, route group `(admin)` (resolved conflict with obsolete `(dashboard)` group)
   - Auth: LoginForm, `useAuth` hook, `AuthProvider` with silent refresh, role guard (SUPERADMIN/SUPPORT only)
-  - Pages: Dashboard, Users (cursor pagination with search + role filter), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), System Health (auto-refresh 30s)
+  - Pages: Dashboard, Users (cursor pagination with search + role filter), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), Events management smoke page, System Health (auto-refresh 30s)
   - Apollo client points to `http://localhost:4000/graphql` with Bearer token auth
   - Refresh token stored in httpOnly cookie (`zeny_backoffice_refresh_token`)
   - `refresh_token_payload` now includes `user` field for silent refresh role check
@@ -77,13 +79,13 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ## What Is Missing / In Progress
 
-- **Phase 6 (in progress)**: Frontend applications
+- **Phase 6 (completed)**: Frontend applications
   - `apps/web` task 39: ✅ complete
   - `apps/mobile-user` task 40: ✅ complete
   - `apps/mobile-manager` task 41: ✅ complete
   - Backoffice tasks 42.1–42.6: ✅ complete (fully operational, deployed locally)
   - Accessibility task 43: ✅ complete
-  - Task 44 (frontend checkpoint): pending
+  - Task 44 (frontend checkpoint): ✅ complete — E2E 27/27
 - **Phase 7 (substantially complete)**: Background jobs & notifications — all workers implemented, checkpoint pending
 - **Phase 8 (substantially complete)**: Security hardening — all modules implemented, GraphQL depth/complexity limits pending, checkpoint pending
 - **Phase 9 (substantially complete → checkpoint pending)**: Distributed tracing (OpenTelemetry + Jaeger ✅), cache telemetry ✅, Prometheus metrics ✅, Grafana dashboards ✅ — production readiness checkpoint (K8s full deploy, seeding, load testing) pending
@@ -113,6 +115,15 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **`User.inserted_at` vs `created_at`**: Ecto `timestamps()` generates `inserted_at`, not `created_at`. GraphQL `:user` type has an explicit resolver mapping `inserted_at → created_at`.
 - **`UserCompanyRole`**: has `belongs_to :company` (not a raw `company_id` field). Preload with `user_company_roles: :company` to get the nested company object.
 - **`refresh_token_payload`**: includes `user` field — required by backoffice silent refresh route to check role after token renewal.
+- **`currentUser` auth contract**: unauthenticated `currentUser` returns a GraphQL `unauthenticated` error, not `{:ok, nil}`. The web Apollo refresh link depends on that error shape to refresh and retry protected queries.
+- **GraphQL profile inputs**: Absinthe input maps arrive atom-keyed. `ProfileResolver.update_profile/3` normalizes nested `notification_preferences` to string keys before calling `Accounts.update_profile/2`, because the Ecto changeset validates JSONB preference keys as strings.
+
+### Web E2E / Auth
+
+- Web access tokens are memory-only. E2E helpers should plant only the httpOnly refresh cookie through `/api/auth/set-refresh`; do not seed `localStorage`.
+- `AuthProvider` and Apollo's refresh link share `apps/web/lib/auth/refresh-lock.ts` so rotating refresh tokens are consumed once even when page boot and a protected GraphQL query race each other.
+- Playwright uses `workers: 1` locally and in CI to avoid auth rate-limit artifacts when full web/backoffice suites run back-to-back from the same IP.
+- The profile E2E allows a 30s profile load wait because local Windows/WSL Phoenix + bcrypt refresh can occasionally exceed 10s during dev-server recompilation, even though the final suite is green.
 
 ### Mobile User App (`apps/mobile-user`)
 
@@ -150,7 +161,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 | Phase 3: User & Company Management | completed |
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
-| Phase 6: Frontend Applications | in progress (tasks 39–43 ✅, task 44 checkpoint pending) |
+| Phase 6: Frontend Applications | completed (tasks 39–44 ✅, E2E 27/27) |
 | Phase 7: Background Jobs & Notifications | substantially complete (checkpoint pending) |
 | Phase 8: Security Hardening | substantially complete (GraphQL limits + checkpoint pending) |
 | Phase 9: Monitoring & Observability | substantially complete (production readiness checkpoint pending) |
@@ -159,10 +170,9 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ## Next Up
 
-1. **Task 44** — Checkpoint — verify frontend applications
-2. **Phase 7 checkpoint** — verify all background job workers
-3. **Phase 8** — GraphQL depth/complexity limits (remaining item)
-4. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
+1. **Phase 7 checkpoint** — verify all background job workers
+2. **Phase 8** — GraphQL depth/complexity limits (remaining item)
+3. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
 
 ### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth

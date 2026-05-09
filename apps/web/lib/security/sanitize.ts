@@ -8,7 +8,7 @@
  * Requirements: 23.2, 23.3
  */
 
-import DOMPurify from 'dompurify';
+import DOMPurify, { type Config } from 'dompurify';
 
 /**
  * Allowed HTML tags for rich-text event descriptions.
@@ -48,7 +48,7 @@ const ALLOWED_ATTR = ['href', 'title', 'target', 'rel', 'class'];
  * DOMPurify configuration for sanitizing rich HTML content.
  * Uses a whitelist-based approach as required by Requirement 23.3.
  */
-const RICH_HTML_CONFIG: DOMPurify.Config = {
+const RICH_HTML_CONFIG: Config = {
   ALLOWED_TAGS,
   ALLOWED_ATTR,
   // Force all links to open in a new tab with safe rel attributes

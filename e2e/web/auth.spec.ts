@@ -63,11 +63,10 @@ test.describe('Web Authentication', () => {
     };
     const tokens = await registerUser(user);
 
-    // Plant auth state via the helper (sets localStorage + httpOnly cookie).
+    // Plant auth state via the helper (sets the httpOnly refresh cookie).
     await seedWebAuth(page, tokens);
 
-    // Simulate logout by clearing client-side auth.
-    await page.evaluate(() => localStorage.removeItem('zeny_auth'));
+    // Simulate logout by clearing the server-managed refresh cookie.
     await page.request.post('/api/auth/logout', { data: {} });
 
     await page.goto('/dashboard');

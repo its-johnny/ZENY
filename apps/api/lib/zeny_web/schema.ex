@@ -60,6 +60,7 @@ defmodule ZenyWeb.Schema do
       end
     end
 
+    import_fields :auth_queries
     import_fields :user_queries
     import_fields :company_queries
     import_fields :audit_queries
