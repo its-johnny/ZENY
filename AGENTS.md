@@ -7,11 +7,7 @@
 ZENY is a SaaS ticketing platform for live events with fraud-resistant validation.
 Its core differentiator is an offline-capable scanner that validates tickets with cryptographic hash caches when there is no internet connection.
 
-Targets:
-- Online ticket validation: <100ms p99
-- Offline ticket validation: <50ms
-- API responses: <300ms p99 globally
-- Concurrent users: 50,000
+Targets: online validation <100ms p99; offline validation <50ms; API responses <300ms p99 globally; 50,000 concurrent users.
 
 ## Mandatory Read Order
 
@@ -99,6 +95,7 @@ Service URLs:
 - Backoffice: `http://localhost:3001`
 - Mailhog: `http://localhost:8025`
 - Meilisearch: `http://localhost:7700`
+- Jaeger UI: `http://localhost:16686`
 
 ## Windows And WSL Gotchas
 
@@ -108,6 +105,7 @@ Service URLs:
 - If `bcrypt_elixir` fails, run `bash run_in_api.sh mix deps.compile bcrypt_elixir --force`.
 - Prefer PowerShell working-directory parameters over chained shell commands.
 - Do not modify global git identity or `.gitconfig`.
+- Local IDEs are IntelliJ, Kiro, VS Code, and Cursor. Keep extra config limited to those IDEs or automation/test harnesses.
 
 ## Security Rules
 

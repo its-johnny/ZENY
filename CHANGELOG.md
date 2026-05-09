@@ -7,6 +7,10 @@ All notable changes to this project will be documented in this file.
 ### Phase 6: Frontend Applications (In Progress)
 - Task 38: Set up shared packages (@zeny/ui, @zeny/types, @zeny/api-client, @zeny/config)
 
+### Changed
+- Synchronized `AGENTS.md` and `CLAUDE.md` under 200 lines with Jaeger service URL and the supported local tooling set: IntelliJ, Kiro, VS Code, Cursor, and automation/test harnesses.
+- Simplified agent skills and disabled fragile local hooks; generated TypeScript build info and local Claude lock files are no longer tracked.
+
 ---
 
 ## [Phase 5] - 2026-03-27 - Search Integration ✅ COMPLETE
