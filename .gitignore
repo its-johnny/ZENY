@@ -298,6 +298,8 @@ storybook-static/
 
 # TypeScript incremental compilation
 *.tsbuildinfo
+apps/**/tsconfig.tsbuildinfo
+packages/**/tsconfig.tsbuildinfo
 
 # ESLint cache
 .eslintcache

@@ -1,7 +1,7 @@
 {
-  "enabled": true,
-  "name": "Lint on API Save",
-  "description": "Runs mix credo --strict in apps/api whenever an Elixir file is saved",
+  "enabled": false,
+  "name": "API Verification Reminder",
+  "description": "Disabled by default because automatic Mix commands are fragile on Windows/WSL. Use the WSL helper manually for API verification.",
   "version": "1",
   "when": {
     "type": "fileEdited",
@@ -11,7 +11,7 @@
     ]
   },
   "then": {
-    "type": "runCommand",
-    "command": "powershell -Command \"Push-Location apps\\api; mix credo --strict; Pop-Location\""
+    "type": "askAgent",
+    "prompt": "If API Elixir files changed, verify with `bash run_in_api.sh mix compile --warnings-as-errors`, `bash run_in_api.sh mix credo --strict`, and the relevant test command."
   }
 }

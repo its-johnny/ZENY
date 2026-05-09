@@ -1,13 +1,13 @@
 {
-  "name": "Elixir Lint on Save",
+  "name": "Elixir Verification Reminder",
   "version": "1.0.0",
-  "description": "Run Credo linter whenever an Elixir file is saved in apps/api",
+  "description": "Remind agents to use the WSL helper for Elixir verification instead of running direct Mix commands from PowerShell.",
   "when": {
     "type": "fileEdited",
     "patterns": ["apps/api/**/*.ex", "apps/api/**/*.exs"]
   },
   "then": {
-    "type": "runCommand",
-    "command": "powershell -Command \"Push-Location apps\\api; mix credo --strict; Pop-Location\""
+    "type": "askAgent",
+    "prompt": "Use `bash run_in_api.sh mix ...` for API verification. Do not run direct `mix` commands from PowerShell."
   }
 }

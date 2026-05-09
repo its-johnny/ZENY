@@ -1,9 +1,16 @@
 ---
 name: nx-plugins
-description: Find and add Nx plugins. USE WHEN user wants to discover available plugins, install a new plugin, or add support for a specific framework or technology to the workspace.
+description: Find, evaluate, and add Nx plugins for frameworks, tooling, or new project capabilities.
 ---
 
-## Finding and Installing new plugins
+# Nx Plugins
 
-- List plugins: `pnpm nx list`
-- Install plugins `pnpm nx add <plugin>`. Example: `pnpm nx add @nx/react`.
+Use when the user asks to add Nx support for a technology or discover available Nx plugins.
+
+Workflow:
+1. Check installed and available plugins with `pnpm exec nx list`.
+2. Inspect plugin generators with `pnpm exec nx list <plugin>`.
+3. Add plugins through Nx or the package manager according to plugin docs.
+4. Run the relevant generated or affected target.
+
+Prefer official Nx plugins when they cover the use case.
