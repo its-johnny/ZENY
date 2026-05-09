@@ -80,7 +80,7 @@ Status: completed
 
 ## Phase 6 — Frontend Applications
 
-Status: completed
+Status: checkpoint complete, product apps not final
 
 - [x] Next.js web platform (auth, events, profile, companies, event management, tests)
 - [x] Consumer mobile app (Expo) — auth, event browsing, profile, tests
@@ -94,6 +94,17 @@ Status: completed
 - [x] Accessibility features (WCAG AA)
 - [x] Backoffice deployment fixes (CORS, GraphQL context plug, route conflicts, schema fixes)
 - [x] Frontend checkpoint — full local Playwright suite green: web 10/10 + backoffice 17/17 (27/27)
+- [ ] Product completion pass after backend stabilizes — polished web/mobile/backoffice UX, ticket purchase, scanner screens, and production workflows
+
+---
+
+## Current Focus
+
+Status: backend first
+
+- Finish backend/API contracts and remaining checkpoints before expanding product UI work.
+- After backend completion, return to web, backoffice, mobile-user, and mobile-manager for the final product pass.
+- Core pending product work: ticket purchase, TOTP/rotating QR, scanner mode, offline validation, scanner sync conflict resolution, and production-grade scanner UX.
 
 ---
 

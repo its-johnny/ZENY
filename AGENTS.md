@@ -191,8 +191,6 @@ Skills must be concise:
 
 ## Operating Style
 
-Read first, then act decisively.
-Prefer existing patterns over new abstractions.
-Keep edits scoped to the request.
-Surface conflicts with specs or steering rules instead of silently working around them.
+Read first, then act decisively. Prefer existing patterns, keep edits scoped, and surface spec conflicts.
+Current focus is backend completion. Apps/web are functional checkpoints, not final products; QR, TOTP tickets, scanner mode, offline validation, and polished app/web UX remain pending.
 Tracked tool folders are `.kiro`, `.vscode`, `.cursor`, `.opencode`, `.codex`, `.agents`, and `.github`; local caches stay ignored.

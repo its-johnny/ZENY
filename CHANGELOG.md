@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Phase 6: Frontend Applications
 - Completed shared frontend packages: `@zeny/ui`, `@zeny/types`, `@zeny/api-client`, and `@zeny/config`.
+- Clarified that Phase 6 is a functional checkpoint, not final product completion: web, backoffice, and mobile apps still need a post-backend product/UX pass.
 - Built the Next.js web platform with auth, public event browsing, dashboard/account routes, profile management, company management, event management, and Relay-style cursor pagination updates.
 - Built the Expo consumer app with auth, event browsing/search, profile/tickets screens, Apollo integration, secure token storage, and app-level error boundaries.
 - Built the Expo manager app with auth, event/company/profile screens, Apollo integration, secure token storage, and test coverage; scanner runtime remains future scanner-domain work.
@@ -14,6 +15,10 @@ All notable changes to this project will be documented in this file.
 - Added admin API/client support for user/company listing, audit-log enrichment, global-role updates, and backoffice pagination/filters.
 - Migrated frontend consumers and API-client operations toward cursor pagination where backend support exists.
 - Completed the frontend checkpoint with the local Playwright suite green: web 10/10 + backoffice 17/17 (27/27).
+
+### Product Pending
+- Ticket purchase, TOTP/rotating QR generation, scanner mode, offline validation, scanner sync conflict resolution, and production-grade mobile/web scanner UX remain pending.
+- Current implementation focus is backend completion; app and web polish resumes after backend/API contracts are finished.
 
 ### Testing
 - Tasks 70-72 are marked complete: API unit tests, property-based tests, GraphQL integration tests, and webhook integration tests are documented as done in `.kiro/specs/core-platform-foundation/tasks.md`.

@@ -41,10 +41,11 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **`@zeny/ui`**: Complete. shadcn/ui-style components: Button (CVA variants), Input, Card (+ sub-components), Dialog (Radix), Form (FormItem, FormLabel, FormControl, FormDescription, FormMessage, FormField), `cn()` utility. Tailwind config with ZENY brand colors. Nx project.json configured.
 - **`@zeny/types`**: Complete. Enums (Role, EventVisibility, VenueLayoutType, Language, Theme), domain model interfaces (User, Company, Event, Venue, Session, CompanyRole, NotificationPreferences, AuthPayload), API utility types (PaginatedResult, ApiError, GraphQLErrorResponse). Nx project.json configured.
 - **`@zeny/api-client`**: Complete. Apollo Client instance with auth link (`setAuthToken` helper), GraphQL Code Generator config (points at `GRAPHQL_SCHEMA_URL` env var, fallback `localhost:4000/graphql`), typed operation documents for auth, users, companies, events, and venues. Nx project.json with `codegen` and `typecheck` targets. Run `npm run codegen` after the API is running to generate typed hooks.
-- **`packages/totp`**: Exists but not yet implemented - scanner phase.
+- **`packages/totp`**: Exists but not yet implemented. TOTP ticket QR generation, scanner crypto, offline hash cache, and sync conflict resolution remain pending.
 
 ### Frontend Apps (`apps/`)
 
+- **Current focus**: Backend/API completion. Frontend apps are functional checkpoints, not final product experiences. After backend contracts are closed, web/backoffice/mobile need a dedicated product/UX pass.
 - **Phase 6 frontend checkpoint ✅**: Full local E2E suite is green on Windows/WSL dev services: `pnpm exec playwright test` → 27/27 (web 10/10 + backoffice 17/17). Backend fast suite also passes: `bash run_in_api.sh mix test.fast` → 1147 tests, 0 failures, 5 skipped.
 - **`apps/web`**: Implemented and E2E-verified (task 39 ✅).
   - Next.js 14+ App Router with route groups: `(auth)`, `(public)`, `(dashboard)`, `(account)`
@@ -79,7 +80,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ## What Is Missing / In Progress
 
-- **Phase 6 (completed)**: Frontend applications
+- **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications
   - `apps/web` task 39: ✅ complete
   - `apps/mobile-user` task 40: ✅ complete
   - `apps/mobile-manager` task 41: ✅ complete
@@ -89,7 +90,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **Phase 7 (substantially complete)**: Background jobs & notifications — all workers implemented, checkpoint pending
 - **Phase 8 (substantially complete)**: Security hardening — all modules implemented, GraphQL depth/complexity limits pending, checkpoint pending
 - **Phase 9 (substantially complete → checkpoint pending)**: Distributed tracing (OpenTelemetry + Jaeger ✅), cache telemetry ✅, Prometheus metrics ✅, Grafana dashboards ✅ — production readiness checkpoint (K8s full deploy, seeding, load testing) pending
-- **`packages/totp`**: Scanner crypto engine — stubs only, not implemented
+- **`packages/totp`**: Scanner crypto engine — stubs only, not implemented. QR/TOTP ticket identity, scanner mode, offline validation, and scanner sync remain future core work.
 
 ---
 
@@ -161,7 +162,7 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 | Phase 3: User & Company Management | completed |
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
-| Phase 6: Frontend Applications | completed (tasks 39–44 ✅, E2E 27/27) |
+| Phase 6: Frontend Applications | checkpoint complete, product apps not final (tasks 39–44 ✅, E2E 27/27) |
 | Phase 7: Background Jobs & Notifications | substantially complete (checkpoint pending) |
 | Phase 8: Security Hardening | substantially complete (GraphQL limits + checkpoint pending) |
 | Phase 9: Monitoring & Observability | substantially complete (production readiness checkpoint pending) |
@@ -170,9 +171,11 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ## Next Up
 
-1. **Phase 7 checkpoint** — verify all background job workers
-2. **Phase 8** — GraphQL depth/complexity limits (remaining item)
-3. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
+1. **Backend/API completion** — current focus before returning to app polish
+2. **Phase 7 checkpoint** — verify all background job workers
+3. **Phase 8** — GraphQL depth/complexity limits (remaining item)
+4. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
+5. **Core product pass** — ticket purchase, TOTP QR, scanner mode, offline validation, sync conflict handling, and app/web UX completion
 
 ### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth
