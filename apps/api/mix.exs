@@ -107,7 +107,7 @@ defmodule Zeny.MixProject do
       {:tzdata, "~> 1.1"},
 
       # Error Tracking
-      {:sentry, "~> 11.0"},
+      {:sentry, "~> 13.0"},
       {:hackney, "~> 1.25"},
 
       # Distributed Tracing (Requirements: 53.5, 74.7)
