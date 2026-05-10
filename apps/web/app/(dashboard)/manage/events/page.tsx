@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, EVENTS_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 import { EventVisibilityBadge } from '@/components/features/events/event-visibility-badge';
@@ -39,7 +39,7 @@ export default function DashboardEventsPage() {
     skip: !activeCompanyId,
   });
 
-  const events = eventsData?.events?.edges?.map((edge) => edge.node) ?? [];
+  const events = eventsData?.events?.edges?.map((edge: { node: Event; cursor: string }) => edge.node) ?? [];
 
   if (userLoading) {
     return (
@@ -104,7 +104,7 @@ export default function DashboardEventsPage() {
             onChange={(e) => setSelectedCompanyId(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
-            {companies.map(({ company }) => (
+            {companies.map(({ company }: CompanyRole) => (
               <option key={company.id} value={company.id}>
                 {company.name}
               </option>
@@ -132,7 +132,7 @@ export default function DashboardEventsPage() {
         </Card>
       ) : (
         <div className="space-y-2" aria-live="polite">
-          {events.map((event) => (
+          {events.map((event: Event) => (
             <Link key={event.id} href={`/manage/events/${event.id}`}>
               <Card className="bg-background-card border-border transition-colors hover:border-primary/50 cursor-pointer">
                 <CardContent className="flex items-center justify-between py-4">

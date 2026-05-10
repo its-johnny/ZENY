@@ -9,6 +9,8 @@ import {
 import { setAuthToken } from '@zeny/api-client';
 import { fetchRefresh } from '@/lib/auth/refresh-lock';
 
+type AnyResponse = any;
+
 const httpLink = new HttpLink({
   uri: process.env.NEXT_PUBLIC_API_URL
     ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
@@ -81,8 +83,8 @@ const refreshLink = new ApolloLink((operation, forward) => {
       const tokenAtStart = currentAccessToken;
 
       sub = forward(operation).subscribe({
-        next: async (response) => {
-          const isUnauthenticated = response.errors?.some((e) => {
+        next: async (response: AnyResponse) => {
+          const isUnauthenticated = response.errors?.some((e: AnyResponse) => {
             const code = (e.extensions?.['code'] as string | undefined)?.toLowerCase();
             const msg = e.message?.toLowerCase();
             return (

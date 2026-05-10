@@ -4,8 +4,8 @@ import { cookies } from 'next/headers';
 import { Sidebar } from '@/components/admin/sidebar';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/auth/cookies';
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  const refreshToken = cookies().get(REFRESH_TOKEN_COOKIE)?.value;
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const refreshToken = (await cookies()).get(REFRESH_TOKEN_COOKIE)?.value;
 
   if (!refreshToken) {
     redirect('/login');

@@ -10,9 +10,12 @@ const mockUseQuery = jest.fn();
 const mockUseMutation = jest.fn();
 const mockUpdateGlobalRole = jest.fn();
 
-jest.mock('@apollo/client', () => ({
+jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
   useMutation: (...args: unknown[]) => mockUseMutation(...args),
+}));
+
+jest.mock('@apollo/client', () => ({
   gql: (s: TemplateStringsArray) => s,
 }));
 

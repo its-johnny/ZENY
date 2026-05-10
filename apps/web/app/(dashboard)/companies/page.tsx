@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -70,7 +70,7 @@ export default function CompaniesPage() {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {companies.map(({ role, company }) => {
+          {companies.map(({ role, company }: CompanyRole) => {
             const initial = company.name.charAt(0).toUpperCase();
 
             return (

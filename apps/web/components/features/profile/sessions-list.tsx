@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client/react';
 import { MY_SESSIONS_QUERY, REVOKE_SESSION_MUTATION } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -60,7 +60,7 @@ export function SessionsList() {
 
   return (
     <div className="space-y-2">
-      {sessions.map((session, index) => {
+      {sessions.map((session: Session, index: number) => {
         const isCurrentSession = index === 0;
         const displayName = session.deviceName ?? session.deviceType ?? 'Unknown device';
 

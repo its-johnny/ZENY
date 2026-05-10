@@ -31,7 +31,7 @@ export function useAuth() {
           variables: { input: { email, password } },
         });
 
-        const payload = data?.login;
+        const payload = (data as { login?: { accessToken: string; refreshToken: string; user: { id: string; email: string; username: string; globalRole: string } } })?.login;
         if (!payload) {
           return { success: false, error: 'Login failed. Please try again.' };
         }

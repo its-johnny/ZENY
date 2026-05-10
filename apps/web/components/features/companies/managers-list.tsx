@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { useMutation } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { REMOVE_MANAGER_MUTATION, COMPANY_WITH_MANAGERS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 

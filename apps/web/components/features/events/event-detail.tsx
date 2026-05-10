@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { EVENT_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import Link from 'next/link';

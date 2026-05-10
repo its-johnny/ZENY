@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQuery } from '@apollo/client';
+import { useMutation, useQuery } from '@apollo/client/react';
 import {
   CREATE_EVENT_MUTATION,
   UPDATE_EVENT_MUTATION,
@@ -110,7 +110,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
   });
 
   const loading = creating || updating;
-  const venues = venuesData?.venues?.edges?.map((edge) => edge.node) ?? [];
+  const venues = venuesData?.venues?.edges?.map((edge: { node: Venue }) => edge.node) ?? [];
 
   const onSubmit = (data: EventFormData) => {
     setSaved(false);
@@ -265,7 +265,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
                   <option value="">
                     {venuesLoading ? 'Loading venues…' : 'Select a venue'}
                   </option>
-                  {venues.map((venue) => (
+                  {venues.map((venue: Venue) => (
                     <option key={venue.id} value={venue.id}>
                       {venue.name} — {venue.address}
                     </option>

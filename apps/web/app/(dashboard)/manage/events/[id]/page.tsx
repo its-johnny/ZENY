@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client/react';
 import {
   EVENT_QUERY,
   PUBLISH_EVENT_MUTATION,
@@ -73,7 +73,7 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
     );
   }
 
-  const event = data.event;
+  const event: EventDetail = data.event;
   const action = visibilityActions[event.visibility];
   const actioning = publishing || archiving;
 

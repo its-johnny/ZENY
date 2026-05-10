@@ -13,7 +13,11 @@ import {
   Observable,
   from,
 } from '@apollo/client';
+
 import * as SecureStore from 'expo-secure-store';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyResponse = any;
 
 const ACCESS_TOKEN_KEY = 'zeny_manager_access_token';
 const REFRESH_TOKEN_KEY = 'zeny_manager_refresh_token';
@@ -53,9 +57,9 @@ const authLink = new ApolloLink((operation, forward) => {
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
     const sub = forward(operation).subscribe({
-      next: async (response) => {
+      next: async (response: AnyResponse) => {
         const isUnauthenticated = response.errors?.some(
-          (e) => e.extensions?.code === 'UNAUTHENTICATED',
+          (e: AnyResponse) => e.extensions?.code === 'UNAUTHENTICATED',
         );
 
         // Pass through if no auth error, or if this IS the refresh call (avoid loop)

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { COMPANY_WITH_MANAGERS_QUERY, CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@zeny/ui';
 import { CompanyForm } from '@/components/features/companies/company-form';

@@ -2548,3 +2548,333 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
   - Deployment works on target environment (local or NAS)
   - Documentation complete for academic submission
   - Presentation materials ready
+
+
+### Phase 18: TFG Academic Documentation (Week 27-28)
+
+- [ ] 115. Write TFG.md (Memoria del Proyecto)
+  - [ ] 115.1 Write introduction and motivation
+    - Project context: SaaS ticketing for live events
+    - Problem statement: fraud, offline validation, UX
+    - Personal motivation and academic justification
+    - _Requirements: 90.4_
+  
+  - [ ] 115.2 Write market analysis and state of the art
+    - Competitive analysis: DICE FM, Fever, Ticketmaster, Fourvenues, Entradium
+    - Feature comparison table
+    - Differentiation: TOTP tickets, offline scanner, anti-scalping
+    - _Requirements: 90.4_
+  
+  - [ ] 115.3 Write objectives section
+    - General objectives (3-4)
+    - Specific objectives (6-8)
+    - Map objectives to implemented features
+    - _Requirements: 90.4_
+  
+  - [ ] 115.4 Write methodology section
+    - Agile methodology (spec-driven development)
+    - Phase-based approach (11+6 phases)
+    - Tools: Nx, GitHub Actions, Kiro, property-based testing
+    - _Requirements: 90.4_
+  
+  - [ ] 115.5 Write architecture and design section
+    - System context diagram (C4 Level 1)
+    - Container diagram (C4 Level 2)
+    - Component diagram (C4 Level 3) for API
+    - Deployment diagram (local/NAS/AWS)
+    - Technology justification (Elixir, Phoenix, Next.js, Expo, PostgreSQL)
+    - _Requirements: 90.3, 90.4_
+  
+  - [ ] 115.6 Write database design section
+    - ER diagram (Mermaid)
+    - Table descriptions and relationships
+    - Migration strategy
+    - _Requirements: 90.4_
+  
+  - [ ] 115.7 Write TOTP ticket system section
+    - TOTP algorithm explanation
+    - QR payload format
+    - Offline validation flow
+    - Sync and conflict resolution
+    - Reference SCANNER_BEHAVIOUR.md
+    - _Requirements: 90.4_
+  
+  - [ ] 115.8 Write security section
+    - Auth model (JWT RS256, refresh tokens, 2FA)
+    - RBAC model
+    - Input validation and sanitization
+    - Rate limiting and anti-scraping
+    - OWASP Top 10 compliance checklist
+    - _Requirements: 90.4_
+  
+  - [ ] 115.9 Write implementation and challenges section
+    - Key technical decisions and ADRs
+    - Windows/WSL development challenges
+    - Performance optimizations
+    - Testing strategy (unit, property, integration, E2E)
+    - _Requirements: 90.4_
+  
+  - [ ] 115.10 Write results and conclusions
+    - Performance metrics (p99, coverage, test counts)
+    - Degree of objective achievement
+    - Limitations
+    - Future work (Phase 20 features)
+    - Personal conclusions
+    - _Requirements: 90.4, 90.7_
+  
+  - [ ] 115.11 Write bibliography
+    - Academic references (APA format)
+    - Technical documentation references
+    - Web references
+    - _Requirements: 90.4_
+
+- [ ] 116. Write Manual_Tecnico.md
+  - [ ] 116.1 Write system requirements and prerequisites
+    - Hardware requirements (local, NAS, AWS)
+    - Software requirements (Docker, Node, pnpm, Elixir/WSL)
+    - Network requirements
+    - _Requirements: 90.4_
+  
+  - [ ] 116.2 Write installation guide
+    - Local development setup (step by step)
+    - NAS deployment (step by step)
+    - AWS deployment (overview + reference to infra docs)
+    - Environment variables reference
+    - _Requirements: 79.1, 80.1, 81.2_
+  
+  - [ ] 116.3 Write system administration guide
+    - Database backup and restore
+    - Log access and monitoring
+    - User management (SUPERADMIN operations)
+    - Troubleshooting common issues
+    - _Requirements: 90.4_
+  
+  - [ ] 116.4 Write API reference summary
+    - GraphQL schema overview
+    - Authentication flow
+    - Key mutations and queries
+    - Webhook endpoints
+    - Rate limits table
+    - _Requirements: 90.4_
+
+- [ ] 117. Write Manual_Usuario.md
+  - [ ] 117.1 Write consumer user guide
+    - Registration and login
+    - Browsing and searching events
+    - Purchasing tickets
+    - Viewing and managing tickets
+    - Profile management
+    - _Requirements: 90.2_
+  
+  - [ ] 117.2 Write manager user guide
+    - Company setup
+    - Creating and managing events
+    - Publishing events
+    - Scanner mode usage
+    - Inviting managers
+    - _Requirements: 90.2_
+  
+  - [ ] 117.3 Write admin/backoffice guide
+    - Login and access
+    - User management
+    - Company oversight
+    - Audit log viewing
+    - System health monitoring
+    - _Requirements: 90.2_
+  
+  - [ ] 117.4 Add screenshots and visual guides
+    - Capture key screens from web, mobile, backoffice
+    - Annotate with numbered steps
+    - Include both ES and EN versions
+    - _Requirements: 90.2_
+
+- [ ] 118. Generate web-accessible documentation
+  - [ ] 118.1 Set up docs site (in apps/web or standalone)
+    - Create /docs route or subdomain
+    - Render Manual_Tecnico and Manual_Usuario as HTML
+    - Include API docs (GraphQL SDL, OpenAPI)
+    - _Requirements: 90.4_
+  
+  - [ ] 118.2 Generate PDF versions
+    - Export TFG.md as PDF (with proper formatting, TOC, page numbers)
+    - Export Manual_Tecnico.md as PDF
+    - Export Manual_Usuario.md as PDF
+    - _Requirements: 90.4_
+
+- [ ] 119. Write sustainability and employability sections
+  - [ ] 119.1 Write sustainability plan
+    - Energy analysis of infrastructure (NAS vs cloud)
+    - Virtualization and containerization benefits
+    - Hardware reuse (NAS deployment)
+    - _Requirements: 90.4_
+  
+  - [ ] 119.2 Write employability section
+    - Technical CV update
+    - LinkedIn profile update with project
+    - Skills and competencies acquired
+    - _Requirements: 90.4_
+  
+  - [ ] 119.3 Write English executive summary
+    - 300-word project summary in English
+    - Technical glossary (ES/EN)
+    - English labels in all diagrams
+    - _Requirements: 90.4_
+
+- [ ] 120. Prepare presentation materials
+  - [ ] 120.1 Create slide deck (Marp or PowerPoint)
+    - 15-20 slides for 20-minute presentation
+    - Cover: intro, objectives, architecture, demo, conclusions
+    - Include CES Lope de Vega branding
+    - _Requirements: 90.5_
+  
+  - [ ] 120.2 Record backup demo video
+    - Full walkthrough: register → browse → buy → scan → admin
+    - 5-10 minutes maximum
+    - Include both web and mobile
+    - _Requirements: 90.5_
+  
+  - [ ] 120.3 Prepare live demo script
+    - Step-by-step demo flow with timing
+    - Fallback plan if something fails
+    - Pre-seeded data ready
+    - _Requirements: 90.2_
+
+- [ ] 121. Checkpoint — Academic documentation complete
+  - TFG.md covers all required sections from bases
+  - Manual_Tecnico.md is complete and accurate
+  - Manual_Usuario.md has screenshots and clear instructions
+  - PDFs generated and formatted correctly
+  - Presentation ready for 20-minute defense
+  - All criteria from "Criterios Proyecto Transversal Integrador" addressed
+
+
+### Phase 19: Future Features — Out of TFG Scope (If Time Permits)
+
+- [ ] 122. Fan-to-Fan ticket marketplace
+  - [ ] 122.1 Design marketplace schema
+    - Create listings table (ticket_id, seller_id, price, status)
+    - Create marketplace_transactions table
+    - Anti-scalping: price cap at original + 10%
+    - _Requirements: (future)_
+  
+  - [ ] 122.2 Implement listing and purchase flow
+    - Seller lists ticket → buyer claims → payment → transfer
+    - Gift/claim flow with expiration
+    - Limit: 2 resales per ticket lifetime
+    - _Requirements: (future)_
+  
+  - [ ] 122.3 Build marketplace UI
+    - Web: marketplace page with available tickets
+    - Mobile: marketplace tab with filters
+    - _Requirements: (future)_
+
+- [ ] 123. Social features and groups
+  - [ ] 123.1 Design social schema
+    - Create friendships table
+    - Create groups table and group_members
+    - Create activity_feed table
+    - _Requirements: (future)_
+  
+  - [ ] 123.2 Implement friend system
+    - Send/accept/reject friend requests
+    - See friends' upcoming events
+    - Share tickets with friends
+    - _Requirements: (future)_
+  
+  - [ ] 123.3 Implement groups
+    - Create/join groups
+    - Group event planning
+    - Group ticket purchases
+    - _Requirements: (future)_
+
+- [ ] 124. Music integrations and recommendations
+  - [ ] 124.1 Spotify/Apple Music integration
+    - Connect music accounts
+    - Import listening history
+    - _Requirements: (future)_
+  
+  - [ ] 124.2 Event recommendations engine
+    - Recommend events based on music taste
+    - Collaborative filtering
+    - "Because you listened to X" suggestions
+    - _Requirements: (future)_
+
+- [ ] 125. Analytics dashboards and marketing tools
+  - [ ] 125.1 Company analytics dashboard
+    - Sales over time charts
+    - Audience demographics
+    - Conversion funnel
+    - _Requirements: (future)_
+  
+  - [ ] 125.2 Marketing tools
+    - Email campaigns to past attendees
+    - Promo codes and discounts
+    - Early access for loyal customers
+    - _Requirements: (future)_
+
+- [ ] 126. Merch marketplace and seat selection
+  - [ ] 126.1 Merch store per event/company
+    - Product catalog
+    - Cart and checkout
+    - Order fulfillment tracking
+    - _Requirements: (future)_
+  
+  - [ ] 126.2 Seat selection for seated venues
+    - Interactive seat map
+    - Real-time availability
+    - Price tiers by section
+    - _Requirements: (future)_
+
+- [ ] 127. NFC wallet prototype
+  - [ ] 127.1 NFC ticket delivery
+    - Write ticket data to NFC tag
+    - Validate via NFC tap at scanner
+    - Fallback to QR if NFC unavailable
+    - _Requirements: (future)_
+
+- [ ] 128. Checkpoint — Future features (optional)
+  - Features implemented if time permits
+  - Each feature independently deployable
+  - Does not block TFG submission
+
+
+### Phase 20: Post-TFG Documentation Update (Week 29)
+
+- [ ] 129. Update TFG.md with Phase 19 features (if implemented)
+  - [ ] 129.1 Add new sections for each implemented feature
+    - Marketplace section (if done)
+    - Social features section (if done)
+    - Music integration section (if done)
+    - _Requirements: 90.4_
+  
+  - [ ] 129.2 Update results and conclusions
+    - Add metrics for new features
+    - Update future work section
+    - Revise limitations
+    - _Requirements: 90.4_
+
+- [ ] 130. Update Manual_Tecnico.md
+  - [ ] 130.1 Document new API endpoints and schemas
+    - New GraphQL types and mutations
+    - New database tables
+    - New external integrations
+    - _Requirements: 90.4_
+
+- [ ] 131. Update Manual_Usuario.md
+  - [ ] 131.1 Add user guides for new features
+    - Marketplace usage guide
+    - Social features guide
+    - Screenshots for new screens
+    - _Requirements: 90.2_
+
+- [ ] 132. Regenerate PDFs and web docs
+  - [ ] 132.1 Rebuild all documentation artifacts
+    - Regenerate PDFs
+    - Update web docs site
+    - Verify all links work
+    - _Requirements: 90.4_
+
+- [ ] 133. Final checkpoint — All documentation current
+  - All docs reflect the actual state of the system
+  - No stale references
+  - Ready for final submission (26 May deadline)

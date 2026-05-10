@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, VENUES_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -55,7 +55,7 @@ export default function DashboardVenuesPage() {
     skip: !activeCompanyId,
   });
 
-  const venues = venuesData?.venues?.edges?.map((edge) => edge.node) ?? [];
+  const venues = venuesData?.venues?.edges?.map((edge: VenueEdge) => edge.node) ?? [];
   const hasNext = venuesData?.venues?.pageInfo?.hasNextPage ?? false;
   const endCursor = venuesData?.venues?.pageInfo?.endCursor ?? null;
   const hasPrev = cursorStack.length > 0;
@@ -136,7 +136,7 @@ export default function DashboardVenuesPage() {
             onChange={(e) => onCompanyChange(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
-            {companies.map(({ company }) => (
+            {companies.map(({ company }: CompanyRole) => (
               <option key={company.id} value={company.id}>
                 {company.name}
               </option>
@@ -165,7 +165,7 @@ export default function DashboardVenuesPage() {
       ) : (
         <>
           <div className="space-y-2">
-            {venues.map((venue) => (
+            {venues.map((venue: VenueNode) => (
               <Link key={venue.id} href={`/venues/${venue.id}`}>
                 <Card className="bg-background-card border-border transition-colors hover:border-primary/50 cursor-pointer">
                   <CardContent className="flex items-center justify-between py-4">

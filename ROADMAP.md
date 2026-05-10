@@ -266,6 +266,38 @@ Status: pending
 - [ ] Final testing (load tests, E2E, security check)
 - [ ] TFG documentation (C4 diagrams, technical report, presentation materials)
 
+### Phase 18 — TFG Academic Documentation (Weeks 27-28)
+
+Status: pending
+
+- [ ] TFG.md — Full memoria del proyecto (intro, market analysis, objectives, methodology, architecture, DB design, TOTP system, security, implementation, results, conclusions, bibliography)
+- [ ] Manual_Tecnico.md — Installation, administration, API reference
+- [ ] Manual_Usuario.md — Consumer, manager, and admin guides with screenshots
+- [ ] Web-accessible docs and PDF generation
+- [ ] Sustainability plan, employability section, English executive summary
+- [ ] Presentation materials (slides, backup video, live demo script)
+- [ ] All criteria from "Criterios Proyecto Transversal Integrador" addressed
+
+### Phase 19 — Future Features (Out of TFG Scope, If Time Permits)
+
+Status: pending (optional)
+
+- [ ] Fan-to-Fan ticket marketplace
+- [ ] Social features and groups
+- [ ] Music integrations and recommendations
+- [ ] Analytics dashboards and marketing tools
+- [ ] Merch marketplace and seat selection
+- [ ] NFC wallet prototype
+
+### Phase 20 — Post-TFG Documentation Update (Week 29)
+
+Status: pending (only if Phase 19 features are implemented)
+
+- [ ] Update TFG.md with new features
+- [ ] Update Manual_Tecnico.md
+- [ ] Update Manual_Usuario.md
+- [ ] Regenerate PDFs and web docs
+
 ---
 
 ## Changelog

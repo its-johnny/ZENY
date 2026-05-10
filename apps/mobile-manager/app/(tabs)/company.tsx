@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { MY_COMPANY_QUERY } from '@zeny/api-client';
 
 interface Manager {

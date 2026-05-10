@@ -9,14 +9,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@apollo/client": "^3.12.8",
-    "graphql": "^16.10.0"
+    "@apollo/client": "^4.1.9",
+    "graphql": "^16.14.0"
   },
   "devDependencies": {
-    "@graphql-codegen/cli": "^5.0.5",
-    "@graphql-codegen/client-preset": "^4.5.1",
-    "@types/react": "^18.3.18",
-    "typescript": "^5.7.3"
+    "@graphql-codegen/cli": "^7.0.0",
+    "@graphql-codegen/client-preset": "^6.0.0",
+    "@types/node": "^25.6.2",
+    "@types/react": "^19.2.14",
+    "eslint": "^9.39.4",
+    "typescript": "^5.9.3"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

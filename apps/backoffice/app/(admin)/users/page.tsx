@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { ADMIN_USERS_QUERY } from '@zeny/api-client';
 
 interface User {
@@ -43,8 +43,8 @@ export default function UsersPage() {
 
   const users = useMemo(
     () => {
-      const allUsers = userEdges?.map((edge) => edge.node) ?? [];
-      return roleFilter ? allUsers.filter((user) => user.globalRole === roleFilter) : allUsers;
+      const allUsers = userEdges?.map((edge: { node: User; cursor: string }) => edge.node) ?? [];
+      return roleFilter ? allUsers.filter((user: User) => user.globalRole === roleFilter) : allUsers;
     },
     [userEdges, roleFilter],
   );
@@ -112,7 +112,7 @@ export default function UsersPage() {
                 </td>
               </tr>
             )}
-            {users.map((user) => (
+            {users.map((user: User) => (
               <tr key={user.id} className="hover:bg-background-surface/50 transition-colors">
                 <td className="px-4 py-3">
                   <div>

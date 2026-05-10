@@ -5,9 +5,9 @@ import { REFRESH_TOKEN_COOKIE } from '@/lib/auth/cookies';
 import { REFRESH_TOKEN_COOKIE_OPTIONS } from '@/lib/security/csrf';
 
 export async function setRefreshToken(token: string): Promise<void> {
-  cookies().set(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_COOKIE_OPTIONS);
+  (await cookies()).set(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_COOKIE_OPTIONS);
 }
 
 export async function clearRefreshToken(): Promise<void> {
-  cookies().delete(REFRESH_TOKEN_COOKIE);
+  (await cookies()).delete(REFRESH_TOKEN_COOKIE);
 }

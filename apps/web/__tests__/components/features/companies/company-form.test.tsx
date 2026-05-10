@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MockedProvider } from '@apollo/client/testing';
+import { MockedProvider } from '../../../helpers/mocked-provider';
 import { CREATE_COMPANY_MUTATION, UPDATE_COMPANY_MUTATION, CURRENT_USER_QUERY } from '@zeny/api-client';
 import { CompanyForm } from '@/components/features/companies/company-form';
 
