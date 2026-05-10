@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { EVENTS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import { EventCard } from './event-card';
@@ -89,7 +89,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
     );
   }
 
-  const events = data?.events?.edges?.map((edge) => edge.node) ?? [];
+  const events = data?.events?.edges?.map((edge: EventEdge) => edge.node) ?? [];
   const hasNext = data?.events?.pageInfo?.hasNextPage ?? false;
   const endCursor = data?.events?.pageInfo?.endCursor ?? null;
   const hasPrev = cursorStack.length > 0;
@@ -118,7 +118,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 list-none p-0"
         aria-label="Events"
       >
-        {events.map((event) => (
+        {events.map((event: EventNode) => (
           <li key={event.id}>
             <EventCard
               id={event.id}

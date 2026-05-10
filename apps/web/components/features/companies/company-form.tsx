@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { CREATE_COMPANY_MUTATION, UPDATE_COMPANY_MUTATION, CURRENT_USER_QUERY } from '@zeny/api-client';
 import {
   Button,

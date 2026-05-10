@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { ADMIN_COMPANIES_QUERY } from '@zeny/api-client';
 
 interface Company {
@@ -30,7 +30,7 @@ export default function CompaniesPage() {
     variables: { search: search || undefined, first: 20, after },
   });
 
-  const companies = data?.companies?.edges?.map((e) => e.node) ?? [];
+  const companies = data?.companies?.edges?.map((e: { node: Company }) => e.node) ?? [];
   const pageInfo = data?.companies?.pageInfo;
 
   return (
@@ -82,7 +82,7 @@ export default function CompaniesPage() {
                 </td>
               </tr>
             )}
-            {companies.map((company) => (
+            {companies.map((company: Company) => (
               <tr key={company.id} className="hover:bg-background-surface/50 transition-colors">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">

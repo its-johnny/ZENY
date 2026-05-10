@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client/react';
 import {
   MY_COMPANY_EVENTS_QUERY,
   PUBLISH_EVENT_MUTATION,

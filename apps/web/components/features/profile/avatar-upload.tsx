@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
-import { useMutation } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { UPLOAD_AVATAR_MUTATION, CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 

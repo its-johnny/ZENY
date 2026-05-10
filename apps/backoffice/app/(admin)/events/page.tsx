@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
 import { Button, Input } from '@zeny/ui';
 
@@ -24,7 +24,7 @@ export default function EventsPage() {
     variables: { search, first: 50 },
   });
 
-  const events = data?.searchEvents?.edges?.map((e) => e.node) ?? [];
+  const events = data?.searchEvents?.edges?.map((e: EventEdge) => e.node) ?? [];
 
   return (
     <div className="space-y-6">
@@ -56,7 +56,7 @@ export default function EventsPage() {
 
       {!loading && events.length > 0 && (
         <ul className="space-y-2">
-          {events.map((event) => (
+          {events.map((event: EventNode) => (
             <li
               key={event.id}
               className="flex items-center justify-between rounded-lg border border-border bg-background-card px-4 py-3"

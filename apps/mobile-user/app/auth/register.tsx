@@ -14,7 +14,7 @@ import { Link } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { REGISTER_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 

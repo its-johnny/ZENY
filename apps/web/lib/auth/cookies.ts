@@ -14,14 +14,14 @@ import { REFRESH_TOKEN_COOKIE_OPTIONS } from '@/lib/security/csrf';
 
 export const REFRESH_TOKEN_COOKIE = 'zeny_refresh_token';
 
-export function getRefreshTokenCookie(): string | undefined {
-  return cookies().get(REFRESH_TOKEN_COOKIE)?.value;
+export async function getRefreshTokenCookie(): Promise<string | undefined> {
+  return (await cookies()).get(REFRESH_TOKEN_COOKIE)?.value;
 }
 
-export function setRefreshTokenCookie(token: string): void {
-  cookies().set(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_COOKIE_OPTIONS);
+export async function setRefreshTokenCookie(token: string): Promise<void> {
+  (await cookies()).set(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_COOKIE_OPTIONS);
 }
 
-export function clearRefreshTokenCookie(): void {
-  cookies().delete(REFRESH_TOKEN_COOKIE);
+export async function clearRefreshTokenCookie(): Promise<void> {
+  (await cookies()).delete(REFRESH_TOKEN_COOKIE);
 }

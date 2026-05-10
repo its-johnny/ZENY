@@ -7,8 +7,11 @@ import CompanyDetailPage from '@/app/(admin)/companies/[id]/page';
 
 const mockUseQuery = jest.fn();
 
-jest.mock('@apollo/client', () => ({
+jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
+}));
+
+jest.mock('@apollo/client', () => ({
   gql: (s: TemplateStringsArray) => s,
 }));
 
@@ -30,7 +33,6 @@ jest.mock('next/link', () => {
 
 jest.mock('next/image', () => {
   const MockImage = ({ src, alt }: { src: string; alt: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt={alt} />
   );
   MockImage.displayName = 'MockImage';

@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, LOGOUT_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 

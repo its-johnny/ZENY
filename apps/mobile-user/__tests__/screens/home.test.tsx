@@ -1,9 +1,27 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
-import { MockedProvider } from '@apollo/client/testing';
+import { ApolloClient, InMemoryCache } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
+import { MockLink } from '@apollo/client/testing';
 import { EVENTS_QUERY } from '@zeny/api-client';
+
+// Mock expo-router to avoid pulling in react-native-screens and native stack navigators
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+  Link: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 import HomeScreen from '../../app/(tabs)/index';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function MockedProvider({ mocks, children }: { mocks: any[]; children: React.ReactNode }) {
+  const link = new MockLink(mocks);
+  const client = new ApolloClient({ link, cache: new InMemoryCache() });
+  return <ApolloProvider client={client}>{children}</ApolloProvider>;
+}
 
 // Full mock matching every field in EVENTS_QUERY to avoid Apollo cache errors
 const mockEvent = {

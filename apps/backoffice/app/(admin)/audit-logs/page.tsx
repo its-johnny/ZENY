@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { AUDIT_LOGS_QUERY } from '@zeny/api-client';
 
 interface AuditLogUser {
@@ -201,7 +201,7 @@ export default function AuditLogsPage() {
                 </td>
               </tr>
             )}
-            {logs.map((log) => (
+            {logs.map((log: AuditLog) => (
               <Fragment key={log.id}>
                 <tr className="hover:bg-background-surface/50 transition-colors">
                   <td className="px-4 py-3 text-foreground-secondary text-xs whitespace-nowrap">

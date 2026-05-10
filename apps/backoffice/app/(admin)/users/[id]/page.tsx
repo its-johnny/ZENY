@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client/react';
 import { ADMIN_USER_QUERY, UPDATE_GLOBAL_ROLE_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
@@ -225,7 +225,7 @@ export default function UserDetailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {user.companyRoles.map((cr) => (
+              {user.companyRoles.map((cr: CompanyRole) => (
                 <tr key={cr.company.id} className="hover:bg-background-surface/50">
                   <td className="px-4 py-3">
                     <Link

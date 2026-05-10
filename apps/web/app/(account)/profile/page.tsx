@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@zeny/ui';
 import { AvatarUpload } from '@/components/features/profile/avatar-upload';

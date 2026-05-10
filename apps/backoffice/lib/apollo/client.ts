@@ -8,6 +8,8 @@ import {
 } from '@apollo/client';
 import { setAuthToken } from '@zeny/api-client';
 
+type AnyResponse = any;
+
 const httpLink = new HttpLink({
   uri: process.env.NEXT_PUBLIC_API_URL
     ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
@@ -42,9 +44,9 @@ const authLink = new ApolloLink((operation, forward) => {
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
     const sub = forward(operation).subscribe({
-      next: async (response) => {
+      next: async (response: AnyResponse) => {
         const isUnauthenticated = response.errors?.some(
-          (e) =>
+          (e: AnyResponse) =>
             e.extensions?.['code'] === 'UNAUTHENTICATED' ||
             e.message === 'Unauthorized',
         );

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useLazyQuery } from '@apollo/client';
+import { useLazyQuery } from '@apollo/client/react';
 import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
 
 interface SearchResult {

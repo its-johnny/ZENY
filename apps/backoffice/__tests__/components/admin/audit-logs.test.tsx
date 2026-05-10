@@ -8,8 +8,11 @@ import AuditLogsPage from '@/app/(admin)/audit-logs/page';
 
 const mockUseQuery = jest.fn();
 
-jest.mock('@apollo/client', () => ({
+jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
+}));
+
+jest.mock('@apollo/client', () => ({
   gql: (s: TemplateStringsArray) => s,
 }));
 

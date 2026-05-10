@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { useQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client/react';
 import { ADMIN_COMPANY_QUERY } from '@zeny/api-client';
 
 // ---------------------------------------------------------------------------
@@ -156,7 +156,7 @@ export default function CompanyDetailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {company.managers.map((manager) => (
+              {company.managers.map((manager: Manager) => (
                 <tr key={manager.id} className="hover:bg-background-surface/50">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MockedProvider } from '@apollo/client/testing';
+import { MockedProvider } from '../../../helpers/mocked-provider';
 import { VENUES_QUERY, CREATE_EVENT_MUTATION } from '@zeny/api-client';
 import { EventForm } from '@/components/features/events/event-form';
 
