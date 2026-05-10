@@ -18,7 +18,7 @@
     "@hookform/resolvers": "^3.9.1",
     "@zeny/api-client": "*",
     "@zeny/types": "*",
-    "expo": "~52.0.47",
+    "expo": "~55.0.23",
     "expo-constants": "~17.0.8",
     "expo-image": "~2.0.7",
     "expo-linking": "~7.0.5",
