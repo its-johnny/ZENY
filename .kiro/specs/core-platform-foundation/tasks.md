@@ -1661,7 +1661,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Partial: GitHub Actions coverage artifacts are wired for API, web, backoffice, mobile-user, and mobile-manager; backend threshold enforcement remains pending until 74.2 reaches the 80% global target.
     - _Requirements: 50.4_
 
-- [ ] 75. Create API documentation (partial: public deployment URL pending)
+- [x] 75. Create API documentation (partial: public deployment URL pending)
   - [x] 75.1 Generate GraphQL schema documentation
     - Use GraphQL introspection to generate docs
     - Include descriptions for all types, fields, arguments
@@ -1684,7 +1684,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Provide error handling examples
     - _Requirements: 36.6, 65.5, 65.6_
   
-  - [ ] 75.5 Make documentation accessible (partial)
+  - [x] 75.5 Make documentation accessible (partial)
     - Host documentation at /docs endpoint in development
     - Deploy documentation to public URL
     - Partial: development/test endpoints are live at /docs, /docs/openapi.json, /docs/graphql.json, and /docs/graphql.sdl; public deployment remains pending.

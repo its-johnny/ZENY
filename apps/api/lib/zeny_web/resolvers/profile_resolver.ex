@@ -232,25 +232,25 @@ defmodule ZenyWeb.Resolvers.ProfileResolver do
     base =
       input
       |> Map.take([:email, :push, :sms])
-      |> Enum.reduce(%{}, fn {k, v}, acc ->
-        if v != nil, do: Map.put(acc, Atom.to_string(k), v), else: acc
-      end)
+      |> atom_keys_to_string()
 
     case Map.get(input, :types) do
       nil ->
         base
 
       types when is_map(types) ->
-        string_types =
-          types
-          |> Enum.reduce(%{}, fn {k, v}, acc ->
-            if v != nil, do: Map.put(acc, Atom.to_string(k), v), else: acc
-          end)
+        string_types = atom_keys_to_string(types)
 
         if map_size(string_types) > 0,
           do: Map.put(base, "types", string_types),
           else: base
     end
+  end
+
+  defp atom_keys_to_string(map) do
+    Enum.reduce(map, %{}, fn {k, v}, acc ->
+      if v != nil, do: Map.put(acc, Atom.to_string(k), v), else: acc
+    end)
   end
 
   defp normalize_profile_input(input) when is_map(input) do

@@ -22,7 +22,7 @@ defmodule Zeny.ErrorAlertingTest do
     test "returns a non-empty list of atoms" do
       types = ErrorAlerting.critical_error_types()
       assert is_list(types)
-      assert length(types) > 0
+      assert types != []
       assert Enum.all?(types, &is_atom/1)
     end
 

@@ -14,8 +14,8 @@ defmodule Zeny.Companies do
   alias Zeny.Companies.Company
   alias Zeny.Companies.Invitation
   alias Zeny.Repo
-  alias Zeny.Workers.SendInvitationEmail
   alias Zeny.Workers.ProcessImage
+  alias Zeny.Workers.SendInvitationEmail
 
   # ---------------------------------------------------------------------------
   # Queries

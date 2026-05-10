@@ -161,28 +161,26 @@ defmodule Zeny.Cache do
   """
   @spec memory_stats() :: {:ok, map()} | {:error, term()}
   def memory_stats do
-    try do
-      with {:ok, info_raw} <- command(["INFO", "memory"]),
-           {:ok, dbsize} <- command(["DBSIZE"]) do
-        stats = parse_info_memory(info_raw)
+    with {:ok, info_raw} <- command(["INFO", "memory"]),
+         {:ok, dbsize} <- command(["DBSIZE"]) do
+      stats = parse_info_memory(info_raw)
 
-        {:ok,
-         %{
-           used_memory_bytes: Map.get(stats, "used_memory", 0),
-           used_memory_rss_bytes: Map.get(stats, "used_memory_rss", 0),
-           used_memory_peak_bytes: Map.get(stats, "used_memory_peak", 0),
-           keyspace_size: dbsize
-         }}
-      else
-        {:error, reason} ->
-          Logger.warning("Cache memory_stats failed: #{inspect(reason)}")
-          {:error, reason}
-      end
-    catch
-      :exit, reason ->
-        Logger.warning("Cache memory_stats exit: #{inspect(reason)}")
-        {:error, {:exit, reason}}
+      {:ok,
+       %{
+         used_memory_bytes: Map.get(stats, "used_memory", 0),
+         used_memory_rss_bytes: Map.get(stats, "used_memory_rss", 0),
+         used_memory_peak_bytes: Map.get(stats, "used_memory_peak", 0),
+         keyspace_size: dbsize
+       }}
+    else
+      {:error, reason} ->
+        Logger.warning("Cache memory_stats failed: #{inspect(reason)}")
+        {:error, reason}
     end
+  catch
+    :exit, reason ->
+      Logger.warning("Cache memory_stats exit: #{inspect(reason)}")
+      {:error, {:exit, reason}}
   end
 
   # ---------------------------------------------------------------------------
@@ -250,18 +248,22 @@ defmodule Zeny.Cache do
     |> String.split("\r\n", trim: true)
     |> Enum.reject(&String.starts_with?(&1, "#"))
     |> Enum.reduce(%{}, fn line, acc ->
-      case String.split(line, ":", parts: 2) do
-        [k, v] ->
-          case Integer.parse(String.trim(v)) do
-            {int_val, _} -> Map.put(acc, String.trim(k), int_val)
-            :error -> acc
-          end
-
-        _ ->
-          acc
-      end
+      parse_info_line(line, acc)
     end)
   end
 
   defp parse_info_memory(_), do: %{}
+
+  defp parse_info_line(line, acc) do
+    case String.split(line, ":", parts: 2) do
+      [k, v] ->
+        case Integer.parse(String.trim(v)) do
+          {int_val, _} -> Map.put(acc, String.trim(k), int_val)
+          :error -> acc
+        end
+
+      _ ->
+        acc
+    end
+  end
 end

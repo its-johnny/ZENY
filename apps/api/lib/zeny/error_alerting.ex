@@ -158,11 +158,9 @@ defmodule Zeny.ErrorAlerting do
   end
 
   defp critical?(error_type) when is_binary(error_type) do
-    try do
-      critical?(String.to_existing_atom(error_type))
-    rescue
-      ArgumentError -> false
-    end
+    critical?(String.to_existing_atom(error_type))
+  rescue
+    ArgumentError -> false
   end
 
   defp critical?(_), do: false

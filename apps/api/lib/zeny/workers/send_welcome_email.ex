@@ -30,18 +30,22 @@ defmodule Zeny.Workers.SendWelcomeEmail do
         {:error, "User #{user_id} not found"}
 
       user ->
-        if email_notifications_enabled?(user) do
-          case user |> Templates.welcome() |> Mailer.deliver() do
-            {:ok, _} ->
-              Logger.info("Email sent", type: "welcome", recipient: user.email)
-              :ok
+        deliver_welcome_email(user)
+    end
+  end
 
-            {:error, reason} ->
-              {:error, reason}
-          end
-        else
+  defp deliver_welcome_email(user) do
+    if email_notifications_enabled?(user) do
+      case user |> Templates.welcome() |> Mailer.deliver() do
+        {:ok, _} ->
+          Logger.info("Email sent", type: "welcome", recipient: user.email)
           :ok
-        end
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    else
+      :ok
     end
   end
 
