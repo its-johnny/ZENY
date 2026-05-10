@@ -42,7 +42,7 @@ defmodule Zeny.MixProject do
   defp deps do
     [
       # Phoenix & Web
-      {:phoenix, "~> 1.7.10"},
+      {:phoenix, "~> 1.8.7"},
       {:phoenix_ecto, "~> 4.4"},
       {:phoenix_live_dashboard, "~> 0.8.3"},
       {:telemetry_metrics, "~> 1.1"},
