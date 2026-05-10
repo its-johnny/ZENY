@@ -29,16 +29,14 @@ defmodule Zeny.LogFilter do
   """
   @spec filter(:logger.log_event(), term()) :: :logger.log_event() | :stop | :ignore
   def filter(%{msg: msg, meta: meta} = event, _extra) do
-    try do
-      sanitized_msg = sanitize_msg(msg)
-      sanitized_meta = sanitize_meta(meta)
+    sanitized_msg = sanitize_msg(msg)
+    sanitized_meta = sanitize_meta(meta)
 
-      %{event | msg: sanitized_msg, meta: sanitized_meta}
-    rescue
-      _ -> event
-    catch
-      _, _ -> event
-    end
+    %{event | msg: sanitized_msg, meta: sanitized_meta}
+  rescue
+    _ -> event
+  catch
+    _, _ -> event
   end
 
   def filter(event, _extra), do: event

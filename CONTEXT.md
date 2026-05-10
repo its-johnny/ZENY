@@ -204,6 +204,10 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **Next.js 16 async cookies** — `cookies()` returns a Promise; must `await` before `.get()`/`.set()`/`.delete()`.
 - **React Native 0.85 jest preset** — `jest-expo` delegates to `@react-native/jest-preset`. Install explicitly as devDependency.
 - **expo-file-system 55+** — `EncodingType.Base64` enum removed; use string literal `'base64'`.
+- **Phoenix 1.8** — `config` variable no longer available in Endpoint (use `Application.compile_env/3`). `use Phoenix.Controller` requires `:formats` option.
+- **Oban 2.22** — requires migration to v14 schema (adds `suspended` state, new indexes). Run `mix ecto.migrate` after updating.
+- **Tesla deprecation** — `use Tesla.Builder` is soft-deprecated. Suppressed via `config :tesla, disable_deprecated_builder_warning: true` in config.exs.
+- **Absinthe 1.10** — no breaking changes for our usage (API-only, no subscriptions changes).
 
 ---
 

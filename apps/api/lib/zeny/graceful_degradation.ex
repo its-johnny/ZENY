@@ -32,14 +32,12 @@ defmodule Zeny.GracefulDegradation do
   """
   @spec with_cache_fallback((() -> term()), (() -> term())) :: term()
   def with_cache_fallback(cache_fn, fallback_fn) do
-    try do
-      cache_fn.()
-    catch
-      :exit, reason ->
-        log_degradation(:redis, reason)
-        ServiceHealth.report_unhealthy(:redis)
-        fallback_fn.()
-    end
+    cache_fn.()
+  catch
+    :exit, reason ->
+      log_degradation(:redis, reason)
+      ServiceHealth.report_unhealthy(:redis)
+      fallback_fn.()
   end
 
   @doc """
