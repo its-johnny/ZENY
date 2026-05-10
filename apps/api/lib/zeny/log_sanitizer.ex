@@ -62,6 +62,8 @@ defmodule Zeny.LogSanitizer do
       %{"token" => "[REDACTED]", "user" => "bob"}
   """
   @spec sanitize(map() | keyword()) :: map() | keyword()
+  def sanitize(%_{} = struct), do: struct
+
   def sanitize(data) when is_map(data) do
     Map.new(data, fn {k, v} ->
       if sensitive_key?(k) do
@@ -210,6 +212,10 @@ defmodule Zeny.LogSanitizer do
   defp sanitize_value(v) when is_map(v), do: sanitize(v)
   defp sanitize_value(v) when is_list(v), do: sanitize(v)
   defp sanitize_value(v) when is_binary(v), do: sanitize_string(v)
+  defp sanitize_value(v) when is_tuple(v), do: v
+  defp sanitize_value(v) when is_pid(v), do: v
+  defp sanitize_value(v) when is_reference(v), do: v
+  defp sanitize_value(v) when is_function(v), do: v
   defp sanitize_value(v), do: v
 
   # Redact a regex match, preserving the key prefix for key=value patterns.
