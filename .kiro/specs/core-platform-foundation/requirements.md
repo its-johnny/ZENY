@@ -1110,3 +1110,234 @@ ZENY consists of a consumer mobile app (iOS/Android via Expo), a manager/scanner
 5. THE API SHALL categorize feedback: bug report, feature request, general feedback
 6. THE API SHALL allow attaching screenshots to feedback submissions
 7. THE API SHALL notify support team of new feedback submissions
+
+
+---
+
+## Extended Requirements (TFG Demo Completion)
+
+The following requirements cover the work defined in Phases 12–17 of `tasks.md`. They extend the Core Platform Foundation toward a demo-ready TFG deliverable (ticket purchase, scanner mode, translations, polished apps, local/NAS deployment). Unless stated otherwise, the security, audit, rate-limiting, and observability rules from Requirements 1–75 still apply.
+
+### Requirement 76: Technical Debt Remediation
+
+**User Story:** As a developer, I want the known technical debt closed before the demo, so that the platform behaves consistently under the supported quality gates.
+
+#### Acceptance Criteria
+
+1. THE API SHALL reach a measured line coverage of 80% overall as reported by `mix coveralls.json`
+2. THE API SHALL reach 90% line coverage on critical paths (Accounts, Auth, Authorization, Tickets, Scanner)
+3. THE API SHALL enforce a maximum GraphQL query depth of 10 and reject deeper queries with a structured error
+4. THE API SHALL enforce a maximum GraphQL query complexity of 200 points and reject heavier queries with a structured error
+5. WHEN the full test suite runs, THE `ForceSSL` plug SHALL not cause redirects in the `test` environment
+6. THE API SHALL expose `myCompanyEvents` and `myCompany` GraphQL resolvers scoped to the authenticated user's company roles
+7. WHEN `@zeny/api-client` codegen runs, THE generated types SHALL include the new resolvers and be consumable by mobile apps
+
+### Requirement 77: Backend Internationalization
+
+**User Story:** As a user, I want API-generated content in my preferred language, so that errors, emails, and notifications are understandable.
+
+#### Acceptance Criteria
+
+1. THE API SHALL use Gettext with at minimum the `es` and `en` locales
+2. THE API SHALL resolve the request locale from (in order): authenticated user preference, `Accept-Language` header, fallback `es`
+3. WHEN a GraphQL error is returned, THE API SHALL translate the user-facing message to the resolved locale
+4. WHEN an email is queued for a user, THE email template SHALL be rendered in the user's stored language preference
+5. THE API SHALL ship translated templates for welcome, password reset, invitation, account deletion, unsubscribe, and ticket confirmation emails
+6. THE API SHALL expose a `setLanguage` mutation that updates the authenticated user's language preference
+7. THE translation catalog SHALL support adding new locales without code changes beyond adding a `.po` file
+
+### Requirement 78: Frontend Internationalization
+
+**User Story:** As a user, I want the web, backoffice, and mobile apps to display in my language, so that the whole product feels localized.
+
+#### Acceptance Criteria
+
+1. THE Web_Platform SHALL support `es` and `en` via `next-intl` (or equivalent) with route-level or layout-level locale resolution
+2. THE Backoffice SHALL support `es` and `en` using the same strategy as Web_Platform
+3. THE Consumer_App and Manager_App SHALL support `es` and `en` via `expo-localization` + `i18next`
+4. WHEN the app starts, THE app SHALL initialize the locale from (in order): user preference from API, device locale, fallback `es`
+5. THE Web_Platform and Backoffice SHALL include a visible language switcher that persists the choice to the authenticated user's profile when logged in
+6. THE frontend apps SHALL externalize all user-facing strings into translation catalogs (JSON or PO); no hardcoded user-facing strings
+7. THE frontend apps SHALL fall back to the `es` string when a key is missing in the active locale and log a missing-translation warning in development
+
+### Requirement 79: Local Deployment
+
+**User Story:** As a student running the TFG demo, I want a one-command local deployment, so that the full platform boots on a laptop.
+
+#### Acceptance Criteria
+
+1. THE project SHALL provide `scripts/start-local.sh` and `scripts/start-local.ps1` that boot PostgreSQL, Redis, Meilisearch, Mailhog, API, web, backoffice, and mobile dev servers
+2. THE local start script SHALL verify required tools (Docker, Node, pnpm, Elixir via WSL) and fail fast with a clear message if any are missing
+3. THE project SHALL provide a `docker-compose.local-prod.yml` that builds production-style images for API, web, and backoffice and runs them behind a reverse proxy
+4. THE API SHALL provide a demo seed script that populates companies, venues, events, ticket types, and users with realistic data, runnable via `mix run priv/repo/seeds/demo.exs`
+5. THE demo seed SHALL be idempotent and safe to re-run
+6. THE demo seed SHALL NOT run when `MIX_ENV=prod` unless an explicit `ALLOW_DEMO_SEED=true` env var is set
+7. THE project SHALL document all local ports (4000 API, 3000 web, 3001 backoffice, 19000/19006 Expo, 8025 Mailhog, 7700 Meilisearch, 16686 Jaeger) in the local setup guide
+
+### Requirement 80: NAS Deployment
+
+**User Story:** As the TFG author, I want to host the demo on my home NAS, so that the project is publicly reachable without AWS costs.
+
+#### Acceptance Criteria
+
+1. THE project SHALL provide `docker-compose.nas.yml` that runs the full stack on a single host with resource limits suitable for consumer NAS hardware
+2. THE NAS compose SHALL include a reverse proxy (Traefik or Caddy) with automatic TLS via Let's Encrypt
+3. THE NAS deployment SHALL use persistent named volumes for PostgreSQL, Redis, Meilisearch, and uploaded files
+4. THE project SHALL provide `scripts/deploy-nas.sh` that builds images, pushes them to the NAS, and restarts services with zero manual SSH steps beyond the first bootstrap
+5. THE NAS deployment SHALL document the network configuration required (router port forwarding, DNS record, TLS email)
+6. THE NAS deployment SHALL include a nightly backup job that writes encrypted PostgreSQL dumps to a separate volume
+7. THE NAS deployment documentation SHALL list a restore procedure from the nightly backup verified at least once
+
+### Requirement 81: AWS Deployment (Optional)
+
+**User Story:** As the TFG author, I want AWS deployment to remain a documented option, so that I can demonstrate cloud readiness without paying full EKS costs.
+
+#### Acceptance Criteria
+
+1. THE project SHALL keep the existing Terraform modules valid and document the estimated monthly cost of the full EKS stack
+2. THE project SHALL provide a lightweight AWS alternative: a single EC2 (t3.medium or equivalent) running the NAS-style Docker Compose, optionally backed by RDS and ElastiCache
+3. THE AWS documentation SHALL include a cost comparison table for: EKS full stack, single EC2 + RDS, single EC2 self-hosted data stores
+4. THE Terraform module cross-references that are currently unverified (EKS OIDC outputs, RDS primary ARN used by secrets module) SHALL be reviewed and fixed before `terraform apply`
+5. THE AWS documentation SHALL explicitly mark AWS deployment as optional for the TFG and NOT required to pass the demo
+6. THE secrets-rotation Lambda placeholder SHALL either be replaced with a working implementation or marked as disabled in the Terraform variables
+7. THE AWS documentation SHALL explain how to tear down resources to avoid ongoing charges
+
+### Requirement 82: Demo-Grade Web Experience
+
+**User Story:** As a visitor, I want a polished web experience, so that the demo feels like a real product.
+
+#### Acceptance Criteria
+
+1. THE Web_Platform SHALL include a marketing landing page with hero, featured events, categories, and a primary call to action
+2. THE Web_Platform event detail page SHALL render hero media, date and venue info, a ticket purchase entry point, and related events
+3. THE Web_Platform SHALL provide a user dashboard with "my tickets", "my events" (when applicable), and quick actions
+4. THE Web_Platform SHALL support dark and light themes, apply the ZENY brand palette, and persist the user's choice both locally and on the server
+5. THE Web_Platform SHALL show skeleton loaders for data-dependent screens and render graceful error boundaries with retry
+6. THE Web_Platform SHALL display toast notifications for user-initiated actions (save, publish, invite, purchase)
+7. THE Web_Platform SHALL remain accessible to WCAG 2.1 AA on all new screens
+
+### Requirement 83: Consumer Mobile App Completion
+
+**User Story:** As a consumer, I want the mobile app to feel finished, so that I can browse, buy, and manage tickets.
+
+#### Acceptance Criteria
+
+1. THE Consumer_App SHALL support Google and Apple OAuth login via `expo-auth-session`
+2. THE Consumer_App SHALL provide a marketplace screen with category-based discovery and horizontally scrollable sections
+3. THE Consumer_App SHALL provide an artist/organizer profile screen listing their published events
+4. THE Consumer_App SHALL replace every `ActivityIndicator` placeholder with a skeleton loader for initial screen loads
+5. THE Consumer_App SHALL paginate event, artist, and ticket lists using cursor-based pagination with infinite scroll (onEndReached)
+6. THE Consumer_App SHALL provide a tab bar with ZENY branding and smooth transitions between tabs
+7. THE Consumer_App SHALL support deep links to event detail, ticket detail, and artist screens
+
+### Requirement 84: Manager Mobile App Completion
+
+**User Story:** As an event manager, I want the manager app to support day-to-day operations, so that it is usable on event day.
+
+#### Acceptance Criteria
+
+1. THE Manager_App event creation form SHALL include a searchable venue picker instead of a raw UUID field
+2. THE Manager_App SHALL provide an event statistics screen with ticket sales, scan count, and revenue views (placeholder data is acceptable until tickets land)
+3. THE Manager_App SHALL provide a home dashboard with cards for upcoming events, recent activity, and quick actions
+4. THE Manager_App SHALL expose publish and archive actions with confirmation dialogs
+5. THE Manager_App SHALL show a manager list with role badges on the company detail screen
+6. THE Manager_App SHALL support logout via the profile screen, clearing SecureStore tokens and navigating to the login screen
+7. THE Manager_App SHALL respect the device locale set in Requirement 78
+
+### Requirement 85: Backoffice Enhancements
+
+**User Story:** As an operator, I want richer views in the backoffice, so that I can monitor and act on the platform.
+
+#### Acceptance Criteria
+
+1. THE Backoffice SHALL display charts for user growth, event creation trend, and platform health over time
+2. THE Backoffice SHALL support bulk role assignment on the users page
+3. THE Backoffice SHALL support bulk visibility changes on the events page
+4. THE Backoffice SHALL allow exporting users, companies, events, and audit logs to CSV
+5. THE Backoffice SHALL keep the SUPERADMIN/SUPPORT access guard on every protected route
+6. THE Backoffice SHALL honor the language switcher from Requirement 78
+7. THE Backoffice SHALL record every bulk action in the Audit_Log with before/after counts
+
+### Requirement 86: Ticket Domain
+
+**User Story:** As a consumer, I want to purchase tickets to events, so that I can attend them.
+
+#### Acceptance Criteria
+
+1. THE API SHALL maintain a `ticket_types` table with id, event_id, name, description, price, currency, quantity, sold_count, sale_start, sale_end, and enforce price ≥ 0, quantity > 0, sale_start < sale_end
+2. THE API SHALL maintain a `tickets` table with id, ticket_type_id, user_id, order_id, status, qr_code_hash, validated_at, validated_by, and status in {pending, active, used, cancelled, refunded}
+3. THE API SHALL maintain an `orders` table with id, user_id, event_id, total_amount, currency, status in {pending, paid, failed, refunded}, payment_provider, payment_id, and foreign keys to users and events
+4. THE API SHALL expose GraphQL types TicketType, Ticket, Order and mutations `createTicketType`, `updateTicketType`, `deleteTicketType`, `purchaseTickets`, as well as queries `myTickets`, `ticket`, `eventTicketTypes`
+5. WHEN a purchase starts, THE API SHALL atomically decrement availability and reserve tickets for 15 minutes in state `pending`
+6. WHEN a reservation expires without payment, THE API SHALL release the tickets and mark the order as `failed`
+7. WHEN an order transitions to `paid`, THE API SHALL flip its tickets to `active`, generate their QR payloads, and emit an audit log entry
+
+### Requirement 87: Ticket Purchase Flow
+
+**User Story:** As a consumer, I want a smooth checkout, so that buying tickets does not fail mid-flow.
+
+#### Acceptance Criteria
+
+1. THE API SHALL integrate with Stripe using PaymentIntents and idempotency keys on each charge
+2. THE API SHALL verify Stripe webhook signatures and process `payment_intent.succeeded`, `payment_intent.payment_failed`, and `charge.refunded` events
+3. WHEN a payment succeeds, THE API SHALL send a ticket confirmation email with PDF-rendered tickets and QR codes
+4. THE Web_Platform and Consumer_App SHALL render a ticket type picker, quantity selector, and Stripe Elements (web) or payment sheet (mobile) checkout
+5. THE Web_Platform and Consumer_App SHALL display the order status and the user's active tickets after a successful purchase
+6. WHEN a payment fails or expires, THE client SHALL show a clear error and offer a retry or return to event
+7. THE API SHALL reject ticket purchases when the event visibility is not `published` or the sale window is closed
+
+### Requirement 88: Scanner Mode (Core)
+
+**User Story:** As an event operator, I want to validate tickets at the door, so that only valid tickets are admitted.
+
+#### Acceptance Criteria
+
+1. THE `packages/totp` package SHALL expose `generateTicketSecret`, `buildQrPayload`, `verifyQrPayload` functions using TOTP with a 30-second step and a device-specific drift tolerance of ±1 step
+2. THE API SHALL expose a `scanTicket` mutation that accepts a QR payload, a scanner session id, and an optional offline timestamp
+3. THE Manager_App scanner screen SHALL use `react-native-vision-camera` to read QR payloads and render a valid/invalid/already-used overlay within 50ms of decoding
+4. WHEN a ticket is validated online, THE API SHALL mark the ticket `used`, store `validated_at` and `validated_by`, and emit a scan audit log entry
+5. WHEN two scans arrive for the same ticket, THE API SHALL accept the first (earliest `validated_at`) and reject the second with `already_used`
+6. THE scanner SHALL expose a scan history list for the current session showing status per scan
+7. THE scanner SHALL remain functional while the app is in the foreground without draining more than 10% battery per hour on reference devices
+
+### Requirement 89: Scanner Offline Validation and Sync
+
+**User Story:** As an event operator, I want to validate tickets without internet, so that queues do not stall during network outages.
+
+#### Acceptance Criteria
+
+1. THE Manager_App SHALL allow downloading the ticket hash cache for a specific event before the event starts
+2. THE hash cache SHALL be encrypted with AES-256-GCM and stored in Expo SecureStore (iOS Keychain / Android Keystore)
+3. WHEN offline, THE scanner SHALL validate tickets against the local cache using the same TOTP window as the online path
+4. Offline scan decisions SHALL be logged locally with ticket id, timestamp, and scanner session id
+5. WHEN connectivity is restored, THE Manager_App SHALL sync queued scans to the API, using first-timestamp-wins server-side conflict resolution
+6. WHEN a ticket is revoked, THE API SHALL publish the revocation through Phoenix Channels and scanners SHALL update their local cache in under one second when online
+7. THE offline validation p99 decision time SHALL be under 50 milliseconds on reference devices
+
+### Requirement 90: Demo Environment and TFG Artifacts
+
+**User Story:** As an examiner, I want a convincing demo and a clear written record, so that I can evaluate the TFG.
+
+#### Acceptance Criteria
+
+1. THE project SHALL ship a demo seed that produces at least three companies, fifteen published events, multiple ticket types per event, and sample users with purchase history
+2. THE project SHALL include a written walkthrough covering registration, browsing, purchase, scan, and backoffice admin
+3. THE project SHALL include C4 diagrams (context, container, component) and a deployment diagram for local, NAS, and AWS
+4. THE project SHALL include a technical report covering technology choices, architecture decisions (ADRs), the security model, and performance characteristics measured on the target environment
+5. THE project SHALL include presentation materials (slides) and a backup video of the demo
+6. THE full E2E test suite SHALL be green against the demo environment before the presentation
+7. THE project SHALL document any feature marked as "placeholder" or "deferred" so examiners know the scope boundary
+
+### Requirement 91: Quality-of-Life Features
+
+**User Story:** As a user, I want small touches that make the product feel alive, so that the demo is memorable.
+
+#### Acceptance Criteria
+
+1. THE Consumer_App SHALL register for Expo push notifications and request permission after the first meaningful interaction, not on first launch
+2. THE API SHALL send a push notification when a ticket purchase completes successfully
+3. THE API SHALL schedule a reminder push 24 hours before an event for users holding active tickets to that event
+4. THE Web_Platform event detail pages SHALL include Open Graph meta tags and shareable links
+5. THE Consumer_App SHALL expose native share sheets for events and tickets
+6. THE Consumer_App SHALL show a first-run onboarding flow of at most four screens that can be skipped at any time
+7. Every feature added by Requirements 76–91 SHALL remain within the existing audit, rate-limit, observability, and security requirements
