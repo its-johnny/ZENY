@@ -441,3 +441,6 @@ Remove-Item -Recurse -Force ".nx\cache" -ErrorAction SilentlyContinue
 ```
 
 Nx will rebuild the cache automatically on the next run. Make sure `NX_CLOUD_ACCESS_TOKEN` is set in your environment (it lives in `.env`) — without it, Nx Cloud cache is skipped and results are cached locally only.
+
+**Mobile tests fail with `react-native/jest-preset` not found**
+React Native 0.85 moved the Jest preset to a separate package. Ensure `@react-native/jest-preset` is installed as a devDependency in the mobile apps. If tests fail with babel-plugin-codegen errors, mock `expo-router` in tests that import screen components — the native navigator chain triggers transforms that fail in Jest.
