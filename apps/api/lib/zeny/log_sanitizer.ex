@@ -74,19 +74,23 @@ defmodule Zeny.LogSanitizer do
 
   def sanitize(data) when is_list(data) do
     if Keyword.keyword?(data) do
-      Enum.map(data, fn {k, v} ->
-        if sensitive_key?(k) do
-          {k, @redacted}
-        else
-          {k, sanitize_value(v)}
-        end
-      end)
+      sanitize_keyword(data)
     else
       Enum.map(data, &sanitize_value/1)
     end
   end
 
   def sanitize(other), do: other
+
+  defp sanitize_keyword(data) do
+    Enum.map(data, fn {k, v} ->
+      if sensitive_key?(k) do
+        {k, @redacted}
+      else
+        {k, sanitize_value(v)}
+      end
+    end)
+  end
 
   @doc """
   Redacts sensitive patterns from a string.

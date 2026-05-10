@@ -146,21 +146,24 @@ defmodule Zeny.Sanitization do
         if lower in @allowed_tags, do: "</#{lower}>", else: ""
 
       nil ->
-        # Opening (possibly self-closing) tag: <tagname ...>
-        case Regex.run(~r/^<([a-zA-Z]+)((?:\s[^>]*)?)(\s*\/?)>$/s, tag) do
-          [_, tag_name, attrs_str, self_close] ->
-            lower = String.downcase(tag_name)
+        sanitize_opening_tag(tag)
+    end
+  end
 
-            if lower in @allowed_tags do
-              sanitized_attrs = sanitize_attributes(lower, attrs_str)
-              "<#{lower}#{sanitized_attrs}#{self_close}>"
-            else
-              ""
-            end
+  defp sanitize_opening_tag(tag) do
+    case Regex.run(~r/^<([a-zA-Z]+)((?:\s[^>]*)?)(\s*\/?)>$/s, tag) do
+      [_, tag_name, attrs_str, self_close] ->
+        lower = String.downcase(tag_name)
 
-          nil ->
-            ""
+        if lower in @allowed_tags do
+          sanitized_attrs = sanitize_attributes(lower, attrs_str)
+          "<#{lower}#{sanitized_attrs}#{self_close}>"
+        else
+          ""
         end
+
+      nil ->
+        ""
     end
   end
 

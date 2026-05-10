@@ -117,33 +117,21 @@ defmodule ZenyWeb.Resolvers.CompanyResolver do
       {:ok, company} ->
         {:ok, company}
 
-      {:error, :unauthorized} ->
-        {:error, "unauthorized"}
-
-      {:error, :not_found} ->
-        {:error, "not_found"}
-
-      {:error, :invalid_file_type} ->
-        {:error, "invalid_file_type"}
-
-      {:error, :file_too_large} ->
-        {:error, "file_too_large"}
-
-      {:error, :mime_mismatch} ->
-        {:error, "mime_mismatch"}
-
-      {:error, :executable_file} ->
-        {:error, "executable_file_rejected"}
-
-      {:error, :malware_detected} ->
-        {:error, "malware_detected"}
-
       {:error, reason} ->
-        {:error, inspect(reason)}
+        {:error, format_upload_error(reason)}
     end
   end
 
   def upload_company_logo(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
+  defp format_upload_error(:unauthorized), do: "unauthorized"
+  defp format_upload_error(:not_found), do: "not_found"
+  defp format_upload_error(:invalid_file_type), do: "invalid_file_type"
+  defp format_upload_error(:file_too_large), do: "file_too_large"
+  defp format_upload_error(:mime_mismatch), do: "mime_mismatch"
+  defp format_upload_error(:executable_file), do: "executable_file_rejected"
+  defp format_upload_error(:malware_detected), do: "malware_detected"
+  defp format_upload_error(reason), do: inspect(reason)
 
   @doc """
   Invites a user by email to join a company. Requires COMPANY_ADMIN role.

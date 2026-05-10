@@ -59,22 +59,29 @@ defmodule Zeny.Secrets do
         {:ok, value}
 
       :miss ->
-        case fetch_from_backend(key) do
-          {:ok, value} ->
-            store_in_cache(key, value)
-            {:ok, value}
+        fetch_from_backend_with_fallback(key)
+    end
+  end
 
-          {:error, _reason} ->
-            # Fall back to environment variable
-            case System.get_env(key) do
-              nil ->
-                {:error, :not_found}
+  defp fetch_from_backend_with_fallback(key) do
+    case fetch_from_backend(key) do
+      {:ok, value} ->
+        store_in_cache(key, value)
+        {:ok, value}
 
-              value ->
-                store_in_cache(key, value)
-                {:ok, value}
-            end
-        end
+      {:error, _reason} ->
+        fetch_from_env(key)
+    end
+  end
+
+  defp fetch_from_env(key) do
+    case System.get_env(key) do
+      nil ->
+        {:error, :not_found}
+
+      value ->
+        store_in_cache(key, value)
+        {:ok, value}
     end
   end
 
@@ -128,30 +135,38 @@ defmodule Zeny.Secrets do
 
     case :ets.lookup(@table, key) do
       [{^key, {:plaintext, value}, inserted_at}] ->
-        age = System.system_time(:second) - inserted_at
-
-        if age < ttl do
-          {:ok, value}
-        else
-          :ets.delete(@table, key)
-          :miss
-        end
+        check_cache_ttl(key, value, inserted_at, ttl)
 
       [{^key, encrypted, inserted_at}] ->
-        age = System.system_time(:second) - inserted_at
-
-        if age < ttl do
-          case decrypt_value(encrypted) do
-            {:ok, value} -> {:ok, value}
-            {:error, _} -> :miss
-          end
-        else
-          :ets.delete(@table, key)
-          :miss
-        end
+        check_encrypted_cache_ttl(key, encrypted, inserted_at, ttl)
 
       [] ->
         :miss
+    end
+  end
+
+  defp check_cache_ttl(key, value, inserted_at, ttl) do
+    age = System.system_time(:second) - inserted_at
+
+    if age < ttl do
+      {:ok, value}
+    else
+      :ets.delete(@table, key)
+      :miss
+    end
+  end
+
+  defp check_encrypted_cache_ttl(key, encrypted, inserted_at, ttl) do
+    age = System.system_time(:second) - inserted_at
+
+    if age < ttl do
+      case decrypt_value(encrypted) do
+        {:ok, value} -> {:ok, value}
+        {:error, _} -> :miss
+      end
+    else
+      :ets.delete(@table, key)
+      :miss
     end
   end
 
@@ -200,9 +215,6 @@ defmodule Zeny.Secrets do
     prefix = secrets_config(:aws_secrets_prefix, "zeny/")
     secret_id = prefix <> key
 
-    # Build the AWS Secrets Manager GetSecretValue request via ExAws HTTP
-    # ExAws.SecretsManager is not a separate package; we call the API directly
-    # using ExAws.request/1 with a hand-crafted operation map.
     operation = %ExAws.Operation.JSON{
       http_method: :post,
       service: :secretsmanager,
@@ -217,18 +229,7 @@ defmodule Zeny.Secrets do
 
     case ExAws.request(operation, region: region) do
       {:ok, %{"SecretString" => secret_string}} ->
-        # SecretString may be a JSON object or a plain string
-        case Jason.decode(secret_string) do
-          {:ok, map} when is_map(map) ->
-            # Return the value for the key if it's a JSON object
-            case Map.get(map, key) do
-              nil -> {:ok, secret_string}
-              value -> {:ok, to_string(value)}
-            end
-
-          _ ->
-            {:ok, secret_string}
-        end
+        extract_aws_secret(key, secret_string)
 
       {:ok, _other} ->
         {:error, :no_secret_string}
@@ -241,6 +242,19 @@ defmodule Zeny.Secrets do
     error ->
       Logger.warning("secrets_aws_fetch_error key=#{key} error=#{inspect(error)}")
       {:error, :aws_error}
+  end
+
+  defp extract_aws_secret(key, secret_string) do
+    case Jason.decode(secret_string) do
+      {:ok, map} when is_map(map) ->
+        case Map.get(map, key) do
+          nil -> {:ok, secret_string}
+          value -> {:ok, to_string(value)}
+        end
+
+      _ ->
+        {:ok, secret_string}
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -256,55 +270,65 @@ defmodule Zeny.Secrets do
       Logger.warning("secrets_vault_not_configured key=#{key}")
       {:error, :vault_not_configured}
     else
-      # Vault KV v2 API: GET /v1/<mount>/data/<path>
-      url = "#{vault_url}/v1/#{vault_path}/data/#{key}"
-
-      request =
-        Finch.build(
-          :get,
-          url,
-          [
-            {"x-vault-token", vault_token},
-            {"content-type", "application/json"}
-          ]
-        )
-
-      case Finch.request(request, Zeny.Finch) do
-        {:ok, %Finch.Response{status: 200, body: body}} ->
-          case Jason.decode(body) do
-            {:ok, %{"data" => %{"data" => data}}} when is_map(data) ->
-              case Map.get(data, key) do
-                nil ->
-                  # Try the first value in the map
-                  case Map.values(data) do
-                    [value | _] -> {:ok, to_string(value)}
-                    [] -> {:error, :not_found}
-                  end
-
-                value ->
-                  {:ok, to_string(value)}
-              end
-
-            _ ->
-              {:error, :unexpected_vault_response}
-          end
-
-        {:ok, %Finch.Response{status: 404}} ->
-          {:error, :not_found}
-
-        {:ok, %Finch.Response{status: status}} ->
-          Logger.warning("secrets_vault_fetch_failed key=#{key} status=#{status}")
-          {:error, {:vault_http_error, status}}
-
-        {:error, reason} ->
-          Logger.warning("secrets_vault_request_failed key=#{key} reason=#{inspect(reason)}")
-          {:error, reason}
-      end
+      do_vault_request(key, vault_url, vault_token, vault_path)
     end
   rescue
     error ->
       Logger.warning("secrets_vault_fetch_error key=#{key} error=#{inspect(error)}")
       {:error, :vault_error}
+  end
+
+  defp do_vault_request(key, vault_url, vault_token, vault_path) do
+    url = "#{vault_url}/v1/#{vault_path}/data/#{key}"
+
+    request =
+      Finch.build(
+        :get,
+        url,
+        [
+          {"x-vault-token", vault_token},
+          {"content-type", "application/json"}
+        ]
+      )
+
+    case Finch.request(request, Zeny.Finch) do
+      {:ok, %Finch.Response{status: 200, body: body}} ->
+        parse_vault_response(key, body)
+
+      {:ok, %Finch.Response{status: 404}} ->
+        {:error, :not_found}
+
+      {:ok, %Finch.Response{status: status}} ->
+        Logger.warning("secrets_vault_fetch_failed key=#{key} status=#{status}")
+        {:error, {:vault_http_error, status}}
+
+      {:error, reason} ->
+        Logger.warning("secrets_vault_request_failed key=#{key} reason=#{inspect(reason)}")
+        {:error, reason}
+    end
+  end
+
+  defp parse_vault_response(key, body) do
+    case Jason.decode(body) do
+      {:ok, %{"data" => %{"data" => data}}} when is_map(data) ->
+        extract_vault_value(key, data)
+
+      _ ->
+        {:error, :unexpected_vault_response}
+    end
+  end
+
+  defp extract_vault_value(key, data) do
+    case Map.get(data, key) do
+      nil ->
+        case Map.values(data) do
+          [value | _] -> {:ok, to_string(value)}
+          [] -> {:error, :not_found}
+        end
+
+      value ->
+        {:ok, to_string(value)}
+    end
   end
 
   # ---------------------------------------------------------------------------

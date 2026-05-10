@@ -10,8 +10,8 @@ defmodule ZenyWeb.Plugs.RateLimitTest do
   import Plug.Conn
   import Plug.Test
 
-  alias Zeny.Auth.Tokens
   alias Zeny.Accounts
+  alias Zeny.Auth.Tokens
   alias ZenyWeb.Plugs.RateLimit
 
   # TestRateLimiter is started once in test_helper.exs — no setup_all needed here.
