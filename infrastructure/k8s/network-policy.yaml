@@ -1,0 +1,83 @@
+# Network Policies — Restrict pod-to-pod communication
+# Requirements: 52.4
+#
+# Default deny all ingress, then allow only expected traffic patterns.
+
+# Default deny all ingress in the zeny namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: zeny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+
+---
+# Allow ingress to API from the ALB and from web/backoffice pods
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-ingress
+  namespace: zeny
+spec:
+  podSelector:
+    matchLabels:
+      app: zeny-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: 4000
+          protocol: TCP
+        - port: 9568
+          protocol: TCP
+
+---
+# Allow ingress to Meilisearch only from API pods
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-meilisearch-from-api
+  namespace: zeny
+spec:
+  podSelector:
+    matchLabels:
+      app: zeny-meilisearch
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: zeny-api
+        - podSelector:
+            matchLabels:
+              app: zeny-oban-worker
+      ports:
+        - port: 7700
+          protocol: TCP
+
+---
+# Allow ingress to web/backoffice from ALB
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-ingress
+  namespace: zeny
+spec:
+  podSelector:
+    matchExpressions:
+      - key: component
+        operator: In
+        values:
+          - frontend
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: 3000
+          protocol: TCP
+        - port: 3001
+          protocol: TCP

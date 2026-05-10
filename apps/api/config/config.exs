@@ -7,6 +7,9 @@ config :zeny,
   web_url: System.get_env("WEB_URL") || "https://zeny.es",
   api_url: System.get_env("API_URL") || "https://api.zeny.es"
 
+# Configure Elixir to use tzdata for timezone conversions (Requirement 63.1)
+config :elixir, :time_zone_database, Tzdata.TimeZoneDatabase
+
 # Configures the endpoint
 config :zeny, ZenyWeb.Endpoint,
   url: [host: "localhost"],

@@ -1,0 +1,102 @@
+# Kubernetes Deployment for the ZENY Phoenix API — Green slot
+# Used for blue-green deployment strategy in production.
+# Requirements: 51.6 — Manual approval for production deployment
+#
+# The green deployment receives new versions first. Once healthy,
+# the Service selector switches traffic from blue (zeny-api) to green.
+# After verification, blue is updated and traffic switches back.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zeny-api-green
+  namespace: zeny
+  labels:
+    app: zeny-api-green
+    component: api
+    slot: green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: zeny-api-green
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: zeny-api-green
+        component: api
+        slot: green
+    spec:
+      serviceAccountName: zeny-api
+      containers:
+        - name: api
+          image: zeny/api:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 4000
+              protocol: TCP
+            - name: metrics
+              containerPort: 9568
+              protocol: TCP
+
+          envFrom:
+            - configMapRef:
+                name: zeny-api-config
+            - secretRef:
+                name: zeny-api-secrets
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+            successThreshold: 1
+
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+
+      terminationGracePeriodSeconds: 30
+
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - zeny-api-green
+                topologyKey: kubernetes.io/hostname

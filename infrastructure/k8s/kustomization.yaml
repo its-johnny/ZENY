@@ -1,0 +1,27 @@
+# Kustomize base for ZENY Kubernetes resources
+# Apply with: kubectl apply -k infrastructure/k8s/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: zeny
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - network-policy.yaml
+  - secrets/external-secrets.yaml
+  - secrets/api-secrets.yaml
+  - deployments/api-deployment.yaml
+  - deployments/api-deployment-green.yaml
+  - deployments/api-hpa.yaml
+  - deployments/api-pdb.yaml
+  - deployments/oban-worker-deployment.yaml
+  - deployments/meilisearch-deployment.yaml
+  - services/web-service.yaml
+  - services/backoffice-service.yaml
+  - ingress/ingress.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: zeny
+      app.kubernetes.io/managed-by: kustomize

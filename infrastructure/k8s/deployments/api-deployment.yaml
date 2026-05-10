@@ -1,29 +1,36 @@
 # Kubernetes Deployment for the ZENY Phoenix API
+# Requirements: 52.4 — Production environment uses managed cloud services
+#
 # Apply with: kubectl apply -f api-deployment.yaml
 #
 # Liveness probe: restarts the container if /health stops responding.
 # Readiness probe: removes the pod from the Service load balancer until
 #   /health returns 200, preventing traffic to an unhealthy instance.
-#
-# Requirements: 43.1, 43.4, 43.5
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: zeny-api
+  namespace: zeny
   labels:
     app: zeny-api
     component: api
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: zeny-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         app: zeny-api
         component: api
     spec:
+      serviceAccountName: zeny-api
       containers:
         - name: api
           image: zeny/api:latest
@@ -32,17 +39,18 @@ spec:
             - name: http
               containerPort: 4000
               protocol: TCP
+            - name: metrics
+              containerPort: 9568
+              protocol: TCP
 
-          # Environment variables loaded from a Secret and ConfigMap.
-          # Create them before applying this manifest:
-          #   kubectl create secret generic zeny-api-secrets --from-env-file=.env.prod
+          # Configuration from ConfigMap and Secrets
           envFrom:
+            - configMapRef:
+                name: zeny-api-config
             - secretRef:
                 name: zeny-api-secrets
 
-          # Liveness probe: if /health fails 3 times in a row the container
-          # is restarted. Gives the app 30 s to start before the first check.
-          # Requirements: 43.4, 43.5
+          # Liveness probe: if /health fails 3 times the container is restarted.
           livenessProbe:
             httpGet:
               path: /health
@@ -54,8 +62,6 @@ spec:
             successThreshold: 1
 
           # Readiness probe: pod only receives traffic once /health returns 200.
-          # Shorter initial delay so the pod enters service quickly after startup.
-          # Requirements: 43.4, 43.5
           readinessProbe:
             httpGet:
               path: /health
@@ -66,17 +72,39 @@ spec:
             failureThreshold: 3
             successThreshold: 1
 
+          # Startup probe: gives the BEAM VM time to boot without being killed.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+
           resources:
             requests:
-              cpu: "250m"
-              memory: "256Mi"
+              cpu: "500m"
+              memory: "512Mi"
             limits:
-              cpu: "1000m"
-              memory: "1Gi"
+              cpu: "2000m"
+              memory: "2Gi"
 
       # Graceful shutdown: give the app time to finish in-flight requests
-      # before the container is forcibly terminated.
       terminationGracePeriodSeconds: 30
+
+      # Pod anti-affinity: spread API pods across nodes
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - zeny-api
+                topologyKey: kubernetes.io/hostname
 
 ---
 # Service that exposes the API pods inside the cluster.
@@ -84,6 +112,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: zeny-api
+  namespace: zeny
   labels:
     app: zeny-api
 spec:
@@ -94,4 +123,20 @@ spec:
       port: 80
       targetPort: 4000
       protocol: TCP
+    - name: metrics
+      port: 9568
+      targetPort: 9568
+      protocol: TCP
   type: ClusterIP
+
+---
+# ServiceAccount for IRSA (IAM Roles for Service Accounts)
+# Allows API pods to access S3, SES, etc. without static credentials.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: zeny-api
+  namespace: zeny
+  annotations:
+    # Set after Terraform creates the IAM role
+    eks.amazonaws.com/role-arn: "${ZENY_API_IAM_ROLE_ARN}"

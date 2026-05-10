@@ -1,0 +1,339 @@
+name: deploy
+
+# Deployment pipeline for ZENY platform
+# Requirements:
+#   51.5 — Auto-deploy to staging when all checks pass on main
+#   51.6 — Manual approval for production deployment
+#   51.7 — Run database migrations before deploying new API versions
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      skip_smoke_tests:
+        description: 'Skip smoke tests (emergency only)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.eu-west-1.amazonaws.com
+  EKS_CLUSTER: zeny-${{ github.event.inputs.environment || 'staging' }}
+  NAMESPACE: zeny
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build and push Docker images
+  # ---------------------------------------------------------------------------
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      api_image: ${{ steps.build-api.outputs.image }}
+      web_image: ${{ steps.build-web.outputs.image }}
+      backoffice_image: ${{ steps.build-backoffice.outputs.image }}
+      sha_short: ${{ steps.vars.outputs.sha_short }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set variables
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push API image
+        id: build-api
+        uses: docker/build-push-action@v5
+        with:
+          context: apps/api
+          file: apps/api/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/zeny-api:${{ steps.vars.outputs.sha_short }}
+            ${{ env.ECR_REGISTRY }}/zeny-api:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Web image
+        id: build-web
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/zeny-web:${{ steps.vars.outputs.sha_short }}
+            ${{ env.ECR_REGISTRY }}/zeny-web:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Backoffice image
+        id: build-backoffice
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/backoffice/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ steps.vars.outputs.sha_short }}
+            ${{ env.ECR_REGISTRY }}/zeny-backoffice:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Output image tags
+        run: |
+          echo "api_image=${{ env.ECR_REGISTRY }}/zeny-api:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
+          echo "web_image=${{ env.ECR_REGISTRY }}/zeny-web:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
+          echo "backoffice_image=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # Deploy to Staging (automatic on merge to main)
+  # Requirement 51.5
+  # ---------------------------------------------------------------------------
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event.inputs.environment == 'staging'
+    environment:
+      name: staging
+      url: https://staging.zeny.io
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name zeny-staging --region ${{ env.AWS_REGION }}
+
+      - name: Run database migrations
+        run: |
+          kubectl run migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} \
+            --image=${{ env.ECR_REGISTRY }}/zeny-api:${{ needs.build.outputs.sha_short }} \
+            --restart=Never \
+            --env="DATABASE_URL=${{ secrets.STAGING_DATABASE_URL }}" \
+            --command -- /app/bin/zeny eval "Zeny.Release.migrate()"
+
+          kubectl wait --for=condition=Ready \
+            pod/migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} \
+            --timeout=300s || true
+
+          kubectl logs migration-${{ needs.build.outputs.sha_short }} --namespace=${{ env.NAMESPACE }}
+
+          kubectl delete pod migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} --ignore-not-found
+
+      - name: Deploy API to staging
+        run: |
+          kubectl set image deployment/zeny-api \
+            api=${{ env.ECR_REGISTRY }}/zeny-api:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-api \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+      - name: Deploy Web to staging
+        run: |
+          kubectl set image deployment/zeny-web \
+            web=${{ env.ECR_REGISTRY }}/zeny-web:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-web \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+      - name: Deploy Backoffice to staging
+        run: |
+          kubectl set image deployment/zeny-backoffice \
+            backoffice=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-backoffice \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+  # ---------------------------------------------------------------------------
+  # Smoke tests after staging deployment
+  # Requirement 51.5
+  # ---------------------------------------------------------------------------
+  smoke-tests-staging:
+    needs: [build, deploy-staging]
+    runs-on: ubuntu-latest
+    if: github.event.inputs.skip_smoke_tests != 'true'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run smoke tests against staging
+        env:
+          SMOKE_TEST_URL: https://staging-api.zeny.io
+          WEB_URL: https://staging.zeny.io
+          BACKOFFICE_URL: https://staging-backoffice.zeny.io
+        run: |
+          chmod +x infrastructure/scripts/smoke-test.sh
+          bash infrastructure/scripts/smoke-test.sh
+
+  # ---------------------------------------------------------------------------
+  # Deploy to Production (manual approval required)
+  # Requirements 51.6, 51.7
+  # Blue-green deployment strategy
+  # ---------------------------------------------------------------------------
+  deploy-production:
+    needs: [build, smoke-tests-staging]
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'production'
+    environment:
+      name: production
+      url: https://zeny.io
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name zeny-production --region ${{ env.AWS_REGION }}
+
+      - name: Run database migrations (Requirement 51.7)
+        run: |
+          kubectl run migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} \
+            --image=${{ env.ECR_REGISTRY }}/zeny-api:${{ needs.build.outputs.sha_short }} \
+            --restart=Never \
+            --env="DATABASE_URL=${{ secrets.PRODUCTION_DATABASE_URL }}" \
+            --command -- /app/bin/zeny eval "Zeny.Release.migrate()"
+
+          kubectl wait --for=condition=Ready \
+            pod/migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} \
+            --timeout=300s || true
+
+          kubectl logs migration-${{ needs.build.outputs.sha_short }} --namespace=${{ env.NAMESPACE }}
+
+          kubectl delete pod migration-${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }} --ignore-not-found
+
+      - name: Blue-green deploy API
+        run: |
+          # Deploy to green (inactive) slot
+          kubectl apply -f infrastructure/k8s/deployments/api-deployment-green.yaml \
+            --namespace=${{ env.NAMESPACE }}
+
+          kubectl set image deployment/zeny-api-green \
+            api=${{ env.ECR_REGISTRY }}/zeny-api:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+
+          kubectl rollout status deployment/zeny-api-green \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+          # Run health check on green
+          GREEN_POD=$(kubectl get pods -l app=zeny-api-green \
+            --namespace=${{ env.NAMESPACE }} -o jsonpath='{.items[0].metadata.name}')
+          kubectl exec "$GREEN_POD" --namespace=${{ env.NAMESPACE }} -- \
+            wget -q -O- http://localhost:4000/health || exit 1
+
+          # Switch traffic from blue to green
+          kubectl patch service zeny-api \
+            --namespace=${{ env.NAMESPACE }} \
+            -p '{"spec":{"selector":{"app":"zeny-api-green"}}}'
+
+          # Wait for traffic to drain from blue
+          sleep 30
+
+          # Update blue to match green (for next deployment)
+          kubectl set image deployment/zeny-api \
+            api=${{ env.ECR_REGISTRY }}/zeny-api:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-api \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+          # Switch traffic back to blue (now updated)
+          kubectl patch service zeny-api \
+            --namespace=${{ env.NAMESPACE }} \
+            -p '{"spec":{"selector":{"app":"zeny-api"}}}'
+
+      - name: Deploy Web to production
+        run: |
+          kubectl set image deployment/zeny-web \
+            web=${{ env.ECR_REGISTRY }}/zeny-web:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-web \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+      - name: Deploy Backoffice to production
+        run: |
+          kubectl set image deployment/zeny-backoffice \
+            backoffice=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ needs.build.outputs.sha_short }} \
+            --namespace=${{ env.NAMESPACE }}
+          kubectl rollout status deployment/zeny-backoffice \
+            --namespace=${{ env.NAMESPACE }} --timeout=300s
+
+      - name: Record deployment
+        run: |
+          echo "Deployed ${{ needs.build.outputs.sha_short }} to production at $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            >> /tmp/deploy-record.txt
+          # Store deployment metadata for rollback reference
+          kubectl annotate deployment/zeny-api \
+            --namespace=${{ env.NAMESPACE }} \
+            --overwrite \
+            zeny.io/deployed-sha="${{ needs.build.outputs.sha_short }}" \
+            zeny.io/deployed-at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  # ---------------------------------------------------------------------------
+  # Smoke tests after production deployment
+  # ---------------------------------------------------------------------------
+  smoke-tests-production:
+    needs: [build, deploy-production]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run smoke tests against production
+        env:
+          SMOKE_TEST_URL: https://api.zeny.io
+          WEB_URL: https://zeny.io
+          BACKOFFICE_URL: https://backoffice.zeny.io
+        run: |
+          chmod +x infrastructure/scripts/smoke-test.sh
+          bash infrastructure/scripts/smoke-test.sh
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Production smoke tests failed! Consider rollback."
+          echo "Run: gh workflow run deploy.yml -f environment=production -f rollback=true"

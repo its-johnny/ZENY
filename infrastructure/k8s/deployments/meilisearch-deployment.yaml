@@ -1,0 +1,106 @@
+# Kubernetes Deployment for Meilisearch
+# Requirements: 52.4 — Configure Meilisearch instance
+#
+# Meilisearch runs as a StatefulSet with persistent storage for the search index.
+# In production, consider Meilisearch Cloud or a dedicated node with local SSD.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: zeny-meilisearch
+  namespace: zeny
+  labels:
+    app: zeny-meilisearch
+    component: search
+spec:
+  serviceName: zeny-meilisearch
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zeny-meilisearch
+  template:
+    metadata:
+      labels:
+        app: zeny-meilisearch
+        component: search
+    spec:
+      containers:
+        - name: meilisearch
+          image: getmeili/meilisearch:v1.11
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 7700
+              protocol: TCP
+          env:
+            - name: MEILI_ENV
+              value: "production"
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: zeny-api-secrets
+                  key: MEILISEARCH_MASTER_KEY
+            - name: MEILI_DB_PATH
+              value: "/meili_data"
+            - name: MEILI_HTTP_PAYLOAD_SIZE_LIMIT
+              value: "104857600" # 100MB
+            - name: MEILI_LOG_LEVEL
+              value: "INFO"
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7700
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7700
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+
+          volumeMounts:
+            - name: meilisearch-data
+              mountPath: /meili_data
+
+  volumeClaimTemplates:
+    - metadata:
+        name: meilisearch-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: gp3
+        resources:
+          requests:
+            storage: 50Gi
+
+---
+# Service for Meilisearch (internal only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: zeny-meilisearch
+  namespace: zeny
+  labels:
+    app: zeny-meilisearch
+spec:
+  selector:
+    app: zeny-meilisearch
+  ports:
+    - name: http
+      port: 7700
+      targetPort: 7700
+      protocol: TCP
+  type: ClusterIP

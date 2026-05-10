@@ -1,0 +1,9 @@
+# ZENY Kubernetes Namespace
+# All ZENY resources live in this namespace for isolation.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zeny
+  labels:
+    app.kubernetes.io/part-of: zeny
+    environment: production

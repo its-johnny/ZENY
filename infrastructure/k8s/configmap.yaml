@@ -1,0 +1,52 @@
+# ZENY ConfigMap — Non-secret configuration for the API pods
+# Requirements: 52.4
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zeny-api-config
+  namespace: zeny
+  labels:
+    app: zeny-api
+data:
+  # Application
+  ENVIRONMENT: "production"
+  PHX_HOST: "api.zeny.es"
+  PHX_PORT: "4000"
+  POOL_SIZE: "20"
+
+  # Database (endpoints come from Terraform outputs)
+  DATABASE_PORT: "5432"
+  DATABASE_SSL: "true"
+  DATABASE_POOL_SIZE: "20"
+  DATABASE_QUEUE_TARGET: "50"
+  DATABASE_QUEUE_INTERVAL: "1000"
+
+  # Redis
+  REDIS_PORT: "6379"
+  REDIS_SSL: "true"
+  REDIS_POOL_SIZE: "5"
+
+  # Meilisearch
+  MEILISEARCH_URL: "http://zeny-meilisearch:7700"
+
+  # S3 / CDN
+  S3_REGION: "eu-west-1"
+  CDN_BASE_URL: "https://cdn.zeny.es"
+
+  # JWT
+  JWT_ISSUER: "zeny-api"
+  JWT_AUDIENCE: "zeny-clients"
+  JWT_ACCESS_TTL: "900"
+  JWT_REFRESH_TTL: "604800"
+
+  # Observability
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+  LOG_LEVEL: "info"
+  SENTRY_ENVIRONMENT: "production"
+
+  # Rate limiting
+  RATE_LIMIT_ENABLED: "true"
+
+  # GraphQL
+  GRAPHQL_INTROSPECTION: "false"
+  GRAPHQL_MAX_DEPTH: "10"

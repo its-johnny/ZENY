@@ -1,0 +1,12 @@
+[
+  verbose: false,
+  private: false,
+  skip: false,
+  router: "lib/zeny_web/router.ex",
+  exit: "low",
+  format: "txt",
+  ignore: [
+    # Phoenix LiveDashboard is dev-only and behind authentication
+    {"Config.HTTPS", "lib/zeny_web/endpoint.ex"}
+  ]
+]

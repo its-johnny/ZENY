@@ -1,0 +1,76 @@
+# ZENY Ingress — Routes external traffic to internal services
+# Requirements: 52.4, 25.1–25.7
+#
+# Uses AWS ALB Ingress Controller (or nginx-ingress).
+# TLS termination at the load balancer level.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zeny-ingress
+  namespace: zeny
+  labels:
+    app: zeny
+  annotations:
+    # AWS ALB annotations (adjust for nginx-ingress if preferred)
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: "${ACM_CERTIFICATE_ARN}"
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    # Security headers
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    # WAF integration (optional)
+    # alb.ingress.kubernetes.io/wafv2-acl-arn: "${WAF_ACL_ARN}"
+spec:
+  rules:
+    # API — api.zeny.es
+    - host: api.zeny.es
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zeny-api
+                port:
+                  number: 80
+
+    # Web — zeny.es / www.zeny.es
+    - host: zeny.es
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zeny-web
+                port:
+                  number: 80
+
+    - host: www.zeny.es
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zeny-web
+                port:
+                  number: 80
+
+    # Backoffice — backoffice.zeny.es
+    - host: backoffice.zeny.es
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zeny-backoffice
+                port:
+                  number: 80

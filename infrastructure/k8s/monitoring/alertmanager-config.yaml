@@ -1,0 +1,77 @@
+# AlertManager Configuration
+# Requirements: 53.6 — alert routing and notification
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+  labels:
+    app: alertmanager
+data:
+  alertmanager.yml: |
+    global:
+      resolve_timeout: 5m
+      smtp_from: "alerts@zeny.es"
+      smtp_smarthost: "email-smtp.eu-west-1.amazonaws.com:587"
+      smtp_auth_username: "${SMTP_USERNAME}"
+      smtp_auth_password: "${SMTP_PASSWORD}"
+      smtp_require_tls: true
+
+    route:
+      group_by: ["alertname", "team", "severity"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: "default"
+      routes:
+        # Critical alerts go to PagerDuty/Slack immediately
+        - match:
+            severity: critical
+          receiver: "critical"
+          group_wait: 10s
+          repeat_interval: 1h
+
+        # Warning alerts go to Slack
+        - match:
+            severity: warning
+          receiver: "warning"
+          group_wait: 1m
+          repeat_interval: 4h
+
+    receivers:
+      - name: "default"
+        email_configs:
+          - to: "devops@zeny.es"
+            send_resolved: true
+
+      - name: "critical"
+        email_configs:
+          - to: "oncall@zeny.es"
+            send_resolved: true
+        # Uncomment when Slack webhook is configured:
+        # slack_configs:
+        #   - api_url: "${SLACK_WEBHOOK_URL}"
+        #     channel: "#zeny-alerts-critical"
+        #     title: '{{ .GroupLabels.alertname }}'
+        #     text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        #     send_resolved: true
+
+      - name: "warning"
+        email_configs:
+          - to: "devops@zeny.es"
+            send_resolved: true
+        # Uncomment when Slack webhook is configured:
+        # slack_configs:
+        #   - api_url: "${SLACK_WEBHOOK_URL}"
+        #     channel: "#zeny-alerts"
+        #     title: '{{ .GroupLabels.alertname }}'
+        #     text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        #     send_resolved: true
+
+    inhibit_rules:
+      # If a critical alert fires, suppress the corresponding warning
+      - source_match:
+          severity: critical
+        target_match:
+          severity: warning
+        equal: ["alertname", "instance"]

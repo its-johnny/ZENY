@@ -1,0 +1,14 @@
+# PodDisruptionBudget — Ensures minimum API availability during node maintenance
+# Requirements: 52.4
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zeny-api-pdb
+  namespace: zeny
+  labels:
+    app: zeny-api
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: zeny-api

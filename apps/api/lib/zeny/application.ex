@@ -36,6 +36,8 @@ defmodule Zeny.Application do
         # Start Redis connection pool (Zeny.Cache)
         redis_children ++
         [
+          # Start service health monitor (Requirements: 68.5, 68.6, 68.7)
+          Zeny.GracefulDegradation.ServiceHealth,
           # Start the Endpoint (http/https)
           ZenyWeb.Endpoint
         ]

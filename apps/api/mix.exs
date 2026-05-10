@@ -104,6 +104,7 @@ defmodule Zeny.MixProject do
       {:plug_cowboy, "~> 2.6"},
       {:dns_cluster, "~> 0.2"},
       {:bandit, "~> 1.0"},
+      {:tzdata, "~> 1.1"},
 
       # Error Tracking
       {:sentry, "~> 11.0"},
@@ -121,6 +122,8 @@ defmodule Zeny.MixProject do
       {:phoenix_live_reload, "~> 1.4", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test},
       {:ex_machina, "~> 2.7", only: :test},
       {:faker, "~> 0.17", only: [:dev, :test]},

@@ -1,0 +1,210 @@
+# Prometheus Alert Rules for Production
+# Requirements: 53.6 — alert on error rate thresholds
+# Requirements: 28.7 — p99 < 300ms
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  namespace: monitoring
+  labels:
+    app: prometheus
+data:
+  zeny-alerts.yml: |
+    groups:
+      # Service availability alerts
+      - name: zeny_availability
+        interval: 30s
+        rules:
+          - alert: APIDown
+            expr: up{job="zeny-api"} == 0
+            for: 1m
+            labels:
+              severity: critical
+              team: platform
+            annotations:
+              summary: "ZENY API pod is down"
+              description: "Pod {{ $labels.pod }} has been unreachable for > 1 minute."
+              runbook_url: "https://docs.zeny.es/runbooks/api-down"
+
+          - alert: UptimeProbeFailure
+            expr: probe_success{job="blackbox-http"} == 0
+            for: 2m
+            labels:
+              severity: critical
+              team: platform
+            annotations:
+              summary: "Uptime probe failing for {{ $labels.instance }}"
+              description: "{{ $labels.instance }} has been unreachable for > 2 minutes."
+
+          - alert: HighPodRestartRate
+            expr: increase(kube_pod_container_status_restarts_total{namespace="zeny"}[15m]) > 3
+            for: 5m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "Pod {{ $labels.pod }} restarting frequently"
+              description: "{{ $labels.pod }} has restarted {{ $value }} times in 15 minutes."
+
+      # Performance alerts (Requirement 28.7: p99 < 300ms)
+      - name: zeny_performance
+        interval: 30s
+        rules:
+          - alert: HighP99Latency
+            expr: |
+              histogram_quantile(0.99,
+                sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le)
+              ) > 300
+            for: 3m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "API p99 latency exceeds 300ms"
+              description: "p99 latency is {{ $value }}ms (threshold: 300ms) for 3+ minutes."
+
+          - alert: CriticalP99Latency
+            expr: |
+              histogram_quantile(0.99,
+                sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_bucket[5m])) by (le)
+              ) > 1000
+            for: 1m
+            labels:
+              severity: critical
+              team: platform
+            annotations:
+              summary: "API p99 latency exceeds 1000ms"
+              description: "p99 latency is {{ $value }}ms — critical degradation."
+
+          - alert: SlowDatabaseQueries
+            expr: |
+              histogram_quantile(0.99,
+                sum(rate(zeny_repo_query_total_time_milliseconds_bucket[5m])) by (le)
+              ) > 500
+            for: 2m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: "Database p99 query time exceeds 500ms"
+              description: "p99 DB query time is {{ $value }}ms."
+
+      # Error rate alerts (Requirement 53.6)
+      - name: zeny_errors
+        interval: 30s
+        rules:
+          - alert: HighErrorRate
+            expr: |
+              sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count{status=~"5.."}[5m]))
+              /
+              (sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count[5m])) + 0.001)
+              > 0.01
+            for: 2m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "HTTP 5xx error rate > 1%"
+              description: "Error rate is {{ $value | humanizePercentage }} over 5 minutes."
+
+          - alert: CriticalErrorRate
+            expr: |
+              sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count{status=~"5.."}[5m]))
+              /
+              (sum(rate(phoenix_router_dispatch_stop_duration_milliseconds_count[5m])) + 0.001)
+              > 0.05
+            for: 1m
+            labels:
+              severity: critical
+              team: platform
+            annotations:
+              summary: "HTTP 5xx error rate > 5%"
+              description: "Error rate is {{ $value | humanizePercentage }} — critical."
+
+          - alert: SentryErrorSpike
+            expr: increase(sentry_events_total[5m]) > 50
+            for: 5m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: "Sentry error spike detected"
+              description: "{{ $value }} Sentry events in 5 minutes."
+
+      # Resource alerts
+      - name: zeny_resources
+        interval: 60s
+        rules:
+          - alert: HighDiskUsage
+            expr: |
+              (node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"})
+              / node_filesystem_size_bytes{mountpoint="/"} > 0.80
+            for: 5m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "Disk usage > 80% on {{ $labels.instance }}"
+              description: "Disk usage is {{ $value | humanizePercentage }}."
+
+          - alert: CriticalDiskUsage
+            expr: |
+              (node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"})
+              / node_filesystem_size_bytes{mountpoint="/"} > 0.90
+            for: 2m
+            labels:
+              severity: critical
+              team: platform
+            annotations:
+              summary: "Disk usage > 90% on {{ $labels.instance }}"
+              description: "Disk usage is {{ $value | humanizePercentage }} — critical."
+
+          - alert: HighMemoryUsage
+            expr: |
+              (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)
+              / node_memory_MemTotal_bytes > 0.90
+            for: 5m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "Memory usage > 90% on {{ $labels.instance }}"
+              description: "Memory usage is {{ $value | humanizePercentage }}."
+
+          - alert: HighCPUUsage
+            expr: |
+              100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+            for: 5m
+            labels:
+              severity: warning
+              team: platform
+            annotations:
+              summary: "CPU usage > 85% on {{ $labels.instance }}"
+              description: "CPU usage is {{ $value }}%."
+
+      # Cache and connectivity alerts
+      - name: zeny_cache
+        interval: 30s
+        rules:
+          - alert: LowCacheHitRate
+            expr: |
+              rate(zeny_cache_hit_count_total[5m])
+              / (rate(zeny_cache_hit_count_total[5m]) + rate(zeny_cache_miss_count_total[5m]) + 0.001)
+              < 0.5
+            for: 10m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: "Cache hit rate below 50%"
+              description: "Cache hit rate is {{ $value | humanizePercentage }}."
+
+          - alert: ObanQueueBacklog
+            expr: zeny_oban_queue_length > 1000
+            for: 5m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: "Oban queue backlog > 1000 jobs"
+              description: "Queue {{ $labels.queue }} has {{ $value }} pending jobs."
