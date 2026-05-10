@@ -16,7 +16,7 @@
     "@zeny/api-client": "*",
     "@zeny/types": "*",
     "@zeny/ui": "*",
-    "graphql": "^16.10.0",
+    "graphql": "^16.14.0",
     "next": "14.2.29",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
