@@ -48,7 +48,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
   - Configure endpoint with CORS and security headers
   - _Requirements: 35.1, 35.2_
 
-- [ ] 4. Create database schema and initial migrations
+- [x] 4. Create database schema and initial migrations
   - [x] 4.1 Create users table migration
     - Define schema with all fields: id, email, username, password_hash, phone, avatar_url, etc.
     - Add constraints: email format, username length, unique indexes
@@ -1643,7 +1643,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
     - Test audit log viewing and filtering (backoffice)
     - _Requirements: 50.7_
 
-- [ ] 74. Verify test coverage (partial)
+- [x] 74. Verify test coverage (partial — API 68.8%, frontend meets targets)
   - [x] 74.1 Generate test coverage reports
     - Run mix coveralls for backend
     - Run jest --coverage for frontend
@@ -2026,7 +2026,7 @@ The implementation follows an 11-phase approach over 16 weeks, building from cor
 
 The Core Platform Foundation is complete when:
 
-1. All 11 phases are implemented and tested
+1. All 11 foundation phases are implemented and tested
 2. Test coverage exceeds 80% overall, 90% for critical paths
 3. All property tests pass with 100+ iterations
 4. System handles 50,000 concurrent users with p99 < 300ms
@@ -2036,3 +2036,515 @@ The Core Platform Foundation is complete when:
 8. Documentation is complete and accurate
 9. Monitoring and alerting are operational
 10. Disaster recovery plan is tested and documented
+
+The full ZENY TFG demo is complete when Phases 12–17 are also finished.
+
+
+---
+
+### Phase 12: Technical Debt & Hardening (Week 17)
+
+- [ ] 87. Close API test coverage gap
+  - [ ] 87.1 Add tests for Events context edge cases
+    - Test concurrent event publication
+    - Test event with invalid venue_id
+    - Test event category/tag filtering edge cases
+    - _Requirements: 50.2_
+  
+  - [ ] 87.2 Add tests for Search integration
+    - Test Meilisearch indexing failures
+    - Test search with special characters
+    - Test search fallback to DB when Meilisearch is down
+    - _Requirements: 50.2, 56.7_
+  
+  - [ ] 87.3 Add tests for Webhook processing
+    - Test each provider's signature verification
+    - Test webhook replay attack prevention
+    - Test webhook processing timeout handling
+    - _Requirements: 50.2, 19.2_
+  
+  - [ ] 87.4 Add tests for Graceful degradation paths
+    - Test Redis failure → direct DB queries
+    - Test email service failure → queue retry
+    - Test storage failure → user error response
+    - _Requirements: 50.2, 68.1, 68.2, 68.3_
+  
+  - [ ] 87.5 Verify coverage reaches 80% target
+    - Run `bash run_in_api.sh mix coveralls.json`
+    - Confirm overall ≥ 80%, critical paths ≥ 90%
+    - _Requirements: 50.2_
+
+- [ ] 88. Implement GraphQL depth and complexity limits
+  - [ ] 88.1 Add Absinthe complexity middleware
+    - Configure max query complexity (e.g., 200 points)
+    - Assign costs to fields (connections = 10, scalars = 1)
+    - Return structured error when exceeded
+    - _Requirements: 16.2, 16.3, 16.4_
+  
+  - [ ] 88.2 Add max depth check
+    - Limit query depth to 10 levels
+    - Return structured error when exceeded
+    - _Requirements: 16.2_
+  
+  - [ ] 88.3 Write tests for GraphQL limits
+    - Test deeply nested query is rejected
+    - Test high-complexity query is rejected
+    - Test normal queries pass
+    - _Requirements: 16.2, 16.3, 16.4_
+
+- [ ] 89. Fix ForceSSL test failures
+  - [ ] 89.1 Conditionally disable ForceSSL in test config
+    - Add `config :zeny, ZenyWeb.Endpoint, force_ssl: false` to test.exs
+    - Or adjust test helpers to use HTTPS scheme
+    - Verify all 38 previously failing tests pass
+    - _Requirements: 25.1_
+
+- [ ] 90. Add missing GraphQL resolvers for mobile apps
+  - [ ] 90.1 Implement myCompanyEvents resolver
+    - Query events filtered by user's company roles
+    - Support pagination and visibility filters
+    - _Requirements: 35.2_
+  
+  - [ ] 90.2 Implement myCompany resolver
+    - Return first company from user's company roles
+    - Include company details and manager list
+    - _Requirements: 35.2_
+  
+  - [ ] 90.3 Update @zeny/api-client codegen
+    - Run codegen to pick up new resolvers
+    - Verify mobile-manager queries work
+    - _Requirements: 31.5_
+
+- [ ] 91. Checkpoint — Technical debt resolved
+  - API coverage ≥ 80%
+  - GraphQL limits enforced
+  - ForceSSL tests green
+  - Mobile resolvers functional
+
+
+### Phase 13: Internationalization & Translations (Week 18)
+
+- [ ] 92. Implement backend i18n
+  - [ ] 92.1 Configure Gettext for API
+    - Set up Gettext with ES and EN locales
+    - Create PO files for error messages, emails, notifications
+    - Extract all hardcoded strings to Gettext calls
+    - _Requirements: 29.1, 29.3, 29.5_
+  
+  - [ ] 92.2 Add locale detection and preference
+    - Read Accept-Language header for default locale
+    - Use user's stored language preference when authenticated
+    - Pass locale through GraphQL context
+    - _Requirements: 29.2, 29.6, 29.7_
+  
+  - [ ] 92.3 Translate email templates
+    - Create ES and EN versions of all email templates
+    - Use user's language preference for email locale
+    - _Requirements: 29.3_
+
+- [ ] 93. Implement frontend i18n (web)
+  - [ ] 93.1 Set up next-intl or react-i18next in apps/web
+    - Configure ES and EN locales
+    - Set up locale detection from browser
+    - Add language switcher component
+    - _Requirements: 29.1, 29.6_
+  
+  - [ ] 93.2 Extract all strings to translation files
+    - Create JSON translation files for ES and EN
+    - Replace all hardcoded strings with translation keys
+    - Include form labels, buttons, errors, page titles
+    - _Requirements: 29.5_
+  
+  - [ ] 93.3 Translate backoffice app
+    - Same setup as web (next-intl or react-i18next)
+    - ES and EN translation files
+    - _Requirements: 29.1_
+
+- [ ] 94. Implement mobile i18n
+  - [ ] 94.1 Set up expo-localization + i18next in mobile apps
+    - Configure ES and EN locales
+    - Detect device language as default
+    - Sync with user preference from API
+    - _Requirements: 29.1, 29.6_
+  
+  - [ ] 94.2 Extract all strings in mobile-user
+    - Create translation JSON files
+    - Replace hardcoded strings
+    - _Requirements: 29.5_
+  
+  - [ ] 94.3 Extract all strings in mobile-manager
+    - Create translation JSON files
+    - Replace hardcoded strings
+    - _Requirements: 29.5_
+
+- [ ] 95. Checkpoint — i18n complete
+  - All apps display in ES and EN
+  - Language switcher works
+  - Emails sent in user's preferred language
+  - API errors returned in user's locale
+
+
+### Phase 14: Deployment & Infrastructure (Week 19)
+
+- [ ] 96. Local deployment setup
+  - [ ] 96.1 Create unified local startup script
+    - Single command to start all services (Docker Compose + apps)
+    - Document prerequisites (Docker, Node, pnpm, WSL for API)
+    - Create `scripts/start-local.sh` and `scripts/start-local.ps1`
+    - _Requirements: 32.1, 32.3_
+  
+  - [ ] 96.2 Create production-like local build
+    - Dockerfile for API (multi-stage Elixir release)
+    - Dockerfile for web (Next.js standalone)
+    - Dockerfile for backoffice (Next.js standalone)
+    - docker-compose.local-prod.yml that runs everything containerized
+    - _Requirements: 32.1_
+  
+  - [ ] 96.3 Create database seed for demo
+    - Seed with realistic demo data (events, companies, users)
+    - Include sample images and logos
+    - Make it visually impressive for TFG presentation
+    - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5_
+
+- [ ] 97. NAS deployment setup
+  - [ ] 97.1 Create NAS-optimized Docker Compose
+    - docker-compose.nas.yml with resource limits for NAS hardware
+    - Traefik or Caddy as reverse proxy with auto-SSL (Let's Encrypt)
+    - Configure for single-node deployment (no K8s)
+    - Persistent volumes for PostgreSQL, Redis, Meilisearch, uploads
+    - _Requirements: 52.4_
+  
+  - [ ] 97.2 Create NAS deployment scripts
+    - `scripts/deploy-nas.sh` — build images, push to NAS, restart services
+    - Configure environment variables for NAS domain
+    - Set up automatic backups to NAS storage
+    - _Requirements: 51.5_
+  
+  - [ ] 97.3 Document NAS deployment
+    - Hardware requirements
+    - Network configuration (port forwarding, DNS)
+    - SSL certificate setup
+    - Backup and restore procedures
+    - _Requirements: 34.1_
+
+- [ ] 98. AWS deployment (optional, documented)
+  - [ ] 98.1 Verify Terraform modules
+    - Review existing Terraform for correctness
+    - Fix cross-references between modules (EKS OIDC, RDS ARN)
+    - Document estimated monthly cost
+    - _Requirements: 52.4_
+  
+  - [ ] 98.2 Create lightweight AWS alternative
+    - Single EC2 instance deployment option (t3.medium)
+    - docker-compose on EC2 with RDS and ElastiCache
+    - Cheaper than full EKS for TFG demo
+    - _Requirements: 52.4_
+  
+  - [ ] 98.3 Document AWS deployment options
+    - Full EKS (production-grade, expensive)
+    - Single EC2 (demo-grade, affordable)
+    - Cost comparison table
+    - _Requirements: 34.1_
+
+- [ ] 99. Checkpoint — Deployment options ready
+  - Local dev environment starts with one command
+  - NAS deployment tested and documented
+  - AWS options documented with cost estimates
+
+
+### Phase 15: Complete Frontend Applications (Weeks 20-22)
+
+- [ ] 100. Web platform UX polish
+  - [ ] 100.1 Redesign landing page
+    - Hero section with event highlights
+    - Featured events carousel
+    - Category browsing
+    - Search bar prominent
+    - Responsive design (mobile-first)
+    - ZENY brand colors and typography
+    - _Requirements: 30.2, 30.3_
+  
+  - [ ] 100.2 Polish event detail page
+    - Event hero image/banner
+    - Date, venue, price information
+    - Ticket type selection (when ticket system ready)
+    - Share buttons
+    - Related events
+    - _Requirements: 15.7_
+  
+  - [ ] 100.3 Polish user dashboard
+    - My tickets section (placeholder until ticket system)
+    - My events (for managers)
+    - Quick actions
+    - Notification center
+    - _Requirements: 8.6_
+  
+  - [ ] 100.4 Add dark/light theme toggle
+    - Implement theme context with localStorage persistence
+    - Apply ZENY brand colors per theme
+    - Sync with user preference in API
+    - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5_
+  
+  - [ ] 100.5 Add loading states and error boundaries
+    - Skeleton loaders for all pages
+    - Error boundary with retry
+    - Toast notifications for actions
+    - _Requirements: 20.1_
+
+- [ ] 101. Consumer mobile app completion
+  - [ ] 101.1 Implement OAuth login (Google + Apple)
+    - Set up expo-auth-session
+    - Wire Google and Apple Sign-In buttons
+    - Handle token exchange with backend
+    - _Requirements: 1.8, 2.4_
+  
+  - [ ] 101.2 Build marketplace screen
+    - Event discovery with categories
+    - Horizontal scrollable sections (trending, nearby, upcoming)
+    - Pull-to-refresh and infinite scroll
+    - _Requirements: 15.1, 15.3_
+  
+  - [ ] 101.3 Build artist/organizer profile screen
+    - Company/organizer public profile
+    - List of their events
+    - Follow button (placeholder)
+    - _Requirements: 15.7_
+  
+  - [ ] 101.4 Add loading skeletons and animations
+    - Replace ActivityIndicator with skeleton placeholders
+    - Add page transition animations
+    - Haptic feedback on actions
+    - _Requirements: 28.1_
+  
+  - [ ] 101.5 Implement infinite scroll pagination
+    - Convert offset pagination to cursor-based
+    - Add onEndReached loading for event lists
+    - _Requirements: 15.5_
+  
+  - [ ] 101.6 Polish navigation and tab bar
+    - Custom tab bar with ZENY branding
+    - Smooth transitions between screens
+    - Deep linking support
+    - _Requirements: 45.1_
+
+- [ ] 102. Manager mobile app completion
+  - [ ] 102.1 Add venue picker to event creation
+    - Searchable dropdown for venues
+    - Option to create new venue inline
+    - _Requirements: 14.6_
+  
+  - [ ] 102.2 Add event statistics screen
+    - Ticket sales summary (placeholder data)
+    - Scan count (placeholder)
+    - Revenue chart (placeholder)
+    - _Requirements: 12.1_
+  
+  - [ ] 102.3 Polish manager dashboard
+    - Quick stats cards (events, scans, revenue)
+    - Recent activity feed
+    - Upcoming events timeline
+    - _Requirements: 10.3_
+
+- [ ] 103. Backoffice improvements
+  - [ ] 103.1 Add data visualization
+    - User growth chart
+    - Event creation trends
+    - System metrics graphs
+    - _Requirements: 47.6_
+  
+  - [ ] 103.2 Add bulk actions
+    - Bulk user role assignment
+    - Bulk event visibility changes
+    - Export data to CSV
+    - _Requirements: 47.3, 47.4_
+
+- [ ] 104. Checkpoint — Frontend apps demo-ready
+  - Web platform looks professional and polished
+  - Mobile apps are smooth and complete
+  - Backoffice has useful dashboards
+  - All apps support ES/EN
+
+
+### Phase 16: Ticket System & Scanner (Weeks 23-25)
+
+- [ ] 105. Implement ticket types and pricing
+  - [ ] 105.1 Create ticket_types table and schema
+    - Fields: id, event_id, name, description, price, currency, quantity, sold_count, sale_start, sale_end
+    - Constraints: price ≥ 0, quantity > 0, sale_start < sale_end
+    - _Requirements: 12.1_
+  
+  - [ ] 105.2 Create tickets table and schema
+    - Fields: id, ticket_type_id, user_id, order_id, status, qr_code_hash, validated_at, validated_by
+    - Status enum: pending, active, used, cancelled, refunded
+    - _Requirements: 12.1_
+  
+  - [ ] 105.3 Create orders table and schema
+    - Fields: id, user_id, event_id, total_amount, currency, status, payment_provider, payment_id
+    - Status enum: pending, paid, failed, refunded
+    - _Requirements: 12.1_
+  
+  - [ ] 105.4 Implement ticket type CRUD
+    - Create/update/delete ticket types for an event
+    - Validate availability windows
+    - _Requirements: 12.1_
+  
+  - [ ] 105.5 Add GraphQL schema for tickets
+    - TicketType, Ticket, Order types
+    - Mutations: createTicketType, updateTicketType, purchaseTickets
+    - Queries: myTickets, ticket, eventTicketTypes
+    - _Requirements: 35.2_
+
+- [ ] 106. Implement ticket purchase flow
+  - [ ] 106.1 Create purchase order function
+    - Validate ticket availability (atomic decrement)
+    - Create order with pending status
+    - Reserve tickets for 15 minutes
+    - _Requirements: 12.1_
+  
+  - [ ] 106.2 Integrate Stripe for payments
+    - Create Stripe PaymentIntent
+    - Handle payment confirmation webhook
+    - Update order status on success/failure
+    - _Requirements: 19.7_
+  
+  - [ ] 106.3 Generate ticket QR codes
+    - Generate unique ticket identifier
+    - Create TOTP-based rotating QR code data
+    - Store hash for offline validation
+    - _Requirements: 12.1_
+  
+  - [ ] 106.4 Send ticket confirmation email
+    - Email with ticket details and QR code
+    - PDF attachment option
+    - _Requirements: 41.3_
+  
+  - [ ] 106.5 Build purchase UI in web and mobile
+    - Ticket type selection
+    - Quantity picker
+    - Stripe payment form (Elements)
+    - Order confirmation screen
+    - _Requirements: 45.1, 46.1_
+
+- [ ] 107. Implement scanner mode (packages/totp)
+  - [ ] 107.1 Implement TOTP ticket crypto
+    - Generate TOTP secrets per ticket
+    - Create rotating QR code values (30-second window)
+    - Implement hash verification function
+    - _Requirements: (scanner spec)_
+  
+  - [ ] 107.2 Implement offline hash cache
+    - Download event ticket hashes to device
+    - Encrypt cache with AES-256-GCM in SecureStore
+    - Validate tickets against local cache when offline
+    - _Requirements: (scanner spec)_
+  
+  - [ ] 107.3 Implement scan sync pipeline
+    - Queue scans locally when offline
+    - Sync to server when connection restored
+    - Conflict resolution: first-timestamp-wins
+    - _Requirements: (scanner spec)_
+  
+  - [ ] 107.4 Build scanner UI in mobile-manager
+    - Camera-based QR scanner (react-native-vision-camera)
+    - Scan result overlay (valid/invalid/already-used)
+    - Offline indicator
+    - Scan history list
+    - _Requirements: 45.1_
+
+- [ ] 108. Implement real-time ticket revocation
+  - [ ] 108.1 Set up Phoenix Channels for scanner
+    - Create scanner channel with event-scoped topics
+    - Push revocation events to connected scanners
+    - Target < 1 second propagation
+    - _Requirements: (scanner spec)_
+  
+  - [ ] 108.2 Handle revocation in scanner app
+    - Listen for revocation events
+    - Update local cache immediately
+    - Show visual indicator for revoked tickets
+    - _Requirements: (scanner spec)_
+
+- [ ] 109. Checkpoint — Ticket system functional
+  - Tickets can be purchased (Stripe test mode)
+  - QR codes generated and displayed
+  - Scanner validates tickets (online and offline)
+  - Revocation propagates in real-time
+
+
+### Phase 17: Demo Polish & TFG Presentation (Week 26)
+
+- [ ] 110. Create demo environment
+  - [ ] 110.1 Seed impressive demo data
+    - 3-5 companies with logos and branding
+    - 15-20 events with real-looking images (Unsplash)
+    - Multiple ticket types per event
+    - Sample users with purchase history
+    - _Requirements: 33.1_
+  
+  - [ ] 110.2 Create demo walkthrough script
+    - Document step-by-step demo flow
+    - Cover: registration → browse → purchase → scan → manage
+    - Include admin/backoffice demo
+    - _Requirements: 34.1_
+
+- [ ] 111. Final QoL improvements
+  - [ ] 111.1 Add push notification stubs
+    - Configure expo-notifications
+    - Send push on ticket purchase confirmation
+    - Send push on event reminder (1 day before)
+    - _Requirements: 62.1_
+  
+  - [ ] 111.2 Add social sharing
+    - Share event links from mobile and web
+    - Open Graph meta tags for event pages
+    - _Requirements: 15.7_
+  
+  - [ ] 111.3 Add onboarding flow
+    - First-time user tutorial (3-4 screens)
+    - Explain key features
+    - _Requirements: 45.1_
+
+- [ ] 112. Performance and final testing
+  - [ ] 112.1 Run load tests against NAS/local deployment
+    - Verify acceptable response times on target hardware
+    - Document performance characteristics
+    - _Requirements: 28.1, 28.2_
+  
+  - [ ] 112.2 Run full E2E suite
+    - Verify all critical flows work end-to-end
+    - Fix any regressions
+    - _Requirements: 50.7_
+  
+  - [ ] 112.3 Security final check
+    - Run mix_audit and sobelow
+    - Verify no secrets in repo
+    - Check OWASP Top 10 compliance
+    - _Requirements: 70.2, 70.3_
+
+- [ ] 113. Documentation for TFG
+  - [ ] 113.1 Create architecture diagrams
+    - System context diagram
+    - Container diagram
+    - Component diagram (C4 model)
+    - Deployment diagram (local/NAS/AWS)
+    - _Requirements: 34.1_
+  
+  - [ ] 113.2 Write technical report sections
+    - Technology justification
+    - Architecture decisions (ADRs)
+    - Security model explanation
+    - Performance analysis
+    - _Requirements: 34.1_
+  
+  - [ ] 113.3 Create presentation materials
+    - Slides with screenshots
+    - Live demo preparation
+    - Backup video recording of demo
+    - _Requirements: 34.1_
+
+- [ ] 114. Final checkpoint — TFG demo ready
+  - All apps functional and polished
+  - Demo data looks professional
+  - Deployment works on target environment (local or NAS)
+  - Documentation complete for academic submission
+  - Presentation materials ready

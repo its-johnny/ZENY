@@ -4030,3 +4030,325 @@ Key architectural decisions:
 
 The system is designed to meet the performance targets of <300ms p99 response time and 50,000 concurrent users through careful caching, database optimization, and horizontal scaling capabilities.
 
+
+
+---
+
+## Extended Design (TFG Demo Completion)
+
+This section covers the design for Requirements 76–91 and Phases 12–17 in `tasks.md`. It builds on every earlier component and does not replace any of the Core Platform Foundation design decisions above.
+
+### Scope and Guiding Principles
+
+- Demo-grade, not hyperscale: Phase 12–17 design choices favor simplicity and easy local/NAS operation over multi-region resilience.
+- No schema churn for already-deployed tables: new concerns (tickets, scans) add new tables, they do not reshape existing ones.
+- Security, audit, i18n, and observability guarantees from Requirements 1–75 still apply. Every new mutation is covered by audit logs and rate limits.
+- Feature flags gate heavy integrations (Stripe, push) so the platform keeps booting when credentials are missing.
+
+### Phase 12 — Technical Debt Hardening
+
+**Coverage closure (Req 76.1, 76.2)**
+
+- Target modules: `Zeny.Events.*`, `Zeny.Search.*`, `Zeny.Webhooks.*`, `Zeny.GracefulDegradation`.
+- Tests use existing `DataCase` and `ConnCase` helpers; property tests reuse `StreamData` generators.
+- CI gate: `mix coveralls.post --min-coverage 80` blocks merges when coverage drops, enforced in `.github/workflows/api.yml`.
+
+**GraphQL limits (Req 76.3, 76.4)**
+
+- Module `ZenyWeb.Schema.Limits` wraps Absinthe's pipeline:
+  - Depth check via `Absinthe.Phase.Document.Complexity.Analysis` + custom `Phase.Document.Depth` with `max_depth: 10`.
+  - Complexity budget of 200 points configured through `Absinthe.Middleware.Complexity`.
+  - Connections cost 10 points per level; collection filters add 1 point; scalars are free.
+- Violations short-circuit before resolvers and return `%{code: "QUERY_TOO_COMPLEX", message: ...}`.
+
+**ForceSSL in tests (Req 76.5)**
+
+- `config/test.exs` sets `config :zeny, ZenyWeb.Endpoint, force_ssl: false`.
+- `ZenyWeb.Plugs.ForceSSL` honors `Application.get_env(:zeny, :force_ssl?, true)` at runtime.
+
+**Missing resolvers (Req 76.6)**
+
+- `ZenyWeb.Resolvers.CompanyResolver.my_company/2`: returns the first `UserCompanyRole` company for the current user with `COMPANY_ADMIN` preferred over `MANAGER`.
+- `ZenyWeb.Resolvers.EventResolver.my_company_events/2`: reuses the existing events query with an implicit filter on the caller's company roles; supports cursor pagination.
+- Both resolvers require authentication and emit an audit entry on access for backoffice parity.
+
+### Phase 13 — Internationalization
+
+**Backend (Req 77)**
+
+- `Zeny.Gettext` configured with `es` as default and `en` as fallback alternative.
+- `ZenyWeb.Plugs.Locale` resolves the request locale in order: authenticated user preference → `Accept-Language` header → default.
+- Absinthe middleware `ZenyWeb.Middleware.Locale` reads the Plug locale and stores it in the resolution context so resolvers can call `Gettext.with_locale/3`.
+- Email templates move from static HEEx to `Phoenix.Template` per locale: `priv/gettext/<locale>/LC_MESSAGES/emails.po` + `templates/emails/<name>.<locale>.html.heex`.
+
+**Frontend (Req 78)**
+
+- Web and Backoffice: `next-intl` with route group `[locale]/` and locale-aware middleware. Translation catalogs live in `apps/<app>/messages/{es,en}.json`.
+- Mobile: `i18next` with `expo-localization`. Catalogs live in `apps/<app>/src/i18n/{es,en}.json` bundled at build time.
+- Language switcher component lives in `@zeny/ui`, wired to the user profile through a shared `useLocale()` hook from `@zeny/api-client`.
+- Missing-key fallback: all apps log a `console.warn` in development when a key resolves via fallback; production strips the warning.
+
+**Translation delivery pipeline**
+
+- A `mix gettext.extract --merge` task in CI keeps `.pot` files up to date.
+- A `pnpm i18n:extract` script (using `@formatjs/cli`) keeps web/backoffice catalogs in sync.
+- Mobile catalogs are maintained manually (small enough footprint) with a lint rule that fails the build when a catalog is missing an English or Spanish key.
+
+### Phase 14 — Deployment
+
+**Local (Req 79)**
+
+- `scripts/start-local.sh` boots `docker compose up -d` for data stores then spawns API, web, backoffice, and Expo in parallel (concurrently on POSIX, `Start-Process` on Windows).
+- `docker-compose.local-prod.yml` builds production-style multi-stage images:
+  - `apps/api/Dockerfile`: elixir:1.15 → alpine release
+  - `apps/web/Dockerfile`: node:20 → `next build` → `next start` with `output: "standalone"`
+  - `apps/backoffice/Dockerfile`: same pattern as web
+- Demo seed: `priv/repo/seeds/demo.exs` orchestrates deterministic factories from `Zeny.Factory` and downloads sample imagery lazily into the storage adapter.
+
+**NAS (Req 80)**
+
+```
+┌────────────────────────────┐
+│ Home router (port 80/443)  │
+└──────────────┬─────────────┘
+               │
+        ┌──────▼──────┐
+        │ Traefik v3  │◄── Let's Encrypt (HTTP-01)
+        └──────┬──────┘
+               │
+   ┌───────────┼──────────────┐
+   ▼           ▼              ▼
+ api:4000  web:3000      backoffice:3001
+   │            │              │
+   ▼            ▼              ▼
+ postgres   redis         meilisearch
+   │            │              │
+   └──────┬─────┴────────┬─────┘
+          ▼              ▼
+       /volumes/postgres  /volumes/uploads
+```
+
+- Traefik static config: `infrastructure/nas/traefik.yml` with ACME email from env.
+- Nightly backup: `infrastructure/nas/backup.sh` runs `pg_dumpall | age --passphrase` into `/volumes/backups` with a 14-day rotation.
+- Deploy script: `scripts/deploy-nas.sh` SSHes over a configured `NAS_HOST`, `rsync`s the compose file, pulls the latest `ghcr.io/.../zeny-*` images, and performs a rolling `docker compose up -d`.
+
+**AWS (Req 81)**
+
+- Full EKS stack unchanged; the cost estimator script `infrastructure/docs/aws-cost-estimate.md` captures monthly totals by size.
+- Lightweight alternative: Terraform module `infrastructure/terraform/modules/single-ec2` provisions one EC2 + optional RDS + optional ElastiCache, reusing the NAS compose file as user-data.
+- Decision matrix: local (free) → NAS (hardware only) → single EC2 (~$40/mo) → full EKS (~$400/mo).
+- Rotation Lambda placeholder is guarded by `enable_secret_rotation = false` in `staging.tfvars`/`demo.tfvars`.
+
+### Phase 15 — Frontend Completion
+
+**Web (Req 82)**
+
+- New route tree:
+  - `app/(public)/page.tsx` — landing
+  - `app/(public)/events/[id]/page.tsx` — event detail with ticket CTA
+  - `app/(dashboard)/me/page.tsx` — user dashboard
+- Theme provider lives in `@zeny/ui/theme` and hydrates from a cookie set by the middleware to avoid FOUC.
+- Skeleton components come from `@zeny/ui` (`Skeleton`, `SkeletonList`, `SkeletonCard`).
+- Toast system uses `sonner`, wrapped in `@zeny/ui` so both web and backoffice share the same API.
+
+**Consumer mobile (Req 83)**
+
+- OAuth handled by `expo-auth-session/providers/google` and a custom Apple Sign-In provider; tokens are exchanged with the API's existing `loginWithOAuth` mutation.
+- Marketplace screen uses `FlashList` for horizontal sections and a virtualized category list.
+- Artist/organizer profile reuses `myCompany` resolver data shape but with public-facing fields only.
+- Skeletons: `react-native-reanimated` powered shimmer in `@zeny/ui/native`.
+- Deep links registered via `expo-router` `useLinking` config with `zeny://event/:id`, `zeny://ticket/:id`, `zeny://artist/:id`, and matching HTTPS intents.
+
+**Manager mobile (Req 84)**
+
+- Venue picker: new `VenueCombobox` component driven by the venues GraphQL query with client-side fuzzy search via `fuse.js`.
+- Stats screen reads from a new `eventStats` resolver that returns zeros when the tickets domain has no data yet.
+- Dashboard: a react-native stack of cards built from `@zeny/ui/native` primitives.
+
+**Backoffice (Req 85)**
+
+- Charts via `recharts`, wrapped in server components when possible and hydrated lazily.
+- Bulk actions open a confirmation drawer; the API exposes `bulkAssignRole`, `bulkUpdateEventVisibility` mutations that accept arrays of IDs (≤ 500) and enqueue background jobs for larger sets.
+- CSV exports built by `NimbleCSV` in the API and streamed via a signed URL.
+
+### Phase 16 — Ticket Domain
+
+**Data model**
+
+```mermaid
+erDiagram
+    events ||--o{ ticket_types : "offers"
+    ticket_types ||--o{ tickets : "instantiates"
+    orders ||--o{ tickets : "contains"
+    users ||--o{ orders : "places"
+
+    ticket_types {
+        uuid id PK
+        uuid event_id FK
+        string name
+        text description
+        integer price_cents
+        string currency
+        integer quantity
+        integer sold_count
+        timestamptz sale_start
+        timestamptz sale_end
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    orders {
+        uuid id PK
+        uuid user_id FK
+        uuid event_id FK
+        integer total_cents
+        string currency
+        string status
+        string payment_provider
+        string payment_id
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    tickets {
+        uuid id PK
+        uuid ticket_type_id FK
+        uuid order_id FK
+        uuid user_id FK
+        string status
+        string qr_code_hash
+        text totp_secret_encrypted
+        timestamptz reserved_until
+        timestamptz validated_at
+        uuid validated_by
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+- Prices stored in integer cents to avoid floating math; `price_cents ≥ 0`, `quantity > 0`, `sale_start < sale_end` enforced via check constraints.
+- `tickets.status` ∈ {pending, active, used, cancelled, refunded}; transitions encoded in `Zeny.Tickets.Policy`.
+- `tickets.reserved_until` drives the 15-minute reservation window.
+
+**Context modules**
+
+- `Zeny.TicketTypes`: CRUD, guarded by company role checks.
+- `Zeny.Orders`: purchase orchestration, integrates with `Zeny.Payments.Stripe`.
+- `Zeny.Tickets`: activation, cancellation, QR generation, scan surface.
+- `Zeny.Payments.Stripe`: PaymentIntent creation, idempotency keys (`order:<id>`), webhook handlers reusing the existing verification plug.
+
+**Purchase sequence**
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API
+    participant DB
+    participant Stripe
+    participant Oban
+
+    Client->>API: purchaseTickets(input)
+    API->>DB: BEGIN; SELECT FOR UPDATE ticket_type
+    API->>DB: INSERT order (pending), INSERT tickets (pending, reserved_until)
+    API->>Stripe: CreatePaymentIntent(amount, idempotency)
+    Stripe-->>API: client_secret
+    API-->>Client: {order, clientSecret}
+
+    Client->>Stripe: confirmCardPayment(clientSecret)
+    Stripe-->>Client: success / failure
+
+    Stripe->>API: webhook payment_intent.succeeded
+    API->>DB: UPDATE order=paid, tickets=active
+    API->>Oban: EnqueueTicketConfirmationEmail
+    API-->>Stripe: 200 OK
+```
+
+- On `payment_intent.payment_failed` or reservation expiry Oban job, order goes to `failed` and inventory is released.
+- Ticket PDFs generated by `Zeny.Tickets.Pdf` (using `chromic_pdf`) and attached to the confirmation email.
+
+### Phase 16 — Scanner Subsystem (continued)
+
+**TOTP QR payload**
+
+- QR payload: `v1.<ticket_id>.<totp_code>.<device_hint>` base32-encoded.
+- TOTP secret stored encrypted at rest (`Zeny.Vault`), decrypted only inside `packages/totp` runtime.
+- Scanner accepts ±1 time step to tolerate clock drift.
+
+**Online scan flow**
+
+```mermaid
+sequenceDiagram
+    participant Scanner
+    participant API
+    participant DB
+    participant Channel as PubSub
+
+    Scanner->>API: scanTicket(qr, scanner_session_id)
+    API->>DB: lookup ticket, verify TOTP
+    alt valid
+        API->>DB: UPDATE ticket SET status='used', validated_at=now()
+        API->>Channel: broadcast({event_id, ticket_id, :used})
+        API-->>Scanner: {:ok, :valid}
+    else already used
+        API-->>Scanner: {:error, :already_used}
+    else invalid
+        API-->>Scanner: {:error, :invalid}
+    end
+```
+
+**Offline scan flow**
+
+- Before the event, the Manager_App calls `downloadTicketHashes(event_id)` and receives an encrypted bundle.
+- Bundle stored with AES-256-GCM in SecureStore; the key is generated per device.
+- Offline validation compares the decoded QR hash against the bundle and marks the scan `queued`.
+- When online, `syncScans(mutations)` submits queued scans; server uses `first(validated_at)` as the authoritative resolution.
+
+**Revocation broadcast**
+
+- `ZenyWeb.ScannerChannel` topic: `scanner:event:<event_id>`.
+- Revocations publish `%{ticket_id: id, reason: :revoked}`; connected scanners update their local cache. Offline scanners pick up the update on next sync.
+
+### Phase 17 — Demo Polish
+
+- Demo data seed deterministic through a shared `:rand.seed/1` call so screenshots remain stable for the TFG defense.
+- Push notifications implemented with `expo-notifications`; feature flag `push_enabled?` allows running the demo without Expo credentials.
+- Open Graph metadata generated server-side in Next.js `generateMetadata` functions, driven by the event payload.
+- Onboarding flow stored in `apps/mobile-user/src/onboarding/`, gated by an AsyncStorage boolean.
+- TFG artifacts stored under `docs/tfg/`:
+  - `docs/tfg/c4/` for C4 diagrams (PlantUML sources + rendered SVGs)
+  - `docs/tfg/report/` Markdown chapters for the written report
+  - `docs/tfg/slides/` presentation source (Marp)
+  - `docs/tfg/video/` for the backup demo recording
+
+### Cross-Cutting Concerns
+
+**Security**
+
+- Every new mutation (`purchaseTickets`, `scanTicket`, `bulkAssignRole`, `bulkUpdateEventVisibility`, `setLanguage`) is subject to the existing RBAC middleware, audit logging, and rate limits.
+- Stripe secrets are managed through `Zeny.Secrets` and never logged; ticket TOTP secrets use the same vault backend.
+
+**Observability**
+
+- New telemetry events: `[:zeny, :tickets, :purchase]`, `[:zeny, :tickets, :reservation_expired]`, `[:zeny, :scan, :attempt]`, `[:zeny, :scan, :synced]`, `[:zeny, :i18n, :missing_key]`.
+- Grafana dashboard `zeny-demo.json` overlays ticket sales, scan throughput, and i18n cache miss rate for the TFG demo.
+
+**Testing Strategy**
+
+- Unit tests for every new context module.
+- Property tests for: TOTP verification (drift tolerance), ticket state machine transitions, scan conflict resolution, locale fallback, cache eviction after sync.
+- Integration tests through `ConnCase` cover end-to-end purchase, scan, revocation, and locale resolution.
+- Playwright coverage extended with at least one flow per new user-facing feature; mobile coverage handled by `maestro` flows where feasible, otherwise exercised manually against the demo environment.
+
+### Success Criteria (Extended)
+
+The TFG demo is complete when:
+
+1. All tasks in Phases 12–17 are checked in `tasks.md`.
+2. API coverage ≥ 80% with critical-path modules ≥ 90%.
+3. GraphQL depth and complexity limits reject out-of-budget queries.
+4. Web, backoffice, consumer, and manager apps fully render in ES and EN with a working switcher.
+5. Local, NAS, and AWS deployment paths are documented and at least one (local or NAS) is reproducibly usable.
+6. A consumer can buy a ticket end-to-end on the demo environment.
+7. A manager can scan a ticket online and offline, and revocations propagate to online scanners within one second.
+8. C4 diagrams, technical report, and presentation materials are committed and reviewed.
