@@ -199,6 +199,11 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - `@zeny/ui` uses `"moduleResolution": "bundler"` in tsconfig - requires a bundler (Next.js, Vite, Metro) to consume. Not suitable for direct Node.js require.
 - `@zeny/ui` Form components are minimal wrappers - consuming apps wire `react-hook-form` themselves. `FormField` is a passthrough; full RHF integration (Controller, useFormContext) must be added in the consuming app.
 - Run `npm install` from workspace root before typechecking packages - peer deps (react, react-dom) must be resolved.
+- **ESLint 9 flat config** — root `eslint.config.mjs` replaces legacy `.eslintrc.*`. All lint commands use `eslint .` (no `--ext`).
+- **Apollo Client 4 imports** — hooks come from `@apollo/client/react`, not `@apollo/client`. `MockedProvider` was removed; use `MockLink` + `ApolloProvider` for tests.
+- **Next.js 16 async cookies** — `cookies()` returns a Promise; must `await` before `.get()`/`.set()`/`.delete()`.
+- **React Native 0.85 jest preset** — `jest-expo` delegates to `@react-native/jest-preset`. Install explicitly as devDependency.
+- **expo-file-system 55+** — `EncodingType.Base64` enum removed; use string literal `'base64'`.
 
 ---
 
