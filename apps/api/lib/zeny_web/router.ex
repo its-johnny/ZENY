@@ -13,6 +13,7 @@ defmodule ZenyWeb.Router do
     plug ZenyWeb.Plugs.SentryContext
     plug ZenyWeb.Plugs.RequestValidator
     plug ZenyWeb.Plugs.SuspiciousActivityMonitor
+    plug ZenyWeb.Plugs.Idempotency
     plug ZenyWeb.Plugs.GraphQLContext
 
     plug ZenyWeb.Plugs.RateLimit,

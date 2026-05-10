@@ -5,7 +5,7 @@ defmodule Zeny.Events.Event do
   @moduledoc """
   Ecto schema and changesets for the events table.
 
-  Requirements: 12.1, 12.2, 12.3, 12.5, 13.1, 13.3, 13.4
+  Requirements: 12.1, 12.2, 12.3, 12.5, 13.1, 13.3, 13.4, 63.1, 63.2, 63.6
   """
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -21,6 +21,7 @@ defmodule Zeny.Events.Event do
     field :tags, {:array, :string}, default: []
     field :start_date, :utc_datetime
     field :end_date, :utc_datetime
+    field :timezone, :string, default: "Europe/Madrid"
     field :visibility, :string, default: "draft"
     field :metadata, :map, default: %{}
 
@@ -42,6 +43,7 @@ defmodule Zeny.Events.Event do
       :tags,
       :start_date,
       :end_date,
+      :timezone,
       :visibility,
       :metadata
     ])
@@ -51,6 +53,7 @@ defmodule Zeny.Events.Event do
     |> validate_inclusion(:category, @valid_categories,
       message: "must be one of: #{Enum.join(@valid_categories, ", ")}"
     )
+    |> validate_timezone()
     |> validate_date_range()
     |> put_default_visibility()
     |> foreign_key_constraint(:company_id)
@@ -68,12 +71,14 @@ defmodule Zeny.Events.Event do
       :tags,
       :start_date,
       :end_date,
+      :timezone,
       :metadata
     ])
     |> validate_length(:title, min: 1, max: 255)
     |> validate_inclusion(:category, @valid_categories,
       message: "must be one of: #{Enum.join(@valid_categories, ", ")}"
     )
+    |> validate_timezone()
     |> validate_date_range()
     |> foreign_key_constraint(:venue_id)
   end
@@ -105,6 +110,20 @@ defmodule Zeny.Events.Event do
     case get_field(changeset, :visibility) do
       nil -> put_change(changeset, :visibility, "draft")
       _ -> changeset
+    end
+  end
+
+  defp validate_timezone(changeset) do
+    case get_change(changeset, :timezone) do
+      nil ->
+        changeset
+
+      timezone ->
+        if Zeny.Timezone.valid_timezone?(timezone) do
+          changeset
+        else
+          add_error(changeset, :timezone, "is not a valid IANA timezone identifier")
+        end
     end
   end
 end

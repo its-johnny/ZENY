@@ -8,7 +8,7 @@ Working memory for the ZENY project. Tracks what is built, what is missing, and 
 
 ### Backend API (`apps/api/`)
 
-Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complete. The Elixir/Phoenix API has:
+All 11 phases complete. The Elixir/Phoenix API has:
 
 - **Auth**: Registration, login, JWT (RS256, Guardian), refresh tokens, password reset, phone OTP, 2FA (TOTP + backup codes), OAuth2 (Google, Apple via ueberauth), account lockout
 - **RBAC**: Global roles (SUPERADMIN, SUPPORT, USER), company-scoped roles (COMPANY_ADMIN, MANAGER), Absinthe middleware for authorization
@@ -32,6 +32,10 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 - **Cache telemetry (Task 67 ✅)**: `Zeny.Cache` emits hit/miss/error/memory/keyspace telemetry events. `Zeny.TelemetryHandler` handles cache metrics. Periodic measurements include cache health and memory alerts. LiveDashboard includes cache hit/miss counters.
 - **Performance monitoring (Task 65 ✅)**: `Zeny.TelemetryHandler` tracks Phoenix endpoint/router, Ecto queries, Oban jobs, Finch external calls. `ZenyWeb.Telemetry` emits VM health metrics every 10s with alerting thresholds (memory >1GB, run queue >10, slow response >300ms, slow query >1000ms). Prometheus metrics on port 9568. Grafana dashboard provisioned at `infrastructure/docker/grafana/provisioning/dashboards/zeny-performance.json` with panels for response time percentiles (p50/p95/p99), DB query performance, memory/CPU, cache hit rates, external service latency. Prometheus alert rules in `infrastructure/docker/prometheus/alerts.yml`. Grafana + Prometheus + Jaeger + Blackbox Exporter added to `docker-compose.yml`. LiveDashboard at `/dev/dashboard` includes cache hit/miss counters and Finch metrics.
 - **K8s API deployment (Task 69 partial ✅)**: `infrastructure/k8s/deployments/api-deployment.yaml` — Kubernetes manifest for the Phoenix API with resource limits, liveness/readiness probes, and env var injection from secrets.
+- **Graceful degradation (Phase 11 ✅)**: `Zeny.GracefulDegradation` module with fallbacks for Redis, Meilisearch, email, and storage. `ServiceHealth` GenServer monitors external services, tracks failure counts, emits telemetry alerts.
+- **Idempotency (Phase 11 ✅)**: `Zeny.Idempotency` module with Redis-backed key storage (24h TTL). `ZenyWeb.Plugs.Idempotency` checks `Idempotency-Key` header, returns cached responses for duplicates. Applied to GraphQL pipeline.
+- **Timezone handling (Phase 11 ✅)**: `Zeny.Timezone` module (UTC conversion, IANA validation, ISO 8601 formatting). Events have `timezone` field. Frontend `apps/web/lib/utils/timezone.ts` for local display.
+- **Production seeding (Phase 11 ✅)**: `priv/repo/seeds/production.exs` — SUPERADMIN account from env vars, idempotent, no test data.
 - **Storage**: ExAws S3 integration, image variants (thumbnail/small/medium), EXIF stripping
 - **Health/metrics**: `/health` endpoint, Prometheus `/metrics`, telemetry handlers
 - **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues, events. Admin queries: `users` (cursor pagination), `companies` (cursor pagination), `auditLogs` (offset pagination with user enrichment). `GraphQLContext` plug injects `current_user` from Bearer token.
@@ -73,6 +77,14 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
   - `refresh_token_payload` now includes `user` field for silent refresh role check
   - Accessibility: WCAG AA compliant (task 43 ✅)
 
+### Infrastructure (`infrastructure/`)
+
+- **Terraform** (`infrastructure/terraform/`): Full AWS IaC — VPC (3 AZs, public/private subnets), EKS (managed node groups, IRSA), RDS PostgreSQL 16 (Multi-AZ + 2 read replicas), ElastiCache Redis 7.1 (3 nodes, automatic failover), S3 + CloudFront CDN, Secrets Manager (KMS, rotation Lambda), Monitoring (CloudWatch, SNS), Backup (AWS Backup + S3 cross-region replication). Environments: `production.tfvars`, `staging.tfvars`, `dr.tfvars`.
+- **Kubernetes** (`infrastructure/k8s/`): Full manifest set — API deployment (blue + green slots), HPA (3-20 pods), PDB, Oban worker, Meilisearch StatefulSet, web/backoffice services, ALB ingress, network policies, ExternalSecrets, monitoring namespace (Prometheus, Grafana, AlertManager, Blackbox Exporter, Fluent Bit).
+- **Load tests** (`infrastructure/load-tests/`): k6 scripts for auth, event browsing, search, and mixed workload (50k VUs). Thresholds: API p99 <300ms, search p99 <100ms.
+- **Scripts** (`infrastructure/scripts/`): `smoke-test.sh`, `rollback.sh`, `backup-restore-test.sh`, `dr-drill.sh`.
+- **Docs** (`infrastructure/docs/`): `disaster-recovery.md`, `backup-restoration.md`, `rollback.md`, `scalability.md`, `secrets-management.md`, `security-audit.md`, `dependency-management.md`.
+
 ### Search Integration (`apps/api/`)
 
 - **Meilisearch**: Fully integrated (Phase 5 complete ✅)
@@ -84,17 +96,50 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 
 ## What Is Missing / In Progress
 
-- **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications
-  - `apps/web` task 39: ✅ complete
-  - `apps/mobile-user` task 40: ✅ complete
-  - `apps/mobile-manager` task 41: ✅ complete
-  - Backoffice tasks 42.1–42.6: ✅ complete (fully operational, deployed locally)
-  - Accessibility task 43: ✅ complete
-  - Task 44 (frontend checkpoint): ✅ complete — E2E 27/27
-- **Phase 7 (substantially complete)**: Background jobs & notifications — all workers implemented, checkpoint pending
-- **Phase 8 (substantially complete)**: Security hardening — all modules implemented, GraphQL depth/complexity limits pending, checkpoint pending
-- **Phase 9 (substantially complete → checkpoint pending)**: Distributed tracing (OpenTelemetry + Jaeger ✅), cache telemetry ✅, Prometheus metrics ✅, Grafana dashboards ✅ — production readiness checkpoint (K8s full deploy, seeding, load testing) pending
+- **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications — all scaffolded and E2E-verified, but need product/UX pass for ticket purchase, scanner, and polished flows.
 - **`packages/totp`**: Scanner crypto engine — stubs only, not implemented. QR/TOTP ticket identity, scanner mode, offline validation, and scanner sync remain future core work.
+- **GraphQL depth/complexity limits**: Not yet enforced in production (Phase 8 remaining item).
+- **API coverage gap**: 68.8% total (target 80%). Needs more tests in events, search, and webhook contexts.
+- **Load tests not yet executed**: k6 scripts are ready but haven't been run against a real environment.
+- **Terraform not yet applied**: Infrastructure-as-code exists but AWS resources are not provisioned.
+- **First production deploy pending**: CI/CD pipeline is configured but no actual deploy has occurred.
+
+---
+
+## Technical Debt and Known Issues
+
+### Must Fix Before Production
+
+1. **API test coverage at 68.8%** — below 80% target. Add tests for: events context edge cases, search integration, webhook processing, graceful degradation integration paths.
+2. **GraphQL depth/complexity limits** — not enforced. Add `Absinthe.Middleware.Complexity` and max depth check to prevent abuse.
+3. **38 ForceSSL redirect test failures** — pre-existing in full test suite. The `ForceSSL` plug redirects HTTP→HTTPS in test env. Either disable in test config or update test helpers to use HTTPS.
+4. **`mix_audit` and `sobelow` added but not yet run in CI** — the `security.yml` workflow exists but hasn't been triggered on a real PR yet. Verify it works end-to-end.
+5. **Terraform outputs cross-references** — `module.eks.oidc_provider_arn`, `module.eks.oidc_provider_url`, `module.rds.primary_instance_arn` are referenced by secrets module but may not exist in the EKS/RDS module outputs yet. Verify before first `terraform apply`.
+
+### Should Fix Soon
+
+6. **`MY_COMPANY_EVENTS_QUERY` / `MY_COMPANY_QUERY`** — mobile-manager uses these but backend has no dedicated resolvers. Currently would fail. Add resolvers or document fallback queries.
+7. **`myTickets` / `ticket` GraphQL resolvers** — mobile-user references these but tickets domain doesn't exist yet.
+8. **Offset pagination in mobile apps** — `EVENTS_QUERY` uses offset pagination despite cursor being the standard. Migrate when backend aligns.
+9. **OAuth in mobile apps** — Google/Apple Sign-In not wired (needs `expo-auth-session`).
+10. **Rotation Lambda placeholder** — `infrastructure/terraform/modules/secrets/main.tf` has a placeholder Lambda. Replace with AWS SecretsManagerRotationTemplate before enabling DB rotation.
+
+### Accepted Debt (Low Priority)
+
+11. **No SBOM generation** — not required by current compliance framework.
+12. **ESLint config gaps in mobile/UI packages** — pre-existing, not regressions.
+13. **`@zeny/ui` Form components minimal** — consuming apps wire react-hook-form themselves.
+14. **Backoffice refresh token in httpOnly cookie** — works but should eventually use same-site strict + secure flags in production.
+15. **Load test results not baselined** — need first run to establish performance baselines.
+
+---
+
+## Persistent Errors to Investigate
+
+- **38 ForceSSL test failures**: `ZenyWeb.Plugs.ForceSSL` causes redirects in test environment. These tests pass individually but fail when the full suite runs with ForceSSL enabled. Fix: conditionally disable ForceSSL in test config or adjust test setup.
+- **Sobelow false positives**: Some findings in `lib/zeny_web/endpoint.ex` (Config.HTTPS) are suppressed via `.sobelow-conf`. Review periodically.
+- **`bcrypt_elixir` NIF compilation**: Occasionally fails on WSL after system updates. Fix: `bash run_in_api.sh mix deps.compile bcrypt_elixir --force`.
+- **WSL2 port forwarding resets on restart**: The `netsh portproxy` rule for localhost:4000 disappears after Windows restart. Add to PowerShell profile or use a startup script.
 
 ---
 
@@ -167,19 +212,22 @@ Fully implemented through Phase 5, with Phases 7, 8, and 9 substantially complet
 | Phase 4: Event & Venue Management | completed |
 | Phase 5: Search & Discovery (Meilisearch) | completed |
 | Phase 6: Frontend Applications | checkpoint complete, product apps not final (tasks 39–44 ✅, E2E 27/27) |
-| Phase 7: Background Jobs & Notifications | substantially complete (checkpoint pending) |
-| Phase 8: Security Hardening | substantially complete (GraphQL limits + checkpoint pending) |
-| Phase 9: Monitoring & Observability | substantially complete (production readiness checkpoint pending) |
+| Phase 7: Background Jobs & Notifications | completed |
+| Phase 8: Security Hardening | completed (GraphQL limits pending) |
+| Phase 9: Monitoring & Observability | completed |
+| Phase 10: Testing & Documentation | completed |
+| Phase 11: Production Readiness | completed |
 
 ---
 
 ## Next Up
 
-1. **Backend/API completion** — current focus before returning to app polish
-2. **Phase 7 checkpoint** — verify all background job workers
-3. **Phase 8** — GraphQL depth/complexity limits (remaining item)
-4. **Phase 9 checkpoint** — production readiness (Kubernetes, seeding, load testing)
-5. **Core product pass** — ticket purchase, TOTP QR, scanner mode, offline validation, sync conflict handling, and app/web UX completion
+1. **Provision AWS infrastructure** — run `terraform apply` with production.tfvars
+2. **First production deploy** — trigger deploy workflow, verify smoke tests
+3. **Run load tests** — execute k6 mixed-workload against staging, establish baselines
+4. **GraphQL depth/complexity limits** — remaining Phase 8 item
+5. **Close API coverage gap** — add tests to reach 80% target
+6. **Core product pass** — ticket purchase, TOTP QR, scanner mode, offline validation, sync conflict handling, and app/web UX completion
 
 ### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth

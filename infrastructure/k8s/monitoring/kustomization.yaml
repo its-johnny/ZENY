@@ -1,0 +1,25 @@
+# Kustomize base for ZENY Monitoring stack
+# Apply with: kubectl apply -k infrastructure/k8s/monitoring/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+resources:
+  - namespace.yaml
+  - prometheus-config.yaml
+  - prometheus-rules.yaml
+  - prometheus-deployment.yaml
+  - alertmanager-config.yaml
+  - alertmanager-deployment.yaml
+  - grafana-config.yaml
+  - grafana-deployment.yaml
+  - grafana-dashboard.yaml
+  - blackbox-exporter.yaml
+  - fluent-bit.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: zeny
+      app.kubernetes.io/managed-by: kustomize
+      app.kubernetes.io/component: monitoring

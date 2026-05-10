@@ -1,0 +1,62 @@
+# Kubernetes Deployment for ZENY Oban Workers
+# Separate pods for background job processing (email, SMS, image processing, etc.)
+# Requirements: 52.4
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zeny-oban-worker
+  namespace: zeny
+  labels:
+    app: zeny-oban-worker
+    component: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: zeny-oban-worker
+  template:
+    metadata:
+      labels:
+        app: zeny-oban-worker
+        component: worker
+    spec:
+      containers:
+        - name: worker
+          image: zeny/api:latest
+          imagePullPolicy: Always
+          # Workers run the same release but with OBAN_QUEUES configured
+          # to only process background jobs (no HTTP traffic).
+          command: ["/app/bin/zeny"]
+          args: ["start"]
+          env:
+            - name: OBAN_ROLE
+              value: "worker"
+            - name: PHX_SERVER
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: zeny-api-config
+            - secretRef:
+                name: zeny-api-secrets
+
+          # Workers don't serve HTTP, but we still check process health
+          livenessProbe:
+            exec:
+              command:
+                - /app/bin/zeny
+                - rpc
+                - "IO.puts(:ok)"
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+      terminationGracePeriodSeconds: 60 # Allow in-flight jobs to complete
