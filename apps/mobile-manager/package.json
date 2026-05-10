@@ -13,7 +13,7 @@
     "test:coverage": "jest --coverage --passWithNoTests"
   },
   "dependencies": {
-    "@apollo/client": "^3.12.8",
+    "@apollo/client": "^4.1.9",
     "@expo/vector-icons": "^14.0.0",
     "@hookform/resolvers": "^3.9.1",
     "@zeny/api-client": "*",
