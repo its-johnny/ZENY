@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@apollo/client": "^3.12.8",
+    "@apollo/client": "^4.1.9",
     "graphql": "^16.10.0"
   },
   "devDependencies": {
