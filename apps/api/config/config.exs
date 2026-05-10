@@ -31,6 +31,9 @@ config :logger, :console,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Suppress Tesla deprecated builder warning (transitive dep via ex_aws/swoosh)
+config :tesla, disable_deprecated_builder_warning: true
+
 # Configure Guardian for JWT authentication with RS256
 # RSA keys are loaded from environment variables (PEM format) or priv/keys/ in dev
 config :zeny, Zeny.Auth.Guardian,

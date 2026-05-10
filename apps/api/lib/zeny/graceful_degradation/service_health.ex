@@ -71,19 +71,19 @@ defmodule Zeny.GracefulDegradation.ServiceHealth do
   @spec status() :: %{atom() => :healthy | :degraded | :unhealthy}
   def status do
     if :ets.whereis(@table) != :undefined do
-      @services
-      |> Enum.map(fn service ->
-        case :ets.lookup(@table, service) do
-          [{^service, state}] -> {service, state.status}
-          [] -> {service, :healthy}
-        end
-      end)
-      |> Map.new()
+      @services |> Enum.map(&lookup_service_status/1) |> Map.new()
     else
       @services |> Enum.map(&{&1, :unknown}) |> Map.new()
     end
   catch
     :error, :badarg -> @services |> Enum.map(&{&1, :unknown}) |> Map.new()
+  end
+
+  defp lookup_service_status(service) do
+    case :ets.lookup(@table, service) do
+      [{^service, state}] -> {service, state.status}
+      [] -> {service, :healthy}
+    end
   end
 
   @doc """
