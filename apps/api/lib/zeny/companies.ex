@@ -355,6 +355,21 @@ defmodule Zeny.Companies do
     end
   end
 
+  @doc """
+  Lists all managers (user_company_roles) for a company, preloading the user.
+
+  Returns a list of `%UserCompanyRole{}` structs with `:user` preloaded.
+  """
+  @spec list_company_managers(binary()) :: [UserCompanyRole.t()]
+  def list_company_managers(company_id) do
+    Repo.all(
+      from r in UserCompanyRole,
+        where: r.company_id == ^company_id,
+        preload: [:user],
+        order_by: [asc: r.created_at]
+    )
+  end
+
   @doc "Returns an invitation by ID, or nil if not found."
   def get_invitation(id), do: Repo.get(Invitation, id)
 

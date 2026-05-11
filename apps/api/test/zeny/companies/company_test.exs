@@ -255,4 +255,56 @@ defmodule Zeny.Companies.CompanyTest do
       assert cs.errors[:contact_email]
     end
   end
+
+  # ---------------------------------------------------------------------------
+  # list_company_managers/1 — Requirements 35.2
+  # ---------------------------------------------------------------------------
+
+  describe "list_company_managers/1" do
+    test "returns empty list for a company with no additional managers" do
+      user = create_user()
+      %{company: company} = create_company_for(user)
+
+      # The creator is COMPANY_ADMIN — should appear in the list
+      managers = Companies.list_company_managers(company.id)
+      assert length(managers) == 1
+      assert hd(managers).user_id == user.id
+    end
+
+    test "returns all role assignments with preloaded user" do
+      owner = create_user()
+      manager_user = create_user()
+      %{company: company} = create_company_for(owner)
+      {:ok, _} = Companies.assign_role(manager_user.id, company.id, "MANAGER")
+
+      managers = Companies.list_company_managers(company.id)
+      assert length(managers) == 2
+
+      user_ids = Enum.map(managers, & &1.user_id)
+      assert owner.id in user_ids
+      assert manager_user.id in user_ids
+    end
+
+    test "each result has user preloaded with id, email, username" do
+      user = create_user()
+      %{company: company} = create_company_for(user)
+
+      [assignment] = Companies.list_company_managers(company.id)
+      assert assignment.user != nil
+      assert assignment.user.id == user.id
+      assert assignment.user.email == user.email
+      assert assignment.user.username == user.username
+    end
+
+    test "does not return managers from other companies" do
+      owner = create_user()
+      other_owner = create_user()
+      %{company: company} = create_company_for(owner)
+      %{company: _other_company} = create_company_for(other_owner)
+
+      managers = Companies.list_company_managers(company.id)
+      user_ids = Enum.map(managers, & &1.user_id)
+      refute other_owner.id in user_ids
+    end
+  end
 end

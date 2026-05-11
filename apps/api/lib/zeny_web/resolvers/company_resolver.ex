@@ -26,6 +26,21 @@ defmodule ZenyWeb.Resolvers.CompanyResolver do
 
   def my_companies(_parent, _args, _ctx), do: {:error, "unauthenticated"}
 
+  @doc """
+  Returns the authenticated user's primary company (first by name).
+  Includes the manager list via the :managers field resolver on the company type.
+
+  Requirements: 35.2
+  """
+  def my_company(_parent, _args, %{context: %{current_user: user}}) do
+    case Companies.list_user_companies(user.id) do
+      [] -> {:ok, nil}
+      [company | _] -> {:ok, company}
+    end
+  end
+
+  def my_company(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
   @doc "Returns a paginated list of all companies. Requires SUPERADMIN or SUPPORT role."
   def list_companies(_parent, args, _ctx) do
     opts = %{

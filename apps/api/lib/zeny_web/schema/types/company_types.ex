@@ -62,6 +62,27 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
     field :settings, :json
     field :created_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
+
+    @desc "List of managers (role assignments) for this company"
+    field :managers, non_null(list_of(non_null(:company_manager))) do
+      resolve fn company, _args, _ctx ->
+        {:ok, Zeny.Companies.list_company_managers(company.id)}
+      end
+    end
+  end
+
+  @desc "A manager role assignment within a company"
+  object :company_manager do
+    field :id, non_null(:id)
+    field :role, non_null(:company_role_type)
+    field :created_at, non_null(:datetime)
+
+    @desc "The user who holds this role"
+    field :user, non_null(:user) do
+      resolve fn role_assignment, _args, _ctx ->
+        {:ok, role_assignment.user}
+      end
+    end
   end
 
   @desc "Payload returned after company creation"

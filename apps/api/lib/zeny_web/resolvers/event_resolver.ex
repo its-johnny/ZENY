@@ -131,6 +131,43 @@ defmodule ZenyWeb.Resolvers.EventResolver do
     {:ok, build_connection([], false)}
   end
 
+  @doc """
+  Lists all events across the authenticated user's companies.
+  Includes all visibility states (draft, published, archived).
+  Requires authentication with at least MANAGER role in one company.
+
+  Requirements: 35.2
+  """
+  def list_my_company_events(_parent, args, %{context: %{current_user: user}}) do
+    first = min(Map.get(args, :first, 20), 100)
+    after_cursor = Map.get(args, :after)
+    filter = Map.get(args, :filter, %{})
+
+    # Get all company IDs where the user has a role
+    company_ids =
+      Zeny.Authorization.list_company_roles(user.id)
+      |> Enum.map(& &1.company_id)
+
+    if Enum.empty?(company_ids) do
+      {:ok, build_connection([], false)}
+    else
+      query =
+        from(e in Event,
+          where: e.company_id in ^company_ids,
+          order_by: [asc: e.id]
+        )
+        |> apply_category_filter(Map.get(filter, :category))
+        |> apply_visibility_filter(Map.get(filter, :visibility) |> maybe_visibility_string())
+        |> apply_from_date_filter(Map.get(filter, :from_date))
+        |> apply_to_date_filter(Map.get(filter, :to_date))
+
+      {:ok, {items, has_next_page}} = Pagination.paginate(query, first, after_cursor, & &1.id)
+      {:ok, build_connection(items, has_next_page)}
+    end
+  end
+
+  def list_my_company_events(_parent, _args, _ctx), do: {:error, "unauthenticated"}
+
   # ---------------------------------------------------------------------------
   # Event mutations
   # ---------------------------------------------------------------------------
@@ -276,6 +313,9 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   defp visibility_to_string(:published), do: "published"
   defp visibility_to_string(:archived), do: "archived"
   defp visibility_to_string(v) when is_binary(v), do: v
+
+  defp maybe_visibility_string(nil), do: nil
+  defp maybe_visibility_string(v), do: visibility_to_string(v)
 
   defp format_errors(%Ecto.Changeset{} = changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
