@@ -19,7 +19,15 @@ config :zeny, Zeny.Repo,
 config :zeny, ZenyWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "test_secret_key_base_at_least_64_bytes_long_for_testing_purposes_only",
-  server: false
+  server: false,
+  # Disable Phoenix's built-in Plug.SSL (force_ssl) in tests so that
+  # conn/2 test helpers using plain HTTP scheme don't get redirected.
+  # Requirement 25.1 is covered by ZenyWeb.Plugs.ForceSSLTest instead.
+  force_ssl: false
+
+# Disable the custom ForceSSL plug in tests — plain HTTP connections used by
+# Plug.Test helpers must not be redirected to HTTPS (Requirement 25.1).
+config :zeny, :force_ssl, false
 
 # Override web_url and api_url for tests
 config :zeny,
@@ -46,7 +54,7 @@ config :zeny, Zeny.Mailer, adapter: Swoosh.Adapters.Test
 config :bcrypt_elixir, :log_rounds, 4
 
 # Disable Oban queues in test
-config :zeny, Oban, testing: :manual
+config :zeny, Oban, testing: :disabled
 
 # Configure Meilisearch for test — uses Docker default key
 config :zeny, :meilisearch,

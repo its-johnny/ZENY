@@ -80,6 +80,29 @@ defmodule ZenyWeb.Schema do
     middleware ++ [ZenyWeb.Middleware.ErrorTracker]
   end
 
+  @doc """
+  Custom Absinthe pipeline that injects depth and complexity validation phases
+  before query execution.
+
+  Injected phases (in order, before Resolution):
+  - `ZenyWeb.Phase.QueryDepth`      — rejects queries deeper than 10 levels
+  - `ZenyWeb.Phase.QueryComplexity` — rejects queries with cost > 200 points
+
+  Requirements: 16.2, 16.3, 16.4
+  """
+  def pipeline(config, pipeline_opts) do
+    config
+    |> Absinthe.Plug.default_pipeline(pipeline_opts)
+    |> Absinthe.Pipeline.insert_before(
+      Absinthe.Phase.Document.Execution.Resolution,
+      ZenyWeb.Phase.QueryDepth
+    )
+    |> Absinthe.Pipeline.insert_before(
+      Absinthe.Phase.Document.Execution.Resolution,
+      ZenyWeb.Phase.QueryComplexity
+    )
+  end
+
   # Subscription support (for future real-time features)
   # subscription do
   # end
