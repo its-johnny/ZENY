@@ -67,7 +67,8 @@ defmodule ZenyWeb.Router do
 
     forward "/", Absinthe.Plug,
       schema: ZenyWeb.Schema,
-      json_codec: Jason
+      json_codec: Jason,
+      pipeline: {ZenyWeb.Schema, :pipeline}
   end
 
   # GraphiQL interface (development/test only)

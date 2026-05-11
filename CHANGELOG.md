@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Bug Fixes
+- Fixed ForceSSL test failures (task 89): added `config :zeny, :force_ssl, false` and `force_ssl: false` on `ZenyWeb.Endpoint` to `config/test.exs` so plain HTTP connections used by `Plug.Test` helpers are never redirected to HTTPS during tests. All 17 `ZenyWeb.Plugs.ForceSSLTest` tests now pass. Production behaviour (Requirement 25.1) is unchanged — `force_ssl: true` remains set in `config/prod.exs`.
+
 ### Phase 6: Frontend Applications
 - Completed shared frontend packages: `@zeny/ui`, `@zeny/types`, `@zeny/api-client`, and `@zeny/config`.
 - Clarified that Phase 6 is a functional checkpoint, not final product completion: web, backoffice, and mobile apps still need a post-backend product/UX pass.
