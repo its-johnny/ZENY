@@ -95,6 +95,39 @@ defmodule ZenyWeb.Resolvers.CompanyResolverTest do
   end
 
   # ---------------------------------------------------------------------------
+  # my_company/3
+  # ---------------------------------------------------------------------------
+
+  describe "my_company/3" do
+    test "returns unauthenticated when no user in context" do
+      assert {:error, "unauthenticated"} = CompanyResolver.my_company(nil, %{}, %{})
+    end
+
+    test "returns nil when user has no companies" do
+      user = create_user()
+      assert {:ok, nil} = CompanyResolver.my_company(nil, %{}, auth_ctx(user))
+    end
+
+    test "returns the first company for a user with one company" do
+      user = create_user()
+      company = create_company_for(user)
+
+      assert {:ok, result} = CompanyResolver.my_company(nil, %{}, auth_ctx(user))
+      assert result.id == company.id
+    end
+
+    test "returns a company struct (not nil) when user belongs to multiple companies" do
+      user = create_user()
+      _c1 = create_company_for(user)
+      _c2 = create_company_for(user)
+
+      assert {:ok, result} = CompanyResolver.my_company(nil, %{}, auth_ctx(user))
+      assert result != nil
+      assert Map.has_key?(result, :id)
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # list_companies/3
   # ---------------------------------------------------------------------------
 

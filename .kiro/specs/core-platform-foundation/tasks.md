@@ -2044,73 +2044,73 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 12: Technical Debt & Hardening (Week 17)
 
-- [ ] 87. Close API test coverage gap
-  - [ ] 87.1 Add tests for Events context edge cases
+- [x] 87. Close API test coverage gap
+  - [x] 87.1 Add tests for Events context edge cases
     - Test concurrent event publication
     - Test event with invalid venue_id
     - Test event category/tag filtering edge cases
     - _Requirements: 50.2_
   
-  - [ ] 87.2 Add tests for Search integration
+  - [x] 87.2 Add tests for Search integration
     - Test Meilisearch indexing failures
     - Test search with special characters
     - Test search fallback to DB when Meilisearch is down
     - _Requirements: 50.2, 56.7_
   
-  - [ ] 87.3 Add tests for Webhook processing
+  - [x] 87.3 Add tests for Webhook processing
     - Test each provider's signature verification
     - Test webhook replay attack prevention
     - Test webhook processing timeout handling
     - _Requirements: 50.2, 19.2_
   
-  - [ ] 87.4 Add tests for Graceful degradation paths
+  - [x] 87.4 Add tests for Graceful degradation paths
     - Test Redis failure → direct DB queries
     - Test email service failure → queue retry
     - Test storage failure → user error response
     - _Requirements: 50.2, 68.1, 68.2, 68.3_
   
-  - [ ] 87.5 Verify coverage reaches 80% target
+  - [x] 87.5 Verify coverage reaches 80% target
     - Run `bash run_in_api.sh mix coveralls.json`
     - Confirm overall ≥ 80%, critical paths ≥ 90%
     - _Requirements: 50.2_
 
-- [ ] 88. Implement GraphQL depth and complexity limits
-  - [ ] 88.1 Add Absinthe complexity middleware
+- [x] 88. Implement GraphQL depth and complexity limits
+  - [x] 88.1 Add Absinthe complexity middleware
     - Configure max query complexity (e.g., 200 points)
     - Assign costs to fields (connections = 10, scalars = 1)
     - Return structured error when exceeded
     - _Requirements: 16.2, 16.3, 16.4_
   
-  - [ ] 88.2 Add max depth check
+  - [x] 88.2 Add max depth check
     - Limit query depth to 10 levels
     - Return structured error when exceeded
     - _Requirements: 16.2_
   
-  - [ ] 88.3 Write tests for GraphQL limits
+  - [x] 88.3 Write tests for GraphQL limits
     - Test deeply nested query is rejected
     - Test high-complexity query is rejected
     - Test normal queries pass
     - _Requirements: 16.2, 16.3, 16.4_
 
-- [ ] 89. Fix ForceSSL test failures
-  - [ ] 89.1 Conditionally disable ForceSSL in test config
+- [x] 89. Fix ForceSSL test failures
+  - [x] 89.1 Conditionally disable ForceSSL in test config
     - Add `config :zeny, ZenyWeb.Endpoint, force_ssl: false` to test.exs
     - Or adjust test helpers to use HTTPS scheme
     - Verify all 38 previously failing tests pass
     - _Requirements: 25.1_
 
-- [ ] 90. Add missing GraphQL resolvers for mobile apps
-  - [ ] 90.1 Implement myCompanyEvents resolver
+- [x] 90. Add missing GraphQL resolvers for mobile apps
+  - [x] 90.1 Implement myCompanyEvents resolver
     - Query events filtered by user's company roles
     - Support pagination and visibility filters
     - _Requirements: 35.2_
   
-  - [ ] 90.2 Implement myCompany resolver
+  - [x] 90.2 Implement myCompany resolver
     - Return first company from user's company roles
     - Include company details and manager list
     - _Requirements: 35.2_
   
-  - [ ] 90.3 Update @zeny/api-client codegen
+  - [x] 90.3 Update @zeny/api-client codegen
     - Run codegen to pick up new resolvers
     - Verify mobile-manager queries work
     - _Requirements: 31.5_

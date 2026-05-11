@@ -22,6 +22,14 @@ defmodule ZenyWeb.Schema.Queries.CompanyQueries do
       resolve &CompanyResolver.my_companies/3
     end
 
+    @desc """
+    Returns the authenticated user's primary company (first by creation date).
+    Includes the full manager list. Used by the mobile-manager app.
+    """
+    field :my_company, :company do
+      resolve &CompanyResolver.my_company/3
+    end
+
     @desc "Returns a paginated list of all companies. Requires SUPERADMIN or SUPPORT role."
     field :companies, non_null(:company_connection) do
       arg :search, :string

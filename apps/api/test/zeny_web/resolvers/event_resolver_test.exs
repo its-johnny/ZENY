@@ -297,6 +297,94 @@ defmodule ZenyWeb.Resolvers.EventResolverTest do
   end
 
   # ---------------------------------------------------------------------------
+  # list_my_company_events/3
+  # ---------------------------------------------------------------------------
+
+  describe "list_my_company_events/3" do
+    test "returns unauthenticated when no user in context" do
+      assert {:error, "unauthenticated"} =
+               EventResolver.list_my_company_events(nil, %{}, %{})
+    end
+
+    test "returns empty connection when user has no companies" do
+      user = create_user()
+
+      assert {:ok, result} =
+               EventResolver.list_my_company_events(nil, %{}, auth_ctx(user))
+
+      assert result.edges == []
+      assert result.page_info.has_next_page == false
+    end
+
+    test "returns all visibility states for the user's company events" do
+      user = create_user()
+      company = create_company_for(user)
+      draft = create_event(user, company, %{title: "Draft Event"})
+      published_event = create_event(user, company, %{title: "Published Event"})
+      {:ok, published_event} = Events.publish_event(user, published_event.id)
+      archived_event = create_event(user, company, %{title: "Archived Event"})
+      {:ok, archived_event} = Events.publish_event(user, archived_event.id)
+      {:ok, archived_event} = Events.archive_event(user, archived_event.id)
+
+      assert {:ok, result} =
+               EventResolver.list_my_company_events(nil, %{}, auth_ctx(user))
+
+      visible_ids = Enum.map(result.edges, & &1.node.id)
+      assert draft.id in visible_ids
+      assert published_event.id in visible_ids
+      assert archived_event.id in visible_ids
+    end
+
+    test "does not return events from other companies" do
+      user = create_user()
+      company = create_company_for(user)
+      _my_event = create_event(user, company)
+
+      other_user = create_user()
+      other_company = create_company_for(other_user)
+      other_event = create_event(other_user, other_company)
+
+      assert {:ok, result} =
+               EventResolver.list_my_company_events(nil, %{}, auth_ctx(user))
+
+      visible_ids = Enum.map(result.edges, & &1.node.id)
+      refute other_event.id in visible_ids
+    end
+
+    test "returns connection shape with edges and page_info" do
+      user = create_user()
+      company = create_company_for(user)
+      _event = create_event(user, company)
+
+      assert {:ok, result} =
+               EventResolver.list_my_company_events(nil, %{first: 10}, auth_ctx(user))
+
+      assert Map.has_key?(result, :edges)
+      assert Map.has_key?(result, :page_info)
+      assert length(result.edges) >= 1
+    end
+
+    test "respects visibility filter when provided" do
+      user = create_user()
+      company = create_company_for(user)
+      draft = create_event(user, company, %{title: "Draft Only"})
+      to_publish = create_event(user, company, %{title: "Published Only"})
+      {:ok, to_publish} = Events.publish_event(user, to_publish.id)
+
+      assert {:ok, result} =
+               EventResolver.list_my_company_events(
+                 nil,
+                 %{filter: %{visibility: :published}},
+                 auth_ctx(user)
+               )
+
+      visible_ids = Enum.map(result.edges, & &1.node.id)
+      assert to_publish.id in visible_ids
+      refute draft.id in visible_ids
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # get_venue/3
   # ---------------------------------------------------------------------------
 

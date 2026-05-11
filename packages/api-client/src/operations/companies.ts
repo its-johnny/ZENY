@@ -14,10 +14,14 @@ export const COMPANY_WITH_MANAGERS_QUERY = gql`
       updatedAt
       managers {
         id
-        email
-        username
-        avatarUrl
         role
+        createdAt
+        user {
+          id
+          email
+          username
+          avatarUrl
+        }
       }
     }
   }
