@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+msgid "account_locked"
+msgstr "Your account has been temporarily locked due to too many failed login attempts. Please try again later."
+
+msgid "invalid_credentials"
+msgstr "Invalid email or password."
+
+msgid "unauthenticated"
+msgstr "You must be logged in to perform this action."
+
+msgid "unauthorized"
+msgstr "You do not have permission to perform this action."
+
+msgid "not_found"
+msgstr "The requested resource was not found."
+
+msgid "rate_limited"
+msgstr "Too many requests. Please try again later."
+
+msgid "two_factor_required"
+msgstr "Two-factor authentication code is required."
+
+msgid "invalid_totp_code"
+msgstr "Invalid authentication code."
+
+msgid "two_factor_already_enabled"
+msgstr "Two-factor authentication is already enabled."
+
+msgid "two_factor_not_setup"
+msgstr "Two-factor authentication has not been set up."
+
+msgid "two_factor_not_enabled"
+msgstr "Two-factor authentication is not enabled."
+
+msgid "invalid_token"
+msgstr "The token is invalid or has expired."
+
+msgid "token_already_used"
+msgstr "This token has already been used."
+
+msgid "invalid_password"
+msgstr "The password is incorrect."
+
+msgid "no_pending_verification"
+msgstr "No pending verification code found."
+
+msgid "verification_code_expired"
+msgstr "The verification code has expired."
+
+msgid "invalid_verification_code"
+msgstr "The verification code is invalid."
+
+msgid "too_many_attempts"
+msgstr "Too many failed attempts. Please try again later."
+
+msgid "invalid_file_type"
+msgstr "Invalid file type. Allowed types: JPEG, PNG, WebP."
+
+msgid "file_too_large"
+msgstr "File is too large."
+
+msgid "mime_mismatch"
+msgstr "File content does not match its extension."
+
+msgid "executable_file_rejected"
+msgstr "Executable files are not allowed."
+
+msgid "malware_detected"
+msgstr "The file was rejected for security reasons."
+
+msgid "data_export_queued"
+msgstr "Your data export has been queued. You will receive an email with a download link within 48 hours."
+
+msgid "password_must_contain_uppercase"
+msgstr "must contain at least one uppercase letter"
+
+msgid "password_must_contain_lowercase"
+msgstr "must contain at least one lowercase letter"
+
+msgid "password_must_contain_number"
+msgstr "must contain at least one number"
