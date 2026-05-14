@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+
+msgid "account_locked"
+msgstr "Tu cuenta ha sido bloqueada temporalmente por demasiados intentos fallidos. Por favor, inténtalo más tarde."
+
+msgid "invalid_credentials"
+msgstr "Email o contraseña incorrectos."
+
+msgid "unauthenticated"
+msgstr "Debes iniciar sesión para realizar esta acción."
+
+msgid "unauthorized"
+msgstr "No tienes permiso para realizar esta acción."
+
+msgid "not_found"
+msgstr "El recurso solicitado no fue encontrado."
+
+msgid "rate_limited"
+msgstr "Demasiadas solicitudes. Por favor, inténtalo más tarde."
+
+msgid "two_factor_required"
+msgstr "Se requiere el código de autenticación de dos factores."
+
+msgid "invalid_totp_code"
+msgstr "Código de autenticación inválido."
+
+msgid "two_factor_already_enabled"
+msgstr "La autenticación de dos factores ya está activada."
+
+msgid "two_factor_not_setup"
+msgstr "La autenticación de dos factores no ha sido configurada."
+
+msgid "two_factor_not_enabled"
+msgstr "La autenticación de dos factores no está activada."
+
+msgid "invalid_token"
+msgstr "El token es inválido o ha expirado."
+
+msgid "token_already_used"
+msgstr "Este token ya ha sido utilizado."
+
+msgid "invalid_password"
+msgstr "La contraseña es incorrecta."
+
+msgid "no_pending_verification"
+msgstr "No se encontró ningún código de verificación pendiente."
+
+msgid "verification_code_expired"
+msgstr "El código de verificación ha expirado."
+
+msgid "invalid_verification_code"
+msgstr "El código de verificación es inválido."
+
+msgid "too_many_attempts"
+msgstr "Demasiados intentos fallidos. Por favor, inténtalo más tarde."
+
+msgid "invalid_file_type"
+msgstr "Tipo de archivo inválido. Tipos permitidos: JPEG, PNG, WebP."
+
+msgid "file_too_large"
+msgstr "El archivo es demasiado grande."
+
+msgid "mime_mismatch"
+msgstr "El contenido del archivo no coincide con su extensión."
+
+msgid "executable_file_rejected"
+msgstr "No se permiten archivos ejecutables."
+
+msgid "malware_detected"
+msgstr "El archivo fue rechazado por razones de seguridad."
+
+msgid "data_export_queued"
+msgstr "Tu exportación de datos ha sido encolada. Recibirás un correo con el enlace de descarga en las próximas 48 horas."
+
+msgid "password_must_contain_uppercase"
+msgstr "debe contener al menos una letra mayúscula"
+
+msgid "password_must_contain_lowercase"
+msgstr "debe contener al menos una letra minúscula"
+
+msgid "password_must_contain_number"
+msgstr "debe contener al menos un número"

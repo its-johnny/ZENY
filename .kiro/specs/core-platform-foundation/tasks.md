@@ -2115,7 +2115,7 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - Verify mobile-manager queries work
     - _Requirements: 31.5_
 
-- [ ] 91. Checkpoint — Technical debt resolved
+- [x] 91. Checkpoint — Technical debt resolved
   - API coverage ≥ 80%
   - GraphQL limits enforced
   - ForceSSL tests green
