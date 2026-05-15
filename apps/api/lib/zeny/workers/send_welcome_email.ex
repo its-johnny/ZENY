@@ -6,9 +6,12 @@ defmodule Zeny.Workers.SendWelcomeEmail do
 
   Args: `%{"user_id" => user_id}`
 
+  Sets the Gettext locale from the user's language preference before
+  rendering the email template.
+
   Exponential backoff: 15s, 30s, 1m, 5m, 15m.
 
-  Requirements: 40.3, 40.5, 41.3
+  Requirements: 29.3, 40.3, 40.5, 41.3
   """
 
   require Logger
@@ -36,14 +39,16 @@ defmodule Zeny.Workers.SendWelcomeEmail do
 
   defp deliver_welcome_email(user) do
     if email_notifications_enabled?(user) do
-      case user |> Templates.welcome() |> Mailer.deliver() do
-        {:ok, _} ->
-          Logger.info("Email sent", type: "welcome", recipient: user.email)
-          :ok
+      Templates.with_locale(user, fn ->
+        case user |> Templates.welcome() |> Mailer.deliver() do
+          {:ok, _} ->
+            Logger.info("Email sent", type: "welcome", recipient: user.email)
+            :ok
 
-        {:error, reason} ->
-          {:error, reason}
-      end
+          {:error, reason} ->
+            {:error, reason}
+        end
+      end)
     else
       :ok
     end

@@ -90,10 +90,11 @@ defmodule ZenyWeb.Schema do
     import_fields :event_mutations
   end
 
-  # Append ErrorTracker after every resolver so resolution errors emit telemetry
+  # Prepend Locale middleware so resolvers execute with the correct Gettext locale,
+  # and append ErrorTracker after every resolver so resolution errors emit telemetry
   # that feeds the Prometheus `zeny_graphql_error_count` counter.
   def middleware(middleware, _field, _object) do
-    middleware ++ [ZenyWeb.Middleware.ErrorTracker]
+    [ZenyWeb.Middleware.Locale | middleware] ++ [ZenyWeb.Middleware.ErrorTracker]
   end
 
   @doc """

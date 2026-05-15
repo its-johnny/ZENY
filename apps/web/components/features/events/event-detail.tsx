@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { EVENT_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import Link from 'next/link';
@@ -22,6 +23,8 @@ function formatDate(dateStr: string): string {
 }
 
 export function EventDetail({ id }: EventDetailProps) {
+  const t = useTranslations('events');
+
   const { data, loading, error } = useQuery(EVENT_QUERY, {
     variables: { id },
   });
@@ -31,7 +34,7 @@ export function EventDetail({ id }: EventDetailProps) {
       <div
         className="space-y-4 animate-pulse"
         role="status"
-        aria-label="Loading event details"
+        aria-label={t('loadingEventDetails')}
       >
         <div className="h-8 w-2/3 bg-background-card rounded" aria-hidden="true" />
         <div className="h-4 w-1/3 bg-background-card rounded" aria-hidden="true" />
@@ -43,9 +46,9 @@ export function EventDetail({ id }: EventDetailProps) {
   if (error || !data?.event) {
     return (
       <div className="text-center py-12" role="alert">
-        <p className="text-foreground-secondary mb-4">Event not found.</p>
+        <p className="text-foreground-secondary mb-4">{t('eventNotFound')}</p>
         <Button variant="outline" asChild>
-          <Link href="/events">Back to Events</Link>
+          <Link href="/events">{t('backToEvents')}</Link>
         </Button>
       </div>
     );
@@ -60,7 +63,7 @@ export function EventDetail({ id }: EventDetailProps) {
         <Link href="/events" className="flex items-center gap-2 text-foreground-secondary">
           {/* Icon is decorative — link text provides the label (43.2) */}
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to Events
+          {t('backToEvents')}
         </Link>
       </Button>
 
@@ -73,12 +76,12 @@ export function EventDetail({ id }: EventDetailProps) {
         <h1 id="event-title" className="text-3xl font-bold text-foreground mt-1">
           {event.title}
         </h1>
-        <p className="text-foreground-secondary mt-1">by {event.company.name}</p>
+        <p className="text-foreground-secondary mt-1">{t('by', { company: event.company.name })}</p>
       </header>
 
       {event.tags && event.tags.length > 0 && (
         /* Semantic list with accessible label (43.2) */
-        <ul className="flex flex-wrap gap-2 list-none p-0" aria-label="Event tags">
+        <ul className="flex flex-wrap gap-2 list-none p-0" aria-label={t('eventTags')}>
           {event.tags.map((tag: string) => (
             <li
               key={tag}
@@ -95,14 +98,14 @@ export function EventDetail({ id }: EventDetailProps) {
         <div className="flex items-start gap-3">
           <Calendar className="h-5 w-5 text-primary mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <dt className="text-sm font-medium text-foreground">Start</dt>
+            <dt className="text-sm font-medium text-foreground">{t('start')}</dt>
             <dd className="text-sm text-foreground-secondary">{formatDate(event.startDate)}</dd>
           </div>
         </div>
         <div className="flex items-start gap-3">
           <Calendar className="h-5 w-5 text-primary mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <dt className="text-sm font-medium text-foreground">End</dt>
+            <dt className="text-sm font-medium text-foreground">{t('end')}</dt>
             <dd className="text-sm text-foreground-secondary">{formatDate(event.endDate)}</dd>
           </div>
         </div>
@@ -119,9 +122,9 @@ export function EventDetail({ id }: EventDetailProps) {
               <div className="flex items-start gap-3">
                 <Users className="h-5 w-5 text-primary mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
-                  <dt className="text-sm font-medium text-foreground">Capacity</dt>
+                  <dt className="text-sm font-medium text-foreground">{t('capacity')}</dt>
                   <dd className="text-sm text-foreground-secondary">
-                    {event.venue.capacity.toLocaleString()} people
+                    {t('capacityPeople', { count: event.venue.capacity.toLocaleString() })}
                   </dd>
                 </div>
               </div>
@@ -133,7 +136,7 @@ export function EventDetail({ id }: EventDetailProps) {
       {event.description && (
         <section aria-labelledby="event-about">
           <h2 id="event-about" className="text-xl font-semibold text-foreground mb-3">
-            About this event
+            {t('aboutThisEvent')}
           </h2>
           <p className="text-foreground-secondary whitespace-pre-wrap">{event.description}</p>
         </section>

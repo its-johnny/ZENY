@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@zeny/ui';
 import { AvatarUpload } from '@/components/features/profile/avatar-upload';
@@ -22,6 +23,7 @@ interface CurrentUser {
 }
 
 export default function ProfilePage() {
+  const t = useTranslations('profile');
   const { data, loading, error } = useQuery<{ currentUser: CurrentUser }>(CURRENT_USER_QUERY);
 
   if (loading) {
@@ -37,7 +39,7 @@ export default function ProfilePage() {
   if (error || !data?.currentUser) {
     return (
       <p className="text-sm text-destructive">
-        Could not load profile. Please refresh the page.
+        {t('loadFailed')}
       </p>
     );
   }
@@ -47,16 +49,16 @@ export default function ProfilePage() {
   return (
     <div className="max-w-2xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Your Profile</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
         <p className="mt-1 text-sm text-foreground-secondary">
-          Manage your account details and preferences.
+          {t('subtitle')}
         </p>
       </div>
 
       {/* Avatar */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Profile Photo</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('profilePhoto')}</CardTitle>
         </CardHeader>
         <CardContent>
           <AvatarUpload currentAvatarUrl={user.avatarUrl} username={user.username} />
@@ -66,7 +68,7 @@ export default function ProfilePage() {
       {/* Account details + preferences */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Account Details</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('accountDetails')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ProfileForm user={user} />
@@ -76,7 +78,7 @@ export default function ProfilePage() {
       {/* Sessions */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Active Sessions</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('activeSessions')}</CardTitle>
         </CardHeader>
         <CardContent>
           <SessionsList />

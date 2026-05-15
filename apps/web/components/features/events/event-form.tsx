@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import {
   CREATE_EVENT_MUTATION,
   UPDATE_EVENT_MUTATION,
@@ -20,23 +21,6 @@ import {
   FormMessage,
   Input,
 } from '@zeny/ui';
-
-const eventSchema = z
-  .object({
-    title: z.string().min(2, 'Title must be at least 2 characters').max(200),
-    description: z.string().max(2000).optional(),
-    category: z.string().max(100).optional(),
-    tags: z.string().optional(),
-    startDate: z.string().min(1, 'Start date is required'),
-    endDate: z.string().min(1, 'End date is required'),
-    venueId: z.string().min(1, 'Venue is required'),
-  })
-  .refine((data) => new Date(data.startDate) < new Date(data.endDate), {
-    message: 'End date must be after start date',
-    path: ['endDate'],
-  });
-
-type EventFormData = z.infer<typeof eventSchema>;
 
 interface Venue {
   id: string;
@@ -66,9 +50,28 @@ function toDatetimeLocal(iso: string): string {
 }
 
 export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
+  const t = useTranslations('events');
+  const tCommon = useTranslations('common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const isEditing = !!event;
+
+  const eventSchema = z
+    .object({
+      title: z.string().min(2, t('titleMin')).max(200),
+      description: z.string().max(2000).optional(),
+      category: z.string().max(100).optional(),
+      tags: z.string().optional(),
+      startDate: z.string().min(1, t('startDateRequired')),
+      endDate: z.string().min(1, t('endDateRequired')),
+      venueId: z.string().min(1, t('venueRequired')),
+    })
+    .refine((data) => new Date(data.startDate) < new Date(data.endDate), {
+      message: t('endDateAfterStart'),
+      path: ['endDate'],
+    });
+
+  type EventFormData = z.infer<typeof eventSchema>;
 
   const { data: venuesData, loading: venuesLoading } = useQuery<{
     venues: { edges: Array<{ node: Venue; cursor: string }> };
@@ -94,7 +97,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
       onSuccess?.(data.createEvent.id);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to create event');
+      setServerError(error.message || t('createEventFailed'));
     },
   });
 
@@ -105,7 +108,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
       setTimeout(() => setSaved(false), 3000);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to update event');
+      setServerError(error.message || t('updateEventFailed'));
     },
   });
 
@@ -161,7 +164,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Event Title</FormLabel>
+              <FormLabel>{t('eventTitle')}</FormLabel>
               <FormControl>
                 <Input placeholder="Summer Music Festival" {...field} />
               </FormControl>
@@ -175,11 +178,11 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('description')}</FormLabel>
               <FormControl>
                 <textarea
                   {...field}
-                  placeholder="Describe your event…"
+                  placeholder=""
                   rows={4}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                 />
@@ -195,7 +198,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
             name="category"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Category</FormLabel>
+                <FormLabel>{t('category')}</FormLabel>
                 <FormControl>
                   <Input placeholder="Music, Sports, Arts…" {...field} />
                 </FormControl>
@@ -209,11 +212,11 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
             name="tags"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tags</FormLabel>
+                <FormLabel>{t('tags')}</FormLabel>
                 <FormControl>
                   <Input placeholder="festival, outdoor, family" {...field} />
                 </FormControl>
-                <p className="text-xs text-muted-foreground">Separate tags with commas</p>
+                <p className="text-xs text-muted-foreground">{t('tagsHint')}</p>
                 <FormMessage />
               </FormItem>
             )}
@@ -226,7 +229,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
             name="startDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Start Date & Time</FormLabel>
+                <FormLabel>{t('startDateTime')}</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} />
                 </FormControl>
@@ -240,7 +243,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
             name="endDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>End Date & Time</FormLabel>
+                <FormLabel>{t('endDateTime')}</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} />
                 </FormControl>
@@ -255,7 +258,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
           name="venueId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Venue</FormLabel>
+              <FormLabel>{t('venue')}</FormLabel>
               <FormControl>
                 <select
                   {...field}
@@ -263,7 +266,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                 >
                   <option value="">
-                    {venuesLoading ? 'Loading venues…' : 'Select a venue'}
+                    {venuesLoading ? t('loadingVenues') : t('selectVenue')}
                   </option>
                   {venues.map((venue: Venue) => (
                     <option key={venue.id} value={venue.id}>
@@ -274,7 +277,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
               </FormControl>
               {venues.length === 0 && !venuesLoading && (
                 <p className="text-xs text-muted-foreground">
-                  No venues found. Create a venue for this company before creating an event.
+                  {t('noVenuesHint')}
                 </p>
               )}
               <FormMessage />
@@ -285,11 +288,11 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
         {serverError && <p className="text-sm text-destructive" role="alert">{serverError}</p>}
         {saved && isEditing && (
           /* text-success uses --success CSS var: WCAG AA on dark bg (43.4) */
-          <p className="text-sm text-success" role="status">Changes saved successfully.</p>
+          <p className="text-sm text-success" role="status">{tCommon('savedSuccess')}</p>
         )}
 
         <Button type="submit" disabled={loading || (venuesLoading && !isEditing)}>
-          {loading ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Event'}
+          {loading ? tCommon('saving') : isEditing ? tCommon('save') : t('createEvent')}
         </Button>
       </form>
     </Form>

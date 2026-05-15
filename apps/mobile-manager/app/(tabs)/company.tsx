@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { MY_COMPANY_QUERY } from '@zeny/api-client';
 
@@ -28,12 +29,14 @@ interface Company {
   managers: Manager[];
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  COMPANY_ADMIN: 'Admin',
-  MANAGER: 'Manager',
-};
-
 function ManagerRow({ manager }: { manager: Manager }) {
+  const { t } = useTranslation();
+
+  const ROLE_LABEL: Record<string, string> = {
+    COMPANY_ADMIN: t('company.admin'),
+    MANAGER: t('company.manager'),
+  };
+
   return (
     <View style={styles.managerRow} accessibilityRole="listitem">
       <View style={styles.managerAvatar}>
@@ -55,6 +58,7 @@ function ManagerRow({ manager }: { manager: Manager }) {
 }
 
 export default function CompanyScreen() {
+  const { t } = useTranslation();
   const { data, loading } = useQuery(MY_COMPANY_QUERY);
 
   if (loading) {
@@ -70,7 +74,7 @@ export default function CompanyScreen() {
   if (!company) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>No tienes empresa asignada</Text>
+        <Text style={styles.emptyText}>{t('company.noCompany')}</Text>
       </View>
     );
   }
@@ -84,18 +88,18 @@ export default function CompanyScreen() {
       ) : null}
 
       <View style={styles.infoRow}>
-        <Text style={styles.infoLabel}>Email de contacto</Text>
+        <Text style={styles.infoLabel}>{t('company.contactEmail')}</Text>
         <Text style={styles.infoValue}>{company.contactEmail}</Text>
       </View>
 
       {company.website ? (
         <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Web</Text>
+          <Text style={styles.infoLabel}>{t('company.website')}</Text>
           <Text style={styles.infoValue}>{company.website}</Text>
         </View>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Equipo</Text>
+      <Text style={styles.sectionTitle}>{t('company.team')}</Text>
 
       <FlatList<Manager>
         data={company.managers}
@@ -104,7 +108,7 @@ export default function CompanyScreen() {
         scrollEnabled={false}
         accessibilityRole="list"
         ListEmptyComponent={
-          <Text style={styles.emptyText}>No hay managers asignados</Text>
+          <Text style={styles.emptyText}>{t('company.noManagers')}</Text>
         }
       />
     </ScrollView>

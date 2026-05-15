@@ -37,7 +37,7 @@ defmodule Zeny.Workers.DataExportWorker do
          {:ok, payload} <- build_export_payload(user),
          {:ok, json} <- encode_json(payload),
          {:ok, presigned_url} <- upload_and_sign(user_id, json),
-         :ok <- send_export_email(user.email, presigned_url) do
+         :ok <- send_export_email(user, presigned_url) do
       Logger.info("[DataExportWorker] Export complete for user=#{user_id}")
       :ok
     else
@@ -219,34 +219,15 @@ defmodule Zeny.Workers.DataExportWorker do
     end
   end
 
-  defp send_export_email(email, presigned_url) do
-    email
-    |> build_export_email(presigned_url)
-    |> Mailer.deliver()
+  defp send_export_email(user, presigned_url) do
+    alias Zeny.Emails.Templates
+
+    Templates.with_locale(user, fn ->
+      user.email
+      |> Templates.data_export_ready(presigned_url)
+      |> Mailer.deliver()
+    end)
 
     :ok
-  end
-
-  defp build_export_email(to_email, download_url) do
-    Swoosh.Email.new()
-    |> Swoosh.Email.to(to_email)
-    |> Swoosh.Email.from({"ZENY", "noreply@zeny.es"})
-    |> Swoosh.Email.subject("Your ZENY data export is ready")
-    |> Swoosh.Email.text_body("""
-    Hi,
-
-    Your ZENY data export is ready for download.
-
-    Click the link below to download your data (link expires in 48 hours):
-
-    #{download_url}
-
-    This file contains all data associated with your ZENY account, including
-    your profile, company roles, events, and activity logs.
-
-    If you did not request this export, please contact support immediately.
-
-    — The ZENY Team
-    """)
   end
 end

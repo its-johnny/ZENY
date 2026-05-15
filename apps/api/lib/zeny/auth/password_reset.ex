@@ -92,7 +92,7 @@ defmodule Zeny.Auth.PasswordReset do
       user ->
         plain_token = generate_token()
         store_reset_token(user.id, plain_token)
-        enqueue_email(email, plain_token)
+        enqueue_email(email, plain_token, user.id)
     end
   end
 
@@ -114,8 +114,8 @@ defmodule Zeny.Auth.PasswordReset do
     |> Repo.insert!()
   end
 
-  defp enqueue_email(email, plain_token) do
-    %{email: email, reset_token: plain_token}
+  defp enqueue_email(email, plain_token, user_id) do
+    %{email: email, reset_token: plain_token, user_id: user_id}
     |> SendPasswordResetEmail.new()
     |> Oban.insert!()
   end

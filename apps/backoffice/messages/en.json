@@ -1,0 +1,140 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "back": "Back",
+    "search": "Search",
+    "noResults": "No results found",
+    "language": "Language",
+    "loadMore": "Load more",
+    "view": "View",
+    "yes": "Yes",
+    "no": "No",
+    "resetFilters": "Reset Filters",
+    "refresh": "Refresh",
+    "checking": "Checking…",
+    "tryAgain": "Try Again",
+    "skipToContent": "Skip to main content"
+  },
+  "nav": {
+    "systemHealth": "System Health",
+    "users": "Users",
+    "companies": "Companies",
+    "events": "Events",
+    "venues": "Venues",
+    "auditLogs": "Audit Logs",
+    "settings": "Settings",
+    "dashboard": "Dashboard",
+    "signOut": "Sign out",
+    "backofficeTitle": "ZENY Backoffice",
+    "mainNavigation": "Main navigation"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "email": "Email",
+    "password": "Password",
+    "title": "ZENY Backoffice",
+    "subtitle": "Sign in with your administrator account",
+    "loginFailed": "Login failed.",
+    "errors": {
+      "invalidEmail": "Enter a valid email address",
+      "passwordRequired": "Password is required"
+    }
+  },
+  "dashboard": {
+    "title": "System Health",
+    "subtitle": "Real-time status of all platform services",
+    "overallStatus": "Overall Status",
+    "database": "Database",
+    "redis": "Redis",
+    "meilisearch": "Meilisearch",
+    "platformSummary": "Platform health summary",
+    "lastChecked": "Last checked: {time}",
+    "apiReportedAt": "API reported at: {time}",
+    "refreshLabel": "Refresh health status",
+    "unreachable": "UNREACHABLE",
+    "ok": "OK",
+    "error": "ERROR",
+    "degraded": "DEGRADED",
+    "na": "N/A",
+    "unreachableMessage": "Unable to reach the health endpoint. The API may be offline."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Manage all platform users",
+    "searchPlaceholder": "Search by email or username...",
+    "searchLabel": "Search users",
+    "filterByRole": "Filter by role",
+    "allRoles": "All roles",
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "verified": "Verified",
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "noUsersFound": "No users found"
+  },
+  "companies": {
+    "title": "Companies",
+    "subtitle": "Manage all platform companies",
+    "searchPlaceholder": "Search by company name...",
+    "columns": {
+      "company": "Company",
+      "contactEmail": "Contact Email",
+      "website": "Website",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "noCompaniesFound": "No companies found"
+  },
+  "events": {
+    "title": "Events",
+    "newEvent": "New Event",
+    "searchPlaceholder": "Search events…",
+    "noEventsFound": "No events found.",
+    "publish": "Publish",
+    "archive": "Archive"
+  },
+  "auditLogs": {
+    "title": "Audit Logs",
+    "subtitle": "Immutable record of all administrative and user actions",
+    "filters": "Filters",
+    "userId": "User ID",
+    "userIdPlaceholder": "Filter by user ID...",
+    "resourceType": "Resource Type",
+    "action": "Action",
+    "from": "From",
+    "to": "To",
+    "allTypes": "All types",
+    "allActions": "All actions",
+    "columns": {
+      "timestamp": "Timestamp",
+      "user": "User",
+      "action": "Action",
+      "resource": "Resource",
+      "resourceId": "Resource ID",
+      "details": "Details"
+    },
+    "system": "System",
+    "show": "Show",
+    "hide": "Hide",
+    "noLogsFound": "No audit logs found"
+  },
+  "errors": {
+    "notFound": "Page Not Found",
+    "notFoundMessage": "The page you are looking for does not exist.",
+    "backToDashboard": "Back to Dashboard",
+    "somethingWentWrong": "Something went wrong",
+    "unexpectedError": "An unexpected error occurred. Please try again.",
+    "errorId": "Error ID: {id}"
+  }
+}

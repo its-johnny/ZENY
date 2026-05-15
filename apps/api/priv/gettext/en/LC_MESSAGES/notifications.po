@@ -82,3 +82,15 @@ msgstr "must contain at least one lowercase letter"
 
 msgid "password_must_contain_number"
 msgstr "must contain at least one number"
+
+msgid "unsubscribe_success"
+msgstr "You have been unsubscribed from ZENY notification emails."
+
+msgid "unsubscribe_invalid_token"
+msgstr "Invalid or expired unsubscribe token."
+
+msgid "unsubscribe_missing_token"
+msgstr "Missing token parameter."
+
+msgid "idempotency_conflict"
+msgstr "A request with this idempotency key is already being processed."

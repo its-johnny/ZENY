@@ -12,11 +12,13 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION, UPLOAD_AVATAR_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const { clearTokens } = useAuthStore();
   const { data, loading, refetch } = useQuery(CURRENT_USER_QUERY);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE_MUTATION);
@@ -37,14 +39,14 @@ export default function ProfileScreen() {
       await updateProfile({ variables: { input: { username: username.trim() } } });
       setEditing(false);
     } catch {
-      Alert.alert('Error', 'No se pudo actualizar el perfil.');
+      Alert.alert(t('common.error'), t('profile.updateError'));
     }
   };
 
   const handleAvatarUpload = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permisos', 'Necesitamos acceso a tu galería para cambiar tu foto.');
+      Alert.alert(t('profile.permissionsTitle'), t('profile.permissionsGallery'));
       return;
     }
 
@@ -61,7 +63,6 @@ export default function ProfileScreen() {
     const mimeType = asset.mimeType ?? 'image/jpeg';
 
     try {
-      // Read file as base64 — expo-file-system is included with Expo SDK
       const base64 = await FileSystem.readAsStringAsync(asset.uri, {
         encoding: 'base64',
       });
@@ -70,17 +71,16 @@ export default function ProfileScreen() {
         variables: { content: base64, contentType: mimeType },
       });
 
-      // Refetch to show the new avatar URL
       await refetch();
     } catch {
-      Alert.alert('Error', 'No se pudo subir la foto. Inténtalo de nuevo.');
+      Alert.alert(t('common.error'), t('profile.uploadError'));
     }
   };
 
   const handleLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres salir?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: clearTokens },
+    Alert.alert(t('profile.logoutConfirmTitle'), t('profile.logoutConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.logoutConfirmBtn'), style: 'destructive', onPress: clearTokens },
     ]);
   };
 
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Usuario</Text>
+        <Text style={styles.sectionTitle}>{t('profile.user')}</Text>
         {editing ? (
           <View style={styles.editRow}>
             <TextInput
@@ -132,27 +132,27 @@ export default function ProfileScreen() {
               {saving ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Text style={styles.saveBtnText}>Guardar</Text>
+                <Text style={styles.saveBtnText}>{t('common.save')}</Text>
               )}
             </Pressable>
           </View>
         ) : (
           <Pressable style={styles.fieldRow} onPress={handleEdit}>
             <Text style={styles.fieldValue}>{user?.username}</Text>
-            <Text style={styles.fieldEdit}>Editar</Text>
+            <Text style={styles.fieldEdit}>{t('profile.edit')}</Text>
           </Pressable>
         )}
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Email</Text>
+        <Text style={styles.sectionTitle}>{t('profile.email')}</Text>
         <View style={styles.fieldRow}>
           <Text style={styles.fieldValue}>{user?.email}</Text>
         </View>
       </View>
 
       <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-        <Text style={styles.logoutText}>Cerrar sesión</Text>
+        <Text style={styles.logoutText}>{t('auth.logout')}</Text>
       </Pressable>
     </ScrollView>
   );

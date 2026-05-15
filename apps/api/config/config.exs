@@ -7,6 +7,14 @@ config :zeny,
   web_url: System.get_env("WEB_URL") || "https://zeny.es",
   api_url: System.get_env("API_URL") || "https://api.zeny.es"
 
+# ---------------------------------------------------------------------------
+# Gettext Internationalization (Requirements: 29.1, 29.3, 29.5)
+# ---------------------------------------------------------------------------
+# ES (Spanish) is the default locale; EN (English) is the alternative.
+config :zeny, ZenyWeb.Gettext,
+  default_locale: "es",
+  locales: ~w(es en)
+
 # GraphQL query depth and complexity limits (Requirements: 16.2, 16.3, 16.4)
 # Override per environment if needed (e.g. higher limits for internal tools)
 config :zeny, :graphql_limits,

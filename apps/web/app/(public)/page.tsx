@@ -1,7 +1,13 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Button } from '@zeny/ui';
 
 export default function HomePage() {
+  const t = useTranslations('home');
+  const tAuth = useTranslations('auth');
+
   return (
     /* Hero section (43.1) */
     <section
@@ -10,18 +16,18 @@ export default function HomePage() {
     >
       <div className="text-center">
         <h1 id="hero-heading" className="text-5xl font-bold text-foreground">
-          ZENY
+          {t('heroTitle')}
         </h1>
         <p className="mt-4 text-xl text-foreground-secondary">
-          Discover and purchase tickets for live events
+          {t('heroSubtitle')}
         </p>
       </div>
-      <nav aria-label="Get started" className="flex gap-4">
+      <nav aria-label={t('getStarted')} className="flex gap-4">
         <Button asChild>
-          <Link href="/events">Browse Events</Link>
+          <Link href="/events">{t('browseEvents')}</Link>
         </Button>
         <Button variant="outline" asChild>
-          <Link href="/login">Sign In</Link>
+          <Link href="/login">{tAuth('signIn')}</Link>
         </Button>
       </nav>
     </section>

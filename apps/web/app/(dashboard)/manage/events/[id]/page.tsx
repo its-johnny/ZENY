@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery, useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import {
   EVENT_QUERY,
   PUBLISH_EVENT_MUTATION,
@@ -30,12 +31,9 @@ interface EventDetailPageProps {
   params: { id: string };
 }
 
-const visibilityActions: Partial<Record<EventVisibility, { label: string; next: EventVisibility }>> = {
-  DRAFT: { label: 'Publish', next: 'PUBLISHED' },
-  PUBLISHED: { label: 'Archive', next: 'ARCHIVED' },
-};
-
 export default function EventDetailPage({ params }: EventDetailPageProps) {
+  const t = useTranslations('events');
+  const tCommon = useTranslations('common');
   const { id } = params;
 
   const { data, loading, error } = useQuery<{ event: EventDetail }>(EVENT_QUERY, {
@@ -64,18 +62,25 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
     return (
       <div className="space-y-4">
         <p className="text-sm text-destructive">
-          Could not load event. It may not exist or you may not have access.
+          {t('eventLoadFailed')}
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/manage/events">Back to Events</Link>
+          <Link href="/manage/events">{t('backToEvents')}</Link>
         </Button>
       </div>
     );
   }
 
   const event: EventDetail = data.event;
-  const action = visibilityActions[event.visibility];
   const actioning = publishing || archiving;
+
+  const getVisibilityAction = (visibility: EventVisibility) => {
+    if (visibility === 'DRAFT') return { label: t('publish'), next: 'PUBLISHED' as const };
+    if (visibility === 'PUBLISHED') return { label: t('archive'), next: 'ARCHIVED' as const };
+    return null;
+  };
+
+  const action = getVisibilityAction(event.visibility);
 
   const handleVisibilityAction = () => {
     if (event.visibility === 'DRAFT') {
@@ -105,11 +110,11 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
               disabled={actioning}
               onClick={handleVisibilityAction}
             >
-              {actioning ? 'Saving…' : action.label}
+              {actioning ? tCommon('saving') : action.label}
             </Button>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href="/manage/events">All Events</Link>
+            <Link href="/manage/events">{t('allEvents')}</Link>
           </Button>
         </div>
       </div>
@@ -117,15 +122,14 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
       {event.visibility === 'ARCHIVED' && (
         <div className="rounded-md border border-border bg-muted/40 px-4 py-3">
           <p className="text-sm text-foreground-secondary">
-            This event is archived and no longer visible to the public. Editing is still
-            possible but the event cannot be re-published.
+            {t('archivedNotice')}
           </p>
         </div>
       )}
 
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Event Details</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('details')}</CardTitle>
         </CardHeader>
         <CardContent>
           <EventForm

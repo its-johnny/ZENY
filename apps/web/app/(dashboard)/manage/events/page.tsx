@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY, EVENTS_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 import { EventVisibilityBadge } from '@/components/features/events/event-visibility-badge';
@@ -23,6 +24,8 @@ interface Event {
 }
 
 export default function DashboardEventsPage() {
+  const t = useTranslations('events');
+  const tVenues = useTranslations('venues');
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
 
   const { data: userData, loading: userLoading } = useQuery<{
@@ -58,14 +61,14 @@ export default function DashboardEventsPage() {
   if (companies.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-foreground">Events</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
         <Card className="bg-background-card border-border">
           <CardContent className="py-12 text-center">
             <p className="text-sm text-foreground-secondary">
-              You need to belong to a company before managing events.
+              {t('needCompanyForEvents')}
             </p>
             <Button asChild className="mt-4">
-              <Link href="/companies/new">Create a company</Link>
+              <Link href="/companies/new">{t('createEvent')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -77,14 +80,14 @@ export default function DashboardEventsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Events</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Manage events for your company.
+            {t('manageEvents')}
           </p>
         </div>
         {activeCompanyId && (
           <Button asChild>
-            <Link href={`/manage/events/new?companyId=${activeCompanyId}`}>New Event</Link>
+            <Link href={`/manage/events/new?companyId=${activeCompanyId}`}>{t('newEvent')}</Link>
           </Button>
         )}
       </div>
@@ -95,11 +98,11 @@ export default function DashboardEventsPage() {
             htmlFor="company-select"
             className="block text-sm font-medium text-foreground mb-1"
           >
-            Company
+            {tVenues('company')}
           </label>
           <select
             id="company-select"
-            aria-label="Select company"
+            aria-label={tVenues('company')}
             value={activeCompanyId}
             onChange={(e) => setSelectedCompanyId(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -122,10 +125,10 @@ export default function DashboardEventsPage() {
       ) : events.length === 0 ? (
         <Card className="bg-background-card border-border">
           <CardContent className="py-12 text-center">
-            <p className="text-sm text-foreground-secondary">No events yet.</p>
+            <p className="text-sm text-foreground-secondary">{t('noEventsYet')}</p>
             <Button asChild className="mt-4">
               <Link href={`/manage/events/new?companyId=${activeCompanyId}`}>
-                Create your first event
+                {t('createFirstEvent')}
               </Link>
             </Button>
           </CardContent>
@@ -139,7 +142,7 @@ export default function DashboardEventsPage() {
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{event.title}</p>
                     <p className="text-xs text-foreground-secondary mt-0.5">
-                      {event.venue?.name ?? 'No venue'} ·{' '}
+                      {event.venue?.name ?? t('noVenue')} ·{' '}
                       {new Date(event.startDate).toLocaleDateString(undefined, {
                         day: 'numeric',
                         month: 'short',

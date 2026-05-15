@@ -64,7 +64,7 @@ defmodule ZenyWeb.Plugs.Idempotency do
             |> put_resp_content_type("application/json")
             |> send_resp(409, Jason.encode!(%{
               errors: [%{
-                message: "A request with this idempotency key is already being processed",
+                message: Gettext.dgettext(ZenyWeb.Gettext, "notifications", "idempotency_conflict"),
                 extensions: %{code: "CONFLICT"}
               }]
             }))
@@ -76,7 +76,7 @@ defmodule ZenyWeb.Plugs.Idempotency do
         |> put_resp_content_type("application/json")
         |> send_resp(409, Jason.encode!(%{
           errors: [%{
-            message: "A request with this idempotency key is already being processed",
+            message: Gettext.dgettext(ZenyWeb.Gettext, "notifications", "idempotency_conflict"),
             extensions: %{code: "CONFLICT"}
           }]
         }))

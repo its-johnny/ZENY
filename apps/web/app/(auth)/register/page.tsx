@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { REGISTER_MUTATION, setAuthToken } from '@zeny/api-client';
 import {
   Button,
@@ -26,23 +27,24 @@ import {
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-const registerSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  username: z.string().min(3, 'Username must be at least 3 characters').max(50),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Must contain an uppercase letter')
-    .regex(/[a-z]/, 'Must contain a lowercase letter')
-    .regex(/[0-9]/, 'Must contain a number'),
-});
-
-type RegisterFormData = z.infer<typeof registerSchema>;
-
 export default function RegisterPage() {
+  const t = useTranslations('auth');
   const router = useRouter();
   const { setAuth } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const registerSchema = z.object({
+    email: z.string().email(t('errors.invalidEmail')),
+    username: z.string().min(3, t('errors.usernameMin')).max(50),
+    password: z
+      .string()
+      .min(8, t('errors.weakPassword'))
+      .regex(/[A-Z]/, t('errors.passwordUppercase'))
+      .regex(/[a-z]/, t('errors.passwordLowercase'))
+      .regex(/[0-9]/, t('errors.passwordNumber')),
+  });
+
+  type RegisterFormData = z.infer<typeof registerSchema>;
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -66,11 +68,11 @@ export default function RegisterPage() {
         setAuthToken(accessToken);
         router.push('/dashboard');
       } catch {
-        setServerError('Account created but session setup failed. Please sign in.');
+        setServerError(t('registrationSessionFailed'));
       }
     },
     onError: (error: { message?: string }) => {
-      setServerError(error.message || 'Registration failed. Please try again.');
+      setServerError(error.message || t('registrationFailed'));
     },
   });
 
@@ -82,9 +84,9 @@ export default function RegisterPage() {
   return (
     <Card className="w-full max-w-md bg-background-card border-border">
       <CardHeader>
-        <CardTitle className="text-2xl text-foreground">Create Account</CardTitle>
+        <CardTitle className="text-2xl text-foreground">{t('createAccount')}</CardTitle>
         <CardDescription className="text-foreground-secondary">
-          Join ZENY to discover and purchase event tickets
+          {t('joinZeny')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -95,7 +97,7 @@ export default function RegisterPage() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t('email')}</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
@@ -113,7 +115,7 @@ export default function RegisterPage() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>{t('username')}</FormLabel>
                   <FormControl>
                     <Input placeholder="yourname" autoComplete="username" {...field} />
                   </FormControl>
@@ -126,7 +128,7 @@ export default function RegisterPage() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{t('password')}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -150,15 +152,15 @@ export default function RegisterPage() {
               {serverError ?? ''}
             </p>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Creating account...' : 'Create Account'}
+              {loading ? t('creatingAccount') : t('createAccount')}
             </Button>
           </form>
         </Form>
       </CardContent>
       <CardFooter className="text-sm text-foreground-secondary">
-        Already have an account?{' '}
+        {t('hasAccount')}{' '}
         <Link href="/login" className="ml-1 text-primary hover:underline">
-          Sign in
+          {t('signIn')}
         </Link>
       </CardFooter>
     </Card>

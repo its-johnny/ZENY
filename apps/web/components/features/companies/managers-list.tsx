@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { REMOVE_MANAGER_MUTATION, COMPANY_WITH_MANAGERS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 
@@ -21,6 +22,8 @@ interface ManagersListProps {
 }
 
 export function ManagersList({ companyId, managers, currentUserId }: ManagersListProps) {
+  const t = useTranslations('companies');
+  const tCommon = useTranslations('common');
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -32,7 +35,7 @@ export function ManagersList({ companyId, managers, currentUserId }: ManagersLis
     },
     onError: (error) => {
       setRemovingId(null);
-      setRemoveError(error.message || 'Failed to remove manager');
+      setRemoveError(error.message || t('removeFailed'));
     },
   });
 
@@ -45,7 +48,7 @@ export function ManagersList({ companyId, managers, currentUserId }: ManagersLis
   if (managers.length === 0) {
     return (
       <p className="text-sm text-foreground-secondary">
-        No managers yet. Invite someone using the form above.
+        {t('noManagers')}
       </p>
     );
   }
@@ -95,7 +98,7 @@ export function ManagersList({ companyId, managers, currentUserId }: ManagersLis
                   onClick={() => handleRemove(manager.id)}
                   className="text-destructive hover:text-destructive border-destructive/30 hover:border-destructive"
                 >
-                  {removingId === manager.id ? 'Removing…' : 'Remove'}
+                  {removingId === manager.id ? tCommon('removing') : t('remove')}
                 </Button>
               )}
             </div>

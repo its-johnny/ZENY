@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
 import { Button, Input } from '@zeny/ui';
 
@@ -17,6 +18,7 @@ interface EventEdge {
 
 export default function EventsPage() {
   const [search, setSearch] = useState('');
+  const t = useTranslations('events');
 
   const { data, loading } = useQuery<{
     searchEvents: { edges: EventEdge[] };
@@ -29,14 +31,14 @@ export default function EventsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Events</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
         <Button asChild>
-          <a href="/events/new">New Event</a>
+          <a href="/events/new">{t('newEvent')}</a>
         </Button>
       </div>
 
       <Input
-        placeholder="Search events…"
+        placeholder={t('searchPlaceholder')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="max-w-sm"
@@ -51,7 +53,7 @@ export default function EventsPage() {
       )}
 
       {!loading && events.length === 0 && (
-        <p className="text-sm text-foreground-secondary">No events found.</p>
+        <p className="text-sm text-foreground-secondary">{t('noEventsFound')}</p>
       )}
 
       {!loading && events.length > 0 && (
@@ -69,10 +71,10 @@ export default function EventsPage() {
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline">
-                  Publish
+                  {t('publish')}
                 </Button>
                 <Button size="sm" variant="outline">
-                  Archive
+                  {t('archive')}
                 </Button>
               </div>
             </li>

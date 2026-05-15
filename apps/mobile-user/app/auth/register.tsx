@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -18,21 +19,26 @@ import { useMutation } from '@apollo/client/react';
 import { REGISTER_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-const registerSchema = z.object({
-  username: z.string().min(2, 'Mínimo 2 caracteres'),
-  email: z.string().email('Email inválido'),
-  password: z.string().min(8, 'Mínimo 8 caracteres'),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Las contraseñas no coinciden',
-  path: ['confirmPassword'],
-});
+function useRegisterSchema() {
+  const { t } = useTranslation();
+  return z.object({
+    username: z.string().min(2, t('auth.minChars', { count: 2 })),
+    email: z.string().email(t('auth.invalidEmail')),
+    password: z.string().min(8, t('auth.minChars', { count: 8 })),
+    confirmPassword: z.string(),
+  }).refine((data) => data.password === data.confirmPassword, {
+    message: t('auth.passwordsNoMatch'),
+    path: ['confirmPassword'],
+  });
+}
 
-type RegisterForm = z.infer<typeof registerSchema>;
+type RegisterForm = z.infer<ReturnType<typeof useRegisterSchema>>;
 
 export default function RegisterScreen() {
+  const { t } = useTranslation();
   const { setTokens } = useAuthStore();
   const [register, { loading }] = useMutation(REGISTER_MUTATION);
+  const registerSchema = useRegisterSchema();
 
   const {
     control,
@@ -53,9 +59,16 @@ export default function RegisterScreen() {
       const { accessToken, refreshToken } = result.data.register;
       await setTokens(accessToken, refreshToken);
     } catch {
-      Alert.alert('Error', 'No se pudo crear la cuenta. Inténtalo de nuevo.');
+      Alert.alert(t('common.error'), t('auth.registerError'));
     }
   };
+
+  const fields = [
+    { name: 'username' as const, placeholder: t('auth.username'), secure: false, keyboardType: 'default' as const },
+    { name: 'email' as const, placeholder: t('auth.email'), secure: false, keyboardType: 'email-address' as const },
+    { name: 'password' as const, placeholder: t('auth.password'), secure: true, keyboardType: 'default' as const },
+    { name: 'confirmPassword' as const, placeholder: t('auth.confirmPassword'), secure: true, keyboardType: 'default' as const },
+  ];
 
   return (
     <KeyboardAvoidingView
@@ -64,21 +77,9 @@ export default function RegisterScreen() {
     >
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>ZENY</Text>
-        <Text style={styles.subtitle}>Crea tu cuenta</Text>
+        <Text style={styles.subtitle}>{t('auth.createAccount')}</Text>
 
-        {(
-          [
-            { name: 'username' as const, placeholder: 'Nombre de usuario', secure: false, keyboardType: 'default' as const },
-            { name: 'email' as const, placeholder: 'Email', secure: false, keyboardType: 'email-address' as const },
-            { name: 'password' as const, placeholder: 'Contrase\u00f1a', secure: true, keyboardType: 'default' as const },
-            { name: 'confirmPassword' as const, placeholder: 'Confirmar contrase\u00f1a', secure: true, keyboardType: 'default' as const },
-          ] satisfies Array<{
-            name: keyof RegisterForm;
-            placeholder: string;
-            secure: boolean;
-            keyboardType: 'default' | 'email-address';
-          }>
-        ).map(({ name, placeholder, secure, keyboardType }) => (
+        {fields.map(({ name, placeholder, secure, keyboardType }) => (
           <Controller
             key={name}
             control={control}
@@ -90,7 +91,7 @@ export default function RegisterScreen() {
                   placeholder={placeholder}
                   secureTextEntry={secure}
                   keyboardType={keyboardType}
-                  autoCapitalize={name === 'email' ? 'none' : 'none'}
+                  autoCapitalize="none"
                   onBlur={onBlur}
                   onChangeText={onChange}
                   value={value}
@@ -111,12 +112,12 @@ export default function RegisterScreen() {
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Crear cuenta</Text>
+            <Text style={styles.buttonText}>{t('auth.createAccountBtn')}</Text>
           )}
         </Pressable>
 
         <Link href="/auth/login" style={styles.link}>
-          <Text style={styles.linkText}>¿Ya tienes cuenta? Inicia sesión</Text>
+          <Text style={styles.linkText}>{t('auth.hasAccount')}</Text>
         </Link>
       </ScrollView>
     </KeyboardAvoidingView>

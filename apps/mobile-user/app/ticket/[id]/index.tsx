@@ -1,19 +1,22 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { TICKET_QUERY } from '@zeny/api-client';
 
-function statusConfig(status: string): { label: string; color: string; bg: string } {
+function useStatusConfig(status: string): { label: string; color: string; bg: string } {
+  const { t } = useTranslation();
   switch (status) {
-    case 'VALID': return { label: 'V\u00e1lido', color: '#10b981', bg: '#d1fae5' };
-    case 'USED': return { label: 'Usado', color: '#9ca3af', bg: '#f3f4f6' };
-    case 'CANCELLED': return { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' };
+    case 'VALID': return { label: t('tickets.statusValid'), color: '#10b981', bg: '#d1fae5' };
+    case 'USED': return { label: t('tickets.statusUsed'), color: '#9ca3af', bg: '#f3f4f6' };
+    case 'CANCELLED': return { label: t('tickets.statusCancelled'), color: '#ef4444', bg: '#fee2e2' };
     default: return { label: status, color: '#6b7280', bg: '#f9fafb' };
   }
 }
 
 export default function TicketDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading } = useQuery(TICKET_QUERY, { variables: { id } });
 
@@ -30,12 +33,12 @@ export default function TicketDetailScreen() {
   if (!ticket) {
     return (
       <View style={styles.center}>
-        <Text style={styles.notFound}>Ticket no encontrado</Text>
+        <Text style={styles.notFound}>{t('tickets.notFound')}</Text>
       </View>
     );
   }
 
-  const { label, color, bg } = statusConfig(ticket.status);
+  const { label, color, bg } = useStatusConfig(ticket.status);
   const eventDate = new Date(ticket.event.startDate).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -56,19 +59,19 @@ export default function TicketDetailScreen() {
         <View style={styles.divider} />
 
         <View style={styles.row}>
-          <Text style={styles.label}>Tipo</Text>
+          <Text style={styles.label}>{t('tickets.type')}</Text>
           <Text style={styles.value}>{ticket.ticketType.name}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>Fecha</Text>
+          <Text style={styles.label}>{t('tickets.date')}</Text>
           <Text style={styles.value}>{eventDate}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>Venue</Text>
+          <Text style={styles.label}>{t('tickets.venue')}</Text>
           <Text style={styles.value}>{ticket.event.venue.name}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>Direcci\u00f3n</Text>
+          <Text style={styles.label}>{t('tickets.address')}</Text>
           <Text style={styles.value}>{ticket.event.venue.address}</Text>
         </View>
 
@@ -76,19 +79,18 @@ export default function TicketDetailScreen() {
 
         {ticket.qrCode ? (
           <View style={styles.qrContainer}>
-            {/* expo-image handles base64 data URIs natively on iOS and Android */}
             <Image
               source={{ uri: `data:image/png;base64,${ticket.qrCode}` }}
               style={styles.qrImage}
-              accessibilityLabel="C\u00f3digo QR del ticket"
+              accessibilityLabel={t('tickets.qrLabel')}
               contentFit="contain"
             />
-            <Text style={styles.qrSub}>Muestra este c\u00f3digo en la entrada</Text>
+            <Text style={styles.qrSub}>{t('tickets.showQrAtEntry')}</Text>
           </View>
         ) : (
           <View style={styles.qrContainer}>
             <Text style={styles.qrText}>QR</Text>
-            <Text style={styles.qrSub}>El c\u00f3digo QR aparecer\u00e1 aqu\u00ed</Text>
+            <Text style={styles.qrSub}>{t('tickets.qrWillAppear')}</Text>
           </View>
         )}
       </View>

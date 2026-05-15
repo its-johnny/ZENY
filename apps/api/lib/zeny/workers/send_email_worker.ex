@@ -47,9 +47,11 @@ defmodule Zeny.Workers.SendEmailWorker do
 
       user ->
         if email_notifications_enabled?(user) do
-          user
-          |> Templates.welcome()
-          |> deliver_and_log("welcome", user.email)
+          Templates.with_locale(user, fn ->
+            user
+            |> Templates.welcome()
+            |> deliver_and_log("welcome", user.email)
+          end)
         else
           :ok
         end
@@ -63,18 +65,20 @@ defmodule Zeny.Workers.SendEmailWorker do
     user =
       case Map.get(args, "user_id") do
         nil ->
-          %{email: Map.fetch!(args, "email")}
+          %{email: Map.fetch!(args, "email"), language: Map.get(args, "language", "ES")}
 
         user_id ->
           case Accounts.get_user(user_id) do
-            nil -> %{email: Map.fetch!(args, "email")}
+            nil -> %{email: Map.fetch!(args, "email"), language: Map.get(args, "language", "ES")}
             found -> found
           end
       end
 
-    user
-    |> Templates.password_reset(reset_token)
-    |> deliver_and_log("password_reset", user.email)
+    Templates.with_locale(user, fn ->
+      user
+      |> Templates.password_reset(reset_token)
+      |> deliver_and_log("password_reset", user.email)
+    end)
   end
 
   def perform(%Oban.Job{args: %{"type" => "invitation"} = args}) do
@@ -82,9 +86,13 @@ defmodule Zeny.Workers.SendEmailWorker do
     company_name = Map.fetch!(args, "company_name")
     role = Map.fetch!(args, "role")
     invitation_token = Map.fetch!(args, "invitation_token")
+    # Invitations may target users not yet registered; use provided language or default
+    locale_user = %{language: Map.get(args, "language", "ES")}
 
-    Templates.invitation(email, company_name, role, invitation_token)
-    |> deliver_and_log("invitation", email)
+    Templates.with_locale(locale_user, fn ->
+      Templates.invitation(email, company_name, role, invitation_token)
+      |> deliver_and_log("invitation", email)
+    end)
   end
 
   def perform(%Oban.Job{args: %{"type" => "account_deletion"} = args}) do
@@ -95,15 +103,17 @@ defmodule Zeny.Workers.SendEmailWorker do
       case Accounts.get_user(user_id) do
         nil ->
           # Account may already be anonymized — build minimal map from args
-          %{email: fallback_email, username: "User"}
+          %{email: fallback_email, username: "User", language: Map.get(args, "language", "ES")}
 
         found ->
           found
       end
 
-    user
-    |> Templates.account_deletion()
-    |> deliver_and_log("account_deletion", user.email)
+    Templates.with_locale(user, fn ->
+      user
+      |> Templates.account_deletion()
+      |> deliver_and_log("account_deletion", user.email)
+    end)
   end
 
   def perform(%Oban.Job{args: %{"type" => type}}) do

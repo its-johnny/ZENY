@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -21,16 +22,17 @@ import { useMutation } from '@apollo/client/react';
 import { LOGIN_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
+type LoginForm = { email: string; password: string };
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { setTokens } = useAuthStore();
   const [login, { loading }] = useMutation(LOGIN_MUTATION);
+
+  const loginSchema = z.object({
+    email: z.string().email(t('auth.invalidEmail')),
+    password: z.string().min(6, t('auth.minChars', { count: 6 })),
+  });
 
   const {
     control,
@@ -49,7 +51,7 @@ export default function LoginScreen() {
       const { accessToken, refreshToken } = result.data.login;
       await setTokens(accessToken, refreshToken);
     } catch {
-      Alert.alert('Error', 'Credenciales incorrectas. Inténtalo de nuevo.');
+      Alert.alert(t('common.error'), t('auth.invalidCredentials'));
     }
   };
 
@@ -60,7 +62,7 @@ export default function LoginScreen() {
     >
       <View style={styles.inner}>
         <Text style={styles.title}>ZENY</Text>
-        <Text style={styles.subtitle}>Panel de gestión</Text>
+        <Text style={styles.subtitle}>{t('auth.managementPanel')}</Text>
 
         <Controller
           control={control}
@@ -69,14 +71,14 @@ export default function LoginScreen() {
             <View style={styles.fieldGroup}>
               <TextInput
                 style={[styles.input, errors.email && styles.inputError]}
-                placeholder="Email"
+                placeholder={t('auth.email')}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
                 onBlur={onBlur}
                 onChangeText={onChange}
                 value={value}
-                accessibilityLabel="Email"
+                accessibilityLabel={t('auth.email')}
               />
               {errors.email && (
                 <Text style={styles.error} accessibilityRole="alert">
@@ -94,13 +96,13 @@ export default function LoginScreen() {
             <View style={styles.fieldGroup}>
               <TextInput
                 style={[styles.input, errors.password && styles.inputError]}
-                placeholder="Contraseña"
+                placeholder={t('auth.password')}
                 secureTextEntry
                 autoComplete="password"
                 onBlur={onBlur}
                 onChangeText={onChange}
                 value={value}
-                accessibilityLabel="Contraseña"
+                accessibilityLabel={t('auth.password')}
               />
               {errors.password && (
                 <Text style={styles.error} accessibilityRole="alert">
@@ -116,12 +118,12 @@ export default function LoginScreen() {
           onPress={handleSubmit(onSubmit)}
           disabled={loading}
           accessibilityRole="button"
-          accessibilityLabel="Entrar"
+          accessibilityLabel={t('auth.enter')}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Entrar</Text>
+            <Text style={styles.buttonText}>{t('auth.enter')}</Text>
           )}
         </Pressable>
       </View>

@@ -539,7 +539,7 @@ defmodule Zeny.Accounts do
   defp check_active_tickets(%User{}), do: :ok
 
   defp enqueue_deletion_confirmation_email(%User{} = user) do
-    %{"user_id" => user.id, "email" => user.email}
+    %{"user_id" => user.id, "email" => user.email, "language" => user.language || "ES"}
     |> SendAccountDeletionEmail.new()
     |> Oban.insert!()
 

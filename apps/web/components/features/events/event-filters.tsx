@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button, Input } from '@zeny/ui';
 
 const CATEGORIES = [
@@ -15,6 +16,7 @@ const CATEGORIES = [
 ];
 
 export function EventFilters() {
+  const t = useTranslations('events');
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -39,16 +41,16 @@ export function EventFilters() {
 
   return (
     /* role="search" marks this as a search landmark (43.1) */
-    <div className="space-y-4" role="search" aria-label="Filter events">
+    <div className="space-y-4" role="search" aria-label={t('filterEvents')}>
       {/* Explicit label for search input (43.2) */}
       <div>
         <label htmlFor="event-search" className="sr-only">
-          Search events
+          {t('searchEvents')}
         </label>
         <Input
           id="event-search"
           type="search"
-          placeholder="Search events..."
+          placeholder={t('searchPlaceholder')}
           defaultValue={currentSearch}
           onChange={(e) => {
             const val = e.target.value;
@@ -62,7 +64,7 @@ export function EventFilters() {
       {/* fieldset/legend groups category buttons for screen readers (43.1, 43.2) */}
       <fieldset>
         <legend className="text-xs font-medium text-foreground-secondary mb-2">
-          Category
+          {t('category')}
         </legend>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -71,7 +73,7 @@ export function EventFilters() {
             onClick={() => updateParam('category', null)}
             aria-pressed={!currentCategory}
           >
-            All
+            {t('categoryAll')}
           </Button>
           {CATEGORIES.map((cat) => (
             <Button
@@ -90,12 +92,12 @@ export function EventFilters() {
       {/* Date range with explicit htmlFor labels (43.2) */}
       <fieldset>
         <legend className="text-xs font-medium text-foreground-secondary mb-2">
-          Date range
+          {t('dateRange')}
         </legend>
         <div className="flex gap-2">
           <div className="flex-1">
             <label htmlFor="date-from" className="text-xs text-foreground-secondary mb-1 block">
-              From
+              {t('dateFrom')}
             </label>
             <Input
               id="date-from"
@@ -107,7 +109,7 @@ export function EventFilters() {
           </div>
           <div className="flex-1">
             <label htmlFor="date-to" className="text-xs text-foreground-secondary mb-1 block">
-              To
+              {t('dateTo')}
             </label>
             <Input
               id="date-to"

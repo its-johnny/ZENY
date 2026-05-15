@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { CREATE_COMPANY_MUTATION, UPDATE_COMPANY_MUTATION, CURRENT_USER_QUERY } from '@zeny/api-client';
 import {
   Button,
@@ -40,6 +41,8 @@ interface CompanyFormProps {
 }
 
 export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
+  const t = useTranslations('companies');
+  const tCommon = useTranslations('common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const isEditing = !!company;
@@ -62,7 +65,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
       onSuccess?.(data.createCompany.id);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to create company');
+      setServerError(error.message || t('createFailed'));
     },
   });
 
@@ -73,7 +76,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
       setTimeout(() => setSaved(false), 3000);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to update company');
+      setServerError(error.message || t('updateFailed'));
     },
   });
 
@@ -105,7 +108,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Company Name</FormLabel>
+              <FormLabel>{t('companyName')}</FormLabel>
               <FormControl>
                 <Input placeholder="Acme Events" {...field} />
               </FormControl>
@@ -119,11 +122,11 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('description')}</FormLabel>
               <FormControl>
                 <textarea
                   {...field}
-                  placeholder="Describe your company…"
+                  placeholder=""
                   rows={3}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                 />
@@ -138,7 +141,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
           name="contactEmail"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Contact Email</FormLabel>
+              <FormLabel>{t('contactEmail')}</FormLabel>
               <FormControl>
                 <Input type="email" placeholder="contact@acme.com" {...field} />
               </FormControl>
@@ -152,7 +155,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
           name="website"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Website</FormLabel>
+              <FormLabel>{t('website')}</FormLabel>
               <FormControl>
                 <Input type="url" placeholder="https://acme.com" {...field} />
               </FormControl>
@@ -163,14 +166,14 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
 
         {serverError && <p className="text-sm text-destructive" role="alert">{serverError}</p>}
         {saved && !isEditing && (
-          <p className="text-sm text-success" role="status">Company created successfully.</p>
+          <p className="text-sm text-success" role="status">{t('createdSuccess')}</p>
         )}
         {saved && isEditing && (
-          <p className="text-sm text-success" role="status">Changes saved successfully.</p>
+          <p className="text-sm text-success" role="status">{tCommon('savedSuccess')}</p>
         )}
 
         <Button type="submit" disabled={loading}>
-          {loading ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Company'}
+          {loading ? tCommon('saving') : isEditing ? tCommon('save') : t('createCompany')}
         </Button>
       </form>
     </Form>

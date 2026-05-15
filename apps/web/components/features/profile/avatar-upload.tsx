@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { UPLOAD_AVATAR_MUTATION, CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 
@@ -12,6 +13,7 @@ interface AvatarUploadProps {
 }
 
 export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) {
+  const t = useTranslations('profile');
   const [preview, setPreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -23,7 +25,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
       setUploadError(null);
     },
     onError: (error) => {
-      setUploadError(error.message || 'Upload failed');
+      setUploadError(error.message || t('uploadingPhoto'));
       setPreview(null);
     },
   });
@@ -73,12 +75,12 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
           size="sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={loading}
-          aria-label={loading ? 'Uploading photo' : 'Change profile photo'}
+          aria-label={loading ? t('uploadingPhotoLabel') : t('changePhotoLabel')}
         >
-          {loading ? 'Uploading…' : 'Change Photo'}
+          {loading ? t('uploadingPhoto') : t('changePhoto')}
         </Button>
         <p className="text-xs text-foreground-secondary" id="avatar-hint">
-          JPEG, PNG or WebP · Max 5 MB
+          {t('photoHint')}
         </p>
         {uploadError && (
           <p className="text-xs text-destructive" role="alert">{uploadError}</p>
@@ -91,7 +93,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={handleFileChange}
-        aria-label="Upload profile photo"
+        aria-label={t('uploadPhotoLabel')}
         aria-describedby="avatar-hint"
       />
     </div>

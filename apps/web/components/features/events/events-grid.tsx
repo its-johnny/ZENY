@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { EVENTS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import { EventCard } from './event-card';
@@ -39,6 +40,8 @@ interface EventsConnection {
 }
 
 export function EventsGrid({ searchParams }: EventsGridProps) {
+  const t = useTranslations('events');
+  const tCommon = useTranslations('common');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
 
@@ -65,7 +68,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
       <div
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         role="status"
-        aria-label="Loading events"
+        aria-label={t('loadingEvents')}
         aria-busy="true"
       >
         {Array.from({ length: 6 }).map((_, i) => (
@@ -83,7 +86,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
     return (
       <div className="text-center py-12" role="alert">
         <p className="text-foreground-secondary">
-          Failed to load events. Please try again.
+          {t('loadFailed')}
         </p>
       </div>
     );
@@ -106,7 +109,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
   if (events.length === 0) {
     return (
       <div className="text-center py-12" role="status">
-        <p className="text-foreground-secondary">No events found.</p>
+        <p className="text-foreground-secondary">{t('noEventsFound')}</p>
       </div>
     );
   }
@@ -116,7 +119,7 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
       {/* Semantic list of event cards (43.1) */}
       <ul
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 list-none p-0"
-        aria-label="Events"
+        aria-label={t('title')}
       >
         {events.map((event: EventNode) => (
           <li key={event.id}>
@@ -137,27 +140,27 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
 
       {(hasPrev || hasNext) && (
         /* Pagination nav landmark (43.1, 43.2) */
-        <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
+        <nav className="flex items-center justify-center gap-2" aria-label={t('pagination')}>
           <Button
             variant="outline"
             size="sm"
             onClick={goPrev}
             disabled={!hasPrev}
-            aria-label="Go to previous page"
+            aria-label={t('goToPrevious')}
           >
-            Previous
+            {tCommon('previous')}
           </Button>
           <span className="text-sm text-foreground-secondary" aria-live="polite">
-            Page {page}
+            {t('page', { page })}
           </span>
           <Button
             variant="outline"
             size="sm"
             onClick={goNext}
             disabled={!hasNext}
-            aria-label="Go to next page"
+            aria-label={t('goToNext')}
           >
-            Next
+            {tCommon('next')}
           </Button>
         </nav>
       )}

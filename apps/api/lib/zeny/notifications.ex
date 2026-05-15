@@ -42,7 +42,8 @@ defmodule Zeny.Notifications do
         "type" => "welcome",
         "user_id" => user.id,
         "email" => user.email,
-        "username" => user.username
+        "username" => user.username,
+        "language" => user.language || "ES"
       })
     else
       {:ok, :skipped}
@@ -93,7 +94,8 @@ defmodule Zeny.Notifications do
     enqueue(%{
       "type" => "account_deletion",
       "user_id" => user.id,
-      "email" => user.email
+      "email" => user.email,
+      "language" => user.language || "ES"
     })
   end
 
