@@ -88,3 +88,15 @@ msgstr ""
 
 msgid "password_must_contain_number"
 msgstr ""
+
+msgid "unsubscribe_success"
+msgstr ""
+
+msgid "unsubscribe_invalid_token"
+msgstr ""
+
+msgid "unsubscribe_missing_token"
+msgstr ""
+
+msgid "idempotency_conflict"
+msgstr ""

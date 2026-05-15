@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { LOGIN_MUTATION, setAuthToken } from '@zeny/api-client';
 import {
   Button,
@@ -26,17 +27,18 @@ import {
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
-
 export default function LoginPage() {
+  const t = useTranslations('auth');
   const router = useRouter();
   const { setAuth } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const loginSchema = z.object({
+    email: z.string().email(t('errors.invalidEmail')),
+    password: z.string().min(1, t('errors.passwordRequired')),
+  });
+
+  type LoginFormData = z.infer<typeof loginSchema>;
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -60,11 +62,11 @@ export default function LoginPage() {
         setAuthToken(accessToken);
         router.push('/dashboard');
       } catch {
-        setServerError('Login succeeded but session setup failed. Please try again.');
+        setServerError(t('sessionSetupFailed'));
       }
     },
     onError: (error: { message?: string }) => {
-      setServerError(error.message || 'Invalid email or password');
+      setServerError(error.message || t('errors.invalidCredentials'));
     },
   });
 
@@ -76,9 +78,9 @@ export default function LoginPage() {
   return (
     <Card className="w-full max-w-md bg-background-card border-border">
       <CardHeader>
-        <CardTitle className="text-2xl text-foreground">Sign In</CardTitle>
+        <CardTitle className="text-2xl text-foreground">{t('signIn')}</CardTitle>
         <CardDescription className="text-foreground-secondary">
-          Enter your credentials to access your account
+          {t('enterCredentials')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -89,7 +91,7 @@ export default function LoginPage() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t('email')}</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
@@ -107,7 +109,7 @@ export default function LoginPage() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{t('password')}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -132,7 +134,7 @@ export default function LoginPage() {
               {serverError ?? ''}
             </p>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? t('signingIn') : t('signIn')}
             </Button>
           </form>
         </Form>
@@ -143,28 +145,28 @@ export default function LoginPage() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-background-card px-2 text-foreground-secondary">
-                Or continue with
+                {t('orContinueWith')}
               </span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" type="button" asChild>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/google`}>Google</a>
+              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/google`}>{t('loginWithGoogle')}</a>
             </Button>
             <Button variant="outline" type="button" asChild>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/apple`}>Apple</a>
+              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/apple`}>{t('loginWithApple')}</a>
             </Button>
           </div>
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-2 text-sm text-foreground-secondary">
         <Link href="/forgot-password" className="hover:text-foreground">
-          Forgot your password?
+          {t('forgotPassword')}
         </Link>
         <span>
-          Don&apos;t have an account?{' '}
+          {t('noAccount')}{' '}
           <Link href="/register" className="text-primary hover:underline">
-            Sign up
+            {t('register')}
           </Link>
         </span>
       </CardFooter>

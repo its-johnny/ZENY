@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { AUDIT_LOGS_QUERY } from '@zeny/api-client';
 
 interface AuditLogUser {
@@ -46,6 +47,8 @@ export default function AuditLogsPage() {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const t = useTranslations('auditLogs');
+  const tc = useTranslations('common');
 
   const { data, loading, error } = useQuery<AuditLogsData>(AUDIT_LOGS_QUERY, {
     variables: {
@@ -79,24 +82,22 @@ export default function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Audit Logs</h1>
-        <p className="text-foreground-secondary mt-1">
-          Immutable record of all administrative and user actions
-        </p>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+        <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Filters */}
       <div className="rounded-lg border border-border bg-background-card p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Filters</h2>
+        <h2 className="text-sm font-semibold text-foreground">{t('filters')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
             <label htmlFor="filter-user-id" className="block text-xs text-foreground-secondary mb-1">
-              User ID
+              {t('userId')}
             </label>
             <input
               id="filter-user-id"
               type="text"
-              placeholder="Filter by user ID..."
+              placeholder={t('userIdPlaceholder')}
               value={userId}
               onChange={(e) => { setUserId(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
@@ -104,7 +105,7 @@ export default function AuditLogsPage() {
           </div>
           <div>
             <label htmlFor="filter-resource-type" className="block text-xs text-foreground-secondary mb-1">
-              Resource Type
+              {t('resourceType')}
             </label>
             <select
               id="filter-resource-type"
@@ -113,13 +114,13 @@ export default function AuditLogsPage() {
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {RESOURCE_TYPES.map((rt) => (
-                <option key={rt} value={rt}>{rt || 'All types'}</option>
+                <option key={rt} value={rt}>{rt || t('allTypes')}</option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="filter-action" className="block text-xs text-foreground-secondary mb-1">
-              Action
+              {t('action')}
             </label>
             <select
               id="filter-action"
@@ -128,13 +129,13 @@ export default function AuditLogsPage() {
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {ACTIONS.map((a) => (
-                <option key={a} value={a}>{a || 'All actions'}</option>
+                <option key={a} value={a}>{a || t('allActions')}</option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="filter-from" className="block text-xs text-foreground-secondary mb-1">
-              From
+              {t('from')}
             </label>
             <input
               id="filter-from"
@@ -146,7 +147,7 @@ export default function AuditLogsPage() {
           </div>
           <div>
             <label htmlFor="filter-to" className="block text-xs text-foreground-secondary mb-1">
-              To
+              {t('to')}
             </label>
             <input
               id="filter-to"
@@ -162,7 +163,7 @@ export default function AuditLogsPage() {
               onClick={handleReset}
               className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
             >
-              Reset Filters
+              {tc('resetFilters')}
             </button>
           </div>
         </div>
@@ -178,26 +179,26 @@ export default function AuditLogsPage() {
         <table className="w-full text-sm">
           <thead className="bg-background-surface">
             <tr>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Timestamp</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">User</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Action</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Resource</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Resource ID</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Details</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.timestamp')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.user')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.action')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.resource')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.resourceId')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.details')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {loading && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
-                  Loading...
+                  {tc('loading')}
                 </td>
               </tr>
             )}
             {!loading && logs.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
-                  No audit logs found
+                  {t('noLogsFound')}
                 </td>
               </tr>
             )}
@@ -219,7 +220,7 @@ export default function AuditLogsPage() {
                         <p className="text-foreground-secondary text-xs">{log.user.email}</p>
                       </div>
                     ) : (
-                      <span className="text-foreground-secondary text-xs">System</span>
+                      <span className="text-foreground-secondary text-xs">{t('system')}</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -240,7 +241,7 @@ export default function AuditLogsPage() {
                         aria-controls={`metadata-${log.id}`}
                         className="text-primary hover:underline text-xs"
                       >
-                        {expandedId === log.id ? 'Hide' : 'Show'}
+                        {expandedId === log.id ? t('hide') : t('show')}
                       </button>
                     ) : (
                       <span className="text-foreground-secondary text-xs">—</span>
@@ -269,7 +270,7 @@ export default function AuditLogsPage() {
             onClick={() => setPage((p) => p + 1)}
             className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
           >
-            Load more
+            {tc('loadMore')}
           </button>
         </div>
       )}

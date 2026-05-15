@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { ADMIN_USERS_QUERY } from '@zeny/api-client';
 
 interface User {
@@ -33,6 +34,8 @@ export default function UsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('');
   const [after, setAfter] = useState<string | null>(null);
+  const t = useTranslations('users');
+  const tc = useTranslations('common');
 
   const { data, loading, error } = useQuery<UsersData>(ADMIN_USERS_QUERY, {
     variables: { search: search || undefined, first: 20, after },
@@ -52,26 +55,26 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Users</h1>
-        <p className="text-foreground-secondary mt-1">Manage all platform users</p>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+        <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <input
           type="search"
-          placeholder="Search by email or username..."
+          placeholder={t('searchPlaceholder')}
           value={search}
-          aria-label="Search users"
+          aria-label={t('searchLabel')}
           onChange={(e) => { setSearch(e.target.value); setAfter(null); }}
           className="flex-1 min-w-[200px] max-w-sm rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
         />
         <select
           value={roleFilter}
-          aria-label="Filter by role"
+          aria-label={t('filterByRole')}
           onChange={(e) => { setRoleFilter(e.target.value); setAfter(null); }}
           className="rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
-          <option value="">All roles</option>
+          <option value="">{t('allRoles')}</option>
           {GLOBAL_ROLES.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -90,25 +93,25 @@ export default function UsersPage() {
         <table className="w-full text-sm">
           <thead className="bg-background-surface">
             <tr>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">User</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Verified</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Joined</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Actions</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.user')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.role')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.verified')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.joined')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {loading && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  Loading...
+                  {tc('loading')}
                 </td>
               </tr>
             )}
             {!loading && users.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  No users found
+                  {t('noUsersFound')}
                 </td>
               </tr>
             )}
@@ -132,7 +135,7 @@ export default function UsersPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span className={user.verified ? 'text-green-400' : 'text-foreground-secondary'}>
-                    {user.verified ? 'Yes' : 'No'}
+                    {user.verified ? tc('yes') : tc('no')}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-foreground-secondary">
@@ -143,7 +146,7 @@ export default function UsersPage() {
                     href={`/users/${user.id}`}
                     className="text-primary hover:underline text-xs"
                   >
-                    View
+                    {tc('view')}
                   </Link>
                 </td>
               </tr>
@@ -158,7 +161,7 @@ export default function UsersPage() {
             onClick={() => setAfter(pageInfo.endCursor)}
             className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
           >
-            Load more
+            {tc('loadMore')}
           </button>
         </div>
       )}

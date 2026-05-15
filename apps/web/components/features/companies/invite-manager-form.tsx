@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { INVITE_MANAGER_MUTATION, COMPANY_WITH_MANAGERS_QUERY } from '@zeny/api-client';
 import {
   Button,
@@ -29,6 +30,8 @@ interface InviteManagerFormProps {
 }
 
 export function InviteManagerForm({ companyId }: InviteManagerFormProps) {
+  const t = useTranslations('companies');
+  const tCommon = useTranslations('common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
@@ -46,7 +49,7 @@ export function InviteManagerForm({ companyId }: InviteManagerFormProps) {
       setTimeout(() => setSent(false), 4000);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to send invitation');
+      setServerError(error.message || t('inviteFailed'));
     },
   });
 
@@ -65,7 +68,7 @@ export function InviteManagerForm({ companyId }: InviteManagerFormProps) {
             name="email"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel>Email address</FormLabel>
+                <FormLabel>{t('emailAddress')}</FormLabel>
                 <FormControl>
                   <Input type="email" placeholder="manager@example.com" {...field} />
                 </FormControl>
@@ -79,14 +82,14 @@ export function InviteManagerForm({ companyId }: InviteManagerFormProps) {
             name="role"
             render={({ field }) => (
               <FormItem className="w-40">
-                <FormLabel>Role</FormLabel>
+                <FormLabel>{t('role')}</FormLabel>
                 <FormControl>
                   <select
                     {...field}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="MANAGER">Manager</option>
-                    <option value="COMPANY_ADMIN">Admin</option>
+                    <option value="MANAGER">{t('roleManager')}</option>
+                    <option value="COMPANY_ADMIN">{t('roleAdmin')}</option>
                   </select>
                 </FormControl>
                 <FormMessage />
@@ -97,11 +100,11 @@ export function InviteManagerForm({ companyId }: InviteManagerFormProps) {
 
         {serverError && <p className="text-sm text-destructive">{serverError}</p>}
         {sent && (
-          <p className="text-sm text-green-600">Invitation sent. It expires in 7 days.</p>
+          <p className="text-sm text-green-600">{t('invitationSent')}</p>
         )}
 
         <Button type="submit" disabled={loading} size="sm">
-          {loading ? 'Sending…' : 'Send Invitation'}
+          {loading ? tCommon('sending') : t('sendInvitation')}
         </Button>
       </form>
     </Form>

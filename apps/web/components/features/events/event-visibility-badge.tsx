@@ -1,3 +1,7 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 type EventVisibility = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 
 interface EventVisibilityBadgeProps {
@@ -10,21 +14,25 @@ const styles: Record<EventVisibility, string> = {
   ARCHIVED: 'bg-muted text-muted-foreground',
 };
 
-const labels: Record<EventVisibility, string> = {
-  DRAFT: 'Draft',
-  PUBLISHED: 'Published',
-  ARCHIVED: 'Archived',
+const labelKeys: Record<EventVisibility, string> = {
+  DRAFT: 'draft',
+  PUBLISHED: 'published',
+  ARCHIVED: 'archived',
 };
 
 export function EventVisibilityBadge({ visibility }: EventVisibilityBadgeProps) {
+  const t = useTranslations('events.visibility');
+
+  const label = t(labelKeys[visibility]);
+
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[visibility]}`}
       /* role="status" lets screen readers announce the visibility state (43.2) */
       role="status"
-      aria-label={`Event status: ${labels[visibility]}`}
+      aria-label={t('status', { status: label })}
     >
-      {labels[visibility]}
+      {label}
     </span>
   );
 }

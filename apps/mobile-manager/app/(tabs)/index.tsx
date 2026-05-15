@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import {
   MY_COMPANY_EVENTS_QUERY,
@@ -36,12 +37,6 @@ interface EventEdge {
   cursor: string;
 }
 
-const VISIBILITY_LABEL: Record<EventVisibility, string> = {
-  draft: 'Borrador',
-  published: 'Publicado',
-  archived: 'Archivado',
-};
-
 const VISIBILITY_COLOR: Record<EventVisibility, string> = {
   draft: '#f59e0b',
   published: '#10b981',
@@ -49,21 +44,24 @@ const VISIBILITY_COLOR: Record<EventVisibility, string> = {
 };
 
 function VisibilityBadge({ visibility }: { visibility: EventVisibility }) {
+  const { t } = useTranslation();
+  const label = t(`events.${visibility}`);
+
   return (
     <View
       style={[styles.badge, { backgroundColor: VISIBILITY_COLOR[visibility] + '22' }]}
-      /* Announce badge value to screen readers (43.5) */
-      accessibilityLabel={`Estado: ${VISIBILITY_LABEL[visibility]}`}
+      accessibilityLabel={`${t('events.status')}: ${label}`}
       accessibilityRole="text"
     >
       <Text style={[styles.badgeText, { color: VISIBILITY_COLOR[visibility] }]}>
-        {VISIBILITY_LABEL[visibility]}
+        {label}
       </Text>
     </View>
   );
 }
 
 function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => void }) {
+  const { t } = useTranslation();
   const [publishEvent, { loading: publishing }] = useMutation(PUBLISH_EVENT_MUTATION);
   const [archiveEvent, { loading: archiving }] = useMutation(ARCHIVE_EVENT_MUTATION);
 
@@ -78,22 +76,22 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
       await publishEvent({ variables: { id: event.id } });
       onRefetch();
     } catch {
-      Alert.alert('Error', 'No se pudo publicar el evento.');
+      Alert.alert(t('common.error'), t('events.publishError'));
     }
   };
 
   const handleArchive = async () => {
-    Alert.alert('Archivar evento', '¿Seguro que quieres archivar este evento?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('events.archiveEvent'), t('events.archiveConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Archivar',
+        text: t('events.archive'),
         style: 'destructive',
         onPress: async () => {
           try {
             await archiveEvent({ variables: { id: event.id } });
             onRefetch();
           } catch {
-            Alert.alert('Error', 'No se pudo archivar el evento.');
+            Alert.alert(t('common.error'), t('events.archiveError'));
           }
         },
       },
@@ -105,8 +103,8 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
       style={styles.card}
       onPress={() => router.push(`/event/${event.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Ver evento ${event.title}, ${event.venue.name}, ${date}`}
-      accessibilityHint="Abre los detalles del evento"
+      accessibilityLabel={t('events.viewEvent', { title: event.title, venue: event.venue.name, date })}
+      accessibilityHint={t('events.openDetails')}
     >
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle} numberOfLines={2}>
@@ -124,12 +122,12 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
             onPress={handlePublish}
             disabled={publishing}
             accessibilityRole="button"
-            accessibilityLabel="Publicar evento"
-            accessibilityHint="Cambia el estado del evento a publicado"
+            accessibilityLabel={t('events.publishEvent')}
+            accessibilityHint={t('events.publishHint')}
             accessibilityState={{ disabled: publishing, busy: publishing }}
           >
             <Text style={styles.publishBtnText}>
-              {publishing ? 'Publicando\u2026' : 'Publicar'}
+              {publishing ? t('events.publishing') : t('events.publish')}
             </Text>
           </Pressable>
         )}
@@ -139,12 +137,12 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
             onPress={handleArchive}
             disabled={archiving}
             accessibilityRole="button"
-            accessibilityLabel="Archivar evento"
-            accessibilityHint="Cambia el estado del evento a archivado"
+            accessibilityLabel={t('events.archiveEvent')}
+            accessibilityHint={t('events.archiveHint')}
             accessibilityState={{ disabled: archiving, busy: archiving }}
           >
             <Text style={styles.archiveBtnText}>
-              {archiving ? 'Archivando\u2026' : 'Archivar'}
+              {archiving ? t('events.archiving') : t('events.archive')}
             </Text>
           </Pressable>
         )}
@@ -154,6 +152,7 @@ function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => vo
 }
 
 export default function EventsScreen() {
+  const { t } = useTranslation();
   const { data, loading, refetch, networkStatus } = useQuery(MY_COMPANY_EVENTS_QUERY, {
     variables: { first: 50 },
     notifyOnNetworkStatusChange: true,
@@ -169,7 +168,7 @@ export default function EventsScreen() {
         <ActivityIndicator
           size="large"
           color="#6366f1"
-          accessibilityLabel="Cargando eventos"
+          accessibilityLabel={t('events.loadingEvents')}
         />
       </View>
     );
@@ -186,31 +185,30 @@ export default function EventsScreen() {
       )}
       ListHeaderComponent={
         <View style={styles.listHeader}>
-          {/* accessibilityRole="header" marks this as a heading (43.5) */}
           <Text style={styles.heading} accessibilityRole="header">
-            Mis eventos
+            {t('events.myEvents')}
           </Text>
           <Pressable
             style={styles.createBtn}
             onPress={() => router.push('/event/create')}
             accessibilityRole="button"
-            accessibilityLabel="Crear nuevo evento"
-            accessibilityHint="Abre el formulario para crear un nuevo evento"
+            accessibilityLabel={t('events.create')}
+            accessibilityHint={t('events.openDetails')}
           >
-            <Text style={styles.createBtnText}>+ Nuevo</Text>
+            <Text style={styles.createBtnText}>{t('events.new')}</Text>
           </Pressable>
         </View>
       }
       ListEmptyComponent={
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>No tienes eventos todav\u00eda</Text>
+          <Text style={styles.emptyText}>{t('events.noEvents')}</Text>
           <Pressable
             style={[styles.createBtn, { marginTop: 16 }]}
             onPress={() => router.push('/event/create')}
             accessibilityRole="button"
-            accessibilityLabel="Crear primer evento"
+            accessibilityLabel={t('events.createFirst')}
           >
-            <Text style={styles.createBtnText}>Crear primer evento</Text>
+            <Text style={styles.createBtnText}>{t('events.createFirst')}</Text>
           </Pressable>
         </View>
       }
@@ -219,7 +217,7 @@ export default function EventsScreen() {
           refreshing={isRefreshing}
           onRefresh={refetch}
           tintColor="#6366f1"
-          accessibilityLabel="Actualizar lista de eventos"
+          accessibilityLabel={t('events.refreshEvents')}
         />
       }
     />

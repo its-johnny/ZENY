@@ -5,6 +5,11 @@ defmodule Zeny.Emails.Templates do
   Each public function returns a `%Swoosh.Email{}` struct ready to be
   delivered via `Zeny.Mailer.deliver/1`.
 
+  All user-facing strings are resolved via `Gettext.dgettext/4` from the
+  `"emails"` domain so that emails are rendered in the recipient's preferred
+  locale. Callers must set the Gettext locale before invoking template
+  functions (see `with_locale/2`).
+
   Brand palette (inline CSS — email clients strip external stylesheets):
   - Primary purple:   #7B2FBE
   - Violet:           #C026D3
@@ -14,12 +19,59 @@ defmodule Zeny.Emails.Templates do
   - Primary text:     #FFFFFF
   - Secondary text:   #A0A0B8
 
-  Requirements: 41.3, 41.4
+  Requirements: 29.3, 41.3, 41.4
   """
 
   import Swoosh.Email
 
   alias Zeny.Mailer
+
+  # ---------------------------------------------------------------------------
+  # Locale helpers
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Executes `fun` with the Gettext locale set to the user's language preference.
+
+  The user's `language` field stores "ES" or "EN" (uppercase). This helper
+  normalizes it to lowercase for Gettext and restores the previous locale
+  after execution.
+
+  ## Examples
+
+      Templates.with_locale(user, fn ->
+        Templates.welcome(user)
+      end)
+  """
+  @spec with_locale(map(), (-> result)) :: result when result: var
+  def with_locale(user, fun) when is_function(fun, 0) do
+    locale = user_locale(user)
+    Gettext.put_locale(ZenyWeb.Gettext, locale)
+    fun.()
+  end
+
+  @doc """
+  Resolves the Gettext locale from a user map or struct.
+
+  Normalizes the user's `language` field ("ES"/"EN") to lowercase ("es"/"en").
+  Falls back to "es" (the default locale) when the field is nil or missing.
+  """
+  @spec user_locale(map()) :: String.t()
+  def user_locale(user) do
+    case Map.get(user, :language) || Map.get(user, "language") do
+      nil -> "es"
+      lang -> String.downcase(lang)
+    end
+  end
+
+  # Convenience for translating email domain strings
+  defp t(msgid) do
+    Gettext.dgettext(ZenyWeb.Gettext, "emails", msgid)
+  end
+
+  defp t(msgid, bindings) do
+    Gettext.dgettext(ZenyWeb.Gettext, "emails", msgid, bindings)
+  end
 
   # ---------------------------------------------------------------------------
   # Public API
@@ -30,13 +82,15 @@ defmodule Zeny.Emails.Templates do
 
   `user` must have `:email` and `:username` fields.
   Includes an unsubscribe link in the footer.
+
+  The caller should wrap this in `with_locale/2` to set the correct locale.
   """
   @spec welcome(map()) :: Swoosh.Email.t()
   def welcome(user) do
     new()
     |> from(Mailer.from_address())
     |> to(user.email)
-    |> subject("Welcome to ZENY, #{user.username}!")
+    |> subject(t("welcome_subject"))
     |> text_body(welcome_text(user))
     |> html_body(welcome_html(user))
   end
@@ -53,9 +107,9 @@ defmodule Zeny.Emails.Templates do
     new()
     |> from(Mailer.from_address())
     |> to(user.email)
-    |> subject("Reset your ZENY password")
-    |> text_body(password_reset_text(url))
-    |> html_body(password_reset_html(url))
+    |> subject(t("password_reset_subject"))
+    |> text_body(password_reset_text(user, url))
+    |> html_body(password_reset_html(user, url))
   end
 
   @doc """
@@ -74,7 +128,7 @@ defmodule Zeny.Emails.Templates do
     new()
     |> from(Mailer.from_address())
     |> to(email)
-    |> subject("You've been invited to join #{company_name} on ZENY")
+    |> subject("#{t("invitation_subject")} #{company_name}")
     |> text_body(invitation_text(company_name, role_label, url))
     |> html_body(invitation_html(company_name, role_label, url))
   end
@@ -89,9 +143,25 @@ defmodule Zeny.Emails.Templates do
     new()
     |> from(Mailer.from_address())
     |> to(user.email)
-    |> subject("Your ZENY account has been deleted")
+    |> subject(t("account_deletion_subject"))
     |> text_body(account_deletion_text(user))
     |> html_body(account_deletion_html(user))
+  end
+
+  @doc """
+  Builds a data export ready email.
+
+  - `email`        — recipient email address
+  - `download_url` — presigned URL for the export file
+  """
+  @spec data_export_ready(String.t(), String.t()) :: Swoosh.Email.t()
+  def data_export_ready(email, download_url) do
+    new()
+    |> from(Mailer.from_address())
+    |> to(email)
+    |> subject(t("data_export_ready_subject"))
+    |> text_body(data_export_ready_text(download_url))
+    |> html_body(data_export_ready_html(download_url))
   end
 
   # ---------------------------------------------------------------------------
@@ -120,75 +190,77 @@ defmodule Zeny.Emails.Templates do
   # ---------------------------------------------------------------------------
 
   defp welcome_text(user) do
+    name = Map.get(user, :username) || Map.get(user, "username") || ""
+
     """
-    Welcome to ZENY, #{user.username}!
+    #{t("welcome_greeting", name: name)}
     ===================================
 
-    Your account has been created successfully. You're now part of the ZENY
-    community — discover events, connect with venues, and make every experience
-    unforgettable.
+    #{t("welcome_body")}
 
     Get started at https://zeny.es
 
-    If you have any questions, reach out to us at support@zeny.es.
-
-    — The ZENY Team
+    — #{t("email_signature")}
     """
   end
 
-  defp password_reset_text(url) do
+  defp password_reset_text(_user, url) do
     """
-    Reset your ZENY password
+    #{t("password_reset_subject")}
     ========================
 
-    You requested a password reset for your ZENY account.
+    #{t("password_reset_body")}
 
-    Click the link below to reset your password (expires in 1 hour):
+    #{t("password_reset_cta")}: #{url}
 
-    #{url}
+    #{t("password_reset_expiry", hours: "1")}
 
-    If you did not request this, you can safely ignore this email.
-
-    — The ZENY Team
+    — #{t("email_signature")}
     """
   end
 
   defp invitation_text(company_name, role_label, url) do
     """
-    You've been invited to join #{company_name} on ZENY
+    #{t("invitation_subject")} #{company_name}
     ====================================================
 
-    You have been invited to join #{company_name} on ZENY as a #{role_label}.
+    #{t("invitation_body", company_name: company_name, role: role_label)}
 
-    Click the link below to accept the invitation (expires in 7 days):
+    #{t("invitation_cta")}: #{url}
 
-    #{url}
+    #{t("invitation_expiry")}
 
-    If you do not have a ZENY account, you will be prompted to create one.
-    If you did not expect this invitation, you can safely ignore this email.
-
-    — The ZENY Team
+    — #{t("email_signature")}
     """
   end
 
   defp account_deletion_text(user) do
+    name = Map.get(user, :username) || Map.get(user, "username") || ""
+
     """
-    Your ZENY account has been deleted
+    #{t("account_deletion_subject")}
     ===================================
 
-    Hi #{user.username},
+    #{t("account_deletion_greeting", name: name)}
 
-    We have received your account deletion request and your ZENY account
-    has been permanently deleted.
+    #{t("account_deletion_body")}
 
-    Your personal data has been anonymized in accordance with our Privacy
-    Policy and GDPR obligations. Audit logs are retained for compliance
-    purposes as required by law.
+    — #{t("email_signature")}
+    """
+  end
 
-    If you did not request this deletion, please contact support immediately
-    at support@zeny.es.
+  defp data_export_ready_text(download_url) do
+    """
+    #{t("data_export_ready_subject")}
+    ===================================
 
-    — The ZENY Team
+    #{t("data_export_ready_body")}
+
+    #{t("data_export_ready_cta")}: #{download_url}
+
+    #{t("data_export_ready_expiry", hours: "48")}
+
+    — #{t("email_signature")}
     """
   end
 
@@ -197,17 +269,14 @@ defmodule Zeny.Emails.Templates do
   # ---------------------------------------------------------------------------
 
   defp welcome_html(user) do
+    name = Map.get(user, :username) || Map.get(user, "username") || ""
+
     content = """
     <h1 style="font-size:24px;font-weight:700;color:#FFFFFF;margin:0 0 16px;">
-      Welcome to ZENY, #{user.username}!
+      #{t("welcome_greeting", name: name)}
     </h1>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      Your account has been created successfully. You're now part of the ZENY
-      community — discover events, connect with venues, and make every experience
-      unforgettable.
-    </p>
-    <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 24px;">
-      Click the button below to get started.
+      #{t("welcome_body")}
     </p>
     <a href="https://zeny.es"
        style="display:inline-block;padding:12px 24px;background-color:#7B2FBE;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;">
@@ -215,35 +284,28 @@ defmodule Zeny.Emails.Templates do
     </a>
     <hr style="border:none;border-top:1px solid #1F1F2E;margin:32px 0;" />
     <p style="font-size:14px;line-height:1.6;color:#A0A0B8;margin:0;">
-      If you have any questions, reach out to us at
-      <a href="mailto:support@zeny.es" style="color:#7B2FBE;text-decoration:underline;">support@zeny.es</a>.
+      #{t("unsubscribe_footer")}
     </p>
     """
 
     html_layout(content, unsubscribe_url_for(user))
   end
 
-  defp password_reset_html(url) do
+  defp password_reset_html(_user, url) do
     content = """
     <h1 style="font-size:24px;font-weight:700;color:#FFFFFF;margin:0 0 16px;">
-      Reset your password
+      #{t("password_reset_subject")}
     </h1>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      You requested a password reset for your ZENY account. Click the button
-      below to choose a new password. This link expires in
-      <strong style="color:#FFFFFF;">1 hour</strong>.
+      #{t("password_reset_body")}
+      #{t("password_reset_expiry", hours: "1")}
     </p>
     <a href="#{url}"
        style="display:inline-block;padding:12px 24px;background-color:#7B2FBE;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;margin:8px 0 24px;">
-      Reset Password
+      #{t("password_reset_cta")}
     </a>
     <p style="font-size:13px;line-height:1.6;color:#A0A0B8;word-break:break-all;margin:0 0 16px;">
-      If the button doesn't work, copy and paste this link into your browser:<br />
       #{url}
-    </p>
-    <hr style="border:none;border-top:1px solid #1F1F2E;margin:32px 0;" />
-    <p style="font-size:14px;line-height:1.6;color:#A0A0B8;margin:0;">
-      If you did not request a password reset, you can safely ignore this email.
     </p>
     """
 
@@ -253,29 +315,20 @@ defmodule Zeny.Emails.Templates do
   defp invitation_html(company_name, role_label, url) do
     content = """
     <h1 style="font-size:24px;font-weight:700;color:#FFFFFF;margin:0 0 16px;">
-      You've been invited to join #{company_name}
+      #{t("invitation_subject")} #{company_name}
     </h1>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      You have been invited to join
-      <strong style="color:#FFFFFF;">#{company_name}</strong> on ZENY as a
-      <strong style="color:#FFFFFF;">#{role_label}</strong>.
+      #{t("invitation_body", company_name: company_name, role: role_label)}
     </p>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 24px;">
-      Click the button below to accept the invitation. This link expires in
-      <strong style="color:#FFFFFF;">7 days</strong>.
+      #{t("invitation_expiry")}
     </p>
     <a href="#{url}"
        style="display:inline-block;padding:12px 24px;background-color:#7B2FBE;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;margin:8px 0 24px;">
-      Accept Invitation
+      #{t("invitation_cta")}
     </a>
     <p style="font-size:13px;line-height:1.6;color:#A0A0B8;word-break:break-all;margin:0 0 16px;">
-      If the button doesn't work, copy and paste this link into your browser:<br />
       #{url}
-    </p>
-    <hr style="border:none;border-top:1px solid #1F1F2E;margin:32px 0;" />
-    <p style="font-size:14px;line-height:1.6;color:#A0A0B8;margin:0;">
-      If you do not have a ZENY account, you will be prompted to create one.
-      If you did not expect this invitation, you can safely ignore this email.
     </p>
     """
 
@@ -283,26 +336,37 @@ defmodule Zeny.Emails.Templates do
   end
 
   defp account_deletion_html(user) do
+    name = Map.get(user, :username) || Map.get(user, "username") || ""
+
     content = """
     <h1 style="font-size:24px;font-weight:700;color:#FFFFFF;margin:0 0 16px;">
-      Your account has been deleted
+      #{t("account_deletion_subject")}
     </h1>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      Hi <strong style="color:#FFFFFF;">#{user.username}</strong>,
+      #{t("account_deletion_greeting", name: name)}
     </p>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      We have received your account deletion request and your ZENY account
-      has been <strong style="color:#FFFFFF;">permanently deleted</strong>.
+      #{t("account_deletion_body")}
     </p>
+    """
+
+    html_layout(content, nil)
+  end
+
+  defp data_export_ready_html(download_url) do
+    content = """
+    <h1 style="font-size:24px;font-weight:700;color:#FFFFFF;margin:0 0 16px;">
+      #{t("data_export_ready_subject")}
+    </h1>
     <p style="font-size:16px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
-      Your personal data has been anonymized in accordance with our Privacy
-      Policy and GDPR obligations. Audit logs are retained for compliance
-      purposes as required by law.
+      #{t("data_export_ready_body")}
     </p>
-    <hr style="border:none;border-top:1px solid #1F1F2E;margin:32px 0;" />
-    <p style="font-size:14px;line-height:1.6;color:#A0A0B8;margin:0;">
-      If you did not request this deletion, please contact support immediately
-      at <a href="mailto:support@zeny.es" style="color:#7B2FBE;text-decoration:underline;">support@zeny.es</a>.
+    <a href="#{download_url}"
+       style="display:inline-block;padding:12px 24px;background-color:#7B2FBE;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;margin:8px 0 24px;">
+      #{t("data_export_ready_cta")}
+    </a>
+    <p style="font-size:14px;line-height:1.6;color:#A0A0B8;margin:0 0 16px;">
+      #{t("data_export_ready_expiry", hours: "48")}
     </p>
     """
 
@@ -315,10 +379,12 @@ defmodule Zeny.Emails.Templates do
 
   defp html_layout(content, unsubscribe_url) do
     year = Date.utc_today().year
+    locale = Gettext.get_locale(ZenyWeb.Gettext)
+    lang_attr = if locale in ["es", "en"], do: locale, else: "es"
 
     """
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="#{lang_attr}">
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -359,13 +425,13 @@ defmodule Zeny.Emails.Templates do
               <tr>
                 <td align="center"
                     style="padding-top:32px;font-size:13px;color:#A0A0B8;border-top:1px solid #1F1F2E;margin-top:24px;">
-                  <p style="margin:0 0 8px;">© #{year} ZENY. All rights reserved.</p>
+                  <p style="margin:0 0 8px;">© #{year} ZENY. #{t("email_signature")}</p>
                   <p style="margin:0 0 8px;">
                     <a href="mailto:support@zeny.es"
                        style="color:#A0A0B8;text-decoration:underline;">support@zeny.es</a>
                   </p>
                   #{if unsubscribe_url do
-                    "<p style=\"margin:0;\"><a href=\"#{unsubscribe_url}\" style=\"color:#A0A0B8;text-decoration:underline;\">Unsubscribe</a></p>"
+                    "<p style=\"margin:0;\"><a href=\"#{unsubscribe_url}\" style=\"color:#A0A0B8;text-decoration:underline;\">#{t("unsubscribe_footer")}</a></p>"
                   else
                     ""
                   end}

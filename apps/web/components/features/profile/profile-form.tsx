@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { UPDATE_PROFILE_MUTATION } from '@zeny/api-client';
 import {
   Button,
@@ -30,12 +31,6 @@ const profileSchema = z.object({
 
 type ProfileFormData = z.infer<typeof profileSchema>;
 
-const NOTIFICATION_CHANNELS = [
-  { key: 'email', label: 'Email notifications' },
-  { key: 'push', label: 'Push notifications' },
-  { key: 'sms', label: 'SMS notifications' },
-] as const;
-
 interface ProfileFormProps {
   user: {
     email: string;
@@ -51,8 +46,16 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ user }: ProfileFormProps) {
+  const t = useTranslations('profile');
+  const tCommon = useTranslations('common');
   const [serverError, setServerError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+
+  const NOTIFICATION_CHANNELS = [
+    { key: 'email', label: t('emailNotifications') },
+    { key: 'push', label: t('pushNotifications') },
+    { key: 'sms', label: t('smsNotifications') },
+  ] as const;
 
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -71,7 +74,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
       setTimeout(() => setSaved(false), 3000);
     },
     onError: (error) => {
-      setServerError(error.message || 'Failed to update profile');
+      setServerError(error.message || t('updateFailed'));
     },
   });
 
@@ -86,10 +89,10 @@ export function ProfileForm({ user }: ProfileFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         {/* Email — read-only, change requires verification */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">Email</label>
+          <label className="text-sm font-medium text-foreground">{t('emailLabel')}</label>
           <Input value={user.email} disabled className="bg-muted text-foreground-secondary" />
           <p className="text-xs text-foreground-secondary">
-            Email changes require identity verification. Contact support to update it.
+            {t('emailChangeHint')}
           </p>
         </div>
 
@@ -99,7 +102,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
           name="username"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>{t('usernameLabel')}</FormLabel>
               <FormControl>
                 <Input placeholder="your_username" autoComplete="username" {...field} />
               </FormControl>
@@ -114,7 +117,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
           name="language"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Language</FormLabel>
+              <FormLabel>{t('languageLabel')}</FormLabel>
               <FormControl>
                 <select
                   {...field}
@@ -135,15 +138,15 @@ export function ProfileForm({ user }: ProfileFormProps) {
           name="theme"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Theme</FormLabel>
+              <FormLabel>{t('themeLabel')}</FormLabel>
               <FormControl>
                 <select
                   {...field}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="LIGHT">Light</option>
-                  <option value="DARK">Dark</option>
-                  <option value="SYSTEM">System</option>
+                  <option value="LIGHT">{t('themeLight')}</option>
+                  <option value="DARK">{t('themeDark')}</option>
+                  <option value="SYSTEM">{t('themeSystem')}</option>
                 </select>
               </FormControl>
               <FormMessage />
@@ -153,7 +156,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
 
         {/* Notification Preferences */}
         <div className="space-y-3">
-          <span className="text-sm font-medium text-foreground">Notifications</span>
+          <span className="text-sm font-medium text-foreground">{t('notifications')}</span>
           <div className="space-y-2">
             {NOTIFICATION_CHANNELS.map(({ key, label }) => (
               <FormField
@@ -182,10 +185,10 @@ export function ProfileForm({ user }: ProfileFormProps) {
         </div>
 
         {serverError && <p className="text-sm text-destructive" role="alert">{serverError}</p>}
-        {saved && <p className="text-sm text-success" role="status">Changes saved successfully.</p>}
+        {saved && <p className="text-sm text-success" role="status">{tCommon('savedSuccess')}</p>}
 
         <Button type="submit" disabled={loading}>
-          {loading ? 'Saving…' : 'Save Changes'}
+          {loading ? tCommon('saving') : tCommon('save')}
         </Button>
       </form>
     </Form>

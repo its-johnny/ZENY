@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { MY_SESSIONS_QUERY, REVOKE_SESSION_MUTATION } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -23,6 +24,8 @@ function formatDate(iso: string): string {
 }
 
 export function SessionsList() {
+  const t = useTranslations('profile');
+  const tCommon = useTranslations('common');
   const [revoking, setRevoking] = useState<string | null>(null);
 
   const { data, loading, refetch } = useQuery<{ mySessions: Session[] }>(MY_SESSIONS_QUERY, {
@@ -55,14 +58,14 @@ export function SessionsList() {
   const sessions = data?.mySessions ?? [];
 
   if (sessions.length === 0) {
-    return <p className="text-sm text-foreground-secondary">No active sessions found.</p>;
+    return <p className="text-sm text-foreground-secondary">{t('noSessions')}</p>;
   }
 
   return (
     <div className="space-y-2">
       {sessions.map((session: Session, index: number) => {
         const isCurrentSession = index === 0;
-        const displayName = session.deviceName ?? session.deviceType ?? 'Unknown device';
+        const displayName = session.deviceName ?? session.deviceType ?? t('unknownDevice');
 
         return (
           <Card key={session.id} className="bg-background border-border">
@@ -72,12 +75,12 @@ export function SessionsList() {
                   <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
                   {isCurrentSession && (
                     <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                      Current
+                      {t('currentSession')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-foreground-secondary">
-                  {session.ipAddress} · Last active {formatDate(session.lastActiveAt)}
+                  {session.ipAddress} · {t('lastActive', { date: formatDate(session.lastActiveAt) })}
                 </p>
               </div>
 
@@ -89,7 +92,7 @@ export function SessionsList() {
                   disabled={revoking === session.id}
                   className="ml-4 shrink-0 border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                 >
-                  {revoking === session.id ? 'Revoking…' : 'Revoke'}
+                  {revoking === session.id ? tCommon('revoking') : t('revoke')}
                 </Button>
               )}
             </CardContent>

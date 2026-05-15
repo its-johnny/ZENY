@@ -1,0 +1,140 @@
+{
+  "common": {
+    "loading": "Cargando...",
+    "error": "Ha ocurrido un error",
+    "retry": "Reintentar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "back": "Volver",
+    "search": "Buscar",
+    "noResults": "No se encontraron resultados",
+    "language": "Idioma",
+    "loadMore": "Cargar más",
+    "view": "Ver",
+    "yes": "Sí",
+    "no": "No",
+    "resetFilters": "Restablecer filtros",
+    "refresh": "Actualizar",
+    "checking": "Verificando…",
+    "tryAgain": "Intentar de nuevo",
+    "skipToContent": "Ir al contenido principal"
+  },
+  "nav": {
+    "systemHealth": "Estado del sistema",
+    "users": "Usuarios",
+    "companies": "Empresas",
+    "events": "Eventos",
+    "venues": "Recintos",
+    "auditLogs": "Registros de auditoría",
+    "settings": "Configuración",
+    "dashboard": "Panel",
+    "signOut": "Cerrar sesión",
+    "backofficeTitle": "ZENY Backoffice",
+    "mainNavigation": "Navegación principal"
+  },
+  "auth": {
+    "signIn": "Iniciar sesión",
+    "signingIn": "Iniciando sesión…",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "title": "ZENY Backoffice",
+    "subtitle": "Inicia sesión con tu cuenta de administrador",
+    "loginFailed": "Error al iniciar sesión.",
+    "errors": {
+      "invalidEmail": "Ingresa un correo electrónico válido",
+      "passwordRequired": "La contraseña es obligatoria"
+    }
+  },
+  "dashboard": {
+    "title": "Estado del sistema",
+    "subtitle": "Estado en tiempo real de todos los servicios de la plataforma",
+    "overallStatus": "Estado general",
+    "database": "Base de datos",
+    "redis": "Redis",
+    "meilisearch": "Meilisearch",
+    "platformSummary": "Resumen de salud de la plataforma",
+    "lastChecked": "Última verificación: {time}",
+    "apiReportedAt": "Reportado por la API: {time}",
+    "refreshLabel": "Actualizar estado de salud",
+    "unreachable": "INACCESIBLE",
+    "ok": "OK",
+    "error": "ERROR",
+    "degraded": "DEGRADADO",
+    "na": "N/D",
+    "unreachableMessage": "No se puede alcanzar el endpoint de salud. La API puede estar fuera de línea."
+  },
+  "users": {
+    "title": "Usuarios",
+    "subtitle": "Gestionar todos los usuarios de la plataforma",
+    "searchPlaceholder": "Buscar por correo o nombre de usuario...",
+    "searchLabel": "Buscar usuarios",
+    "filterByRole": "Filtrar por rol",
+    "allRoles": "Todos los roles",
+    "columns": {
+      "user": "Usuario",
+      "role": "Rol",
+      "verified": "Verificado",
+      "joined": "Registro",
+      "actions": "Acciones"
+    },
+    "noUsersFound": "No se encontraron usuarios"
+  },
+  "companies": {
+    "title": "Empresas",
+    "subtitle": "Gestionar todas las empresas de la plataforma",
+    "searchPlaceholder": "Buscar por nombre de empresa...",
+    "columns": {
+      "company": "Empresa",
+      "contactEmail": "Correo de contacto",
+      "website": "Sitio web",
+      "created": "Creación",
+      "actions": "Acciones"
+    },
+    "noCompaniesFound": "No se encontraron empresas"
+  },
+  "events": {
+    "title": "Eventos",
+    "newEvent": "Nuevo evento",
+    "searchPlaceholder": "Buscar eventos…",
+    "noEventsFound": "No se encontraron eventos.",
+    "publish": "Publicar",
+    "archive": "Archivar"
+  },
+  "auditLogs": {
+    "title": "Registros de auditoría",
+    "subtitle": "Registro inmutable de todas las acciones administrativas y de usuario",
+    "filters": "Filtros",
+    "userId": "ID de usuario",
+    "userIdPlaceholder": "Filtrar por ID de usuario...",
+    "resourceType": "Tipo de recurso",
+    "action": "Acción",
+    "from": "Desde",
+    "to": "Hasta",
+    "allTypes": "Todos los tipos",
+    "allActions": "Todas las acciones",
+    "columns": {
+      "timestamp": "Fecha y hora",
+      "user": "Usuario",
+      "action": "Acción",
+      "resource": "Recurso",
+      "resourceId": "ID del recurso",
+      "details": "Detalles"
+    },
+    "system": "Sistema",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "noLogsFound": "No se encontraron registros de auditoría"
+  },
+  "errors": {
+    "notFound": "Página no encontrada",
+    "notFoundMessage": "La página que buscas no existe.",
+    "backToDashboard": "Volver al panel",
+    "somethingWentWrong": "Algo salió mal",
+    "unexpectedError": "Ocurrió un error inesperado. Inténtalo de nuevo.",
+    "errorId": "ID del error: {id}"
+  }
+}

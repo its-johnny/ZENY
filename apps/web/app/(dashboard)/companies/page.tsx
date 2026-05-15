@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -20,6 +21,7 @@ interface CurrentUser {
 }
 
 export default function CompaniesPage() {
+  const t = useTranslations('companies');
   const { data, loading, error } = useQuery<{ currentUser: CurrentUser }>(CURRENT_USER_QUERY);
 
   if (loading) {
@@ -37,7 +39,7 @@ export default function CompaniesPage() {
 
   if (error || !data?.currentUser) {
     return (
-      <p className="text-sm text-destructive">Could not load companies. Please refresh the page.</p>
+      <p className="text-sm text-destructive">{t('companiesLoadFailed')}</p>
     );
   }
 
@@ -47,13 +49,13 @@ export default function CompaniesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Companies</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Manage the companies you belong to.
+            {t('subtitle')}
           </p>
         </div>
         <Button asChild>
-          <Link href="/companies/new">New Company</Link>
+          <Link href="/companies/new">{t('newCompany')}</Link>
         </Button>
       </div>
 
@@ -61,10 +63,10 @@ export default function CompaniesPage() {
         <Card className="bg-background-card border-border">
           <CardContent className="py-12 text-center">
             <p className="text-sm text-foreground-secondary">
-              You don&apos;t belong to any company yet.
+              {t('noCompanies')}
             </p>
             <Button asChild className="mt-4">
-              <Link href="/companies/new">Create your first company</Link>
+              <Link href="/companies/new">{t('createFirstCompany')}</Link>
             </Button>
           </CardContent>
         </Card>

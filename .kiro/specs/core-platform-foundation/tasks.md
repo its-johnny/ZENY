@@ -2124,60 +2124,60 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 13: Internationalization & Translations (Week 18)
 
-- [ ] 92. Implement backend i18n
-  - [ ] 92.1 Configure Gettext for API
+- [x] 92. Implement backend i18n
+  - [x] 92.1 Configure Gettext for API
     - Set up Gettext with ES and EN locales
     - Create PO files for error messages, emails, notifications
     - Extract all hardcoded strings to Gettext calls
     - _Requirements: 29.1, 29.3, 29.5_
   
-  - [ ] 92.2 Add locale detection and preference
+  - [x] 92.2 Add locale detection and preference
     - Read Accept-Language header for default locale
     - Use user's stored language preference when authenticated
     - Pass locale through GraphQL context
     - _Requirements: 29.2, 29.6, 29.7_
   
-  - [ ] 92.3 Translate email templates
+  - [x] 92.3 Translate email templates
     - Create ES and EN versions of all email templates
     - Use user's language preference for email locale
     - _Requirements: 29.3_
 
-- [ ] 93. Implement frontend i18n (web)
-  - [ ] 93.1 Set up next-intl or react-i18next in apps/web
+- [x] 93. Implement frontend i18n (web)
+  - [x] 93.1 Set up next-intl or react-i18next in apps/web
     - Configure ES and EN locales
     - Set up locale detection from browser
     - Add language switcher component
     - _Requirements: 29.1, 29.6_
   
-  - [ ] 93.2 Extract all strings to translation files
+  - [x] 93.2 Extract all strings to translation files
     - Create JSON translation files for ES and EN
     - Replace all hardcoded strings with translation keys
     - Include form labels, buttons, errors, page titles
     - _Requirements: 29.5_
   
-  - [ ] 93.3 Translate backoffice app
+  - [x] 93.3 Translate backoffice app
     - Same setup as web (next-intl or react-i18next)
     - ES and EN translation files
     - _Requirements: 29.1_
 
-- [ ] 94. Implement mobile i18n
-  - [ ] 94.1 Set up expo-localization + i18next in mobile apps
+- [x] 94. Implement mobile i18n
+  - [x] 94.1 Set up expo-localization + i18next in mobile apps
     - Configure ES and EN locales
     - Detect device language as default
     - Sync with user preference from API
     - _Requirements: 29.1, 29.6_
   
-  - [ ] 94.2 Extract all strings in mobile-user
+  - [x] 94.2 Extract all strings in mobile-user
     - Create translation JSON files
     - Replace hardcoded strings
     - _Requirements: 29.5_
   
-  - [ ] 94.3 Extract all strings in mobile-manager
+  - [x] 94.3 Extract all strings in mobile-manager
     - Create translation JSON files
     - Replace hardcoded strings
     - _Requirements: 29.5_
 
-- [ ] 95. Checkpoint — i18n complete
+- [x] 95. Checkpoint — i18n complete
   - All apps display in ES and EN
   - Language switcher works
   - Emails sent in user's preferred language

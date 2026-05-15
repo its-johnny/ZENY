@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,16 +18,21 @@ import { useMutation } from '@apollo/client/react';
 import { LOGIN_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres'),
-});
+function useLoginSchema() {
+  const { t } = useTranslation();
+  return z.object({
+    email: z.string().email(t('auth.invalidEmail')),
+    password: z.string().min(6, t('auth.minChars', { count: 6 })),
+  });
+}
 
-type LoginForm = z.infer<typeof loginSchema>;
+type LoginForm = z.infer<ReturnType<typeof useLoginSchema>>;
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { setTokens } = useAuthStore();
   const [login, { loading }] = useMutation(LOGIN_MUTATION);
+  const loginSchema = useLoginSchema();
 
   const {
     control,
@@ -45,7 +51,7 @@ export default function LoginScreen() {
       const { accessToken, refreshToken } = result.data.login;
       await setTokens(accessToken, refreshToken);
     } catch {
-      Alert.alert('Error', 'Credenciales incorrectas. Inténtalo de nuevo.');
+      Alert.alert(t('common.error'), t('auth.loginError'));
     }
   };
 
@@ -56,7 +62,7 @@ export default function LoginScreen() {
     >
       <View style={styles.inner}>
         <Text style={styles.title}>ZENY</Text>
-        <Text style={styles.subtitle}>Accede a tu cuenta</Text>
+        <Text style={styles.subtitle}>{t('auth.accessAccount')}</Text>
 
         <Controller
           control={control}
@@ -65,7 +71,7 @@ export default function LoginScreen() {
             <View style={styles.fieldGroup}>
               <TextInput
                 style={[styles.input, errors.email && styles.inputError]}
-                placeholder="Email"
+                placeholder={t('auth.email')}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
@@ -85,7 +91,7 @@ export default function LoginScreen() {
             <View style={styles.fieldGroup}>
               <TextInput
                 style={[styles.input, errors.password && styles.inputError]}
-                placeholder="Contraseña"
+                placeholder={t('auth.password')}
                 secureTextEntry
                 autoComplete="password"
                 onBlur={onBlur}
@@ -105,12 +111,12 @@ export default function LoginScreen() {
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Entrar</Text>
+            <Text style={styles.buttonText}>{t('auth.login')}</Text>
           )}
         </Pressable>
 
         <Link href="/auth/register" style={styles.link}>
-          <Text style={styles.linkText}>¿No tienes cuenta? Regístrate</Text>
+          <Text style={styles.linkText}>{t('auth.noAccount')}</Text>
         </Link>
       </View>
     </KeyboardAvoidingView>

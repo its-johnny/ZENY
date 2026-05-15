@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { AuthProvider } from '@/lib/auth/auth-provider';
 import './globals.css';
@@ -9,13 +11,22 @@ export const metadata: Metadata = {
   description: 'Internal administration panel for ZENY platform operators',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+  const t = await getTranslations('common');
+
   return (
-    <html lang="en" className="dark">
+    <html lang={locale} className="dark">
       <body>
-        <ApolloClientProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </ApolloClientProvider>
+        <a href="#main-content" className="skip-link">
+          {t('skipToContent')}
+        </a>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ApolloClientProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ApolloClientProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

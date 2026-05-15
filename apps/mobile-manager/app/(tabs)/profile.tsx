@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, LOGOUT_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
@@ -22,15 +23,16 @@ interface CurrentUser {
 }
 
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const { clearTokens } = useAuthStore();
   const { data, loading } = useQuery(CURRENT_USER_QUERY);
   const [logout] = useMutation(LOGOUT_MUTATION);
 
   const handleLogout = async () => {
-    Alert.alert('Cerrar sesion', '\u00bfSeguro que quieres salir?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('auth.logout'), t('profile.logoutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Salir',
+        text: t('profile.logoutAction'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -69,7 +71,7 @@ export default function ProfileScreen() {
 
       <View style={styles.infoCard}>
         <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Rol</Text>
+          <Text style={styles.infoLabel}>{t('profile.role')}</Text>
           <Text style={styles.infoValue}>{user?.globalRole ?? '-'}</Text>
         </View>
       </View>
@@ -78,9 +80,9 @@ export default function ProfileScreen() {
         style={styles.logoutBtn}
         onPress={handleLogout}
         accessibilityRole="button"
-        accessibilityLabel="Cerrar sesion"
+        accessibilityLabel={t('auth.logout')}
       >
-        <Text style={styles.logoutBtnText}>Cerrar sesi\u00f3n</Text>
+        <Text style={styles.logoutBtnText}>{t('auth.logout')}</Text>
       </Pressable>
     </ScrollView>
   );

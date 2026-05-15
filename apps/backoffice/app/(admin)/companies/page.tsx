@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { ADMIN_COMPANIES_QUERY } from '@zeny/api-client';
 
 interface Company {
@@ -25,6 +26,8 @@ interface CompaniesData {
 export default function CompaniesPage() {
   const [search, setSearch] = useState('');
   const [after, setAfter] = useState<string | null>(null);
+  const t = useTranslations('companies');
+  const tc = useTranslations('common');
 
   const { data, loading, error } = useQuery<CompaniesData>(ADMIN_COMPANIES_QUERY, {
     variables: { search: search || undefined, first: 20, after },
@@ -36,14 +39,14 @@ export default function CompaniesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Companies</h1>
-        <p className="text-foreground-secondary mt-1">Manage all platform companies</p>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+        <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
       </div>
 
       <div className="flex gap-3">
         <input
           type="search"
-          placeholder="Search by company name..."
+          placeholder={t('searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setAfter(null); }}
           className="flex-1 max-w-sm rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
@@ -60,25 +63,25 @@ export default function CompaniesPage() {
         <table className="w-full text-sm">
           <thead className="bg-background-surface">
             <tr>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Company</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Contact Email</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Website</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Created</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">Actions</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.company')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.contactEmail')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.website')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.created')}</th>
+              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {loading && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  Loading...
+                  {tc('loading')}
                 </td>
               </tr>
             )}
             {!loading && companies.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  No companies found
+                  {t('noCompaniesFound')}
                 </td>
               </tr>
             )}
@@ -126,7 +129,7 @@ export default function CompaniesPage() {
                     href={`/companies/${company.id}`}
                     className="text-primary hover:underline text-xs"
                   >
-                    View
+                    {tc('view')}
                   </Link>
                 </td>
               </tr>
@@ -141,7 +144,7 @@ export default function CompaniesPage() {
             onClick={() => setAfter(pageInfo.endCursor)}
             className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
           >
-            Load more
+            {tc('loadMore')}
           </button>
         </div>
       )}

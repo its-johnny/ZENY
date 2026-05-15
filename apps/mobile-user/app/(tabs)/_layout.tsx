@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -8,6 +9,8 @@ function TabBarIcon({ name, color }: { name: IoniconName; color: string }) {
 }
 
 export default function TabLayout() {
+  const { t } = useTranslation();
+
   return (
     <Tabs
       screenOptions={{
@@ -19,28 +22,28 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
+          title: t('nav.home'),
           tabBarIcon: ({ color }) => <TabBarIcon name="home-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="search"
         options={{
-          title: 'Buscar',
+          title: t('nav.search'),
           tabBarIcon: ({ color }) => <TabBarIcon name="search-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="tickets"
         options={{
-          title: 'Mis tickets',
+          title: t('nav.tickets'),
           tabBarIcon: ({ color }) => <TabBarIcon name="ticket-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Perfil',
+          title: t('nav.profile'),
           tabBarIcon: ({ color }) => <TabBarIcon name="person-outline" color={color} />,
         }}
       />

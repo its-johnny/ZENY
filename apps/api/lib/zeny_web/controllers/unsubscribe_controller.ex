@@ -21,7 +21,7 @@ defmodule ZenyWeb.UnsubscribeController do
         |> put_status(:ok)
         |> json(%{
           status: "success",
-          message: "You have been unsubscribed from ZENY notification emails."
+          message: Gettext.dgettext(ZenyWeb.Gettext, "notifications", "unsubscribe_success")
         })
 
       {:error, :invalid_token} ->
@@ -29,7 +29,7 @@ defmodule ZenyWeb.UnsubscribeController do
         |> put_status(:not_found)
         |> json(%{
           status: "error",
-          message: "Invalid or expired unsubscribe token."
+          message: Gettext.dgettext(ZenyWeb.Gettext, "notifications", "unsubscribe_invalid_token")
         })
     end
   end
@@ -39,7 +39,7 @@ defmodule ZenyWeb.UnsubscribeController do
     |> put_status(:bad_request)
     |> json(%{
       status: "error",
-      message: "Missing token parameter."
+      message: Gettext.dgettext(ZenyWeb.Gettext, "notifications", "unsubscribe_missing_token")
     })
   end
 end

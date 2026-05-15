@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { EVENTS_QUERY } from '@zeny/api-client';
 
@@ -24,6 +25,7 @@ interface EventEdge {
 }
 
 function EventCard({ event }: { event: Event }) {
+  const { t } = useTranslation();
   const date = new Date(event.startDate).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'short',
@@ -34,12 +36,10 @@ function EventCard({ event }: { event: Event }) {
     <Pressable
       style={styles.card}
       onPress={() => router.push(`/event/${event.id}`)}
-      /* Screen reader support — VoiceOver / TalkBack (43.5) */
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${event.venue.name}, ${date}`}
-      accessibilityHint="Opens event details"
+      accessibilityHint={t('events.opensDetails')}
     >
-      {/* Cover placeholder — decorative, hidden from screen readers (43.5) */}
       <View
         style={[styles.cardImage, styles.cardImagePlaceholder]}
         accessibilityElementsHidden
@@ -59,6 +59,7 @@ function EventCard({ event }: { event: Event }) {
 }
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const { data, loading, refetch, networkStatus } = useQuery(EVENTS_QUERY, {
     variables: { first: 20 },
     notifyOnNetworkStatusChange: true,
@@ -75,7 +76,7 @@ export default function HomeScreen() {
           testID="loading"
           size="large"
           color="#6366f1"
-          accessibilityLabel="Loading events"
+          accessibilityLabel={t('events.loadingEvents')}
         />
       </View>
     );
@@ -89,14 +90,13 @@ export default function HomeScreen() {
       keyExtractor={(item: Event) => item.id}
       renderItem={({ item }: { item: Event }) => <EventCard event={item} />}
       ListHeaderComponent={
-        /* accessibilityRole="header" marks this as a heading for TalkBack (43.5) */
         <Text style={styles.heading} accessibilityRole="header">
-          Eventos próximos
+          {t('events.upcoming')}
         </Text>
       }
       ListEmptyComponent={
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>No hay eventos disponibles</Text>
+          <Text style={styles.emptyText}>{t('events.noEvents')}</Text>
         </View>
       }
       refreshControl={
@@ -104,7 +104,7 @@ export default function HomeScreen() {
           refreshing={isRefreshing}
           onRefresh={refetch}
           tintColor="#6366f1"
-          accessibilityLabel="Pull to refresh events"
+          accessibilityLabel={t('events.refreshEvents')}
         />
       }
     />

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { REQUEST_PASSWORD_RESET_MUTATION } from '@zeny/api-client';
 import {
   Button,
@@ -24,14 +25,15 @@ import {
   Input,
 } from '@zeny/ui';
 
-const forgotSchema = z.object({
-  email: z.string().email('Invalid email address'),
-});
-
-type ForgotFormData = z.infer<typeof forgotSchema>;
-
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth');
   const [submitted, setSubmitted] = useState(false);
+
+  const forgotSchema = z.object({
+    email: z.string().email(t('errors.invalidEmail')),
+  });
+
+  type ForgotFormData = z.infer<typeof forgotSchema>;
 
   const form = useForm<ForgotFormData>({
     resolver: zodResolver(forgotSchema),
@@ -50,15 +52,15 @@ export default function ForgotPasswordPage() {
   return (
     <Card className="w-full max-w-md bg-background-card border-border">
       <CardHeader>
-        <CardTitle className="text-2xl text-foreground">Reset Password</CardTitle>
+        <CardTitle className="text-2xl text-foreground">{t('resetPassword')}</CardTitle>
         <CardDescription className="text-foreground-secondary">
-          Enter your email to receive a password reset link
+          {t('enterEmailForReset')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {submitted ? (
           <p className="text-sm text-foreground-secondary">
-            If an account exists for that email, you will receive a reset link shortly.
+            {t('resetEmailSent')}
           </p>
         ) : (
           <Form {...form}>
@@ -68,7 +70,7 @@ export default function ForgotPasswordPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>{t('email')}</FormLabel>
                     <FormControl>
                       <Input
                         type="email"
@@ -82,7 +84,7 @@ export default function ForgotPasswordPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Sending...' : 'Send Reset Link'}
+                {loading ? t('sendingResetLink') : t('sendResetLink')}
               </Button>
             </form>
           </Form>
@@ -90,7 +92,7 @@ export default function ForgotPasswordPage() {
       </CardContent>
       <CardFooter className="text-sm text-foreground-secondary">
         <Link href="/login" className="text-primary hover:underline">
-          Back to Sign In
+          {t('backToSignIn')}
         </Link>
       </CardFooter>
     </Card>

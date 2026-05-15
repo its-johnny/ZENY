@@ -1,0 +1,81 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+
+msgid "welcome_subject"
+msgstr "¡Bienvenido a ZENY!"
+
+msgid "welcome_greeting"
+msgstr "¡Hola %{name}!"
+
+msgid "welcome_body"
+msgstr "Gracias por registrarte en ZENY. Estamos encantados de tenerte con nosotros. Ya puedes explorar eventos y comprar entradas."
+
+msgid "password_reset_subject"
+msgstr "Restablecer tu contraseña"
+
+msgid "password_reset_greeting"
+msgstr "Hola %{name},"
+
+msgid "password_reset_body"
+msgstr "Hemos recibido una solicitud para restablecer tu contraseña. Haz clic en el siguiente enlace para crear una nueva contraseña."
+
+msgid "password_reset_cta"
+msgstr "Restablecer contraseña"
+
+msgid "password_reset_expiry"
+msgstr "Este enlace expirará en %{hours} horas."
+
+msgid "email_verification_subject"
+msgstr "Verifica tu dirección de correo electrónico"
+
+msgid "email_verification_greeting"
+msgstr "Hola %{name},"
+
+msgid "email_verification_body"
+msgstr "Por favor, verifica tu dirección de correo electrónico haciendo clic en el siguiente enlace."
+
+msgid "email_verification_cta"
+msgstr "Verificar correo electrónico"
+
+msgid "data_export_ready_subject"
+msgstr "Tu exportación de datos está lista"
+
+msgid "data_export_ready_greeting"
+msgstr "Hola %{name},"
+
+msgid "data_export_ready_body"
+msgstr "Tu exportación de datos ha sido completada y está lista para descargar."
+
+msgid "data_export_ready_cta"
+msgstr "Descargar datos"
+
+msgid "data_export_ready_expiry"
+msgstr "El enlace de descarga expirará en %{hours} horas."
+
+msgid "unsubscribe_footer"
+msgstr "Si no deseas recibir más correos, puedes darte de baja aquí."
+
+msgid "email_signature"
+msgstr "El equipo de ZENY"
+
+msgid "invitation_subject"
+msgstr "Has sido invitado a unirte a"
+
+msgid "invitation_body"
+msgstr "Has sido invitado a unirte a %{company_name} en ZENY como %{role}."
+
+msgid "invitation_cta"
+msgstr "Aceptar invitación"
+
+msgid "invitation_expiry"
+msgstr "Este enlace de invitación expira en 7 días."
+
+msgid "account_deletion_subject"
+msgstr "Tu cuenta de ZENY ha sido eliminada"
+
+msgid "account_deletion_greeting"
+msgstr "Hola %{name},"
+
+msgid "account_deletion_body"
+msgstr "Hemos recibido tu solicitud de eliminación de cuenta y tu cuenta de ZENY ha sido eliminada permanentemente. Tus datos personales han sido anonimizados de acuerdo con nuestra Política de Privacidad y las obligaciones del RGPD."

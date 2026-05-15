@@ -1,0 +1,81 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+
+msgid "welcome_subject"
+msgstr "Welcome to ZENY!"
+
+msgid "welcome_greeting"
+msgstr "Hello %{name}!"
+
+msgid "welcome_body"
+msgstr "Thank you for signing up for ZENY. We're thrilled to have you with us. You can now explore events and purchase tickets."
+
+msgid "password_reset_subject"
+msgstr "Reset your password"
+
+msgid "password_reset_greeting"
+msgstr "Hello %{name},"
+
+msgid "password_reset_body"
+msgstr "We received a request to reset your password. Click the link below to create a new password."
+
+msgid "password_reset_cta"
+msgstr "Reset password"
+
+msgid "password_reset_expiry"
+msgstr "This link will expire in %{hours} hours."
+
+msgid "email_verification_subject"
+msgstr "Verify your email address"
+
+msgid "email_verification_greeting"
+msgstr "Hello %{name},"
+
+msgid "email_verification_body"
+msgstr "Please verify your email address by clicking the link below."
+
+msgid "email_verification_cta"
+msgstr "Verify email"
+
+msgid "data_export_ready_subject"
+msgstr "Your data export is ready"
+
+msgid "data_export_ready_greeting"
+msgstr "Hello %{name},"
+
+msgid "data_export_ready_body"
+msgstr "Your data export has been completed and is ready for download."
+
+msgid "data_export_ready_cta"
+msgstr "Download data"
+
+msgid "data_export_ready_expiry"
+msgstr "The download link will expire in %{hours} hours."
+
+msgid "unsubscribe_footer"
+msgstr "If you no longer wish to receive emails, you can unsubscribe here."
+
+msgid "email_signature"
+msgstr "The ZENY Team"
+
+msgid "invitation_subject"
+msgstr "You've been invited to join"
+
+msgid "invitation_body"
+msgstr "You have been invited to join %{company_name} on ZENY as a %{role}."
+
+msgid "invitation_cta"
+msgstr "Accept Invitation"
+
+msgid "invitation_expiry"
+msgstr "This invitation link expires in 7 days."
+
+msgid "account_deletion_subject"
+msgstr "Your ZENY account has been deleted"
+
+msgid "account_deletion_greeting"
+msgstr "Hi %{name},"
+
+msgid "account_deletion_body"
+msgstr "We have received your account deletion request and your ZENY account has been permanently deleted. Your personal data has been anonymized in accordance with our Privacy Policy and GDPR obligations."

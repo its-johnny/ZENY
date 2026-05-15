@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,12 +28,7 @@ import {
   ARCHIVE_EVENT_MUTATION,
 } from '@zeny/api-client';
 
-const updateSchema = z.object({
-  title: z.string().min(1, 'El titulo es obligatorio'),
-  description: z.string().optional(),
-});
-
-type UpdateForm = z.infer<typeof updateSchema>;
+type UpdateForm = { title: string; description?: string };
 
 type EventVisibility = 'draft' | 'published' | 'archived';
 
@@ -53,13 +49,8 @@ const VISIBILITY_COLOR: Record<EventVisibility, string> = {
   archived: '#9ca3af',
 };
 
-const VISIBILITY_LABEL: Record<EventVisibility, string> = {
-  draft: 'Borrador',
-  published: 'Publicado',
-  archived: 'Archivado',
-};
-
 export default function EventDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data, loading, refetch } = useQuery(EVENT_QUERY, {
@@ -72,6 +63,11 @@ export default function EventDetailScreen() {
   const [archiveEvent, { loading: archiving }] = useMutation(ARCHIVE_EVENT_MUTATION);
 
   const event: EventDetail | null = data?.event ?? null;
+
+  const updateSchema = z.object({
+    title: z.string().min(1, t('eventForm.titleRequired')),
+    description: z.string().optional(),
+  });
 
   const {
     control,
@@ -91,9 +87,9 @@ export default function EventDetailScreen() {
         variables: { id, input: { title: formData.title, description: formData.description } },
       });
       await refetch();
-      Alert.alert('Guardado', 'Evento actualizado correctamente.');
+      Alert.alert(t('events.saved'), t('events.savedSuccess'));
     } catch {
-      Alert.alert('Error', 'No se pudo guardar el evento.');
+      Alert.alert(t('common.error'), t('events.saveError'));
     }
   };
 
@@ -102,22 +98,22 @@ export default function EventDetailScreen() {
       await publishEvent({ variables: { id } });
       await refetch();
     } catch {
-      Alert.alert('Error', 'No se pudo publicar el evento.');
+      Alert.alert(t('common.error'), t('events.publishError'));
     }
   };
 
   const handleArchive = async () => {
-    Alert.alert('Archivar evento', '\u00bfSeguro que quieres archivar este evento?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('events.archiveEvent'), t('events.archiveConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Archivar',
+        text: t('events.archive'),
         style: 'destructive',
         onPress: async () => {
           try {
             await archiveEvent({ variables: { id } });
             await refetch();
           } catch {
-            Alert.alert('Error', 'No se pudo archivar el evento.');
+            Alert.alert(t('common.error'), t('events.archiveError'));
           }
         },
       },
@@ -151,27 +147,27 @@ export default function EventDetailScreen() {
           ]}
         >
           <Text style={[styles.visibilityText, { color: VISIBILITY_COLOR[event.visibility] }]}>
-            {VISIBILITY_LABEL[event.visibility]}
+            {t(`events.${event.visibility}`)}
           </Text>
         </View>
 
         <Text style={styles.metaText}>{event.venue.name} \u00b7 {startDate}</Text>
         <Text style={styles.metaText}>{event.company.name}</Text>
 
-        <Text style={styles.sectionTitle}>Editar evento</Text>
+        <Text style={styles.sectionTitle}>{t('events.editEvent')}</Text>
 
         <Controller
           control={control}
           name="title"
           render={({ field: { onChange, onBlur, value } }) => (
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>T\u00edtulo</Text>
+              <Text style={styles.label}>{t('eventForm.title')}</Text>
               <TextInput
                 style={[styles.input, errors.title && styles.inputError]}
                 onBlur={onBlur}
                 onChangeText={onChange}
                 value={value}
-                accessibilityLabel="Titulo del evento"
+                accessibilityLabel={t('events.eventTitle')}
               />
               {errors.title && (
                 <Text style={styles.error} accessibilityRole="alert">
@@ -187,7 +183,7 @@ export default function EventDetailScreen() {
           name="description"
           render={({ field: { onChange, onBlur, value } }) => (
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Descripci\u00f3n</Text>
+              <Text style={styles.label}>{t('eventForm.description')}</Text>
               <TextInput
                 style={[styles.input, styles.textArea]}
                 onBlur={onBlur}
@@ -195,7 +191,7 @@ export default function EventDetailScreen() {
                 value={value}
                 multiline
                 numberOfLines={4}
-                accessibilityLabel="Descripcion del evento"
+                accessibilityLabel={t('eventForm.description')}
               />
             </View>
           )}
@@ -207,15 +203,15 @@ export default function EventDetailScreen() {
             onPress={handleSubmit(onSave)}
             disabled={updating}
             accessibilityRole="button"
-            accessibilityLabel="Guardar cambios"
+            accessibilityLabel={t('events.saveChanges')}
           >
             <Text style={styles.saveBtnText}>
-              {updating ? 'Guardando\u2026' : 'Guardar cambios'}
+              {updating ? t('events.saving') : t('events.saveChanges')}
             </Text>
           </Pressable>
         )}
 
-        <Text style={styles.sectionTitle}>Visibilidad</Text>
+        <Text style={styles.sectionTitle}>{t('events.visibility')}</Text>
 
         {event.visibility === 'draft' && (
           <Pressable
@@ -223,10 +219,10 @@ export default function EventDetailScreen() {
             onPress={handlePublish}
             disabled={publishing}
             accessibilityRole="button"
-            accessibilityLabel="Publicar evento"
+            accessibilityLabel={t('events.publishEvent')}
           >
             <Text style={styles.publishBtnText}>
-              {publishing ? 'Publicando\u2026' : 'Publicar evento'}
+              {publishing ? t('events.publishing') : t('events.publishEvent')}
             </Text>
           </Pressable>
         )}
@@ -237,10 +233,10 @@ export default function EventDetailScreen() {
             onPress={handleArchive}
             disabled={archiving}
             accessibilityRole="button"
-            accessibilityLabel="Archivar evento"
+            accessibilityLabel={t('events.archiveEvent')}
           >
             <Text style={styles.archiveBtnText}>
-              {archiving ? 'Archivando\u2026' : 'Archivar evento'}
+              {archiving ? t('events.archiving') : t('events.archiveEvent')}
             </Text>
           </Pressable>
         )}

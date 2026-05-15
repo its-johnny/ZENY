@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { StatsCard } from './stats-card';
 
 // ---------------------------------------------------------------------------
@@ -31,12 +32,6 @@ function toCardStatus(s: string | undefined): CardStatus {
   return 'unknown';
 }
 
-function toCardValue(s: string | undefined): string {
-  if (s === 'healthy') return 'OK';
-  if (s === 'unhealthy') return 'ERROR';
-  return 'N/A';
-}
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -46,6 +41,14 @@ export function HealthDashboard() {
   const [loading, setLoading] = useState(true);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const [fetchError, setFetchError] = useState(false);
+  const t = useTranslations('dashboard');
+  const tc = useTranslations('common');
+
+  function toCardValue(s: string | undefined): string {
+    if (s === 'healthy') return t('ok');
+    if (s === 'unhealthy') return t('error');
+    return t('na');
+  }
 
   const fetchHealth = useCallback(async () => {
     setLoading(true);
@@ -86,25 +89,23 @@ export function HealthDashboard() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">System Health</h1>
-          <p className="text-foreground-secondary mt-1">
-            Real-time status of all platform services
-          </p>
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           {lastChecked && (
             <span className="text-xs text-foreground-secondary">
-              Last checked: {lastChecked.toLocaleTimeString()}
+              {t('lastChecked', { time: lastChecked.toLocaleTimeString() })}
             </span>
           )}
           <button
             type="button"
             onClick={() => void fetchHealth()}
             disabled={loading}
-            aria-label="Refresh health status"
+            aria-label={t('refreshLabel')}
             className="px-3 py-1.5 text-xs bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors disabled:opacity-50"
           >
-            {loading ? 'Checking…' : 'Refresh'}
+            {loading ? tc('checking') : tc('refresh')}
           </button>
         </div>
       </div>
@@ -112,25 +113,25 @@ export function HealthDashboard() {
       {/* Service cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
-          title="Overall Status"
-          value={loading ? '…' : fetchError ? 'UNREACHABLE' : overallOk ? 'OK' : 'DEGRADED'}
+          title={t('overallStatus')}
+          value={loading ? '…' : fetchError ? t('unreachable') : overallOk ? t('ok') : t('degraded')}
           status={loading ? 'unknown' : fetchError ? 'error' : overallOk ? 'ok' : 'degraded'}
-          description="Platform health summary"
+          description={t('platformSummary')}
         />
         <StatsCard
-          title="Database"
+          title={t('database')}
           value={loading ? '…' : toCardValue(db?.status)}
           status={loading ? 'unknown' : toCardStatus(db?.status)}
           description={db?.error ?? undefined}
         />
         <StatsCard
-          title="Redis"
+          title={t('redis')}
           value={loading ? '…' : toCardValue(redis?.status)}
           status={loading ? 'unknown' : toCardStatus(redis?.status)}
           description={redis?.error ?? undefined}
         />
         <StatsCard
-          title="Meilisearch"
+          title={t('meilisearch')}
           value={loading ? '…' : toCardValue(meili?.status)}
           status={loading ? 'unknown' : toCardStatus(meili?.status)}
           description={meili?.error ?? undefined}
@@ -140,7 +141,7 @@ export function HealthDashboard() {
       {/* Timestamp */}
       {health?.timestamp && (
         <p className="text-xs text-foreground-secondary">
-          API reported at: {new Date(health.timestamp).toLocaleString()}
+          {t('apiReportedAt', { time: new Date(health.timestamp).toLocaleString() })}
         </p>
       )}
 
@@ -150,9 +151,7 @@ export function HealthDashboard() {
           role="alert"
           className="rounded-lg border border-destructive bg-destructive/10 p-4"
         >
-          <p className="text-destructive font-medium">
-            Unable to reach the health endpoint. The API may be offline.
-          </p>
+          <p className="text-destructive font-medium">{t('unreachableMessage')}</p>
         </div>
       )}
     </div>

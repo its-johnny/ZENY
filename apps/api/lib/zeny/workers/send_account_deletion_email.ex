@@ -15,9 +15,12 @@ defmodule Zeny.Workers.SendAccountDeletionEmail do
   If the user record is not found (already anonymized), a minimal map is
   built from the args so the email can still be delivered.
 
+  Sets the Gettext locale from the user's language preference before
+  rendering the email template.
+
   Exponential backoff: 15s, 30s, 1m, 5m, 15m.
 
-  Requirements: 9.7, 40.3, 40.5
+  Requirements: 9.7, 29.3, 40.3, 40.5
   """
 
   require Logger
@@ -33,24 +36,26 @@ defmodule Zeny.Workers.SendAccountDeletionEmail do
   end
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"email" => email, "user_id" => user_id}}) do
+  def perform(%Oban.Job{args: %{"email" => email, "user_id" => user_id} = args}) do
     user =
       case Accounts.get_user(user_id) do
         nil ->
           # Account may already be anonymized — build minimal map from args
-          %{email: email, username: "User"}
+          %{email: email, username: "User", language: Map.get(args, "language", "ES")}
 
         found ->
           found
       end
 
-    case user |> Templates.account_deletion() |> Mailer.deliver() do
-      {:ok, _} ->
-        Logger.info("Email sent", type: "account_deletion", recipient: email)
-        :ok
+    Templates.with_locale(user, fn ->
+      case user |> Templates.account_deletion() |> Mailer.deliver() do
+        {:ok, _} ->
+          Logger.info("Email sent", type: "account_deletion", recipient: email)
+          :ok
 
-      {:error, reason} ->
-        {:error, reason}
-    end
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end)
   end
 end

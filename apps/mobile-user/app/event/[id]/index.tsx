@@ -1,9 +1,11 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { EVENT_QUERY } from '@zeny/api-client';
 
 export default function EventDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
 
@@ -13,7 +15,7 @@ export default function EventDetailScreen() {
         <ActivityIndicator
           size="large"
           color="#6366f1"
-          accessibilityLabel="Cargando evento"
+          accessibilityLabel={t('events.loadingEvents')}
         />
       </View>
     );
@@ -26,9 +28,9 @@ export default function EventDetailScreen() {
       <View
         style={styles.center}
         accessibilityLiveRegion="assertive"
-        accessibilityLabel="Evento no encontrado"
+        accessibilityLabel={t('events.notFound')}
       >
-        <Text style={styles.notFound}>Evento no encontrado</Text>
+        <Text style={styles.notFound}>{t('events.notFound')}</Text>
       </View>
     );
   }
@@ -42,7 +44,6 @@ export default function EventDetailScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      {/* Cover placeholder — decorative, hidden from screen readers (43.5) */}
       <View
         style={[styles.cover, styles.coverPlaceholder]}
         accessibilityElementsHidden
@@ -50,17 +51,16 @@ export default function EventDetailScreen() {
       />
 
       <View style={styles.body}>
-        {/* accessibilityRole="header" marks the title as a heading (43.5) */}
         <Text style={styles.title} accessibilityRole="header">
           {event.title}
         </Text>
-        <Text style={styles.date} accessibilityLabel={`Fecha: ${date}`}>
+        <Text style={styles.date} accessibilityLabel={`${t('events.date')}: ${date}`}>
           {date}
         </Text>
 
         <View
           style={styles.venueRow}
-          accessibilityLabel={`Lugar: ${event.venue.name}, ${event.venue.address}`}
+          accessibilityLabel={`${t('events.location')}: ${event.venue.name}, ${event.venue.address}`}
         >
           <Text style={styles.venueName}>{event.venue.name}</Text>
           <Text style={styles.venueAddress}>{event.venue.address}</Text>
@@ -69,7 +69,7 @@ export default function EventDetailScreen() {
         {event.description && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              Sobre el evento
+              {t('events.aboutEvent')}
             </Text>
             <Text style={styles.description}>{event.description}</Text>
           </View>
@@ -78,22 +78,20 @@ export default function EventDetailScreen() {
         {event.category && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              Categoría
+              {t('events.category')}
             </Text>
             <Text style={styles.description}>{event.category}</Text>
           </View>
         )}
 
-        {/* Buy button — disabled until purchase flow is implemented (43.5) */}
         <Pressable
           style={[styles.buyBtn, { opacity: 0.5 }]}
           accessibilityRole="button"
-          accessibilityLabel="Comprar entradas"
-          accessibilityHint="Abre el proceso de compra de entradas"
+          accessibilityLabel={t('events.buyTicket')}
           accessibilityState={{ disabled: true }}
           disabled
         >
-          <Text style={styles.buyBtnText}>Comprar entradas</Text>
+          <Text style={styles.buyBtnText}>{t('events.buyTicket')}</Text>
         </Pressable>
       </View>
     </ScrollView>

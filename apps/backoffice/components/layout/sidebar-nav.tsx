@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   LayoutDashboard,
   Users,
@@ -10,20 +13,21 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/users', label: 'Users', icon: Users },
-  { href: '/companies', label: 'Companies', icon: Building2 },
-  { href: '/events', label: 'Events', icon: CalendarDays },
-  { href: '/venues', label: 'Venues', icon: MapPin },
-  { href: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
-  { href: '/settings', label: 'Settings', icon: Settings },
-] as const;
+  { href: '/dashboard', labelKey: 'dashboard' as const, icon: LayoutDashboard },
+  { href: '/users', labelKey: 'users' as const, icon: Users },
+  { href: '/companies', labelKey: 'companies' as const, icon: Building2 },
+  { href: '/events', labelKey: 'events' as const, icon: CalendarDays },
+  { href: '/venues', labelKey: 'venues' as const, icon: MapPin },
+  { href: '/audit-logs', labelKey: 'auditLogs' as const, icon: ScrollText },
+  { href: '/settings', labelKey: 'settings' as const, icon: Settings },
+];
 
 /**
  * Backoffice sidebar navigation.
- * Active state highlighting is added in task 42.3 (client component with usePathname).
  */
 export function SidebarNav() {
+  const t = useTranslations('nav');
+
   return (
     <aside className="flex w-64 flex-col border-r border-border bg-background-card">
       <div className="flex h-16 items-center border-b border-border px-6">
@@ -32,15 +36,15 @@ export function SidebarNav() {
           Backoffice
         </span>
       </div>
-      <nav className="flex-1 space-y-1 p-4">
-        {navItems.map(({ href, label, icon: Icon }) => (
+      <nav className="flex-1 space-y-1 p-4" aria-label={t('mainNavigation')}>
+        {navItems.map(({ href, labelKey, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground-secondary transition-colors hover:bg-background-surface hover:text-foreground"
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {label}
+            {t(labelKey)}
           </Link>
         ))}
       </nav>

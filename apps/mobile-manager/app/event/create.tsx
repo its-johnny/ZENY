@@ -16,48 +16,56 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
 import { CREATE_EVENT_MUTATION } from '@zeny/api-client';
 
-const createSchema = z.object({
-  title: z.string().min(1, 'El titulo es obligatorio'),
-  description: z.string().optional(),
-  startDate: z
-    .string()
-    .min(1, 'La fecha de inicio es obligatoria')
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: YYYY-MM-DD'),
-  endDate: z
-    .string()
-    .min(1, 'La fecha de fin es obligatoria')
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: YYYY-MM-DD'),
-  venueId: z.string().min(1, 'El recinto es obligatorio'),
-});
-
-type CreateForm = z.infer<typeof createSchema>;
-
-const FIELDS: Array<{
-  name: keyof CreateForm;
-  label: string;
-  placeholder: string;
-  multiline?: boolean;
-}> = [
-  { name: 'title', label: 'T\u00edtulo', placeholder: 'Nombre del evento' },
-  {
-    name: 'description',
-    label: 'Descripci\u00f3n',
-    placeholder: 'Descripci\u00f3n opcional',
-    multiline: true,
-  },
-  { name: 'startDate', label: 'Fecha de inicio', placeholder: '2026-06-15' },
-  { name: 'endDate', label: 'Fecha de fin', placeholder: '2026-06-15' },
-  { name: 'venueId', label: 'ID del recinto', placeholder: 'UUID del recinto' },
-];
+type CreateForm = {
+  title: string;
+  description?: string;
+  startDate: string;
+  endDate: string;
+  venueId: string;
+};
 
 export default function CreateEventScreen() {
+  const { t } = useTranslation();
   const [createEvent, { loading }] = useMutation(CREATE_EVENT_MUTATION);
+
+  const createSchema = z.object({
+    title: z.string().min(1, t('eventForm.titleRequired')),
+    description: z.string().optional(),
+    startDate: z
+      .string()
+      .min(1, t('eventForm.startDateRequired'))
+      .regex(/^\d{4}-\d{2}-\d{2}$/, t('eventForm.dateFormat')),
+    endDate: z
+      .string()
+      .min(1, t('eventForm.endDateRequired'))
+      .regex(/^\d{4}-\d{2}-\d{2}$/, t('eventForm.dateFormat')),
+    venueId: z.string().min(1, t('eventForm.venueIdRequired')),
+  });
+
+  const FIELDS: Array<{
+    name: keyof CreateForm;
+    label: string;
+    placeholder: string;
+    multiline?: boolean;
+  }> = [
+    { name: 'title', label: t('eventForm.title'), placeholder: t('eventForm.eventNamePlaceholder') },
+    {
+      name: 'description',
+      label: t('eventForm.description'),
+      placeholder: t('eventForm.descriptionPlaceholder'),
+      multiline: true,
+    },
+    { name: 'startDate', label: t('eventForm.startDate'), placeholder: '2026-06-15' },
+    { name: 'endDate', label: t('eventForm.endDate'), placeholder: '2026-06-15' },
+    { name: 'venueId', label: t('eventForm.venueId'), placeholder: t('eventForm.venueIdPlaceholder') },
+  ];
 
   const {
     control,
@@ -94,7 +102,7 @@ export default function CreateEventScreen() {
         router.back();
       }
     } catch {
-      Alert.alert('Error', 'No se pudo crear el evento. Verifica los datos.');
+      Alert.alert(t('common.error'), t('events.createError'));
     }
   };
 
@@ -104,7 +112,7 @@ export default function CreateEventScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>Nuevo evento</Text>
+        <Text style={styles.heading}>{t('events.newEvent')}</Text>
 
         {FIELDS.map(({ name, label, placeholder, multiline }) => (
           <Controller
@@ -144,12 +152,12 @@ export default function CreateEventScreen() {
           onPress={handleSubmit(onSubmit)}
           disabled={loading}
           accessibilityRole="button"
-          accessibilityLabel="Crear evento"
+          accessibilityLabel={t('events.create')}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitBtnText}>Crear evento</Text>
+            <Text style={styles.submitBtnText}>{t('events.create')}</Text>
           )}
         </Pressable>
       </ScrollView>

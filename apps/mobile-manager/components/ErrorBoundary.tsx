@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import i18n from '@/lib/i18n';
 
 interface Props {
   children: React.ReactNode;
@@ -22,7 +23,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: unknown): State {
     const message =
-      error instanceof Error ? error.message : 'Error desconocido';
+      error instanceof Error ? error.message : i18n.t('errors.unknown');
     return { hasError: true, message };
   }
 
@@ -39,15 +40,15 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <View style={styles.container}>
-          <Text style={styles.title}>Algo sali\u00f3 mal</Text>
+          <Text style={styles.title}>{i18n.t('common.somethingWentWrong')}</Text>
           <Text style={styles.message}>{this.state.message}</Text>
           <Pressable
             style={styles.btn}
             onPress={this.handleReset}
             accessibilityRole="button"
-            accessibilityLabel="Reintentar"
+            accessibilityLabel={i18n.t('common.retry')}
           >
-            <Text style={styles.btnText}>Reintentar</Text>
+            <Text style={styles.btnText}>{i18n.t('common.retry')}</Text>
           </Pressable>
         </View>
       );

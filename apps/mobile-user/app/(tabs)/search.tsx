@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useLazyQuery } from '@apollo/client/react';
 import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
 
@@ -25,6 +26,7 @@ interface SearchEdge {
 }
 
 export default function SearchScreen() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [search, { data, loading }] = useLazyQuery(SEARCH_EVENTS_QUERY);
 
@@ -41,16 +43,15 @@ export default function SearchScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.searchBar}>
-        {/* accessibilityLabel + role for VoiceOver/TalkBack (43.5) */}
         <TextInput
           style={styles.input}
-          placeholder="Busca eventos, artistas, venues..."
+          placeholder={t('search.placeholder')}
           value={query}
           onChangeText={handleSearch}
           autoCorrect={false}
           clearButtonMode="while-editing"
-          accessibilityLabel="Buscar eventos"
-          accessibilityHint="Escribe al menos 2 caracteres para buscar"
+          accessibilityLabel={t('search.label')}
+          accessibilityHint={t('search.hint')}
           returnKeyType="search"
         />
       </View>
@@ -59,14 +60,14 @@ export default function SearchScreen() {
         <View style={styles.center}>
           <ActivityIndicator
             color="#6366f1"
-            accessibilityLabel="Buscando eventos"
+            accessibilityLabel={t('search.searching')}
           />
         </View>
       )}
 
       {!loading && query.length >= 2 && results.length === 0 && (
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>Sin resultados para "{query}"</Text>
+          <Text style={styles.emptyText}>{t('search.noResults', { query })}</Text>
         </View>
       )}
 
@@ -83,10 +84,9 @@ export default function SearchScreen() {
             <Pressable
               style={styles.item}
               onPress={() => router.push(`/event/${item.id}`)}
-              /* Screen reader support (43.5) */
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${item.venue.name}, ${date}`}
-              accessibilityHint="Abre los detalles del evento"
+              accessibilityHint={t('events.opensDetails')}
             >
               <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
               <Text style={styles.itemSub}>{item.venue.name} · {date}</Text>
@@ -94,7 +94,7 @@ export default function SearchScreen() {
           );
         }}
         keyboardShouldPersistTaps="handled"
-        accessibilityLabel="Resultados de búsqueda"
+        accessibilityLabel={t('search.resultsLabel')}
       />
     </View>
   );

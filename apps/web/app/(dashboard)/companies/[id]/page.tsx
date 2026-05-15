@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { COMPANY_WITH_MANAGERS_QUERY, CURRENT_USER_QUERY } from '@zeny/api-client';
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@zeny/ui';
 import { CompanyForm } from '@/components/features/companies/company-form';
@@ -32,6 +33,7 @@ interface CompanyDetailPageProps {
 }
 
 export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
+  const t = useTranslations('companies');
   const { id } = params;
 
   const { data: companyData, loading: companyLoading, error: companyError } = useQuery<{
@@ -54,10 +56,10 @@ export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
     return (
       <div className="space-y-4">
         <p className="text-sm text-destructive">
-          Could not load company. It may not exist or you may not have access.
+          {t('companyLoadFailed')}
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/companies">Back to Companies</Link>
+          <Link href="/companies">{t('backToCompanies')}</Link>
         </Button>
       </div>
     );
@@ -72,18 +74,18 @@ export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
         <div>
           <h1 className="text-2xl font-bold text-foreground">{company.name}</h1>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Manage your company details and team.
+            {t('manageCompanyDetails')}
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/companies">All Companies</Link>
+          <Link href="/companies">{t('allCompanies')}</Link>
         </Button>
       </div>
 
       {/* Logo */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Company Logo</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('companyLogo')}</CardTitle>
         </CardHeader>
         <CardContent>
           <LogoUpload
@@ -97,7 +99,7 @@ export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
       {/* Edit details */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Company Details</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('companyDetails')}</CardTitle>
         </CardHeader>
         <CardContent>
           <CompanyForm company={company} />
@@ -107,7 +109,7 @@ export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
       {/* Invite manager */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Invite Team Member</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('inviteTeamMember')}</CardTitle>
         </CardHeader>
         <CardContent>
           <InviteManagerForm companyId={company.id} />
@@ -117,7 +119,7 @@ export default function CompanyDetailPage({ params }: CompanyDetailPageProps) {
       {/* Managers list */}
       <Card className="bg-background-card border-border">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">Team Members</CardTitle>
+          <CardTitle className="text-base font-semibold">{t('teamMembers')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ManagersList

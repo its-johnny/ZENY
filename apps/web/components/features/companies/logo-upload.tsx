@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useMutation } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { UPLOAD_COMPANY_LOGO_MUTATION, COMPANY_WITH_MANAGERS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 
@@ -13,6 +14,7 @@ interface LogoUploadProps {
 }
 
 export function LogoUpload({ companyId, currentLogoUrl, companyName }: LogoUploadProps) {
+  const t = useTranslations('companies');
   const [preview, setPreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -24,7 +26,7 @@ export function LogoUpload({ companyId, currentLogoUrl, companyName }: LogoUploa
       setUploadError(null);
     },
     onError: (error) => {
-      setUploadError(error.message || 'Upload failed');
+      setUploadError(error.message || t('uploadFailed'));
       setPreview(null);
     },
   });
@@ -74,9 +76,9 @@ export function LogoUpload({ companyId, currentLogoUrl, companyName }: LogoUploa
           onClick={() => fileInputRef.current?.click()}
           disabled={loading}
         >
-          {loading ? 'Uploading…' : 'Change Logo'}
+          {loading ? t('uploadingLogo') : t('changeLogo')}
         </Button>
-        <p className="text-xs text-foreground-secondary">JPEG, PNG, WebP or SVG · Max 10 MB</p>
+        <p className="text-xs text-foreground-secondary">{t('logoHint')}</p>
         {uploadError && <p className="text-xs text-destructive">{uploadError}</p>}
       </div>
 

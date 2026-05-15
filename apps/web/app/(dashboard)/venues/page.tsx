@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
+import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY, VENUES_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent } from '@zeny/ui';
 
@@ -32,6 +33,9 @@ interface VenuesConnection {
 }
 
 export default function DashboardVenuesPage() {
+  const t = useTranslations('venues');
+  const tCommon = useTranslations('common');
+  const tCompanies = useTranslations('companies');
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1] ?? null;
@@ -89,14 +93,14 @@ export default function DashboardVenuesPage() {
   if (companies.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-foreground">Venues</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
         <Card className="bg-background-card border-border">
           <CardContent className="py-12 text-center">
             <p className="text-sm text-foreground-secondary">
-              You need to belong to a company before managing venues.
+              {t('needCompanyForVenues')}
             </p>
             <Button asChild className="mt-4">
-              <Link href="/companies/new">Create a company</Link>
+              <Link href="/companies/new">{tCompanies('createCompany')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -108,15 +112,15 @@ export default function DashboardVenuesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Venues</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Manage venues for your company.
+            {t('subtitle')}
           </p>
         </div>
         {activeCompanyId && (
           <Button asChild>
             <Link href={`/venues/new?companyId=${activeCompanyId}`}>
-              New Venue
+              {t('newVenue')}
             </Link>
           </Button>
         )}
@@ -128,7 +132,7 @@ export default function DashboardVenuesPage() {
             htmlFor="company-select"
             className="block text-sm font-medium text-foreground mb-1"
           >
-            Company
+            {t('company')}
           </label>
           <select
             id="company-select"
@@ -154,10 +158,10 @@ export default function DashboardVenuesPage() {
       ) : venues.length === 0 ? (
         <Card className="bg-background-card border-border">
           <CardContent className="py-12 text-center">
-            <p className="text-sm text-foreground-secondary">No venues yet.</p>
+            <p className="text-sm text-foreground-secondary">{t('noVenues')}</p>
             <Button asChild className="mt-4">
               <Link href={`/venues/new?companyId=${activeCompanyId}`}>
-                Create your first venue
+                {t('createFirstVenue')}
               </Link>
             </Button>
           </CardContent>
@@ -193,7 +197,7 @@ export default function DashboardVenuesPage() {
                 onClick={goPrev}
                 disabled={!hasPrev}
               >
-                Previous
+                {tCommon('previous')}
               </Button>
               <Button
                 variant="outline"
@@ -201,7 +205,7 @@ export default function DashboardVenuesPage() {
                 onClick={goNext}
                 disabled={!hasNext}
               >
-                Next
+                {tCommon('next')}
               </Button>
             </div>
           )}
