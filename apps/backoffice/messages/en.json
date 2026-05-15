@@ -21,7 +21,8 @@
     "refresh": "Refresh",
     "checking": "Checking…",
     "tryAgain": "Try Again",
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "selectAll": "Select all"
   },
   "nav": {
     "systemHealth": "System Health",
@@ -65,7 +66,19 @@
     "error": "ERROR",
     "degraded": "DEGRADED",
     "na": "N/A",
-    "unreachableMessage": "Unable to reach the health endpoint. The API may be offline."
+    "unreachableMessage": "Unable to reach the health endpoint. The API may be offline.",
+    "metrics": {
+      "title": "Platform Metrics",
+      "totalUsers": "Total Users",
+      "totalEvents": "Total Events",
+      "totalCompanies": "Total Companies",
+      "vsLastWeek": "vs last week"
+    },
+    "charts": {
+      "title": "Trends",
+      "userGrowth": "User Growth (Last 7 Days)",
+      "eventTrends": "Event Creation Trends (Last 7 Days)"
+    }
   },
   "users": {
     "title": "Users",
@@ -74,6 +87,8 @@
     "searchLabel": "Search users",
     "filterByRole": "Filter by role",
     "allRoles": "All roles",
+    "selectAll": "Select all users",
+    "selectUser": "Select user",
     "columns": {
       "user": "User",
       "role": "Role",
@@ -102,7 +117,9 @@
     "searchPlaceholder": "Search events…",
     "noEventsFound": "No events found.",
     "publish": "Publish",
-    "archive": "Archive"
+    "archive": "Archive",
+    "selectAll": "Select all events",
+    "selectEvent": "Select event"
   },
   "auditLogs": {
     "title": "Audit Logs",
@@ -128,6 +145,23 @@
     "show": "Show",
     "hide": "Hide",
     "noLogsFound": "No audit logs found"
+  },
+  "bulkActions": {
+    "toolbar": "Bulk actions toolbar",
+    "selectedCount": "{count} selected",
+    "assignRole": "Assign Role",
+    "changeVisibility": "Change Visibility",
+    "exportCsv": "Export CSV",
+    "clearSelection": "Clear selection",
+    "assignRoleTitle": "Assign Role",
+    "assignRoleDescription": "Assign a new role to {count} selected users.",
+    "selectRole": "Select role",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "changeVisibilityTitle": "Change Visibility",
+    "changeVisibilityDescription": "Change visibility for {count} selected items.",
+    "makeVisible": "Make Visible",
+    "makeHidden": "Make Hidden"
   },
   "errors": {
     "notFound": "Page Not Found",

@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { ADMIN_USERS_QUERY } from '@zeny/api-client';
+import { BulkActionsToolbar } from '@/components/admin/bulk-actions';
+import { objectsToCsv, downloadCsv } from '@/lib/csv-export';
 
 interface User {
   id: string;
@@ -34,6 +36,7 @@ export default function UsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('');
   const [after, setAfter] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const t = useTranslations('users');
   const tc = useTranslations('common');
 
@@ -51,6 +54,47 @@ export default function UsersPage() {
     },
     [userEdges, roleFilter],
   );
+
+  const allSelected = users.length > 0 && users.every((u: User) => selectedIds.has(u.id));
+
+  const toggleSelectAll = useCallback(() => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(users.map((u: User) => u.id)));
+    }
+  }, [allSelected, users]);
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleExportCsv = useCallback(() => {
+    const selectedUsers = users.filter((u: User) => selectedIds.has(u.id));
+    const csv = objectsToCsv(selectedUsers, [
+      { key: 'username', header: 'Username' },
+      { key: 'email', header: 'Email' },
+      { key: 'globalRole', header: 'Role' },
+      { key: 'verified', header: 'Verified' },
+      { key: 'createdAt', header: 'Joined' },
+    ]);
+    downloadCsv(csv, `users-export-${new Date().toISOString().slice(0, 10)}.csv`);
+  }, [users, selectedIds]);
+
+  const handleAssignRole = useCallback((role: string) => {
+    // In production, this would call a GraphQL mutation with the selected IDs
+    // e.g., bulkAssignRole({ variables: { userIds: [...selectedIds], role } })
+    console.info(`Bulk assign role "${role}" to users:`, [...selectedIds]);
+    setSelectedIds(new Set());
+  }, [selectedIds]);
 
   return (
     <div className="space-y-6">
@@ -83,6 +127,16 @@ export default function UsersPage() {
         </select>
       </div>
 
+      {/* Bulk Actions Toolbar */}
+      <BulkActionsToolbar
+        selectedCount={selectedIds.size}
+        onClearSelection={() => setSelectedIds(new Set())}
+        onExportCsv={handleExportCsv}
+        onAssignRole={handleAssignRole}
+        availableRoles={[...GLOBAL_ROLES]}
+        showRoleAction
+      />
+
       {error && (
         <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
           <p className="text-destructive text-sm">{error.message}</p>
@@ -93,6 +147,15 @@ export default function UsersPage() {
         <table className="w-full text-sm">
           <thead className="bg-background-surface">
             <tr>
+              <th className="px-4 py-3 text-left">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                  aria-label={t('selectAll')}
+                  className="rounded border-border"
+                />
+              </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.user')}</th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.role')}</th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.verified')}</th>
@@ -103,20 +166,29 @@ export default function UsersPage() {
           <tbody className="divide-y divide-border">
             {loading && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
+                <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
                   {tc('loading')}
                 </td>
               </tr>
             )}
             {!loading && users.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
+                <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
                   {t('noUsersFound')}
                 </td>
               </tr>
             )}
             {users.map((user: User) => (
               <tr key={user.id} className="hover:bg-background-surface/50 transition-colors">
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(user.id)}
+                    onChange={() => toggleSelect(user.id)}
+                    aria-label={`${t('selectUser')} ${user.username}`}
+                    className="rounded border-border"
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <div>
                     <p className="font-medium text-foreground">{user.username}</p>
