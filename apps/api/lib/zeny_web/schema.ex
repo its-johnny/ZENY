@@ -29,6 +29,22 @@ defmodule ZenyWeb.Schema do
   alias Zeny.Events
   alias Zeny.Venues
 
+  # ---------------------------------------------------------------------------
+  # Dataloader
+  # ---------------------------------------------------------------------------
+
+  def context(ctx) do
+    loader =
+      Dataloader.new()
+      |> Dataloader.add_source(:companies, Zeny.Companies.data())
+
+    Map.put(ctx, :loader, loader)
+  end
+
+  def plugins do
+    [Absinthe.Middleware.Dataloader | Absinthe.Plugin.defaults()]
+  end
+
   node interface do
     resolve_type fn
       %Events.Event{}, _ -> :event

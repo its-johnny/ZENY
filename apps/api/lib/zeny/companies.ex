@@ -18,6 +18,30 @@ defmodule Zeny.Companies do
   alias Zeny.Workers.SendInvitationEmail
 
   # ---------------------------------------------------------------------------
+  # Dataloader
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Returns a Dataloader source for batching company-related queries.
+
+  Supports the `:managers` batch key which loads all UserCompanyRole records
+  (with `:user` preloaded) for a given company_id.
+  """
+  def data do
+    Dataloader.Ecto.new(Repo,
+      query: &dataloader_query/2
+    )
+  end
+
+  defp dataloader_query(UserCompanyRole, _args) do
+    from r in UserCompanyRole,
+      preload: [:user],
+      order_by: [asc: r.created_at]
+  end
+
+  defp dataloader_query(queryable, _args), do: queryable
+
+  # ---------------------------------------------------------------------------
   # Queries
   # ---------------------------------------------------------------------------
 

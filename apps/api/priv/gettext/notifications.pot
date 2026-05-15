@@ -1,0 +1,90 @@
+## This is a PO Template file.
+##
+## `msgid`s here are often extracted from source code.
+## Add new translations manually only if they're dynamic
+## translations that can't be statically extracted.
+##
+## Run `mix gettext.extract` to bring this file up to
+## date. Leave `msgstr`s empty as changing them here has no
+## effect: edit them in PO (`.po`) files instead.
+
+msgid "account_locked"
+msgstr ""
+
+msgid "invalid_credentials"
+msgstr ""
+
+msgid "unauthenticated"
+msgstr ""
+
+msgid "unauthorized"
+msgstr ""
+
+msgid "not_found"
+msgstr ""
+
+msgid "rate_limited"
+msgstr ""
+
+msgid "two_factor_required"
+msgstr ""
+
+msgid "invalid_totp_code"
+msgstr ""
+
+msgid "two_factor_already_enabled"
+msgstr ""
+
+msgid "two_factor_not_setup"
+msgstr ""
+
+msgid "two_factor_not_enabled"
+msgstr ""
+
+msgid "invalid_token"
+msgstr ""
+
+msgid "token_already_used"
+msgstr ""
+
+msgid "invalid_password"
+msgstr ""
+
+msgid "no_pending_verification"
+msgstr ""
+
+msgid "verification_code_expired"
+msgstr ""
+
+msgid "invalid_verification_code"
+msgstr ""
+
+msgid "too_many_attempts"
+msgstr ""
+
+msgid "invalid_file_type"
+msgstr ""
+
+msgid "file_too_large"
+msgstr ""
+
+msgid "mime_mismatch"
+msgstr ""
+
+msgid "executable_file_rejected"
+msgstr ""
+
+msgid "malware_detected"
+msgstr ""
+
+msgid "data_export_queued"
+msgstr ""
+
+msgid "password_must_contain_uppercase"
+msgstr ""
+
+msgid "password_must_contain_lowercase"
+msgstr ""
+
+msgid "password_must_contain_number"
+msgstr ""
