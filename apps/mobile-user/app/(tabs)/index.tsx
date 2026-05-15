@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,6 +12,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { EVENTS_QUERY } from '@zeny/api-client';
+import { EventCardSkeleton } from '@/components/Skeleton';
 
 interface Event {
   id: string;
@@ -22,6 +24,13 @@ interface Event {
 interface EventEdge {
   node: Event;
   cursor: string;
+}
+
+interface EventsData {
+  events: {
+    edges: EventEdge[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
 }
 
 function EventCard({ event }: { event: Event }) {
@@ -58,26 +67,44 @@ function EventCard({ event }: { event: Event }) {
   );
 }
 
+function LoadingSkeletons() {
+  return (
+    <View style={styles.skeletonContainer}>
+      {[1, 2, 3, 4].map((i) => (
+        <EventCardSkeleton key={i} />
+      ))}
+    </View>
+  );
+}
+
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { data, loading, refetch, networkStatus } = useQuery(EVENTS_QUERY, {
+  const { data, loading, refetch, networkStatus, fetchMore } = useQuery<EventsData>(EVENTS_QUERY, {
     variables: { first: 20 },
     notifyOnNetworkStatusChange: true,
   });
 
   const events: Event[] =
     data?.events?.edges?.map((edge: EventEdge) => edge.node) ?? [];
+  const pageInfo = data?.events?.pageInfo;
   const isRefreshing = networkStatus === 4;
+
+  const loadMore = useCallback(() => {
+    if (!pageInfo?.hasNextPage || loading) return;
+    fetchMore({
+      variables: { after: pageInfo.endCursor },
+    });
+  }, [pageInfo, loading, fetchMore]);
 
   if (loading && !isRefreshing && events.length === 0) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator
-          testID="loading"
-          size="large"
-          color="#6366f1"
-          accessibilityLabel={t('events.loadingEvents')}
-        />
+      <View style={styles.container}>
+        <View style={styles.content}>
+          <Text style={styles.heading} accessibilityRole="header">
+            {t('events.upcoming')}
+          </Text>
+          <LoadingSkeletons />
+        </View>
       </View>
     );
   }
@@ -99,6 +126,13 @@ export default function HomeScreen() {
           <Text style={styles.emptyText}>{t('events.noEvents')}</Text>
         </View>
       }
+      ListFooterComponent={
+        pageInfo?.hasNextPage ? (
+          <View style={styles.footer}>
+            <ActivityIndicator size="small" color="#6366f1" />
+          </View>
+        ) : null
+      }
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
@@ -107,6 +141,8 @@ export default function HomeScreen() {
           accessibilityLabel={t('events.refreshEvents')}
         />
       }
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
     />
   );
 }
@@ -117,6 +153,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   heading: { fontSize: 24, fontWeight: '700', color: '#111827', marginBottom: 16 },
   emptyText: { color: '#9ca3af', fontSize: 16 },
+  skeletonContainer: { gap: 0 },
+  footer: { paddingVertical: 16, alignItems: 'center' },
   card: {
     backgroundColor: '#fff',
     borderRadius: 16,

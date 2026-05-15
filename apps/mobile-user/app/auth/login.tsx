@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,13 +11,15 @@ import {
   View,
 } from 'react-native';
 import { Link } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
-import { LOGIN_MUTATION } from '@zeny/api-client';
+import { LOGIN_MUTATION, LOGIN_WITH_OAUTH_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { useGoogleAuth, useAppleAuth, redirectUri } from '@/lib/auth/oauth';
 
 function useLoginSchema() {
   const { t } = useTranslation();
@@ -32,7 +35,35 @@ export default function LoginScreen() {
   const { t } = useTranslation();
   const { setTokens } = useAuthStore();
   const [login, { loading }] = useMutation(LOGIN_MUTATION);
+  const [loginWithOAuth, { loading: oauthLoading }] = useMutation(LOGIN_WITH_OAUTH_MUTATION);
   const loginSchema = useLoginSchema();
+
+  const { response: googleResponse, promptAsync: promptGoogle } = useGoogleAuth();
+  const { response: appleResponse, promptAsync: promptApple } = useAppleAuth();
+
+  const handleOAuthResponse = async (provider: 'google' | 'apple', code: string) => {
+    try {
+      const result = await loginWithOAuth({
+        variables: { input: { provider, code, redirectUri } },
+      });
+      const { accessToken, refreshToken } = result.data.loginWithOAuth;
+      await setTokens(accessToken, refreshToken);
+    } catch {
+      Alert.alert(t('common.error'), t('auth.loginError'));
+    }
+  };
+
+  useEffect(() => {
+    if (googleResponse?.type === 'success' && googleResponse.params.code) {
+      handleOAuthResponse('google', googleResponse.params.code);
+    }
+  }, [googleResponse]);
+
+  useEffect(() => {
+    if (appleResponse?.type === 'success' && appleResponse.params.code) {
+      handleOAuthResponse('apple', appleResponse.params.code);
+    }
+  }, [appleResponse]);
 
   const {
     control,
@@ -55,6 +86,8 @@ export default function LoginScreen() {
     }
   };
 
+  const isLoading = loading || oauthLoading;
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -63,6 +96,39 @@ export default function LoginScreen() {
       <View style={styles.inner}>
         <Text style={styles.title}>ZENY</Text>
         <Text style={styles.subtitle}>{t('auth.accessAccount')}</Text>
+
+        {/* OAuth Buttons */}
+        <View style={styles.oauthSection}>
+          <Pressable
+            style={styles.oauthButton}
+            onPress={() => promptGoogle()}
+            disabled={isLoading}
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.continueWithGoogle')}
+          >
+            <Ionicons name="logo-google" size={20} color="#4285F4" />
+            <Text style={styles.oauthButtonText}>{t('auth.continueWithGoogle')}</Text>
+          </Pressable>
+
+          {Platform.OS === 'ios' && (
+            <Pressable
+              style={styles.oauthButton}
+              onPress={() => promptApple()}
+              disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityLabel={t('auth.continueWithApple')}
+            >
+              <Ionicons name="logo-apple" size={20} color="#000" />
+              <Text style={styles.oauthButtonText}>{t('auth.continueWithApple')}</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>{t('auth.orEmail')}</Text>
+          <View style={styles.dividerLine} />
+        </View>
 
         <Controller
           control={control}
@@ -104,11 +170,11 @@ export default function LoginScreen() {
         />
 
         <Pressable
-          style={[styles.button, loading && styles.buttonDisabled]}
+          style={[styles.button, isLoading && styles.buttonDisabled]}
           onPress={handleSubmit(onSubmit)}
-          disabled={loading}
+          disabled={isLoading}
         >
-          {loading ? (
+          {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.buttonText}>{t('auth.login')}</Text>
@@ -127,7 +193,23 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   inner: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
   title: { fontSize: 36, fontWeight: '800', color: '#6366f1', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#6b7280', textAlign: 'center', marginBottom: 32 },
+  subtitle: { fontSize: 16, color: '#6b7280', textAlign: 'center', marginBottom: 24 },
+  oauthSection: { gap: 12, marginBottom: 20 },
+  oauthButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    paddingVertical: 14,
+    backgroundColor: '#fff',
+  },
+  oauthButtonText: { fontSize: 15, fontWeight: '600', color: '#374151' },
+  divider: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: '#e5e7eb' },
+  dividerText: { marginHorizontal: 12, color: '#9ca3af', fontSize: 13 },
   fieldGroup: { marginBottom: 16 },
   input: {
     borderWidth: 1,

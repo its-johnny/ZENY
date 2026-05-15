@@ -40,7 +40,10 @@
     "minChars": "Minimum {{count}} characters",
     "passwordsNoMatch": "Passwords do not match",
     "loginError": "Incorrect credentials. Try again.",
-    "registerError": "Could not create account. Try again."
+    "registerError": "Could not create account. Try again.",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithApple": "Continue with Apple",
+    "orEmail": "or with email"
   },
   "events": {
     "title": "Events",
@@ -60,6 +63,25 @@
     "aboutEvent": "About the event",
     "category": "Category",
     "notFound": "Event not found"
+  },
+  "marketplace": {
+    "title": "Marketplace",
+    "trending": "Trending",
+    "upcoming": "Upcoming",
+    "categories": {
+      "music": "Music",
+      "sports": "Sports",
+      "arts": "Arts",
+      "food": "Food",
+      "tech": "Tech",
+      "nightlife": "Nightlife",
+      "theater": "Theater",
+      "comedy": "Comedy"
+    }
+  },
+  "artist": {
+    "events": "Events",
+    "noEvents": "No events from this organizer yet"
   },
   "tickets": {
     "title": "My tickets",

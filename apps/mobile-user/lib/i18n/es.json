@@ -40,7 +40,10 @@
     "minChars": "Mínimo {{count}} caracteres",
     "passwordsNoMatch": "Las contraseñas no coinciden",
     "loginError": "Credenciales incorrectas. Inténtalo de nuevo.",
-    "registerError": "No se pudo crear la cuenta. Inténtalo de nuevo."
+    "registerError": "No se pudo crear la cuenta. Inténtalo de nuevo.",
+    "continueWithGoogle": "Continuar con Google",
+    "continueWithApple": "Continuar con Apple",
+    "orEmail": "o con email"
   },
   "events": {
     "title": "Eventos",
@@ -60,6 +63,25 @@
     "aboutEvent": "Sobre el evento",
     "category": "Categoría",
     "notFound": "Evento no encontrado"
+  },
+  "marketplace": {
+    "title": "Marketplace",
+    "trending": "Tendencias",
+    "upcoming": "Próximos",
+    "categories": {
+      "music": "Música",
+      "sports": "Deportes",
+      "arts": "Arte",
+      "food": "Comida",
+      "tech": "Tecnología",
+      "nightlife": "Noche",
+      "theater": "Teatro",
+      "comedy": "Comedia"
+    }
+  },
+  "artist": {
+    "events": "Eventos",
+    "noEvents": "Este organizador aún no tiene eventos"
   },
   "tickets": {
     "title": "Mis tickets",

@@ -76,3 +76,18 @@ export const RESET_PASSWORD_MUTATION = gql`
     }
   }
 `;
+
+export const LOGIN_WITH_OAUTH_MUTATION = gql`
+  mutation LoginWithOAuth($input: OAuthLoginInput!) {
+    loginWithOAuth(input: $input) {
+      accessToken
+      refreshToken
+      user {
+        id
+        email
+        username
+        globalRole
+      }
+    }
+  }
+`;
