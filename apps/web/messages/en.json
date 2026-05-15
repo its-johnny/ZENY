@@ -295,6 +295,10 @@
     "unauthorized": "Unauthorized",
     "forbidden": "Access denied",
     "serverError": "Server error",
-    "networkError": "Connection error"
+    "networkError": "Connection error",
+    "somethingWentWrong": "Something went wrong",
+    "tryAgain": "Try again",
+    "goHome": "Go to homepage",
+    "pageNotFoundMessage": "The page you're looking for doesn't exist or has been moved."
   }
 }

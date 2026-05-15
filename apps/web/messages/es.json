@@ -295,6 +295,10 @@
     "unauthorized": "No autorizado",
     "forbidden": "Acceso denegado",
     "serverError": "Error del servidor",
-    "networkError": "Error de conexión"
+    "networkError": "Error de conexión",
+    "somethingWentWrong": "Algo salió mal",
+    "tryAgain": "Intentar de nuevo",
+    "goHome": "Ir al inicio",
+    "pageNotFoundMessage": "La página que buscas no existe o ha sido movida."
   }
 }
