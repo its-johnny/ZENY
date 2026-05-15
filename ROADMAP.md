@@ -240,12 +240,12 @@ Status: pending
 
 ### Phase 15 — Complete Frontend Applications (Weeks 20-22)
 
-Status: pending
+Status: completed
 
-- [ ] Web platform UX polish (landing page, event detail, dashboard, dark/light theme)
-- [ ] Consumer mobile app completion (OAuth, marketplace, artist profiles, animations, infinite scroll)
-- [ ] Manager mobile app completion (venue picker, stats, dashboard)
-- [ ] Backoffice improvements (charts, bulk actions, CSV export)
+- [x] Web platform UX polish (landing page, event detail, dashboard, dark/light theme)
+- [x] Consumer mobile app completion (OAuth, marketplace, artist profiles, animations, infinite scroll)
+- [x] Manager mobile app completion (venue picker, stats, dashboard)
+- [x] Backoffice improvements (charts, bulk actions, CSV export)
 
 ### Phase 16 — Ticket System & Scanner (Weeks 23-25)
 

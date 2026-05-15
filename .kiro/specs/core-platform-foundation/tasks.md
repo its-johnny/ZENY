@@ -2254,8 +2254,8 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 15: Complete Frontend Applications (Weeks 20-22)
 
-- [ ] 100. Web platform UX polish
-  - [ ] 100.1 Redesign landing page
+- [x] 100. Web platform UX polish
+  - [x] 100.1 Redesign landing page
     - Hero section with event highlights
     - Featured events carousel
     - Category browsing
@@ -2264,7 +2264,7 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - ZENY brand colors and typography
     - _Requirements: 30.2, 30.3_
   
-  - [ ] 100.2 Polish event detail page
+  - [x] 100.2 Polish event detail page
     - Event hero image/banner
     - Date, venue, price information
     - Ticket type selection (when ticket system ready)
@@ -2272,93 +2272,93 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - Related events
     - _Requirements: 15.7_
   
-  - [ ] 100.3 Polish user dashboard
+  - [x] 100.3 Polish user dashboard
     - My tickets section (placeholder until ticket system)
     - My events (for managers)
     - Quick actions
     - Notification center
     - _Requirements: 8.6_
   
-  - [ ] 100.4 Add dark/light theme toggle
+  - [x] 100.4 Add dark/light theme toggle
     - Implement theme context with localStorage persistence
     - Apply ZENY brand colors per theme
     - Sync with user preference in API
     - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5_
   
-  - [ ] 100.5 Add loading states and error boundaries
+  - [x] 100.5 Add loading states and error boundaries
     - Skeleton loaders for all pages
     - Error boundary with retry
     - Toast notifications for actions
     - _Requirements: 20.1_
 
-- [ ] 101. Consumer mobile app completion
-  - [ ] 101.1 Implement OAuth login (Google + Apple)
+- [x] 101. Consumer mobile app completion
+  - [x] 101.1 Implement OAuth login (Google + Apple)
     - Set up expo-auth-session
     - Wire Google and Apple Sign-In buttons
     - Handle token exchange with backend
     - _Requirements: 1.8, 2.4_
   
-  - [ ] 101.2 Build marketplace screen
+  - [x] 101.2 Build marketplace screen
     - Event discovery with categories
     - Horizontal scrollable sections (trending, nearby, upcoming)
     - Pull-to-refresh and infinite scroll
     - _Requirements: 15.1, 15.3_
   
-  - [ ] 101.3 Build artist/organizer profile screen
+  - [x] 101.3 Build artist/organizer profile screen
     - Company/organizer public profile
     - List of their events
     - Follow button (placeholder)
     - _Requirements: 15.7_
   
-  - [ ] 101.4 Add loading skeletons and animations
+  - [x] 101.4 Add loading skeletons and animations
     - Replace ActivityIndicator with skeleton placeholders
     - Add page transition animations
     - Haptic feedback on actions
     - _Requirements: 28.1_
   
-  - [ ] 101.5 Implement infinite scroll pagination
+  - [x] 101.5 Implement infinite scroll pagination
     - Convert offset pagination to cursor-based
     - Add onEndReached loading for event lists
     - _Requirements: 15.5_
   
-  - [ ] 101.6 Polish navigation and tab bar
+  - [x] 101.6 Polish navigation and tab bar
     - Custom tab bar with ZENY branding
     - Smooth transitions between screens
     - Deep linking support
     - _Requirements: 45.1_
 
-- [ ] 102. Manager mobile app completion
-  - [ ] 102.1 Add venue picker to event creation
+- [x] 102. Manager mobile app completion
+  - [x] 102.1 Add venue picker to event creation
     - Searchable dropdown for venues
     - Option to create new venue inline
     - _Requirements: 14.6_
   
-  - [ ] 102.2 Add event statistics screen
+  - [x] 102.2 Add event statistics screen
     - Ticket sales summary (placeholder data)
     - Scan count (placeholder)
     - Revenue chart (placeholder)
     - _Requirements: 12.1_
   
-  - [ ] 102.3 Polish manager dashboard
+  - [x] 102.3 Polish manager dashboard
     - Quick stats cards (events, scans, revenue)
     - Recent activity feed
     - Upcoming events timeline
     - _Requirements: 10.3_
 
-- [ ] 103. Backoffice improvements
-  - [ ] 103.1 Add data visualization
+- [x] 103. Backoffice improvements
+  - [x] 103.1 Add data visualization
     - User growth chart
     - Event creation trends
     - System metrics graphs
     - _Requirements: 47.6_
   
-  - [ ] 103.2 Add bulk actions
+  - [x] 103.2 Add bulk actions
     - Bulk user role assignment
     - Bulk event visibility changes
     - Export data to CSV
     - _Requirements: 47.3, 47.4_
 
-- [ ] 104. Checkpoint — Frontend apps demo-ready
+- [x] 104. Checkpoint — Frontend apps demo-ready
   - Web platform looks professional and polished
   - Mobile apps are smooth and complete
   - Backoffice has useful dashboards
