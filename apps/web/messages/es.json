@@ -144,6 +144,11 @@
     "archivedNotice": "Este evento está archivado y ya no es visible para el público. Aún se puede editar pero no se puede volver a publicar.",
     "publish": "Publicar",
     "archive": "Archivar",
+    "shareEvent": "Compartir este evento",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "¡Enlace copiado!",
+    "relatedEvents": "También te puede gustar",
+    "share": "Compartir",
     "visibility": {
       "draft": "Borrador",
       "published": "Publicado",
