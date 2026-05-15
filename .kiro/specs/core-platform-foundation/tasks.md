@@ -2878,3 +2878,93 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
   - All docs reflect the actual state of the system
   - No stale references
   - Ready for final submission (26 May deadline)
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+    { "wave": 2, "tasks": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] },
+    { "wave": 3, "tasks": [22, 23, 24, 25, 26, 27, 28, 29] },
+    { "wave": 4, "tasks": [30, 31, 32, 33, 34] },
+    { "wave": 5, "tasks": [35, 36, 37] },
+    { "wave": 6, "tasks": [38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51] },
+    { "wave": 7, "tasks": [52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62] },
+    { "wave": 8, "tasks": [63, 64, 65, 66, 67, 68, 69] },
+    { "wave": 9, "tasks": [70, 71, 72, 73, 74, 75, 76, 77] },
+    { "wave": 10, "tasks": [78, 79, 80, 81, 82, 83, 84, 85, 86] },
+    { "wave": 11, "tasks": [87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99] },
+    { "wave": 12, "tasks": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109] },
+    { "wave": 13, "tasks": [110, 111, 112, 113, 114] },
+    { "wave": 14, "tasks": [115, 116, 117, 118, 119, 120, 121] },
+    { "wave": 15, "tasks": [122, 123, 124, 125, 126, 127, 128] },
+    { "wave": 16, "tasks": [129, 130, 131, 132, 133] }
+  ]
+}
+```
+
+```mermaid
+graph TD
+    P1["Phase 1: Core Infrastructure"]
+    P2["Phase 2: Authentication & Authorization"]
+    P3["Phase 3: User & Company Management"]
+    P4["Phase 4: Event & Venue Management"]
+    P5["Phase 5: Search & Discovery"]
+    P6["Phase 6: Frontend Applications"]
+    P7["Phase 7: Background Jobs & Notifications"]
+    P8["Phase 8: Security Hardening"]
+    P9["Phase 9: Monitoring & Observability"]
+    P10["Phase 10: Testing & Documentation"]
+    P11["Phase 11: Production Readiness"]
+    P12["Phase 12: Technical Debt & Hardening"]
+    P13["Phase 13: Internationalization & Translations"]
+    P14["Phase 14: Deployment & Infrastructure"]
+    P15["Phase 15: Complete Frontend Applications"]
+    P16["Phase 16: Ticket System & Scanner"]
+    P17["Phase 17: Demo Polish & TFG Presentation"]
+    P18["Phase 18: TFG Academic Documentation"]
+    P19["Phase 19: Future Features"]
+    P20["Phase 20: Post-TFG Documentation Update"]
+
+    P1 --> P2
+    P2 --> P3
+    P3 --> P4
+    P4 --> P5
+    P1 --> P6
+    P2 --> P6
+    P3 --> P6
+    P4 --> P6
+    P5 --> P6
+    P2 --> P7
+    P3 --> P7
+    P4 --> P7
+    P2 --> P8
+    P6 --> P8
+    P1 --> P9
+    P6 --> P9
+    P1 --> P10
+    P2 --> P10
+    P3 --> P10
+    P4 --> P10
+    P5 --> P10
+    P6 --> P10
+    P7 --> P10
+    P8 --> P10
+    P9 --> P10
+    P8 --> P11
+    P9 --> P11
+    P10 --> P11
+    P11 --> P12
+    P6 --> P13
+    P11 --> P14
+    P6 --> P15
+    P13 --> P15
+    P4 --> P16
+    P6 --> P16
+    P15 --> P17
+    P16 --> P17
+    P17 --> P18
+    P16 --> P19
+    P19 --> P20
+```
