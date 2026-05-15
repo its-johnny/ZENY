@@ -87,10 +87,45 @@
     "endDate": "Fecha de fin",
     "endDateRequired": "La fecha de fin es obligatoria",
     "dateFormat": "Formato: YYYY-MM-DD",
+    "venue": "Recinto",
     "venueId": "ID del recinto",
     "venueIdRequired": "El recinto es obligatorio",
     "venueIdPlaceholder": "UUID del recinto",
     "eventNamePlaceholder": "Nombre del evento"
+  },
+  "venuePicker": {
+    "title": "Seleccionar recinto",
+    "placeholder": "Toca para seleccionar un recinto",
+    "selectVenue": "Seleccionar recinto",
+    "opensVenueList": "Abre la lista de recintos",
+    "searchPlaceholder": "Buscar recintos...",
+    "searchVenues": "Buscar recintos",
+    "createNew": "Crear nuevo recinto",
+    "venueName": "Nombre del recinto",
+    "venueAddress": "Dirección del recinto"
+  },
+  "stats": {
+    "title": "Estadísticas del evento",
+    "totalTickets": "Entradas totales",
+    "scansToday": "Escaneos hoy",
+    "revenue": "Ingresos",
+    "revenueChart": "Ingresos (últimos 7 días)",
+    "placeholder": "Las estadísticas estarán disponibles cuando comiencen las ventas",
+    "viewEvent": "Ver detalles del evento"
+  },
+  "dashboard": {
+    "title": "Panel",
+    "total": "Total",
+    "published": "Publicados",
+    "drafts": "Borradores",
+    "archived": "Archivados",
+    "upcoming": "Próximos eventos",
+    "noUpcoming": "No hay próximos eventos",
+    "recentActivity": "Actividad reciente",
+    "noActivity": "Sin actividad reciente",
+    "eventUpdated": "\"{{title}}\" fue actualizado",
+    "refresh": "Actualizar panel",
+    "loading": "Cargando panel"
   },
   "scanner": {
     "title": "Escáner",

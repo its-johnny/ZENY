@@ -87,10 +87,45 @@
     "endDate": "End date",
     "endDateRequired": "End date is required",
     "dateFormat": "Format: YYYY-MM-DD",
+    "venue": "Venue",
     "venueId": "Venue ID",
     "venueIdRequired": "Venue is required",
     "venueIdPlaceholder": "Venue UUID",
     "eventNamePlaceholder": "Event name"
+  },
+  "venuePicker": {
+    "title": "Select Venue",
+    "placeholder": "Tap to select a venue",
+    "selectVenue": "Select venue",
+    "opensVenueList": "Opens the venue selection list",
+    "searchPlaceholder": "Search venues...",
+    "searchVenues": "Search venues",
+    "createNew": "Create New Venue",
+    "venueName": "Venue name",
+    "venueAddress": "Venue address"
+  },
+  "stats": {
+    "title": "Event Statistics",
+    "totalTickets": "Total Tickets",
+    "scansToday": "Scans Today",
+    "revenue": "Revenue",
+    "revenueChart": "Revenue (last 7 days)",
+    "placeholder": "Statistics will be available once ticket sales begin",
+    "viewEvent": "View Event Details"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "total": "Total",
+    "published": "Published",
+    "drafts": "Drafts",
+    "archived": "Archived",
+    "upcoming": "Upcoming Events",
+    "noUpcoming": "No upcoming events",
+    "recentActivity": "Recent Activity",
+    "noActivity": "No recent activity",
+    "eventUpdated": "\"{{title}}\" was updated",
+    "refresh": "Refresh dashboard",
+    "loading": "Loading dashboard"
   },
   "scanner": {
     "title": "Scanner",
