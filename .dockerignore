@@ -1,0 +1,67 @@
+# =============================================================================
+# Docker ignore — keep build context small for production images
+# =============================================================================
+
+# Version control
+.git
+.gitattributes
+
+# Nx cache
+.nx/
+
+# Node modules (reinstalled in Docker)
+node_modules
+**/node_modules
+
+# Next.js build output (rebuilt in Docker)
+**/.next
+**/out
+
+# Elixir build artifacts (rebuilt in Docker)
+apps/api/_build
+apps/api/deps
+
+# Test and coverage
+**/coverage
+**/__tests__
+
+# IDE and editor
+.idea
+.vscode
+.cursor
+.opencode
+.codex
+.claude
+
+# Agent and spec files (not needed in images)
+.agents
+.atl
+.kiro
+.github
+
+# Environment files (secrets injected at runtime)
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Mobile apps (not containerized)
+apps/mobile-user
+apps/mobile-manager
+
+# Documentation
+*.md
+!README.md
+
+# TypeScript build info
+**/*.tsbuildinfo
+
+# SWC cache
+**/.swc

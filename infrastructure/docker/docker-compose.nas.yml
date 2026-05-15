@@ -1,0 +1,311 @@
+# =============================================================================
+# ZENY — NAS-Optimized Production Deployment (Single-Node)
+# Requirement: 52.4 — Environment separation for NAS hardware
+#
+# Optimized for home NAS deployment (Synology, QNAP, or generic Linux).
+# Uses Caddy as reverse proxy with automatic HTTPS via Let's Encrypt.
+#
+# Usage:
+#   docker compose -f infrastructure/docker/docker-compose.nas.yml \
+#     --env-file infrastructure/docker/.env.nas up -d
+#
+# Prerequisites:
+#   - Docker and Docker Compose v2 installed on NAS
+#   - Ports 80 and 443 forwarded to NAS from router
+#   - DNS A records pointing domains to NAS public IP
+#   - .env.nas file with all required variables (see .env.nas.example)
+#
+# Resource Budget (fits 4-8GB RAM NAS):
+#   Caddy:       128MB  / 0.25 CPU
+#   PostgreSQL:  1024MB / 1.0  CPU
+#   Redis:       256MB  / 0.25 CPU
+#   Meilisearch: 512MB  / 0.5  CPU
+#   API:         1024MB / 1.0  CPU
+#   Web:         512MB  / 0.5  CPU
+#   Backoffice:  512MB  / 0.5  CPU
+#   ─────────────────────────────────
+#   Total max:   ~3.9GB / 4.0  CPU
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Reverse Proxy — Caddy with automatic HTTPS (Let's Encrypt)
+  # Only service exposed to host network (ports 80/443)
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: zeny-nas-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    environment:
+      ZENY_DOMAIN: ${ZENY_DOMAIN:-zeny.example.com}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.zeny.example.com}
+      API_DOMAIN: ${API_DOMAIN:-api.zeny.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./Caddyfile.nas:/etc/caddy/Caddyfile:ro
+      - nas_caddy_data:/data
+      - nas_caddy_config:/config
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:2019/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      backoffice:
+        condition: service_healthy
+    networks:
+      - zeny-nas
+
+  # ---------------------------------------------------------------------------
+  # Infrastructure Services (not exposed to host)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: zeny-nas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-zeny_prod}
+      POSTGRES_USER: ${POSTGRES_USER:-zeny}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=en_US.UTF-8"
+    volumes:
+      - nas_postgres_data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zeny} -d ${POSTGRES_DB:-zeny_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-nas
+
+  redis:
+    image: redis:7-alpine
+    container_name: zeny-nas-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 200mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+      --save 300 100
+    volumes:
+      - nas_redis_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - zeny-nas
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: zeny-nas-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY:?MEILISEARCH_MASTER_KEY is required}
+      MEILI_HTTP_ADDR: "0.0.0.0:7700"
+      MEILI_MAX_INDEXING_MEMORY: "256MiB"
+    volumes:
+      - nas_meili_data:/meili_data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeny-nas
+
+  # ---------------------------------------------------------------------------
+  # Application Services (not exposed to host — Caddy proxies)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/api.Dockerfile
+    image: ${REGISTRY:-}zeny-api:${IMAGE_TAG:-latest}
+    container_name: zeny-nas-api
+    restart: unless-stopped
+    environment:
+      MIX_ENV: prod
+      PHX_SERVER: "true"
+      PHX_HOST: ${API_DOMAIN:-api.zeny.example.com}
+      API_PORT: "4000"
+      DATABASE_URL: "ecto://${POSTGRES_USER:-zeny}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zeny_prod}"
+      DATABASE_POOL_SIZE: "5"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?SECRET_KEY_BASE is required}
+      REDIS_URL: "redis://redis:6379/0"
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY is required}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is required}
+      MEILISEARCH_URL: "http://meilisearch:7700"
+      MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY}
+      SMTP_HOST: ${SMTP_HOST:-smtp.example.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ""
+      SECRETS_BACKEND: "env"
+    volumes:
+      - nas_uploads:/app/uploads
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks:
+      - zeny-nas
+
+  web:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/web.Dockerfile
+    image: ${REGISTRY:-}zeny-web:${IMAGE_TAG:-latest}
+    container_name: zeny-nas-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      NEXT_PUBLIC_API_URL: "https://${API_DOMAIN:-api.zeny.example.com}"
+      NEXT_PUBLIC_GRAPHQL_URL: "https://${API_DOMAIN:-api.zeny.example.com}/graphql"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 128M
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-nas
+
+  backoffice:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/backoffice.Dockerfile
+    image: ${REGISTRY:-}zeny-backoffice:${IMAGE_TAG:-latest}
+    container_name: zeny-nas-backoffice
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOSTNAME: "0.0.0.0"
+      NEXT_PUBLIC_API_URL: "https://${API_DOMAIN:-api.zeny.example.com}"
+      NEXT_PUBLIC_GRAPHQL_URL: "https://${API_DOMAIN:-api.zeny.example.com}/graphql"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 128M
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-nas
+
+# =============================================================================
+# Networks — Single bridge, only Caddy exposed to host
+# =============================================================================
+networks:
+  zeny-nas:
+    driver: bridge
+    name: zeny-nas
+
+# =============================================================================
+# Persistent Volumes
+# =============================================================================
+volumes:
+  nas_postgres_data:
+    name: zeny-nas-postgres-data
+  nas_redis_data:
+    name: zeny-nas-redis-data
+  nas_meili_data:
+    name: zeny-nas-meili-data
+  nas_caddy_data:
+    name: zeny-nas-caddy-data
+  nas_caddy_config:
+    name: zeny-nas-caddy-config
+  nas_uploads:
+    name: zeny-nas-uploads

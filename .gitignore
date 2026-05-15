@@ -68,9 +68,11 @@ _build/prod/rel/
 .env.production
 .env.production.local
 .env.staging
+.env.nas
 
 # Keep examples
 !.env.example
+!.env.nas.example
 !**/.env.example
 
 # Secrets / keys

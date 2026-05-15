@@ -1,0 +1,63 @@
+# =============================================================================
+# ZENY — Caddy Reverse Proxy for EC2 Demo
+# Automatic HTTPS via Let's Encrypt
+#
+# Environment variables (injected from docker-compose):
+#   ZENY_DOMAIN  — public web app
+#   ADMIN_DOMAIN — backoffice admin panel
+#   API_DOMAIN   — backend API
+#   ACME_EMAIL   — email for Let's Encrypt
+# =============================================================================
+
+{
+	email {$ACME_EMAIL}
+	admin :2019
+	log {
+		level WARN
+	}
+}
+
+# Web Application
+{$ZENY_DOMAIN} {
+	reverse_proxy web:3000
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	encode gzip zstd
+}
+
+# Backoffice
+{$ADMIN_DOMAIN} {
+	reverse_proxy backoffice:3001
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	encode gzip zstd
+}
+
+# API
+{$API_DOMAIN} {
+	reverse_proxy api:4000
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	encode gzip zstd
+}

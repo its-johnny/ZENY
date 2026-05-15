@@ -142,7 +142,9 @@ defmodule Zeny.MixProject do
       # Fast unit tests only — skips slow property tests
       "test.fast": ["ecto.create --quiet", "ecto.migrate --quiet", "test --exclude property"],
       # Pure function tests — no DB required (runs Mix.Tasks.Test directly, bypassing ecto setup)
-      "test.pure": &Mix.Tasks.Test.run/1
+      "test.pure": &Mix.Tasks.Test.run/1,
+      # Demo seed for TFG presentation
+      "seed.demo": ["run priv/repo/seeds/demo.exs"]
     ]
   end
 end

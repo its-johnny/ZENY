@@ -44,11 +44,13 @@ terraform destroy -var-file=environments/production.tfvars
 | Module | Description |
 |--------|-------------|
 | `modules/vpc` | VPC, subnets, NAT gateways |
-| `modules/eks` | EKS cluster, node groups, IRSA |
+| `modules/eks` | EKS cluster, node groups, OIDC provider for IRSA |
 | `modules/rds` | PostgreSQL primary + read replicas |
 | `modules/elasticache` | Redis cluster |
 | `modules/s3-cdn` | S3 bucket + CloudFront distribution |
 | `modules/secrets` | AWS Secrets Manager, KMS, rotation Lambda, IRSA for ExternalSecrets |
+| `modules/monitoring` | CloudWatch Logs, alarms, SNS alerts, Fluent Bit IRSA |
+| `modules/backup` | AWS Backup vault, cross-region replication, S3 backup buckets |
 
 ## Outputs
 
@@ -71,3 +73,7 @@ See [infrastructure/docs/secrets-management.md](../docs/secrets-management.md) f
 - Rotation runbooks (automatic and manual)
 - Emergency compromise response
 - Access control matrix
+
+## Cost Estimates
+
+See [COST_ESTIMATE.md](./COST_ESTIMATE.md) for estimated monthly costs by environment.

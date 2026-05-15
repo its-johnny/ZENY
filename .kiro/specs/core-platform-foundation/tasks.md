@@ -2186,67 +2186,67 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 14: Deployment & Infrastructure (Week 19)
 
-- [ ] 96. Local deployment setup
-  - [ ] 96.1 Create unified local startup script
+- [x] 96. Local deployment setup
+  - [x] 96.1 Create unified local startup script
     - Single command to start all services (Docker Compose + apps)
     - Document prerequisites (Docker, Node, pnpm, WSL for API)
     - Create `scripts/start-local.sh` and `scripts/start-local.ps1`
     - _Requirements: 32.1, 32.3_
   
-  - [ ] 96.2 Create production-like local build
+  - [x] 96.2 Create production-like local build
     - Dockerfile for API (multi-stage Elixir release)
     - Dockerfile for web (Next.js standalone)
     - Dockerfile for backoffice (Next.js standalone)
     - docker-compose.local-prod.yml that runs everything containerized
     - _Requirements: 32.1_
   
-  - [ ] 96.3 Create database seed for demo
+  - [x] 96.3 Create database seed for demo
     - Seed with realistic demo data (events, companies, users)
     - Include sample images and logos
     - Make it visually impressive for TFG presentation
     - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5_
 
-- [ ] 97. NAS deployment setup
-  - [ ] 97.1 Create NAS-optimized Docker Compose
+- [x] 97. NAS deployment setup
+  - [x] 97.1 Create NAS-optimized Docker Compose
     - docker-compose.nas.yml with resource limits for NAS hardware
     - Traefik or Caddy as reverse proxy with auto-SSL (Let's Encrypt)
     - Configure for single-node deployment (no K8s)
     - Persistent volumes for PostgreSQL, Redis, Meilisearch, uploads
     - _Requirements: 52.4_
   
-  - [ ] 97.2 Create NAS deployment scripts
+  - [x] 97.2 Create NAS deployment scripts
     - `scripts/deploy-nas.sh` — build images, push to NAS, restart services
     - Configure environment variables for NAS domain
     - Set up automatic backups to NAS storage
     - _Requirements: 51.5_
   
-  - [ ] 97.3 Document NAS deployment
+  - [x] 97.3 Document NAS deployment
     - Hardware requirements
     - Network configuration (port forwarding, DNS)
     - SSL certificate setup
     - Backup and restore procedures
     - _Requirements: 34.1_
 
-- [ ] 98. AWS deployment (optional, documented)
-  - [ ] 98.1 Verify Terraform modules
+- [x] 98. AWS deployment (optional, documented)
+  - [x] 98.1 Verify Terraform modules
     - Review existing Terraform for correctness
     - Fix cross-references between modules (EKS OIDC, RDS ARN)
     - Document estimated monthly cost
     - _Requirements: 52.4_
   
-  - [ ] 98.2 Create lightweight AWS alternative
+  - [x] 98.2 Create lightweight AWS alternative
     - Single EC2 instance deployment option (t3.medium)
     - docker-compose on EC2 with RDS and ElastiCache
     - Cheaper than full EKS for TFG demo
     - _Requirements: 52.4_
   
-  - [ ] 98.3 Document AWS deployment options
+  - [x] 98.3 Document AWS deployment options
     - Full EKS (production-grade, expensive)
     - Single EC2 (demo-grade, affordable)
     - Cost comparison table
     - _Requirements: 34.1_
 
-- [ ] 99. Checkpoint — Deployment options ready
+- [x] 99. Checkpoint — Deployment options ready
   - Local dev environment starts with one command
   - NAS deployment tested and documented
   - AWS options documented with cost estimates
