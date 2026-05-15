@@ -7,6 +7,8 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
 
   use Absinthe.Schema.Notation
 
+  alias Zeny.Authorization
+
   scalar :json, description: "Arbitrary JSON value" do
     parse fn
       %Absinthe.Blueprint.Input.String{value: value} ->
@@ -63,10 +65,20 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
     field :created_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
 
-    @desc "List of managers (role assignments) for this company"
+    @desc "List of managers (role assignments) for this company. Requires membership."
     field :managers, non_null(list_of(non_null(:company_manager))) do
-      resolve fn company, _args, _ctx ->
-        {:ok, Zeny.Companies.list_company_managers(company.id)}
+      resolve fn company, _args, %{context: context} ->
+        case context do
+          %{current_user: user} ->
+            if Authorization.has_permission?(user, company.id, "MANAGER") do
+              {:ok, Zeny.Companies.list_company_managers(company.id)}
+            else
+              {:error, "unauthorized"}
+            end
+
+          _ ->
+            {:error, "unauthenticated"}
+        end
       end
     end
   end
@@ -79,8 +91,12 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
 
     @desc "The user who holds this role"
     field :user, non_null(:user) do
-      resolve fn role_assignment, _args, _ctx ->
-        {:ok, role_assignment.user}
+      resolve fn
+        %{user: %Zeny.Accounts.User{} = user}, _args, _ctx ->
+          {:ok, user}
+
+        role_assignment, _args, _ctx ->
+          {:ok, Zeny.Repo.preload(role_assignment, :user).user}
       end
     end
   end

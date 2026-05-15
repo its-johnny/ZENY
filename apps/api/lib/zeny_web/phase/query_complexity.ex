@@ -6,8 +6,12 @@ defmodule ZenyWeb.Phase.QueryComplexity do
   - Connection fields (return type name ends in `connection`) cost 10 points each
   - All other fields (scalars, objects) cost 1 point each
 
-  The total cost is compared against `@max_complexity` (200 points).  The
-  check runs before execution so no resolver work is done for over-complex
+  The total cost is compared against the configured max complexity (default 200).
+  The limit can be overridden per environment via:
+
+      config :zeny, :graphql_limits, max_complexity: 300
+
+  The check runs before execution so no resolver work is done for over-complex
   queries.
 
   When the limit is exceeded the phase jumps directly to
@@ -22,15 +26,16 @@ defmodule ZenyWeb.Phase.QueryComplexity do
 
   alias Absinthe.{Blueprint, Phase}
 
-  @max_complexity 200
+  @default_max_complexity 200
 
   @impl Phase
   def run(blueprint, _opts) do
+    max_complexity = get_max_complexity()
     complexity = blueprint_complexity(blueprint)
 
-    if complexity > @max_complexity do
+    if complexity > max_complexity do
       error = %Phase.Error{
-        message: "Query complexity exceeds maximum allowed complexity of #{@max_complexity}",
+        message: "Query complexity exceeds maximum allowed complexity of #{max_complexity}",
         phase: __MODULE__,
         extra: %{code: "QUERY_TOO_COMPLEX"}
       }
@@ -40,6 +45,12 @@ defmodule ZenyWeb.Phase.QueryComplexity do
     else
       {:ok, blueprint}
     end
+  end
+
+  @doc false
+  def get_max_complexity do
+    Application.get_env(:zeny, :graphql_limits, [])
+    |> Keyword.get(:max_complexity, @default_max_complexity)
   end
 
   # ---------------------------------------------------------------------------

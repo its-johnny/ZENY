@@ -7,6 +7,12 @@ config :zeny,
   web_url: System.get_env("WEB_URL") || "https://zeny.es",
   api_url: System.get_env("API_URL") || "https://api.zeny.es"
 
+# GraphQL query depth and complexity limits (Requirements: 16.2, 16.3, 16.4)
+# Override per environment if needed (e.g. higher limits for internal tools)
+config :zeny, :graphql_limits,
+  max_depth: 10,
+  max_complexity: 200
+
 # Configure Elixir to use tzdata for timezone conversions (Requirement 63.1)
 config :elixir, :time_zone_database, Tzdata.TimeZoneDatabase
 

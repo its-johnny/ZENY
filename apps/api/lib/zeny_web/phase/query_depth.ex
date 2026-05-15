@@ -3,8 +3,12 @@ defmodule ZenyWeb.Phase.QueryDepth do
   Absinthe pipeline phase that enforces a maximum query depth limit.
 
   Walks the parsed GraphQL document AST and rejects any query whose
-  selection-set nesting exceeds `@max_depth` levels.  The check runs
+  selection-set nesting exceeds the configured max depth.  The check runs
   before execution so no resolver work is done for over-deep queries.
+
+  The limit defaults to 10 and can be overridden per environment via:
+
+      config :zeny, :graphql_limits, max_depth: 15
 
   When the limit is exceeded the phase jumps directly to
   `Absinthe.Phase.Document.Result`, skipping resolver execution.  The
@@ -18,15 +22,16 @@ defmodule ZenyWeb.Phase.QueryDepth do
 
   alias Absinthe.{Blueprint, Phase}
 
-  @max_depth 10
+  @default_max_depth 10
 
   @impl Phase
   def run(blueprint, _opts) do
+    max_depth = get_max_depth()
     depth = blueprint_depth(blueprint)
 
-    if depth > @max_depth do
+    if depth > max_depth do
       error = %Phase.Error{
-        message: "Query depth exceeds maximum allowed depth of #{@max_depth}",
+        message: "Query depth exceeds maximum allowed depth of #{max_depth}",
         phase: __MODULE__,
         extra: %{code: "QUERY_TOO_DEEP"}
       }
@@ -36,6 +41,12 @@ defmodule ZenyWeb.Phase.QueryDepth do
     else
       {:ok, blueprint}
     end
+  end
+
+  @doc false
+  def get_max_depth do
+    Application.get_env(:zeny, :graphql_limits, [])
+    |> Keyword.get(:max_depth, @default_max_depth)
   end
 
   # ---------------------------------------------------------------------------
