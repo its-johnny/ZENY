@@ -21,7 +21,8 @@
     "refresh": "Actualizar",
     "checking": "Verificando…",
     "tryAgain": "Intentar de nuevo",
-    "skipToContent": "Ir al contenido principal"
+    "skipToContent": "Ir al contenido principal",
+    "selectAll": "Seleccionar todo"
   },
   "nav": {
     "systemHealth": "Estado del sistema",
@@ -65,7 +66,19 @@
     "error": "ERROR",
     "degraded": "DEGRADADO",
     "na": "N/D",
-    "unreachableMessage": "No se puede alcanzar el endpoint de salud. La API puede estar fuera de línea."
+    "unreachableMessage": "No se puede alcanzar el endpoint de salud. La API puede estar fuera de línea.",
+    "metrics": {
+      "title": "Métricas de la plataforma",
+      "totalUsers": "Usuarios totales",
+      "totalEvents": "Eventos totales",
+      "totalCompanies": "Empresas totales",
+      "vsLastWeek": "vs semana pasada"
+    },
+    "charts": {
+      "title": "Tendencias",
+      "userGrowth": "Crecimiento de usuarios (últimos 7 días)",
+      "eventTrends": "Tendencias de creación de eventos (últimos 7 días)"
+    }
   },
   "users": {
     "title": "Usuarios",
@@ -74,6 +87,8 @@
     "searchLabel": "Buscar usuarios",
     "filterByRole": "Filtrar por rol",
     "allRoles": "Todos los roles",
+    "selectAll": "Seleccionar todos los usuarios",
+    "selectUser": "Seleccionar usuario",
     "columns": {
       "user": "Usuario",
       "role": "Rol",
@@ -102,7 +117,9 @@
     "searchPlaceholder": "Buscar eventos…",
     "noEventsFound": "No se encontraron eventos.",
     "publish": "Publicar",
-    "archive": "Archivar"
+    "archive": "Archivar",
+    "selectAll": "Seleccionar todos los eventos",
+    "selectEvent": "Seleccionar evento"
   },
   "auditLogs": {
     "title": "Registros de auditoría",
@@ -128,6 +145,23 @@
     "show": "Mostrar",
     "hide": "Ocultar",
     "noLogsFound": "No se encontraron registros de auditoría"
+  },
+  "bulkActions": {
+    "toolbar": "Barra de acciones masivas",
+    "selectedCount": "{count} seleccionados",
+    "assignRole": "Asignar rol",
+    "changeVisibility": "Cambiar visibilidad",
+    "exportCsv": "Exportar CSV",
+    "clearSelection": "Limpiar selección",
+    "assignRoleTitle": "Asignar rol",
+    "assignRoleDescription": "Asignar un nuevo rol a {count} usuarios seleccionados.",
+    "selectRole": "Seleccionar rol",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "changeVisibilityTitle": "Cambiar visibilidad",
+    "changeVisibilityDescription": "Cambiar la visibilidad de {count} elementos seleccionados.",
+    "makeVisible": "Hacer visible",
+    "makeHidden": "Ocultar"
   },
   "errors": {
     "notFound": "Página no encontrada",
