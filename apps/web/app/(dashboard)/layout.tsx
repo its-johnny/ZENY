@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { DashboardHeaderActions } from './dashboard-header-actions';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const t = useTranslations('nav');
@@ -18,6 +19,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             ZENY
           </Link>
           <div className="flex items-center gap-4">
+            <DashboardHeaderActions />
             <Link
               href="/profile"
               className="text-sm text-foreground-secondary hover:text-foreground transition-colors"

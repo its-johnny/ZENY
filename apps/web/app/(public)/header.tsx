@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@zeny/ui';
 import { Ticket } from 'lucide-react';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export function PublicHeader() {
   const tNav = useTranslations('nav');
@@ -32,6 +33,7 @@ export function PublicHeader() {
           >
             {tNav('events')}
           </Link>
+          <ThemeToggle />
           <Button asChild size="sm">
             <Link href="/login">{tAuth('signIn')}</Link>
           </Button>

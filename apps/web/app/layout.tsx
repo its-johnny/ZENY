@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { AuthProvider } from '@/lib/auth/auth-provider';
+import { ThemeProvider, ThemeScript } from '@/lib/theme';
 import { RouteAnnouncerFix } from '@/lib/utils/route-announcer-fix';
 import './globals.css';
 
@@ -18,7 +19,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const t = await getTranslations('common');
 
   return (
-    <html lang={locale} className="dark">
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>
         {/* Skip to main content - WCAG 2.4.1 (43.3) */}
         <a href="#main-content" className="skip-link">
@@ -27,8 +31,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ApolloClientProvider>
             <AuthProvider>
-              <RouteAnnouncerFix />
-              {children}
+              <ThemeProvider>
+                <RouteAnnouncerFix />
+                {children}
+              </ThemeProvider>
             </AuthProvider>
           </ApolloClientProvider>
         </NextIntlClientProvider>

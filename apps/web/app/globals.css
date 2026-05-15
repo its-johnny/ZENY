@@ -32,6 +32,29 @@
     /* WCAG AA success green - contrast >=4.5:1 on dark backgrounds (43.4) */
     --success: 142 71% 45%;
   }
+
+  .light {
+    --background: 0 0% 98%;
+    --foreground: 220 14% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 14% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 14% 10%;
+    --primary: 270 60% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 14% 10%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 10% 40%;
+    --accent: 290 80% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 14% 90%;
+    --input: 220 14% 96%;
+    --ring: 270 60% 47%;
+    --success: 142 71% 35%;
+  }
 }
 
 @layer base {
