@@ -1,0 +1,211 @@
+# =============================================================================
+# ZENY — Production-like local build
+# Requirement: 32.1
+#
+# Usage:
+#   docker compose -f infrastructure/docker/docker-compose.local-prod.yml up --build
+#
+# This compose file runs the full ZENY stack containerized with production-like
+# settings. Infrastructure services (postgres, redis, meilisearch) are defined
+# inline to keep this file self-contained and avoid path issues with extends.
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Infrastructure services
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16
+    container_name: zeny-local-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zeny_prod
+      POSTGRES_USER: zeny
+      POSTGRES_PASSWORD: zeny_local_prod_password
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=en_US.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - local_prod_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zeny -d zeny_prod"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - zeny-local-prod
+
+  redis:
+    image: redis:7
+    container_name: zeny-local-prod-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - local_prod_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - zeny-local-prod
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: zeny-local-prod-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: local_prod_master_key
+      MEILI_HTTP_ADDR: "0.0.0.0:7700"
+    ports:
+      - "7700:7700"
+    volumes:
+      - local_prod_meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - zeny-local-prod
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: zeny-local-prod-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - zeny-local-prod
+
+  # ---------------------------------------------------------------------------
+  # Application services
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/api.Dockerfile
+    container_name: zeny-local-prod-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      MIX_ENV: prod
+      PHX_SERVER: "true"
+      PHX_HOST: localhost
+      API_PORT: "4000"
+      DATABASE_URL: "ecto://zeny:zeny_local_prod_password@postgres:5432/zeny_prod"
+      DATABASE_POOL_SIZE: "10"
+      SECRET_KEY_BASE: "local_prod_secret_key_base_that_is_at_least_64_bytes_long_for_phoenix_to_accept_it_ok"
+      REDIS_URL: "redis://redis:6379/0"
+      # JWT keys — generate real ones for actual testing:
+      #   openssl genrsa -out private.pem 2048
+      #   openssl rsa -in private.pem -pubout -out public.pem
+      JWT_PRIVATE_KEY: "${JWT_PRIVATE_KEY:-placeholder_private_key_replace_me}"
+      JWT_PUBLIC_KEY: "${JWT_PUBLIC_KEY:-placeholder_public_key_replace_me}"
+      # Meilisearch
+      MEILISEARCH_URL: "http://meilisearch:7700"
+      MEILISEARCH_API_KEY: "local_prod_master_key"
+      # Email (Mailhog SMTP)
+      SMTP_HOST: "mailhog"
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      # Disable SSL for local prod (no certs)
+      # Sentry disabled locally
+      SENTRY_DSN: ""
+      # OpenTelemetry
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://host.docker.internal:4318"
+      OTEL_SAMPLER: "always_on"
+      # Secrets backend
+      SECRETS_BACKEND: "env"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-local-prod
+
+  web:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/web.Dockerfile
+    container_name: zeny-local-prod-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      # Runtime env vars for the Next.js standalone server
+      NEXT_PUBLIC_API_URL: "http://localhost:4000"
+      NEXT_PUBLIC_GRAPHQL_URL: "http://localhost:4000/graphql"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeny-local-prod
+
+  backoffice:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfiles/backoffice.Dockerfile
+    container_name: zeny-local-prod-backoffice
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOSTNAME: "0.0.0.0"
+      # Runtime env vars for the Next.js standalone server
+      NEXT_PUBLIC_API_URL: "http://localhost:4000"
+      NEXT_PUBLIC_GRAPHQL_URL: "http://localhost:4000/graphql"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeny-local-prod
+
+networks:
+  zeny-local-prod:
+    driver: bridge
+    name: zeny-local-prod
+
+volumes:
+  local_prod_postgres_data:
+    name: zeny-local-prod-postgres-data
+  local_prod_redis_data:
+    name: zeny-local-prod-redis-data
+  local_prod_meili_data:
+    name: zeny-local-prod-meili-data

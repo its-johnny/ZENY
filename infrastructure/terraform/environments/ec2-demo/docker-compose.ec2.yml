@@ -1,0 +1,216 @@
+# =============================================================================
+# ZENY — EC2 Demo Deployment (Docker Compose)
+# Requirement: 52.4 — Environment separation for AWS demo
+#
+# Runs on a single EC2 instance with AWS managed services:
+#   - PostgreSQL → RDS (external)
+#   - Redis → ElastiCache (external)
+#   - Meilisearch → local container (no managed equivalent)
+#   - Caddy → reverse proxy with auto-SSL
+#
+# Usage:
+#   docker compose -f docker-compose.ec2.yml --env-file .env up -d
+#
+# Resource Budget (fits t3.medium — 2 vCPU, 4GB RAM):
+#   Caddy:       128MB  / 0.25 CPU
+#   Meilisearch: 512MB  / 0.5  CPU
+#   API:         1024MB / 1.0  CPU
+#   Web:         512MB  / 0.5  CPU
+#   Backoffice:  512MB  / 0.5  CPU
+#   ─────────────────────────────────
+#   Total max:   ~2.7GB / 2.75 CPU
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Reverse Proxy — Caddy with automatic HTTPS (Let's Encrypt)
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: zeny-ec2-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ZENY_DOMAIN: ${ZENY_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:2019/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      backoffice:
+        condition: service_healthy
+    networks:
+      - zeny-ec2
+
+  # ---------------------------------------------------------------------------
+  # Meilisearch — No AWS managed equivalent, runs locally
+  # ---------------------------------------------------------------------------
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: zeny-ec2-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILISEARCH_MASTER_KEY}
+      MEILI_HTTP_ADDR: "0.0.0.0:7700"
+      MEILI_MAX_INDEXING_MEMORY: "256MiB"
+    volumes:
+      - meili_data:/meili_data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeny-ec2
+
+  # ---------------------------------------------------------------------------
+  # Application Services
+  # ---------------------------------------------------------------------------
+  api:
+    image: ${REGISTRY:-}zeny-api:${IMAGE_TAG:-latest}
+    container_name: zeny-ec2-api
+    restart: unless-stopped
+    environment:
+      MIX_ENV: prod
+      PHX_SERVER: "true"
+      PHX_HOST: ${API_DOMAIN}
+      API_PORT: "4000"
+      # RDS PostgreSQL (managed)
+      DATABASE_URL: "ecto://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:5432/${DB_NAME}"
+      DATABASE_POOL_SIZE: "10"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      # ElastiCache Redis (managed)
+      REDIS_URL: "redis://${REDIS_HOST}:6379/0"
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      MEILISEARCH_URL: "http://meilisearch:7700"
+      MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY}
+      # S3 for uploads
+      AWS_S3_BUCKET: ${S3_BUCKET}
+      AWS_REGION: ${AWS_REGION:-eu-west-1}
+      # Optional services
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ""
+      SECRETS_BACKEND: "env"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks:
+      - zeny-ec2
+
+  web:
+    image: ${REGISTRY:-}zeny-web:${IMAGE_TAG:-latest}
+    container_name: zeny-ec2-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"
+      NEXT_PUBLIC_GRAPHQL_URL: "https://${API_DOMAIN}/graphql"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-ec2
+
+  backoffice:
+    image: ${REGISTRY:-}zeny-backoffice:${IMAGE_TAG:-latest}
+    container_name: zeny-ec2-backoffice
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOSTNAME: "0.0.0.0"
+      NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"
+      NEXT_PUBLIC_GRAPHQL_URL: "https://${API_DOMAIN}/graphql"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - zeny-ec2
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  zeny-ec2:
+    driver: bridge
+    name: zeny-ec2
+
+# =============================================================================
+# Persistent Volumes (only for services running locally)
+# =============================================================================
+volumes:
+  caddy_data:
+    name: zeny-ec2-caddy-data
+  caddy_config:
+    name: zeny-ec2-caddy-config
+  meili_data:
+    name: zeny-ec2-meili-data

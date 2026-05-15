@@ -84,6 +84,12 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **Kubernetes** (`infrastructure/k8s/`): Full manifest set — API deployment (blue + green slots), HPA (3-20 pods), PDB, Oban worker, Meilisearch StatefulSet, web/backoffice services, ALB ingress, network policies, ExternalSecrets, monitoring namespace (Prometheus, Grafana, AlertManager, Blackbox Exporter, Fluent Bit).
 - **Load tests** (`infrastructure/load-tests/`): k6 scripts for auth, event browsing, search, and mixed workload (50k VUs). Thresholds: API p99 <300ms, search p99 <100ms.
 - **Scripts** (`infrastructure/scripts/`): `smoke-test.sh`, `rollback.sh`, `backup-restore-test.sh`, `dr-drill.sh`.
+- **NAS Deployment** (Phase 14 ✅): `infrastructure/docker/docker-compose.nas.yml` — Caddy reverse proxy (auto-SSL), resource limits for 4-8GB NAS, persistent volumes, health checks. `infrastructure/docker/Caddyfile.nas` for routing. `scripts/deploy-nas.sh`, `scripts/backup-nas.sh`, `scripts/restore-nas.sh` for operations. `docs/NAS_DEPLOYMENT.md` with full setup guide.
+- **EC2 Demo Deployment** (Phase 14 ✅): `infrastructure/terraform/environments/ec2-demo/` — single t3.medium EC2 + RDS db.t3.micro + ElastiCache cache.t3.micro + S3. Docker Compose on EC2 with Caddy. ~$66/month. `deploy.sh` for operations.
+- **Local Startup** (Phase 14 ✅): `scripts/start-local.sh` (bash) and `scripts/start-local.ps1` (PowerShell) — single command to start Docker services + API + web + backoffice.
+- **Production Dockerfiles** (Phase 14 ✅): `infrastructure/docker/Dockerfiles/api.Dockerfile` (multi-stage Elixir release), `web.Dockerfile` and `backoffice.Dockerfile` (Next.js standalone). `docker-compose.local-prod.yml` runs everything containerized.
+- **Demo Seed** (Phase 14 ✅): `apps/api/priv/repo/seeds/demo.exs` — 10 users, 4 companies, 7 venues, 19 events (12 published, 3 draft, 4 archived). Run with `bash run_in_api.sh mix seed.demo`.
+- **Terraform verified** (Phase 14 ✅): Fixed missing EKS OIDC provider outputs, added TLS provider. `COST_ESTIMATE.md` documents production (~$2,152/month) and staging (~$313/month) costs. `docs/AWS_DEPLOYMENT.md` compares all deployment options.
 - **Docs** (`infrastructure/docs/`): `disaster-recovery.md`, `backup-restoration.md`, `rollback.md`, `scalability.md`, `secrets-management.md`, `security-audit.md`, `dependency-management.md`.
 
 ### Search Integration (`apps/api/`)
@@ -227,6 +233,8 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 10: Testing & Documentation | completed |
 | Phase 11: Production Readiness | completed |
 | Phase 12: Technical Debt & Hardening | completed (tasks 87–90 ✅, checkpoint 91 verified) |
+| Phase 13: Internationalization & Translations | in progress |
+| Phase 14: Deployment & Infrastructure | completed |
 
 ---
 
