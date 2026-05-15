@@ -1,8 +1,10 @@
 /**
  * Create event screen.
  * Task 41.3: event creation form.
+ * Task 102.1: venue picker integration.
  * Requires MANAGER or COMPANY_ADMIN role (enforced by backend).
  */
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,8 +22,9 @@ import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation } from '@apollo/client/react';
-import { CREATE_EVENT_MUTATION } from '@zeny/api-client';
+import { useMutation, useQuery } from '@apollo/client/react';
+import { CREATE_EVENT_MUTATION, MY_COMPANY_QUERY } from '@zeny/api-client';
+import { VenuePicker } from '@/components/manager/VenuePicker';
 
 type CreateForm = {
   title: string;
@@ -34,6 +37,8 @@ type CreateForm = {
 export default function CreateEventScreen() {
   const { t } = useTranslation();
   const [createEvent, { loading }] = useMutation(CREATE_EVENT_MUTATION);
+  const { data: companyData } = useQuery(MY_COMPANY_QUERY);
+  const companyId: string = companyData?.myCompany?.id ?? '';
 
   const createSchema = z.object({
     title: z.string().min(1, t('eventForm.titleRequired')),
@@ -49,28 +54,12 @@ export default function CreateEventScreen() {
     venueId: z.string().min(1, t('eventForm.venueIdRequired')),
   });
 
-  const FIELDS: Array<{
-    name: keyof CreateForm;
-    label: string;
-    placeholder: string;
-    multiline?: boolean;
-  }> = [
-    { name: 'title', label: t('eventForm.title'), placeholder: t('eventForm.eventNamePlaceholder') },
-    {
-      name: 'description',
-      label: t('eventForm.description'),
-      placeholder: t('eventForm.descriptionPlaceholder'),
-      multiline: true,
-    },
-    { name: 'startDate', label: t('eventForm.startDate'), placeholder: '2026-06-15' },
-    { name: 'endDate', label: t('eventForm.endDate'), placeholder: '2026-06-15' },
-    { name: 'venueId', label: t('eventForm.venueId'), placeholder: t('eventForm.venueIdPlaceholder') },
-  ];
-
   const {
     control,
     handleSubmit,
     formState: { errors },
+    setValue,
+    watch,
   } = useForm<CreateForm>({
     resolver: zodResolver(createSchema),
     defaultValues: {
@@ -81,6 +70,9 @@ export default function CreateEventScreen() {
       venueId: '',
     },
   });
+
+  const selectedVenueId = watch('venueId');
+  const [selectedVenueName, setSelectedVenueName] = useState('');
 
   const onSubmit = async (data: CreateForm) => {
     try {
@@ -114,38 +106,119 @@ export default function CreateEventScreen() {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Text style={styles.heading}>{t('events.newEvent')}</Text>
 
-        {FIELDS.map(({ name, label, placeholder, multiline }) => (
-          <Controller
-            key={name}
-            control={control}
-            name={name}
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>{label}</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    multiline && styles.textArea,
-                    errors[name] && styles.inputError,
-                  ]}
-                  placeholder={placeholder}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  multiline={multiline}
-                  numberOfLines={multiline ? 4 : 1}
-                  autoCapitalize="none"
-                  accessibilityLabel={label}
-                />
-                {errors[name] && (
-                  <Text style={styles.error} accessibilityRole="alert">
-                    {errors[name]?.message}
-                  </Text>
-                )}
-              </View>
-            )}
+        {/* Title */}
+        <Controller
+          control={control}
+          name="title"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{t('eventForm.title')}</Text>
+              <TextInput
+                style={[styles.input, errors.title && styles.inputError]}
+                placeholder={t('eventForm.eventNamePlaceholder')}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                accessibilityLabel={t('eventForm.title')}
+              />
+              {errors.title && (
+                <Text style={styles.error} accessibilityRole="alert">
+                  {errors.title.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+
+        {/* Description */}
+        <Controller
+          control={control}
+          name="description"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{t('eventForm.description')}</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder={t('eventForm.descriptionPlaceholder')}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                multiline
+                numberOfLines={4}
+                accessibilityLabel={t('eventForm.description')}
+              />
+            </View>
+          )}
+        />
+
+        {/* Start Date */}
+        <Controller
+          control={control}
+          name="startDate"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{t('eventForm.startDate')}</Text>
+              <TextInput
+                style={[styles.input, errors.startDate && styles.inputError]}
+                placeholder="2026-06-15"
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                autoCapitalize="none"
+                accessibilityLabel={t('eventForm.startDate')}
+              />
+              {errors.startDate && (
+                <Text style={styles.error} accessibilityRole="alert">
+                  {errors.startDate.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+
+        {/* End Date */}
+        <Controller
+          control={control}
+          name="endDate"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{t('eventForm.endDate')}</Text>
+              <TextInput
+                style={[styles.input, errors.endDate && styles.inputError]}
+                placeholder="2026-06-15"
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                autoCapitalize="none"
+                accessibilityLabel={t('eventForm.endDate')}
+              />
+              {errors.endDate && (
+                <Text style={styles.error} accessibilityRole="alert">
+                  {errors.endDate.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+
+        {/* Venue Picker */}
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}>{t('eventForm.venue')}</Text>
+          <VenuePicker
+            companyId={companyId}
+            selectedVenueId={selectedVenueId}
+            selectedVenueName={selectedVenueName}
+            onSelect={(venueId, venueName) => {
+              setValue('venueId', venueId, { shouldValidate: true });
+              setSelectedVenueName(venueName);
+            }}
           />
-        ))}
+          {errors.venueId && (
+            <Text style={styles.error} accessibilityRole="alert">
+              {errors.venueId.message}
+            </Text>
+          )}
+        </View>
 
         <Pressable
           style={[styles.submitBtn, loading && styles.btnDisabled]}

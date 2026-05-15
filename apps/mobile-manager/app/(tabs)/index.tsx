@@ -1,11 +1,11 @@
 /**
- * Events list screen — shows all events for the manager's companies.
- * Includes draft, published, and archived events (unlike the public consumer view).
- * Publish/archive actions are available inline.
+ * Manager Dashboard — polished home screen with quick stats, upcoming events, and activity.
+ * Task 102.3: polished manager dashboard.
+ * Shows event counts, upcoming timeline, recent activity, and quick actions.
  */
+import { useMemo } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -15,12 +15,8 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation } from '@apollo/client/react';
-import {
-  MY_COMPANY_EVENTS_QUERY,
-  PUBLISH_EVENT_MUTATION,
-  ARCHIVE_EVENT_MUTATION,
-} from '@zeny/api-client';
+import { useQuery } from '@apollo/client/react';
+import { MY_COMPANY_EVENTS_QUERY } from '@zeny/api-client';
 
 type EventVisibility = 'draft' | 'published' | 'archived';
 
@@ -30,6 +26,8 @@ interface EventItem {
   startDate: string;
   visibility: EventVisibility;
   venue: { name: string };
+  updatedAt?: string;
+  createdAt?: string;
 }
 
 interface EventEdge {
@@ -37,187 +35,253 @@ interface EventEdge {
   cursor: string;
 }
 
-const VISIBILITY_COLOR: Record<EventVisibility, string> = {
-  draft: '#f59e0b',
-  published: '#10b981',
-  archived: '#9ca3af',
-};
+// --- Quick Stats Cards ---
 
-function VisibilityBadge({ visibility }: { visibility: EventVisibility }) {
-  const { t } = useTranslation();
-  const label = t(`events.${visibility}`);
+interface QuickStat {
+  label: string;
+  value: number;
+  color: string;
+  bgColor: string;
+}
 
+function QuickStatsRow({ stats }: { stats: QuickStat[] }) {
   return (
-    <View
-      style={[styles.badge, { backgroundColor: VISIBILITY_COLOR[visibility] + '22' }]}
-      accessibilityLabel={`${t('events.status')}: ${label}`}
-      accessibilityRole="text"
-    >
-      <Text style={[styles.badgeText, { color: VISIBILITY_COLOR[visibility] }]}>
-        {label}
-      </Text>
+    <View style={styles.statsRow} accessibilityRole="summary">
+      {stats.map((stat) => (
+        <View
+          key={stat.label}
+          style={[styles.statCard, { backgroundColor: stat.bgColor }]}
+          accessibilityLabel={`${stat.label}: ${stat.value}`}
+        >
+          <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
+          <Text style={styles.statLabel}>{stat.label}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
-function EventCard({ event, onRefetch }: { event: EventItem; onRefetch: () => void }) {
-  const { t } = useTranslation();
-  const [publishEvent, { loading: publishing }] = useMutation(PUBLISH_EVENT_MUTATION);
-  const [archiveEvent, { loading: archiving }] = useMutation(ARCHIVE_EVENT_MUTATION);
+// --- Skeleton Loading ---
 
+function SkeletonCard() {
+  return (
+    <View style={styles.skeletonCard} accessibilityLabel="Loading">
+      <View style={styles.skeletonLine} />
+      <View style={[styles.skeletonLine, { width: '60%' }]} />
+    </View>
+  );
+}
+
+function DashboardSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.container} accessibilityLabel={t('dashboard.loading')}>
+      <View style={styles.content}>
+        <View style={styles.statsRow}>
+          {[1, 2, 3, 4].map((i) => (
+            <View key={i} style={[styles.statCard, styles.skeletonStat]} />
+          ))}
+        </View>
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </View>
+    </View>
+  );
+}
+
+// --- Upcoming Event Item ---
+
+function UpcomingEventItem({ event }: { event: EventItem }) {
   const date = new Date(event.startDate).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
   });
-
-  const handlePublish = async () => {
-    try {
-      await publishEvent({ variables: { id: event.id } });
-      onRefetch();
-    } catch {
-      Alert.alert(t('common.error'), t('events.publishError'));
-    }
-  };
-
-  const handleArchive = async () => {
-    Alert.alert(t('events.archiveEvent'), t('events.archiveConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('events.archive'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await archiveEvent({ variables: { id: event.id } });
-            onRefetch();
-          } catch {
-            Alert.alert(t('common.error'), t('events.archiveError'));
-          }
-        },
-      },
-    ]);
-  };
 
   return (
     <Pressable
-      style={styles.card}
+      style={styles.timelineItem}
       onPress={() => router.push(`/event/${event.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={t('events.viewEvent', { title: event.title, venue: event.venue.name, date })}
-      accessibilityHint={t('events.openDetails')}
+      accessibilityLabel={`${event.title}, ${event.venue.name}, ${date}`}
     >
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+      <View style={styles.timelineDot} />
+      <View style={styles.timelineContent}>
+        <Text style={styles.timelineTitle} numberOfLines={1}>
           {event.title}
         </Text>
-        <VisibilityBadge visibility={event.visibility} />
-      </View>
-      <Text style={styles.cardMeta}>{event.venue.name}</Text>
-      <Text style={styles.cardMeta}>{date}</Text>
-
-      <View style={styles.cardActions}>
-        {event.visibility === 'draft' && (
-          <Pressable
-            style={[styles.actionBtn, styles.publishBtn]}
-            onPress={handlePublish}
-            disabled={publishing}
-            accessibilityRole="button"
-            accessibilityLabel={t('events.publishEvent')}
-            accessibilityHint={t('events.publishHint')}
-            accessibilityState={{ disabled: publishing, busy: publishing }}
-          >
-            <Text style={styles.publishBtnText}>
-              {publishing ? t('events.publishing') : t('events.publish')}
-            </Text>
-          </Pressable>
-        )}
-        {event.visibility === 'published' && (
-          <Pressable
-            style={[styles.actionBtn, styles.archiveBtn]}
-            onPress={handleArchive}
-            disabled={archiving}
-            accessibilityRole="button"
-            accessibilityLabel={t('events.archiveEvent')}
-            accessibilityHint={t('events.archiveHint')}
-            accessibilityState={{ disabled: archiving, busy: archiving }}
-          >
-            <Text style={styles.archiveBtnText}>
-              {archiving ? t('events.archiving') : t('events.archive')}
-            </Text>
-          </Pressable>
-        )}
+        <Text style={styles.timelineMeta}>
+          {event.venue.name} · {date}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
-export default function EventsScreen() {
+// --- Recent Activity Item ---
+
+function ActivityItem({ event }: { event: EventItem }) {
+  const { t } = useTranslation();
+  const timeAgo = getRelativeTime(event.updatedAt || event.createdAt || event.startDate);
+
+  return (
+    <View style={styles.activityItem} accessibilityRole="text">
+      <View style={styles.activityDot} />
+      <View style={styles.activityContent}>
+        <Text style={styles.activityText} numberOfLines={1}>
+          {t('dashboard.eventUpdated', { title: event.title })}
+        </Text>
+        <Text style={styles.activityTime}>{timeAgo}</Text>
+      </View>
+    </View>
+  );
+}
+
+function getRelativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  if (hours < 1) return '<1h';
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}d`;
+}
+
+interface SectionItem {
+  key: string;
+  event?: EventItem;
+}
+
+// --- Main Dashboard ---
+
+export default function DashboardScreen() {
   const { t } = useTranslation();
   const { data, loading, refetch, networkStatus } = useQuery(MY_COMPANY_EVENTS_QUERY, {
     variables: { first: 50 },
     notifyOnNetworkStatusChange: true,
   });
 
-  const events: EventItem[] =
-    data?.myCompanyEvents?.edges?.map((edge: EventEdge) => edge.node) ?? [];
+  const events: EventItem[] = useMemo(
+    () => data?.myCompanyEvents?.edges?.map((edge: EventEdge) => edge.node) ?? [],
+    [data],
+  );
+
   const isRefreshing = networkStatus === 4;
 
+  const stats: QuickStat[] = useMemo(() => {
+    const total = events.length;
+    const published = events.filter((e) => e.visibility === 'published').length;
+    const draft = events.filter((e) => e.visibility === 'draft').length;
+    const archived = events.filter((e) => e.visibility === 'archived').length;
+    return [
+      { label: t('dashboard.total'), value: total, color: '#6366f1', bgColor: '#6366f110' },
+      { label: t('dashboard.published'), value: published, color: '#10b981', bgColor: '#10b98110' },
+      { label: t('dashboard.drafts'), value: draft, color: '#f59e0b', bgColor: '#f59e0b10' },
+      { label: t('dashboard.archived'), value: archived, color: '#9ca3af', bgColor: '#9ca3af10' },
+    ];
+  }, [events, t]);
+
+  const upcomingEvents = useMemo(() => {
+    const now = new Date();
+    return events
+      .filter((e) => new Date(e.startDate) >= now && e.visibility !== 'archived')
+      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+      .slice(0, 5);
+  }, [events]);
+
+  const recentActivity = useMemo(() => {
+    return [...events]
+      .sort((a, b) => {
+        const aDate = a.updatedAt || a.createdAt || a.startDate;
+        const bDate = b.updatedAt || b.createdAt || b.startDate;
+        return new Date(bDate).getTime() - new Date(aDate).getTime();
+      })
+      .slice(0, 3);
+  }, [events]);
+
   if (loading && !isRefreshing && events.length === 0) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator
-          size="large"
-          color="#6366f1"
-          accessibilityLabel={t('events.loadingEvents')}
-        />
-      </View>
-    );
+    return <DashboardSkeleton />;
   }
 
+  const sections: SectionItem[] = [
+    { key: 'header' },
+    { key: 'stats' },
+    { key: 'upcoming-title' },
+    ...upcomingEvents.map((e) => ({ key: `upcoming-${e.id}`, event: e })),
+    ...(upcomingEvents.length === 0 ? [{ key: 'upcoming-empty' }] : []),
+    { key: 'activity-title' },
+    ...recentActivity.map((e) => ({ key: `activity-${e.id}`, event: e })),
+    ...(recentActivity.length === 0 ? [{ key: 'activity-empty' }] : []),
+  ];
+
   return (
-    <FlatList<EventItem>
+    <FlatList<SectionItem>
       style={styles.container}
       contentContainerStyle={styles.content}
-      data={events}
-      keyExtractor={(item: EventItem) => item.id}
-      renderItem={({ item }: { item: EventItem }) => (
-        <EventCard event={item} onRefetch={refetch} />
-      )}
-      ListHeaderComponent={
-        <View style={styles.listHeader}>
-          <Text style={styles.heading} accessibilityRole="header">
-            {t('events.myEvents')}
-          </Text>
-          <Pressable
-            style={styles.createBtn}
-            onPress={() => router.push('/event/create')}
-            accessibilityRole="button"
-            accessibilityLabel={t('events.create')}
-            accessibilityHint={t('events.openDetails')}
-          >
-            <Text style={styles.createBtnText}>{t('events.new')}</Text>
-          </Pressable>
-        </View>
-      }
-      ListEmptyComponent={
-        <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>{t('events.noEvents')}</Text>
-          <Pressable
-            style={[styles.createBtn, { marginTop: 16 }]}
-            onPress={() => router.push('/event/create')}
-            accessibilityRole="button"
-            accessibilityLabel={t('events.createFirst')}
-          >
-            <Text style={styles.createBtnText}>{t('events.createFirst')}</Text>
-          </Pressable>
-        </View>
-      }
+      data={sections}
+      keyExtractor={(item: SectionItem) => item.key}
+      renderItem={({ item }: { item: SectionItem }) => {
+        if (item.key === 'header') {
+          return (
+            <View style={styles.header}>
+              <Text style={styles.heading} accessibilityRole="header">
+                {t('dashboard.title')}
+              </Text>
+              <Pressable
+                style={styles.createBtn}
+                onPress={() => router.push('/event/create')}
+                accessibilityRole="button"
+                accessibilityLabel={t('events.create')}
+              >
+                <Text style={styles.createBtnText}>{t('events.new')}</Text>
+              </Pressable>
+            </View>
+          );
+        }
+        if (item.key === 'stats') {
+          return <QuickStatsRow stats={stats} />;
+        }
+        if (item.key === 'upcoming-title') {
+          return (
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t('dashboard.upcoming')}
+            </Text>
+          );
+        }
+        if (item.key === 'upcoming-empty') {
+          return (
+            <View style={styles.emptySection}>
+              <Text style={styles.emptyText}>{t('dashboard.noUpcoming')}</Text>
+            </View>
+          );
+        }
+        if (item.key.startsWith('upcoming-') && item.event) {
+          return <UpcomingEventItem event={item.event} />;
+        }
+        if (item.key === 'activity-title') {
+          return (
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t('dashboard.recentActivity')}
+            </Text>
+          );
+        }
+        if (item.key === 'activity-empty') {
+          return (
+            <View style={styles.emptySection}>
+              <Text style={styles.emptyText}>{t('dashboard.noActivity')}</Text>
+            </View>
+          );
+        }
+        if (item.key.startsWith('activity-') && item.event) {
+          return <ActivityItem event={item.event} />;
+        }
+        return null;
+      }}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={refetch}
           tintColor="#6366f1"
-          accessibilityLabel={t('events.refreshEvents')}
+          accessibilityLabel={t('dashboard.refresh')}
         />
       }
     />
@@ -227,42 +291,13 @@ export default function EventsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f9fafb' },
   content: { padding: 16, paddingBottom: 32 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  listHeader: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
   },
-  heading: { fontSize: 24, fontWeight: '700', color: '#111827' },
-  emptyText: { color: '#9ca3af', fontSize: 16 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    marginBottom: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 6,
-  },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: '#111827', flex: 1, marginRight: 8 },
-  cardMeta: { fontSize: 13, color: '#6b7280', marginBottom: 2 },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { fontSize: 11, fontWeight: '600' },
-  cardActions: { flexDirection: 'row', marginTop: 12, gap: 8 },
-  actionBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
-  publishBtn: { backgroundColor: '#10b98122' },
-  publishBtnText: { color: '#10b981', fontWeight: '600', fontSize: 13 },
-  archiveBtn: { backgroundColor: '#9ca3af22' },
-  archiveBtnText: { color: '#6b7280', fontWeight: '600', fontSize: 13 },
+  heading: { fontSize: 24, fontWeight: '800', color: '#111827' },
   createBtn: {
     backgroundColor: '#6366f1',
     borderRadius: 10,
@@ -270,4 +305,91 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   createBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 24,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+  },
+  statValue: { fontSize: 20, fontWeight: '800' },
+  statLabel: { fontSize: 10, color: '#6b7280', marginTop: 2, fontWeight: '500' },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 10,
+    marginTop: 4,
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  timelineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#6366f1',
+    marginRight: 12,
+  },
+  timelineContent: { flex: 1 },
+  timelineTitle: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  timelineMeta: { fontSize: 12, color: '#6b7280', marginTop: 2 },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  activityDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10b981',
+    marginRight: 12,
+  },
+  activityContent: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  activityText: { fontSize: 13, color: '#374151', flex: 1, marginRight: 8 },
+  activityTime: { fontSize: 12, color: '#9ca3af' },
+  emptySection: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  emptyText: { color: '#9ca3af', fontSize: 14 },
+  // Skeleton styles
+  skeletonCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+  },
+  skeletonLine: {
+    height: 12,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 6,
+    marginBottom: 8,
+    width: '80%',
+  },
+  skeletonStat: {
+    height: 60,
+    backgroundColor: '#e5e7eb',
+  },
 });
