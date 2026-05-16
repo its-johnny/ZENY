@@ -1,9 +1,9 @@
-import { Suspense } from 'react';
+import { Suspense, use } from 'react';
 import type { Metadata } from 'next';
 import { EventDetail, EventDetailSkeleton } from '@/components/features/events/event-detail';
 
 interface EventDetailPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 const GRAPHQL_URL = process.env.NEXT_PUBLIC_API_URL
@@ -41,7 +41,8 @@ async function fetchEvent(id: string) {
 }
 
 export async function generateMetadata({ params }: EventDetailPageProps): Promise<Metadata> {
-  const event = await fetchEvent(params.id);
+  const { id } = await params;
+  const event = await fetchEvent(id);
 
   if (!event) {
     return { title: 'Event Not Found — ZENY' };
@@ -75,10 +76,12 @@ export async function generateMetadata({ params }: EventDetailPageProps): Promis
 }
 
 export default function EventDetailPage({ params }: EventDetailPageProps) {
+  const { id } = use(params);
+
   return (
     <div id="main-content" className="container mx-auto px-4 sm:px-6 py-8 max-w-5xl">
       <Suspense fallback={<EventDetailSkeleton />}>
-        <EventDetail id={params.id} />
+        <EventDetail id={id} />
       </Suspense>
     </div>
   );
