@@ -1,0 +1,183 @@
+defmodule ZenyWeb.Resolvers.TicketResolver do
+  @moduledoc """
+  GraphQL resolvers for ticket, order, and scanner token operations.
+
+  Requirements: 12.1, 35.2
+  """
+
+  alias Zeny.Authorization
+  alias Zeny.Events
+  alias Zeny.Repo
+  alias Zeny.Tickets
+
+  # ===========================================================================
+  # Queries
+  # ===========================================================================
+
+  def event_ticket_types(_parent, %{event_id: event_id}, _resolution) do
+    {:ok, Tickets.list_ticket_types(event_id)}
+  end
+
+  def get_ticket(_parent, %{id: id}, %{context: %{current_user: user}}) do
+    case Tickets.get_ticket(id) do
+      nil -> {:error, :not_found}
+      %{user_id: uid} = ticket when uid == user.id -> {:ok, Repo.preload(ticket, :ticket_type)}
+      _ticket -> {:error, :unauthorized}
+    end
+  end
+
+  def get_ticket(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def my_tickets(_parent, args, %{context: %{current_user: user}}) do
+    opts = [
+      limit: Map.get(args, :limit, 50),
+      offset: Map.get(args, :offset, 0)
+    ]
+
+    {:ok, Tickets.list_user_tickets(user.id, opts)}
+  end
+
+  def my_tickets(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def my_orders(_parent, args, %{context: %{current_user: user}}) do
+    opts = [
+      limit: Map.get(args, :limit, 50),
+      offset: Map.get(args, :offset, 0)
+    ]
+
+    orders = Tickets.list_user_orders(user.id, opts) |> Repo.preload(:tickets)
+    {:ok, orders}
+  end
+
+  def my_orders(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def scanner_tokens(_parent, %{event_id: event_id}, %{context: %{current_user: user}}) do
+    case Events.get_event(event_id) do
+      nil ->
+        {:error, :not_found}
+
+      event ->
+        if Authorization.has_permission?(user, event.company_id, "MANAGER") do
+          {:ok, Tickets.list_scanner_tokens(event_id)}
+        else
+          {:error, :unauthorized}
+        end
+    end
+  end
+
+  def scanner_tokens(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def scan_logs(_parent, %{event_id: event_id} = args, %{context: %{current_user: user}}) do
+    case Events.get_event(event_id) do
+      nil ->
+        {:error, :not_found}
+
+      event ->
+        if Authorization.has_permission?(user, event.company_id, "MANAGER") do
+          opts = [
+            limit: Map.get(args, :limit, 100),
+            offset: Map.get(args, :offset, 0)
+          ]
+
+          {:ok, Tickets.list_scan_logs(event_id, opts)}
+        else
+          {:error, :unauthorized}
+        end
+    end
+  end
+
+  def scan_logs(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  # ===========================================================================
+  # Mutations
+  # ===========================================================================
+
+  def create_ticket_type(_parent, %{event_id: event_id, input: input}, %{context: %{current_user: user}}) do
+    case Tickets.create_ticket_type(user, event_id, input) do
+      {:ok, ticket_type} -> {:ok, ticket_type}
+      {:error, :not_found} -> {:error, "Event not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+      {:error, changeset} -> {:error, changeset}
+    end
+  end
+
+  def create_ticket_type(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def update_ticket_type(_parent, %{id: id, input: input}, %{context: %{current_user: user}}) do
+    case Tickets.update_ticket_type(user, id, input) do
+      {:ok, ticket_type} -> {:ok, ticket_type}
+      {:error, :not_found} -> {:error, "Ticket type not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+      {:error, changeset} -> {:error, changeset}
+    end
+  end
+
+  def update_ticket_type(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def delete_ticket_type(_parent, %{id: id}, %{context: %{current_user: user}}) do
+    case Tickets.delete_ticket_type(user, id) do
+      {:ok, ticket_type} -> {:ok, ticket_type}
+      {:error, :not_found} -> {:error, "Ticket type not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+      {:error, :has_tickets} -> {:error, "Cannot delete ticket type with sold tickets"}
+    end
+  end
+
+  def delete_ticket_type(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def purchase_tickets(_parent, %{input: input}, %{context: %{current_user: user}}) do
+    items =
+      Enum.map(input.items, fn item ->
+        {item.ticket_type_id, item.quantity}
+      end)
+
+    case Tickets.purchase_tickets(user, input.event_id, items) do
+      {:ok, order} -> {:ok, order}
+      {:error, :event_not_found} -> {:error, "Event not found"}
+      {:error, :event_not_published} -> {:error, "Event is not available for purchase"}
+      {:error, reason} when is_atom(reason) -> {:error, to_string(reason)}
+      {:error, changeset} -> {:error, changeset}
+    end
+  end
+
+  def purchase_tickets(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def cancel_ticket(_parent, %{id: id}, %{context: %{current_user: user}}) do
+    case Tickets.cancel_ticket(user, id) do
+      {:ok, ticket} -> {:ok, ticket}
+      {:error, :not_found} -> {:error, "Ticket not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+      {:error, :already_used} -> {:error, "Cannot cancel a used ticket"}
+    end
+  end
+
+  def cancel_ticket(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def create_scanner_token(_parent, %{event_id: event_id, input: input}, %{context: %{current_user: user}}) do
+    case Tickets.create_scanner_token(user, event_id, input) do
+      {:ok, scanner_token, raw_token} ->
+        {:ok, %{scanner_token: scanner_token, raw_token: raw_token}}
+
+      {:error, :not_found} ->
+        {:error, "Event not found"}
+
+      {:error, :unauthorized} ->
+        {:error, :unauthorized}
+
+      {:error, changeset} ->
+        {:error, changeset}
+    end
+  end
+
+  def create_scanner_token(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def revoke_scanner_token(_parent, %{id: id}, %{context: %{current_user: user}}) do
+    case Tickets.revoke_scanner_token(user, id) do
+      {:ok, scanner_token} -> {:ok, scanner_token}
+      {:error, :not_found} -> {:error, "Scanner token not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+    end
+  end
+
+  def revoke_scanner_token(_parent, _args, _resolution), do: {:error, :unauthenticated}
+end

@@ -1,0 +1,15 @@
+{
+  "name": "totp",
+  "sourceRoot": "packages/totp/src",
+  "projectType": "library",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit",
+        "cwd": "packages/totp"
+      }
+    }
+  },
+  "tags": ["scope:shared", "type:crypto"]
+}

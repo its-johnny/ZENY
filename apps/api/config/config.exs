@@ -113,6 +113,17 @@ config :zeny, :meilisearch,
   url: System.get_env("MEILISEARCH_URL") || "http://localhost:7700",
   api_key: System.get_env("MEILISEARCH_API_KEY") || ""
 
+# Configure Stripe for payments (Requirements: 19.7)
+config :zeny,
+  stripe_secret_key: System.get_env("STRIPE_SECRET_KEY") || "sk_test_placeholder",
+  stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET") || "whsec_placeholder",
+  stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "pk_test_placeholder"
+
+# Configure scanner crypto (See SCANNER_BEHAVIOUR.md §3, §10)
+config :zeny,
+  scanner_token_salt: System.get_env("SCANNER_TOKEN_SALT") || "zeny_scanner_salt_dev",
+  scanner_pepper: System.get_env("SCANNER_PEPPER") || "zeny_scanner_pepper_dev"
+
 # Configure Ueberauth for OAuth2
 config :ueberauth, Ueberauth,
   providers: [
