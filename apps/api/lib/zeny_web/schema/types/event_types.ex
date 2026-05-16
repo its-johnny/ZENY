@@ -60,6 +60,30 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :venue_id, :id
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
+
+    # Nested relations — loaded lazily via Repo.preload when requested.
+    @desc "The company that owns this event"
+    field :company, non_null(:company) do
+      resolve fn event, _, _ ->
+        case Zeny.Repo.preload(event, :company) do
+          %{company: nil} -> {:error, :company_not_found}
+          %{company: company} -> {:ok, company}
+        end
+      end
+    end
+
+    @desc "The venue where this event takes place (optional)"
+    field :venue, :venue do
+      resolve fn event, _, _ ->
+        cond do
+          is_nil(event.venue_id) -> {:ok, nil}
+          true ->
+            case Zeny.Repo.preload(event, :venue) do
+              %{venue: venue} -> {:ok, venue}
+            end
+        end
+      end
+    end
   end
 
   @desc "A ticket for an event"
