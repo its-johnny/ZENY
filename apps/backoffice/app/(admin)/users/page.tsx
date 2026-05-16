@@ -2,9 +2,9 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@apollo/client/react';
+import { useQuery, useMutation } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { ADMIN_USERS_QUERY } from '@zeny/api-client';
+import { ADMIN_USERS_QUERY, UPDATE_GLOBAL_ROLE_MUTATION } from '@zeny/api-client';
 import { BulkActionsToolbar } from '@/components/admin/bulk-actions';
 import { objectsToCsv, downloadCsv } from '@/lib/csv-export';
 
@@ -40,7 +40,7 @@ export default function UsersPage() {
   const t = useTranslations('users');
   const tc = useTranslations('common');
 
-  const { data, loading, error } = useQuery<UsersData>(ADMIN_USERS_QUERY, {
+  const { data, loading, error, refetch } = useQuery<UsersData>(ADMIN_USERS_QUERY, {
     variables: { search: search || undefined, first: 20, after },
   });
 
@@ -89,12 +89,18 @@ export default function UsersPage() {
     downloadCsv(csv, `users-export-${new Date().toISOString().slice(0, 10)}.csv`);
   }, [users, selectedIds]);
 
-  const handleAssignRole = useCallback((role: string) => {
-    // In production, this would call a GraphQL mutation with the selected IDs
-    // e.g., bulkAssignRole({ variables: { userIds: [...selectedIds], role } })
-    console.warn(`Bulk assign role "${role}" to users:`, [...selectedIds]);
+  const [updateRole] = useMutation(UPDATE_GLOBAL_ROLE_MUTATION);
+
+  const handleAssignRole = useCallback(async (role: string) => {
+    const ids = [...selectedIds];
+
+    await Promise.allSettled(
+      ids.map((userId) => updateRole({ variables: { userId, role } }))
+    );
+
     setSelectedIds(new Set());
-  }, [selectedIds]);
+    refetch();
+  }, [selectedIds, updateRole, refetch]);
 
   return (
     <div className="space-y-6">
