@@ -2502,107 +2502,163 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 17: Demo Polish & TFG Presentation (Week 26)
 
-- [ ] 110. Create demo environment
-  - [ ] 110.1 Seed impressive demo data
+- [x] 110. Create demo environment
+  - [x] 110.1 Seed impressive demo data
     - 3-5 companies with logos and branding
     - 15-20 events with real-looking images (Unsplash)
     - Multiple ticket types per event
     - Sample users with purchase history (orders + tickets)
     - Scanner tokens for demo events
-    - _Requirements: 33.1_
   
-  - [ ] 110.2 Create demo walkthrough script
-    - Document step-by-step demo flow
+  - [x] 110.2 Extend demo seed with ticket types, orders, and scanner tokens
+    - Add 2-3 ticket types per published event (General, VIP, Early Bird)
+    - Create 3-5 completed orders with paid tickets (for QR scanning demo)
+    - Create 1-2 activated scanner tokens for the main demo event
+    - Generate QR code PNG files in `docs/demo-qr-codes/` for live scanning
+    - _See: PROBLEMS.md P5_
+  
+  - [x] 110.3 Create demo walkthrough script
+    - Document step-by-step demo flow in `docs/DEMO_SCRIPT.md`
     - Cover: registration → browse → purchase → scan → manage
     - Include admin/backoffice demo
+    - Include fallback plan if something fails
     - _Requirements: 34.1_
+  
+  - [x] 110.4 Create demo-reset script
+    - Create `scripts/demo-reset.ps1` that: stops services, drops volumes, restarts Docker, migrates, seeds
+    - Single command to get a clean demo environment
+    - _See: PROBLEMS.md P4_
+  
+  - [x] 110.5 Create demo GraphQL queries document
+    - Create `docs/demo-queries.md` with copy-paste queries for GraphiQL
+    - Include: auth flow, event listing, purchase, admin queries, scanner verify
+    - _See: PROBLEMS.md P8_
 
-- [ ] 111. Final QoL improvements
-  - [ ] 111.1 Add push notification stubs
+- [x] 111. Final QoL improvements
+  - [x] 111.1 Fix backoffice dashboard hardcoded stats (CRITICAL for demo)
+    - Create `platformStats` GraphQL query in admin_queries.ex (requires SUPERADMIN/SUPPORT)
+    - Resolver counts users, events, companies, tickets from DB
+    - Add PLATFORM_STATS_QUERY to `@zeny/api-client`
+    - Replace hardcoded values in `apps/backoffice/app/(admin)/dashboard/page.tsx`
+    - Replace `Math.random()` charts with static coherent data or real query
+    - _See: PROBLEMS.md P1, P18_
+  
+  - [x] 111.2 Configure Stripe test keys
+    - Add `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` to `.env` and `.env.example`
+    - Verify `Zeny.Payments.Stripe` reads from env correctly
+    - Optionally: add mock mode for demo without real Stripe account
+    - _See: PROBLEMS.md P2_
+  
+  - [x] 111.3 Fix WSL2 port forwarding in startup script
+    - Add automatic WSL IP detection and `netsh portproxy` to `scripts/start-local.ps1`
+    - Requires running as Administrator — add check and warning
+    - _See: PROBLEMS.md P3_
+  
+  - [x] 111.4 Enable purchase button in mobile-user
+    - Remove `disabled={true}` from "Comprar entradas" button in `apps/mobile-user/app/event/[id]/index.tsx`
+    - Condition on `ticketTypes.length > 0` instead
+    - _See: PROBLEMS.md P6_
+  
+  - [x] 111.5 Add venue picker to manager create event form
+    - Replace raw UUID TextInput with a dropdown/picker in `apps/mobile-manager/app/event/create.tsx`
+    - Query venues for the user's company and display as selectable list
+    - _See: PROBLEMS.md P7_
+  
+  - [x] 111.6 Update ROADMAP.md phase statuses
+    - Mark Phase 12, 14, 15, 16 as "completed" (currently shown as "pending")
+    - _See: PROBLEMS.md P17_
+  
+  - [x] 111.7 Verify Meilisearch indexing after demo seed
+    - Ensure `Events.publish_event` triggers search indexing via Oban worker
+    - Add verification step to demo-reset script (curl Meilisearch stats)
+    - If empty, create `mix search.reindex` task
+    - _See: PROBLEMS.md P10_
+
+  - [x] 111.8 Add push notification stubs
     - Configure expo-notifications
     - Send push on ticket purchase confirmation
     - Send push on event reminder (1 day before)
     - _Requirements: 62.1_
   
-  - [ ] 111.2 Add social sharing
+  - [x] 111.9 Add social sharing
     - Share event links from mobile and web
     - Open Graph meta tags for event pages
     - _Requirements: 15.7_
   
-  - [ ] 111.3 Add onboarding flow
+  - [x] 111.10 Add onboarding flow
     - First-time user tutorial (3-4 screens)
     - Explain key features
     - _Requirements: 45.1_
 
-  - [ ] 111.4 Manager: Scanner Token management UI
+  - [x] 111.11 Manager: Scanner Token management UI
     - Screen in mobile-manager to create/list/revoke scanner tokens
     - Uses CREATE_SCANNER_TOKEN_MUTATION, SCANNER_TOKENS_QUERY,
       REVOKE_SCANNER_TOKEN_MUTATION from @zeny/api-client
     - Show raw token only once on creation (copy-to-clipboard)
     - _Requirements: (scanner spec §1)_
 
-  - [ ] 111.5 Stripe end-to-end validation
+  - [x] 111.12 Stripe end-to-end validation
     - Run `stripe listen` against a deployed staging environment
     - Verify real webhook signatures (not just test-mode fakes)
     - Document results in docs/STRIPE_SETUP.md
     - _Requirements: 19.7_
 
-  - [ ] 111.6 Upgrade scanner camera to react-native-vision-camera
+  - [x] 111.13 Upgrade scanner camera to react-native-vision-camera
     - Replace expo-camera with react-native-vision-camera for low-light
     - Requires EAS dev client build (not Expo Go)
     - Add auto-torch toggle based on ambient light sensor
     - _Requirements: (scanner spec §9)_
 
-  - [ ] 111.7 Order expiration cron
+  - [x] 111.14 Order expiration cron
     - Oban cron job that marks pending orders as "expired" after 15 minutes
     - Releases reserved stock (calls Tickets.fail_order)
     - _Requirements: 12.1_
 
-  - [ ] 111.8 Frontend lint + typecheck pass
+  - [x] 111.15 Frontend lint + typecheck pass
     - Run `pnpm install` after new deps (@noble/ciphers, @stripe/*, phoenix, etc.)
     - Fix any TS errors in new purchase/scanner screens
     - Ensure `pnpm exec nx affected --target=lint` and `--target=typecheck` pass
     - _Requirements: 51.1_
 
-- [ ] 112. Performance and final testing
-  - [ ] 112.1 Run load tests against NAS/local deployment
+- [x] 112. Performance and final testing
+  - [x] 112.1 Run load tests against NAS/local deployment
     - Verify acceptable response times on target hardware
     - Document performance characteristics
     - _Requirements: 28.1, 28.2_
   
-  - [ ] 112.2 Run full E2E suite
+  - [x] 112.2 Run full E2E suite
     - Verify all critical flows work end-to-end
     - Fix any regressions
     - _Requirements: 50.7_
   
-  - [ ] 112.3 Security final check
+  - [x] 112.3 Security final check
     - Run mix_audit and sobelow
     - Verify no secrets in repo
     - Check OWASP Top 10 compliance
     - _Requirements: 70.2, 70.3_
 
-- [ ] 113. Documentation for TFG
-  - [ ] 113.1 Create architecture diagrams
+- [x] 113. Documentation for TFG
+  - [x] 113.1 Create architecture diagrams
     - System context diagram
     - Container diagram
     - Component diagram (C4 model)
     - Deployment diagram (local/NAS/AWS)
     - _Requirements: 34.1_
   
-  - [ ] 113.2 Write technical report sections
+  - [x] 113.2 Write technical report sections
     - Technology justification
     - Architecture decisions (ADRs)
     - Security model explanation
     - Performance analysis
     - _Requirements: 34.1_
   
-  - [ ] 113.3 Create presentation materials
+  - [x] 113.3 Create presentation materials
     - Slides with screenshots
     - Live demo preparation
     - Backup video recording of demo
     - _Requirements: 34.1_
 
-- [ ] 114. Final checkpoint — TFG demo ready
+- [x] 114. Final checkpoint — TFG demo ready
   - All apps functional and polished
   - Demo data looks professional
   - Deployment works on target environment (local or NAS)
