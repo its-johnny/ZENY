@@ -62,7 +62,8 @@
     "opensDetails": "Abre los detalles del evento",
     "aboutEvent": "Sobre el evento",
     "category": "Categoría",
-    "notFound": "Evento no encontrado"
+    "notFound": "Evento no encontrado",
+    "share": "Compartir evento"
   },
   "marketplace": {
     "title": "Marketplace",
@@ -163,6 +164,19 @@
     "confirmingSubtitle": "Esto suele tardar solo unos segundos.",
     "takingLongerTitle": "Está tardando más de lo normal",
     "takingLongerSubtitle": "Tus entradas pueden estar en camino. Revisa Mis tickets en unos minutos."
+  },
+  "onboarding": {
+    "skip": "Saltar",
+    "next": "Siguiente",
+    "done": "Empezar",
+    "screen1Title": "Descubre eventos",
+    "screen1Description": "Encuentra eventos cerca de ti y descubre nuevas experiencias.",
+    "screen2Title": "Compra segura",
+    "screen2Description": "Compra entradas con protección antifraude TOTP. Tu dinero siempre seguro.",
+    "screen3Title": "Tickets offline",
+    "screen3Description": "Tus entradas funcionan sin internet. Accede a ellas en cualquier momento.",
+    "screen4Title": "Comparte con amigos",
+    "screen4Description": "¿Encontraste algo genial? Comparte eventos con tus amigos en un toque."
   },
   "errors": {
     "network": "Error de conexión. Verifica tu internet.",
