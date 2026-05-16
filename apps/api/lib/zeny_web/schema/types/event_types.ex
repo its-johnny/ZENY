@@ -33,9 +33,33 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :name, non_null(:string)
     field :address, non_null(:string)
     field :capacity, :integer
-    field :layout_type, :venue_layout_type
-    field :latitude, :float
-    field :longitude, :float
+    field :layout_type, :venue_layout_type do
+      resolve fn venue, _, _ ->
+        case venue.layout_type do
+          nil -> {:ok, nil}
+          val when is_atom(val) -> {:ok, val}
+          val when is_binary(val) -> {:ok, String.to_existing_atom(val)}
+        end
+      end
+    end
+    field :latitude, :float do
+      resolve fn venue, _, _ ->
+        case venue.latitude do
+          nil -> {:ok, nil}
+          %Decimal{} = d -> {:ok, Decimal.to_float(d)}
+          val -> {:ok, val}
+        end
+      end
+    end
+    field :longitude, :float do
+      resolve fn venue, _, _ ->
+        case venue.longitude do
+          nil -> {:ok, nil}
+          %Decimal{} = d -> {:ok, Decimal.to_float(d)}
+          val -> {:ok, val}
+        end
+      end
+    end
     field :metadata, :json
     field :company_id, non_null(:id)
     field :inserted_at, non_null(:datetime)
