@@ -2507,7 +2507,8 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - 3-5 companies with logos and branding
     - 15-20 events with real-looking images (Unsplash)
     - Multiple ticket types per event
-    - Sample users with purchase history
+    - Sample users with purchase history (orders + tickets)
+    - Scanner tokens for demo events
     - _Requirements: 33.1_
   
   - [ ] 110.2 Create demo walkthrough script
@@ -2532,6 +2533,36 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - First-time user tutorial (3-4 screens)
     - Explain key features
     - _Requirements: 45.1_
+
+  - [ ] 111.4 Manager: Scanner Token management UI
+    - Screen in mobile-manager to create/list/revoke scanner tokens
+    - Uses CREATE_SCANNER_TOKEN_MUTATION, SCANNER_TOKENS_QUERY,
+      REVOKE_SCANNER_TOKEN_MUTATION from @zeny/api-client
+    - Show raw token only once on creation (copy-to-clipboard)
+    - _Requirements: (scanner spec §1)_
+
+  - [ ] 111.5 Stripe end-to-end validation
+    - Run `stripe listen` against a deployed staging environment
+    - Verify real webhook signatures (not just test-mode fakes)
+    - Document results in docs/STRIPE_SETUP.md
+    - _Requirements: 19.7_
+
+  - [ ] 111.6 Upgrade scanner camera to react-native-vision-camera
+    - Replace expo-camera with react-native-vision-camera for low-light
+    - Requires EAS dev client build (not Expo Go)
+    - Add auto-torch toggle based on ambient light sensor
+    - _Requirements: (scanner spec §9)_
+
+  - [ ] 111.7 Order expiration cron
+    - Oban cron job that marks pending orders as "expired" after 15 minutes
+    - Releases reserved stock (calls Tickets.fail_order)
+    - _Requirements: 12.1_
+
+  - [ ] 111.8 Frontend lint + typecheck pass
+    - Run `pnpm install` after new deps (@noble/ciphers, @stripe/*, phoenix, etc.)
+    - Fix any TS errors in new purchase/scanner screens
+    - Ensure `pnpm exec nx affected --target=lint` and `--target=typecheck` pass
+    - _Requirements: 51.1_
 
 - [ ] 112. Performance and final testing
   - [ ] 112.1 Run load tests against NAS/local deployment
