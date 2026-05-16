@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { useQuery } from '@apollo/client/react';
+import { useQuery, useMutation } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
+import { SEARCH_EVENTS_QUERY, PUBLISH_EVENT_MUTATION, ARCHIVE_EVENT_MUTATION } from '@zeny/api-client';
 import { Button, Input } from '@zeny/ui';
 import { BulkActionsToolbar } from '@/components/admin/bulk-actions';
 import { objectsToCsv, downloadCsv } from '@/lib/csv-export';
@@ -24,7 +24,7 @@ export default function EventsPage() {
   const t = useTranslations('events');
   const tc = useTranslations('common');
 
-  const { data, loading } = useQuery<{
+  const { data, loading, refetch } = useQuery<{
     searchEvents: { edges: EventEdge[] };
   }>(SEARCH_EVENTS_QUERY, {
     variables: { search, first: 50 },
@@ -64,12 +64,20 @@ export default function EventsPage() {
     downloadCsv(csv, `events-export-${new Date().toISOString().slice(0, 10)}.csv`);
   }, [events, selectedIds]);
 
-  const handleChangeVisibility = useCallback((visible: boolean) => {
-    // In production, this would call a GraphQL mutation
-    // e.g., bulkChangeEventVisibility({ variables: { eventIds: [...selectedIds], visible } })
-    console.warn(`Bulk change visibility to ${visible} for events:`, [...selectedIds]);
+  const [publishEvent] = useMutation(PUBLISH_EVENT_MUTATION);
+  const [archiveEvent] = useMutation(ARCHIVE_EVENT_MUTATION);
+
+  const handleChangeVisibility = useCallback(async (visible: boolean) => {
+    const ids = [...selectedIds];
+    const mutation = visible ? publishEvent : archiveEvent;
+
+    await Promise.allSettled(
+      ids.map((id) => mutation({ variables: { id } }))
+    );
+
     setSelectedIds(new Set());
-  }, [selectedIds]);
+    refetch();
+  }, [selectedIds, publishEvent, archiveEvent, refetch]);
 
   return (
     <div className="space-y-6">
