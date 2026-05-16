@@ -5,7 +5,6 @@
  */
 import { useMemo } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,

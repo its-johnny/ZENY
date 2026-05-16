@@ -6,7 +6,7 @@
  * to create the order + Stripe PaymentIntent, then mounts the Stripe Payment
  * Sheet with the returned client_secret.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,

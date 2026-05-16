@@ -83,7 +83,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
     let cents = 0;
     let qty = 0;
     let cur = 'EUR';
-    ticketTypes.forEach((tt) => {
+    ticketTypes.forEach((tt: TicketType) => {
       const q = quantities[tt.id] ?? 0;
       cents += tt.price * q;
       qty += q;
@@ -196,7 +196,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
       <p className="text-foreground-secondary mb-6">{t('selectTickets')}</p>
 
       <ul className="space-y-3 mb-8" aria-label={t('availableTicketTypes')}>
-        {ticketTypes.map((tt) => {
+        {ticketTypes.map((tt: TicketType) => {
           const sellable = isOnSale(tt);
           const qty = quantities[tt.id] ?? 0;
           const max = Math.min(tt.available, 10);

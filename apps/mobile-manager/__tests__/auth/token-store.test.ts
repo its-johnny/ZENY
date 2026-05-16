@@ -8,7 +8,6 @@ import { useAuthStore } from '../../lib/auth/token-store';
 
 jest.mock('expo-secure-store');
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyFn = (...args: any[]) => any;
 
 const mockSetItem = (jest.fn() as jest.MockedFunction<AnyFn>).mockResolvedValue(undefined);

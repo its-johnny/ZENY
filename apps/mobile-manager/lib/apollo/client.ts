@@ -16,7 +16,6 @@ import {
 
 import * as SecureStore from 'expo-secure-store';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyResponse = any;
 
 const ACCESS_TOKEN_KEY = 'zeny_manager_access_token';
