@@ -62,7 +62,8 @@
     "opensDetails": "Opens event details",
     "aboutEvent": "About the event",
     "category": "Category",
-    "notFound": "Event not found"
+    "notFound": "Event not found",
+    "share": "Share event"
   },
   "marketplace": {
     "title": "Marketplace",
@@ -163,6 +164,19 @@
     "confirmingSubtitle": "This usually takes just a few seconds.",
     "takingLongerTitle": "This is taking longer than usual",
     "takingLongerSubtitle": "Your tickets may still be on the way. Check My tickets in a few minutes."
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Get started",
+    "screen1Title": "Discover events",
+    "screen1Description": "Find events near you and discover new experiences.",
+    "screen2Title": "Secure purchase",
+    "screen2Description": "Buy tickets with TOTP anti-fraud protection. Your money is always safe.",
+    "screen3Title": "Offline tickets",
+    "screen3Description": "Your tickets work without internet. Access them anytime, anywhere.",
+    "screen4Title": "Share with friends",
+    "screen4Description": "Found something cool? Share events with your friends in one tap."
   },
   "errors": {
     "network": "Connection error. Check your internet.",
