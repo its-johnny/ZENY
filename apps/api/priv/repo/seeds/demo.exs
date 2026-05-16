@@ -9,7 +9,7 @@
 # Or via the WSL helper:
 #   bash run_in_api.sh mix run priv/repo/seeds/demo.exs
 #
-# Requirements: 33.1, 33.2, 33.3, 33.4, 33.5
+# Requirements: 33.1, 33.2, 33.3, 33.4, 33.5, 110.1
 #
 # WARNING: This script must NOT run in production.
 
@@ -25,6 +25,10 @@ alias Zeny.Companies.Company
 alias Zeny.Events
 alias Zeny.Events.Event
 alias Zeny.Repo
+alias Zeny.Tickets.Order
+alias Zeny.Tickets.ScannerToken
+alias Zeny.Tickets.Ticket
+alias Zeny.Tickets.TicketType
 alias Zeny.Venues.Venue
 
 import Ecto.Query
@@ -199,28 +203,28 @@ company_noches = find_or_create_company.(carlos.id, "Noches de Verano Produccion
   contact_email: "info@nochesdeverano.es",
   description: "Productora líder en festivales de música al aire libre en Madrid. Más de 10 años creando experiencias musicales inolvidables bajo las estrellas.",
   website: "https://nochesdeverano.es"
-}, "https://ui-avatars.com/api/?name=NV&background=7B2FBE&color=fff&size=200&bold=true&format=png")
+}, "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=200&h=200&fit=crop")
 
 company_teatro = find_or_create_company.(elena.id, "Teatro Lope de Vega", %{
   name: "Teatro Lope de Vega",
   contact_email: "taquilla@teatrolopevega.es",
   description: "Centro cultural de referencia en el barrio de las Letras. Programación de teatro clásico, contemporáneo, danza y espectáculos familiares desde 1949.",
   website: "https://teatrolopevega.es"
-}, "https://ui-avatars.com/api/?name=TLV&background=DC2626&color=fff&size=200&bold=true&format=png")
+}, "https://images.unsplash.com/photo-1503095396549-807759245b35?w=200&h=200&fit=crop")
 
 company_sports = find_or_create_company.(miguel.id, "Madrid Sports Events", %{
   name: "Madrid Sports Events",
   contact_email: "eventos@madridsports.es",
   description: "Organización de eventos deportivos de primer nivel: maratones, torneos, exhibiciones y experiencias deportivas para todos los públicos.",
   website: "https://madridsports.es"
-}, "https://ui-avatars.com/api/?name=MSE&background=059669&color=fff&size=200&bold=true&format=png")
+}, "https://images.unsplash.com/photo-1461896836934-bd45ba8fcf9b?w=200&h=200&fit=crop")
 
 company_neon = find_or_create_company.(lucia.id, "Neon Club Madrid", %{
   name: "Neon Club Madrid",
   contact_email: "bookings@neonclub.es",
   description: "El club de música electrónica más vanguardista de Madrid. Techno, house, drum & bass y las mejores sesiones de DJs internacionales.",
   website: "https://neonclub.es"
-}, "https://ui-avatars.com/api/?name=NCM&background=E040FB&color=fff&size=200&bold=true&format=png")
+}, "https://images.unsplash.com/photo-1571266028243-e4733b0f0bb0?w=200&h=200&fit=crop")
 
 Logger.info("  ✓ 4 companies created")
 
@@ -663,6 +667,494 @@ end
 Logger.info("  ✓ Event visibility states set")
 
 # ---------------------------------------------------------------------------
+# 6. Ticket Types (Requirement 110.1)
+# ---------------------------------------------------------------------------
+
+Logger.info("🎟️  Seeding ticket types...")
+
+find_or_create_ticket_type = fn(event_id, name, attrs) ->
+  case Repo.one(from tt in TicketType, where: tt.event_id == ^event_id and tt.name == ^name, limit: 1) do
+    nil ->
+      %TicketType{}
+      |> TicketType.creation_changeset(Map.put(attrs, :event_id, event_id))
+      |> Repo.insert!()
+
+    ticket_type ->
+      ticket_type
+  end
+end
+
+# Festival — Noches de Verano 2025 (e1)
+tt_festival_general = find_or_create_ticket_type.(e1.id, "Entrada General", %{
+  name: "Entrada General",
+  description: "Acceso a todos los escenarios durante los 3 días del festival. Incluye pulsera reutilizable.",
+  price: 7500,
+  currency: "EUR",
+  quantity: 10_000,
+  sale_start: at_time.(-30, 10, 0),
+  sale_end: at_time.(20, 23, 59)
+})
+
+tt_festival_vip = find_or_create_ticket_type.(e1.id, "VIP — Backstage Pass", %{
+  name: "VIP — Backstage Pass",
+  description: "Acceso VIP con zona reservada, barra libre premium, meet & greet con artistas y parking exclusivo.",
+  price: 18000,
+  currency: "EUR",
+  quantity: 500,
+  sale_start: at_time.(-30, 10, 0),
+  sale_end: at_time.(20, 23, 59)
+})
+
+_tt_festival_early = find_or_create_ticket_type.(e1.id, "Early Bird", %{
+  name: "Early Bird",
+  description: "Precio especial para los primeros 1.000 compradores. Mismo acceso que Entrada General.",
+  price: 4500,
+  currency: "EUR",
+  quantity: 1000,
+  sale_start: at_time.(-60, 10, 0),
+  sale_end: at_time.(-15, 23, 59)
+})
+
+# Theater — La Casa de Bernarda Alba (e2)
+tt_teatro_patio = find_or_create_ticket_type.(e2.id, "Patio de Butacas", %{
+  name: "Patio de Butacas",
+  description: "Asiento en patio de butacas (filas 1-15). Mejor visibilidad del escenario.",
+  price: 3500,
+  currency: "EUR",
+  quantity: 400,
+  sale_start: at_time.(-21, 10, 0),
+  sale_end: at_time.(6, 20, 0)
+})
+
+_tt_teatro_anfiteatro = find_or_create_ticket_type.(e2.id, "Anfiteatro", %{
+  name: "Anfiteatro",
+  description: "Asiento en anfiteatro (filas 16-25). Vista panorámica del escenario.",
+  price: 2200,
+  currency: "EUR",
+  quantity: 200,
+  sale_start: at_time.(-21, 10, 0),
+  sale_end: at_time.(6, 20, 0)
+})
+
+_tt_teatro_palco = find_or_create_ticket_type.(e2.id, "Palco Privado (4 personas)", %{
+  name: "Palco Privado (4 personas)",
+  description: "Palco privado para 4 personas con servicio de catering incluido. Acceso exclusivo.",
+  price: 16000,
+  currency: "EUR",
+  quantity: 20,
+  sale_start: at_time.(-21, 10, 0),
+  sale_end: at_time.(6, 20, 0)
+})
+
+# Marathon (e3)
+tt_maraton_popular = find_or_create_ticket_type.(e3.id, "Inscripción Popular", %{
+  name: "Inscripción Popular",
+  description: "Dorsal, chip de cronometraje, camiseta técnica y bolsa del corredor. Avituallamiento cada 5km.",
+  price: 3000,
+  currency: "EUR",
+  quantity: 6000,
+  sale_start: at_time.(-60, 8, 0),
+  sale_end: at_time.(34, 23, 59)
+})
+
+_tt_maraton_elite = find_or_create_ticket_type.(e3.id, "Inscripción Élite", %{
+  name: "Inscripción Élite",
+  description: "Cajón de salida preferente, zona VIP de meta, masaje post-carrera y diploma personalizado.",
+  price: 6000,
+  currency: "EUR",
+  quantity: 200,
+  sale_start: at_time.(-60, 8, 0),
+  sale_end: at_time.(34, 23, 59)
+})
+
+# Techno night — Amelie Lens (e4)
+tt_neon_general = find_or_create_ticket_type.(e4.id, "Entrada General", %{
+  name: "Entrada General",
+  description: "Acceso a la sala principal. Incluye guardarropa.",
+  price: 2500,
+  currency: "EUR",
+  quantity: 350,
+  sale_start: at_time.(-14, 12, 0),
+  sale_end: at_time.(14, 22, 0)
+})
+
+_tt_neon_vip = find_or_create_ticket_type.(e4.id, "VIP Table", %{
+  name: "VIP Table",
+  description: "Mesa reservada en zona elevada con botella premium incluida (4 personas).",
+  price: 12000,
+  currency: "EUR",
+  quantity: 25,
+  sale_start: at_time.(-14, 12, 0),
+  sale_end: at_time.(14, 22, 0)
+})
+
+# Comedy show (e5)
+tt_comedia_general = find_or_create_ticket_type.(e5.id, "Entrada General", %{
+  name: "Entrada General",
+  description: "Asiento libre en la Sala Pequeña. Consumición incluida.",
+  price: 1500,
+  currency: "EUR",
+  quantity: 150,
+  sale_start: at_time.(-7, 10, 0),
+  sale_end: at_time.(10, 20, 0)
+})
+
+# Basketball (e6)
+_tt_basket_general = find_or_create_ticket_type.(e6.id, "Grada General", %{
+  name: "Grada General",
+  description: "Asiento en grada alta. Ambiente garantizado.",
+  price: 4500,
+  currency: "EUR",
+  quantity: 12_000,
+  sale_start: at_time.(-30, 10, 0),
+  sale_end: at_time.(18, 19, 0)
+})
+
+tt_basket_courtside = find_or_create_ticket_type.(e6.id, "Courtside", %{
+  name: "Courtside",
+  description: "Primera fila a pie de pista. La experiencia más exclusiva del baloncesto español.",
+  price: 25000,
+  currency: "EUR",
+  quantity: 50,
+  sale_start: at_time.(-30, 10, 0),
+  sale_end: at_time.(18, 19, 0)
+})
+
+# Indie concert — Vetusta Morla (e7)
+_tt_vetusta_general = find_or_create_ticket_type.(e7.id, "Entrada Numerada", %{
+  name: "Entrada Numerada",
+  description: "Entrada con asiento numerado. Formato íntimo, aforo reducido.",
+  price: 2800,
+  currency: "EUR",
+  quantity: 180,
+  sale_start: at_time.(-14, 10, 0),
+  sale_end: at_time.(24, 20, 0)
+})
+
+# Flamenco — Sara Baras (e8)
+_tt_flamenco_preferente = find_or_create_ticket_type.(e8.id, "Preferente", %{
+  name: "Preferente",
+  description: "Primeras 8 filas del patio de butacas. Vista inmejorable del tablao.",
+  price: 5500,
+  currency: "EUR",
+  quantity: 250,
+  sale_start: at_time.(-21, 10, 0),
+  sale_end: at_time.(29, 19, 0)
+})
+
+_tt_flamenco_general = find_or_create_ticket_type.(e8.id, "General", %{
+  name: "General",
+  description: "Asiento en anfiteatro o filas posteriores del patio.",
+  price: 3200,
+  currency: "EUR",
+  quantity: 400,
+  sale_start: at_time.(-21, 10, 0),
+  sale_end: at_time.(29, 19, 0)
+})
+
+# Deep House — Solomun (e9)
+tt_solomun_general = find_or_create_ticket_type.(e9.id, "Entrada General", %{
+  name: "Entrada General",
+  description: "Acceso a sala y terraza. Sesión de 5 horas.",
+  price: 3000,
+  currency: "EUR",
+  quantity: 400,
+  sale_start: at_time.(-14, 12, 0),
+  sale_end: at_time.(28, 20, 0)
+})
+
+# Padel (e10)
+_tt_padel_individual = find_or_create_ticket_type.(e10.id, "Inscripción Individual", %{
+  name: "Inscripción Individual",
+  description: "Inscripción para un jugador. Se asignará pareja aleatoriamente si no se indica compañero.",
+  price: 2000,
+  currency: "EUR",
+  quantity: 128,
+  sale_start: at_time.(-30, 8, 0),
+  sale_end: at_time.(41, 23, 59)
+})
+
+# Children's theater (e11)
+_tt_principito_adulto = find_or_create_ticket_type.(e11.id, "Adulto", %{
+  name: "Adulto",
+  description: "Entrada para adulto acompañante.",
+  price: 1800,
+  currency: "EUR",
+  quantity: 400,
+  sale_start: at_time.(-14, 10, 0),
+  sale_end: at_time.(12, 16, 0)
+})
+
+_tt_principito_infantil = find_or_create_ticket_type.(e11.id, "Infantil (5-12 años)", %{
+  name: "Infantil (5-12 años)",
+  description: "Entrada infantil. Incluye cuaderno de actividades y pinturas.",
+  price: 1200,
+  currency: "EUR",
+  quantity: 250,
+  sale_start: at_time.(-14, 10, 0),
+  sale_end: at_time.(12, 16, 0)
+})
+
+# NEON Fest (e12)
+_tt_neonfest_general = find_or_create_ticket_type.(e12.id, "Entrada General", %{
+  name: "Entrada General",
+  description: "Acceso a los 3 escenarios durante 12 horas. Pulsera LED incluida.",
+  price: 5500,
+  currency: "EUR",
+  quantity: 8000,
+  sale_start: at_time.(-45, 10, 0),
+  sale_end: at_time.(49, 23, 59)
+})
+
+_tt_neonfest_vip = find_or_create_ticket_type.(e12.id, "VIP Experience", %{
+  name: "VIP Experience",
+  description: "Zona VIP elevada, barra premium, acceso backstage y afterparty exclusiva.",
+  price: 12000,
+  currency: "EUR",
+  quantity: 300,
+  sale_start: at_time.(-45, 10, 0),
+  sale_end: at_time.(49, 23, 59)
+})
+
+Logger.info("  ✓ 22 ticket types created across 12 events")
+
+
+# ---------------------------------------------------------------------------
+# 7. Orders & Tickets (Requirement 110.1)
+# ---------------------------------------------------------------------------
+
+Logger.info("🛒 Seeding demo orders and tickets...")
+
+# Helper to create orders directly (bypassing purchase flow for demo data)
+find_or_create_order = fn(user_id, event_id, attrs) ->
+  case Repo.one(
+    from o in Order,
+    where: o.user_id == ^user_id and o.event_id == ^event_id and o.status == "paid",
+    limit: 1
+  ) do
+    nil ->
+      %Order{}
+      |> Order.creation_changeset(Map.merge(attrs, %{user_id: user_id, event_id: event_id}))
+      |> Repo.insert!()
+      |> Order.payment_changeset(%{
+        status: "paid",
+        payment_id: "pi_demo_#{:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower)}",
+        payment_provider: Map.get(attrs, :payment_provider, "stripe")
+      })
+      |> Repo.update!()
+
+    order ->
+      order
+  end
+end
+
+create_tickets_for_order = fn(order, user_id, ticket_type, event_id, count) ->
+  # Check how many tickets already exist for this order + ticket_type
+  existing_count = Repo.one(
+    from t in Ticket,
+    where: t.order_id == ^order.id and t.ticket_type_id == ^ticket_type.id,
+    select: count(t.id)
+  )
+
+  needed = max(count - existing_count, 0)
+
+  if needed > 0 do
+    for _ <- 1..needed do
+      qr_data = "#{Ecto.UUID.generate()}:#{ticket_type.id}:#{event_id}"
+      qr_hash = :crypto.hash(:sha256, qr_data) |> Base.encode16(case: :lower)
+      totp_secret = :crypto.strong_rand_bytes(20) |> Base.encode32(padding: false)
+
+      %Ticket{}
+      |> Ticket.creation_changeset(%{
+        ticket_type_id: ticket_type.id,
+        user_id: user_id,
+        order_id: order.id,
+        status: "active",
+        qr_code_hash: qr_hash,
+        totp_secret_encrypted: totp_secret,
+        metadata: %{"seat" => nil, "entrance" => "main"}
+      })
+      |> Repo.insert!()
+    end
+  end
+
+  # Return the first ticket for reference
+  Repo.one(from t in Ticket, where: t.order_id == ^order.id and t.ticket_type_id == ^ticket_type.id, limit: 1)
+end
+
+# --- Order 1: Javier buys 2 General tickets for the Festival ---
+order_javier_festival = find_or_create_order.(javier.id, e1.id, %{
+  total_amount: 15000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t1 = create_tickets_for_order.(order_javier_festival, javier.id, tt_festival_general, e1.id, 2)
+
+# --- Order 2: Sofía buys VIP for the Festival ---
+order_sofia_festival = find_or_create_order.(sofia.id, e1.id, %{
+  total_amount: 18000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t3 = create_tickets_for_order.(order_sofia_festival, sofia.id, tt_festival_vip, e1.id, 1)
+
+# --- Order 3: David buys theater tickets (Bernarda Alba) ---
+order_david_teatro = find_or_create_order.(david.id, e2.id, %{
+  total_amount: 7000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t4 = create_tickets_for_order.(order_david_teatro, david.id, tt_teatro_patio, e2.id, 2)
+
+# --- Order 4: Javier buys Amelie Lens ticket ---
+order_javier_neon = find_or_create_order.(javier.id, e4.id, %{
+  total_amount: 2500,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t6 = create_tickets_for_order.(order_javier_neon, javier.id, tt_neon_general, e4.id, 1)
+
+# --- Order 5: Sofía buys comedy show ticket ---
+order_sofia_comedia = find_or_create_order.(sofia.id, e5.id, %{
+  total_amount: 1500,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t7 = create_tickets_for_order.(order_sofia_comedia, sofia.id, tt_comedia_general, e5.id, 1)
+
+# --- Order 6: David buys marathon inscription ---
+order_david_maraton = find_or_create_order.(david.id, e3.id, %{
+  total_amount: 3000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t8 = create_tickets_for_order.(order_david_maraton, david.id, tt_maraton_popular, e3.id, 1)
+
+# --- Order 7: Javier buys basketball courtside ---
+order_javier_basket = find_or_create_order.(javier.id, e6.id, %{
+  total_amount: 25000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t9 = create_tickets_for_order.(order_javier_basket, javier.id, tt_basket_courtside, e6.id, 1)
+
+# --- Order 8: Sofía buys Solomun ticket ---
+order_sofia_solomun = find_or_create_order.(sofia.id, e9.id, %{
+  total_amount: 3000,
+  currency: "EUR",
+  payment_provider: "stripe"
+})
+_t10 = create_tickets_for_order.(order_sofia_solomun, sofia.id, tt_solomun_general, e9.id, 1)
+
+# Update sold_count on ticket types to reflect demo purchases
+# (In production, purchase_tickets handles this atomically)
+update_sold_count = fn(ticket_type, count) ->
+  current = Repo.one(from tt in TicketType, where: tt.id == ^ticket_type.id, select: tt.sold_count)
+  if current == 0 do
+    from(tt in TicketType, where: tt.id == ^ticket_type.id)
+    |> Repo.update_all(set: [sold_count: count])
+  end
+end
+
+update_sold_count.(tt_festival_general, 2)
+update_sold_count.(tt_festival_vip, 1)
+update_sold_count.(tt_teatro_patio, 2)
+update_sold_count.(tt_neon_general, 1)
+update_sold_count.(tt_comedia_general, 1)
+update_sold_count.(tt_maraton_popular, 1)
+update_sold_count.(tt_basket_courtside, 1)
+update_sold_count.(tt_solomun_general, 1)
+
+Logger.info("  ✓ 8 paid orders with 10 active tickets created")
+
+
+# ---------------------------------------------------------------------------
+# 8. Scanner Tokens (Requirement 110.1)
+# ---------------------------------------------------------------------------
+
+Logger.info("🔑 Seeding scanner tokens...")
+
+find_or_create_scanner_token = fn(event_id, label, attrs) ->
+  case Repo.one(
+    from st in ScannerToken,
+    where: st.event_id == ^event_id and st.label == ^label,
+    limit: 1
+  ) do
+    nil ->
+      # Generate a deterministic token for demo (so it's reproducible)
+      raw_token = Map.get(attrs, :raw_token, "DEMO#{String.slice(label, 0, 2) |> String.upcase()}")
+      salt = Application.get_env(:zeny, :scanner_token_salt, "zeny_scanner_salt")
+      token_hash = :crypto.hash(:sha256, String.upcase(raw_token) <> salt) |> Base.encode16(case: :lower)
+
+      scanner_token =
+        %ScannerToken{}
+        |> ScannerToken.creation_changeset(Map.merge(
+          Map.drop(attrs, [:raw_token]),
+          %{event_id: event_id, token_hash: token_hash}
+        ))
+        |> Repo.insert!()
+
+      {scanner_token, raw_token}
+
+    scanner_token ->
+      {scanner_token, nil}
+  end
+end
+
+# Scanner token for Festival (main entrance)
+{_st_festival_main, raw_festival_main} = find_or_create_scanner_token.(e1.id, "Festival — Puerta Principal", %{
+  label: "Festival — Puerta Principal",
+  entrance_zone: "main",
+  valid_from: at_time.(21, 16, 0),
+  valid_until: at_time.(23, 6, 0),
+  created_by_id: carlos.id,
+  raw_token: "FEST01"
+})
+
+# Scanner token for Festival (VIP entrance)
+{_st_festival_vip, raw_festival_vip} = find_or_create_scanner_token.(e1.id, "Festival — Acceso VIP", %{
+  label: "Festival — Acceso VIP",
+  entrance_zone: "vip",
+  valid_from: at_time.(21, 16, 0),
+  valid_until: at_time.(23, 6, 0),
+  created_by_id: carlos.id,
+  raw_token: "FEST02"
+})
+
+# Scanner token for Theater
+{_st_teatro, raw_teatro} = find_or_create_scanner_token.(e2.id, "Teatro — Entrada Principal", %{
+  label: "Teatro — Entrada Principal",
+  entrance_zone: "main",
+  valid_from: at_time.(7, 19, 0),
+  valid_until: at_time.(7, 23, 0),
+  created_by_id: elena.id,
+  raw_token: "TEAT01"
+})
+
+# Scanner token for Neon Club (Amelie Lens)
+{_st_neon, raw_neon} = find_or_create_scanner_token.(e4.id, "NEON — Puerta Principal", %{
+  label: "NEON — Puerta Principal",
+  entrance_zone: "main",
+  valid_from: at_time.(14, 22, 0),
+  valid_until: at_time.(15, 8, 0),
+  created_by_id: lucia.id,
+  raw_token: "NEON01"
+})
+
+# Scanner token for Basketball
+{_st_basket, _raw_basket} = find_or_create_scanner_token.(e6.id, "WiZink — Acceso General", %{
+  label: "WiZink — Acceso General",
+  entrance_zone: "main",
+  valid_from: at_time.(18, 19, 0),
+  valid_until: at_time.(18, 23, 30),
+  created_by_id: miguel.id,
+  raw_token: "WIZK01"
+})
+
+Logger.info("  ✓ 5 scanner tokens created")
+
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
@@ -672,11 +1164,15 @@ Logger.info("""
 ║                    🎉 ZENY Demo Seed Complete!                  ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║                                                                  ║
-║  👤 Users:     10 (1 admin, 1 support, 4 company admins,       ║
-║                    2 managers, 3 regular users)                   ║
-║  🏢 Companies: 4  (music, theater, sports, nightclub)           ║
-║  📍 Venues:    7  (festival, theaters, arena, park, club)       ║
-║  🎫 Events:   19  (12 published, 3 draft, 4 archived)          ║
+║  👤 Users:          10 (1 admin, 1 support, 4 company admins,  ║
+║                         2 managers, 3 regular users)             ║
+║  🏢 Companies:       4 (music, theater, sports, nightclub)      ║
+║  📍 Venues:          7 (festival, theaters, arena, park, club)  ║
+║  🎫 Events:         19 (12 published, 3 draft, 4 archived)     ║
+║  🎟️  Ticket Types:  22 (2-3 per published event)               ║
+║  🛒 Orders:          8 (all paid, across 3 users)               ║
+║  🎫 Tickets:        10 (all active, ready for scanning)         ║
+║  🔑 Scanner Tokens:  5 (for festival, theater, club, arena)    ║
 ║                                                                  ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║  Credentials (all passwords):                                    ║
@@ -694,10 +1190,18 @@ Logger.info("""
 ║    pablo.ruiz@nochesdeverano.es       / Admin123!               ║
 ║    ana.sanchez@teatrolopevega.es      / Admin123!               ║
 ║                                                                  ║
-║  Regular Users:                                                  ║
+║  Regular Users (with purchase history):                          ║
 ║    javier.moreno@gmail.com            / User1234!               ║
 ║    sofia.diaz@outlook.es              / User1234!               ║
 ║    david.hernandez@yahoo.es           / User1234!               ║
+║                                                                  ║
+╠══════════════════════════════════════════════════════════════════╣
+║  Scanner Tokens (for demo scanning):                             ║
+║                                                                  ║
+║    Festival Main:    #{raw_festival_main || "FEST01"}                                       ║
+║    Festival VIP:     #{raw_festival_vip || "FEST02"}                                       ║
+║    Teatro:           #{raw_teatro || "TEAT01"}                                      ║
+║    NEON Club:        #{raw_neon || "NEON01"}                                      ║
 ║                                                                  ║
 ╚══════════════════════════════════════════════════════════════════╝
 """)
