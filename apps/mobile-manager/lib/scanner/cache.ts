@@ -8,9 +8,9 @@
  * See SCANNER_BEHAVIOUR.md §3 and §10.
  */
 import * as SecureStore from 'expo-secure-store';
-import { gcm } from '@noble/ciphers/aes';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha2';
+import { gcm } from '@noble/ciphers/aes.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 const CACHE_KEY = 'zeny_scanner_cache_v1';
 const TOKEN_KEY = 'zeny_scanner_token_v1';

@@ -8,7 +8,7 @@
  * end-to-end without coordination.
  */
 import Constants from 'expo-constants';
-import { sha256 } from '@noble/hashes/sha2';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 function base64ToBytes(s: string): Uint8Array {
   const binary = globalThis.atob(s);
@@ -36,12 +36,14 @@ export function getMasterKey(): Uint8Array {
     }
     // Fallback: hash whatever was provided so we always get 32 bytes,
     // matching the server's `:scanner_cache_master_key` coercion.
-    cached = sha256(new TextEncoder().encode(fromEnv));
+    const hashed = sha256(new TextEncoder().encode(fromEnv));
+    cached = hashed;
     return cached;
   }
 
   // Development default — must match the server fallback.
-  cached = sha256(new TextEncoder().encode(DEV_MASTER_KEY_INPUT));
+  const devKey = sha256(new TextEncoder().encode(DEV_MASTER_KEY_INPUT));
+  cached = devKey;
   return cached;
 }
 
