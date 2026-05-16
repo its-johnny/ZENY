@@ -121,22 +121,32 @@ defmodule Zeny.Tickets do
   @spec purchase_tickets(struct(), binary(), [{binary(), pos_integer()}]) ::
           {:ok, Order.t()} | {:error, atom() | tuple() | Ecto.Changeset.t()}
   def purchase_tickets(user, event_id, items) do
-    Repo.transaction(fn ->
-      with {:ok, event} <- fetch_published_event(event_id),
-           {:ok, total_amount, currency, tickets_attrs} <- prepare_order_items(items, event_id) do
-        order = create_order_record(user, event.id, total_amount, currency)
-        tickets = create_ticket_records(tickets_attrs, order, user, event.id, total_amount)
-        order = maybe_mark_free_order_paid(order, total_amount)
+    Repo.transaction(fn -> do_purchase(user, event_id, items) end)
+  end
 
-        if total_amount == 0 do
-          schedule_confirmation_email(order.id)
-        end
+  defp do_purchase(user, event_id, items) do
+    case fetch_published_event(event_id) do
+      {:ok, event} -> do_purchase_with_event(user, event, items)
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
 
-        %{order | tickets: tickets}
-      else
-        {:error, reason} -> Repo.rollback(reason)
-      end
-    end)
+  defp do_purchase_with_event(user, event, items) do
+    case prepare_order_items(items, event.id) do
+      {:ok, total_amount, currency, tickets_attrs} ->
+        build_order_from_items(user, event.id, total_amount, currency, tickets_attrs)
+
+      {:error, reason} ->
+        Repo.rollback(reason)
+    end
+  end
+
+  defp build_order_from_items(user, event_id, total_amount, currency, tickets_attrs) do
+    order = create_order_record(user, event_id, total_amount, currency)
+    tickets = create_ticket_records(tickets_attrs, order, user, event_id, total_amount)
+    order = maybe_mark_free_order_paid(order, total_amount)
+    if total_amount == 0, do: schedule_confirmation_email(order.id)
+    %{order | tickets: tickets}
   end
 
   defp fetch_published_event(event_id) do
@@ -234,37 +244,25 @@ defmodule Zeny.Tickets do
   @spec fail_order(binary(), map()) :: {:ok, Order.t()} | {:error, :not_found | Ecto.Changeset.t()}
   def fail_order(order_id, attrs \\ %{}) do
     case get_order(order_id) do
-      nil ->
-        {:error, :not_found}
-
-      order ->
-        Repo.transaction(fn ->
-          release_reserved_stock(order.id)
-
-          {:ok, updated} =
-            order
-            |> Order.status_changeset("failed")
-            |> Repo.update()
-            |> case do
-              {:ok, _} = ok ->
-                attrs
-                |> case do
-                  empty when empty == %{} ->
-                    ok
-
-                  payment_attrs ->
-                    order
-                    |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "failed"}))
-                    |> Repo.update()
-                end
-
-              other ->
-                other
-            end
-
-          updated
-        end)
+      nil -> {:error, :not_found}
+      order -> Repo.transaction(fn -> do_fail_order(order, attrs) end)
     end
+  end
+
+  defp do_fail_order(order, attrs) do
+    release_reserved_stock(order.id)
+    {:ok, updated} = update_failed_order(order, attrs)
+    updated
+  end
+
+  defp update_failed_order(order, attrs) when map_size(attrs) == 0 do
+    order |> Order.status_changeset("failed") |> Repo.update()
+  end
+
+  defp update_failed_order(order, attrs) do
+    order
+    |> Order.payment_changeset(Map.merge(attrs, %{status: "failed"}))
+    |> Repo.update()
   end
 
   defp release_reserved_stock(order_id) do
@@ -861,13 +859,17 @@ defmodule Zeny.Tickets do
 
   defp extract_scan_params(scan) do
     %{
-      ticket_id: scan[:ticket_id] || scan["ticketId"] || scan["ticket_id"],
-      event_id: scan[:event_id] || scan["eventId"] || scan["event_id"],
-      scanner_token_id: scan[:token_id] || scan["tokenId"] || scan["token_id"],
-      device_id: scan[:device_id] || scan["deviceId"] || scan["device_id"],
-      scanned_at: parse_datetime(scan[:scanned_at] || scan["scannedAt"] || scan["scanned_at"]),
-      local_result: scan[:result] || scan["result"]
+      ticket_id: scan_field(scan, [:ticket_id, "ticketId", "ticket_id"]),
+      event_id: scan_field(scan, [:event_id, "eventId", "event_id"]),
+      scanner_token_id: scan_field(scan, [:token_id, "tokenId", "token_id"]),
+      device_id: scan_field(scan, [:device_id, "deviceId", "device_id"]),
+      scanned_at: parse_datetime(scan_field(scan, [:scanned_at, "scannedAt", "scanned_at"])),
+      local_result: scan_field(scan, [:result, "result"])
     }
+  end
+
+  defp scan_field(scan, keys) do
+    Enum.find_value(keys, fn key -> Map.get(scan, key) end)
   end
 
   defp determine_offline_scan_result(nil, _device_id), do: "not_in_cache"

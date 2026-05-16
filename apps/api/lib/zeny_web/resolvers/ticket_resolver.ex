@@ -126,42 +126,37 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
   def delete_ticket_type(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
   def purchase_tickets(_parent, %{input: input}, %{context: %{current_user: user}}) do
-    items =
-      Enum.map(input.items, fn item ->
-        {item.ticket_type_id, item.quantity}
-      end)
+    items = Enum.map(input.items, fn item -> {item.ticket_type_id, item.quantity} end)
 
-    case Tickets.purchase_tickets(user, input.event_id, items) do
-      {:ok, order} ->
-        {:ok, order}
-
-      {:error, :event_not_found} ->
-        {:error, "Event not found"}
-
-      {:error, :event_not_published} ->
-        {:error, "Event is not available for purchase"}
-
-      {:error, {:ticket_type_not_found, id}} ->
-        {:error, "Ticket type #{id} not found"}
-
-      {:error, {:ticket_type_event_mismatch, id}} ->
-        {:error, "Ticket type #{id} does not belong to this event"}
-
-      {:error, {:not_enough_tickets, name}} ->
-        {:error, "Not enough tickets available for #{name}"}
-
-      {:error, {:invalid_quantity, _id}} ->
-        {:error, "Quantity must be a positive integer"}
-
-      {:error, reason} when is_atom(reason) ->
-        {:error, to_string(reason)}
-
-      {:error, changeset} ->
-        {:error, changeset}
-    end
+    user
+    |> Tickets.purchase_tickets(input.event_id, items)
+    |> map_purchase_result()
   end
 
   def purchase_tickets(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  defp map_purchase_result({:ok, order}), do: {:ok, order}
+  defp map_purchase_result({:error, :event_not_found}), do: {:error, "Event not found"}
+
+  defp map_purchase_result({:error, :event_not_published}),
+    do: {:error, "Event is not available for purchase"}
+
+  defp map_purchase_result({:error, {:ticket_type_not_found, id}}),
+    do: {:error, "Ticket type #{id} not found"}
+
+  defp map_purchase_result({:error, {:ticket_type_event_mismatch, id}}),
+    do: {:error, "Ticket type #{id} does not belong to this event"}
+
+  defp map_purchase_result({:error, {:not_enough_tickets, name}}),
+    do: {:error, "Not enough tickets available for #{name}"}
+
+  defp map_purchase_result({:error, {:invalid_quantity, _id}}),
+    do: {:error, "Quantity must be a positive integer"}
+
+  defp map_purchase_result({:error, reason}) when is_atom(reason),
+    do: {:error, to_string(reason)}
+
+  defp map_purchase_result({:error, %Ecto.Changeset{} = changeset}), do: {:error, changeset}
 
   def cancel_ticket(_parent, %{id: id}, %{context: %{current_user: user}}) do
     case Tickets.cancel_ticket(user, id) do
