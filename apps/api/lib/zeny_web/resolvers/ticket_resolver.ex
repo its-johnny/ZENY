@@ -132,11 +132,32 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
       end)
 
     case Tickets.purchase_tickets(user, input.event_id, items) do
-      {:ok, order} -> {:ok, order}
-      {:error, :event_not_found} -> {:error, "Event not found"}
-      {:error, :event_not_published} -> {:error, "Event is not available for purchase"}
-      {:error, reason} when is_atom(reason) -> {:error, to_string(reason)}
-      {:error, changeset} -> {:error, changeset}
+      {:ok, order} ->
+        {:ok, order}
+
+      {:error, :event_not_found} ->
+        {:error, "Event not found"}
+
+      {:error, :event_not_published} ->
+        {:error, "Event is not available for purchase"}
+
+      {:error, {:ticket_type_not_found, id}} ->
+        {:error, "Ticket type #{id} not found"}
+
+      {:error, {:ticket_type_event_mismatch, id}} ->
+        {:error, "Ticket type #{id} does not belong to this event"}
+
+      {:error, {:not_enough_tickets, name}} ->
+        {:error, "Not enough tickets available for #{name}"}
+
+      {:error, {:invalid_quantity, _id}} ->
+        {:error, "Quantity must be a positive integer"}
+
+      {:error, reason} when is_atom(reason) ->
+        {:error, to_string(reason)}
+
+      {:error, changeset} ->
+        {:error, changeset}
     end
   end
 

@@ -19,6 +19,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@zeny/api-client": "workspace:*",
     "@zeny/types": "workspace:*",
+    "@zeny/totp": "workspace:*",
     "expo": "~55.0.23",
     "expo-constants": "~55.0.16",
     "expo-localization": "~55.0.6",
