@@ -127,7 +127,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ### Should Fix Soon
 
 6. **Purchase flow UI** — backend ready (GraphQL mutations + Stripe), mobile/web UI needs Stripe Elements integration.
-7. **Offset pagination in mobile apps** — `EVENTS_QUERY` uses offset pagination despite cursor being the standard. Migrate when backend aligns.
+7. **Mobile purchase flow UI not yet built** — backend (GraphQL + Stripe + webhooks) is wired and tested. Mobile and web need Stripe Elements integration and ticket selection screens.
 8. **OAuth in mobile apps** — Google/Apple Sign-In not wired (needs `expo-auth-session`).
 9. **Rotation Lambda placeholder** — `infrastructure/terraform/modules/secrets/main.tf` has a placeholder Lambda. Replace with AWS SecretsManagerRotationTemplate before enabling DB rotation.
 
@@ -184,20 +184,20 @@ All 11 phases complete. The Elixir/Phoenix API has:
 
 ### Mobile User App (`apps/mobile-user`)
 
-- **OAuth deferred**: Google + Apple Sign-In not implemented. Backend has `ueberauth` support. Needs `expo-auth-session` + `expo-web-browser`.
-- **Purchase flow missing**: "Comprar entradas" button in event detail is a no-op `Pressable`. Needs Stripe/payment integration.
-- **Marketplace screen missing**: `app/marketplace/` has only `.gitkeep`. No screen implemented.
-- **Artist screen missing**: `app/artist/[id]/` has only `.gitkeep`. No screen implemented.
+- **OAuth (mobile-user)**: Google + Apple Sign-In implemented via `expo-auth-session` + `loginWithOAuth` mutation. Manager app still pending OAuth.
+- **Purchase flow UI**: "Comprar entradas" button in `event/[id]/index.tsx` is currently `disabled`. Backend mutations (`purchaseTickets`, `confirmPayment` via Stripe webhook) and tests are complete. Stripe Elements integration on web/mobile is pending.
+- **Marketplace screen**: Implemented (`app/marketplace/index.tsx`) with categories, trending/upcoming sections, refresh and skeletons.
+- **Artist screen**: Implemented (`app/artist/[id]/index.tsx`) with company profile and paginated events.
 - **Pagination / infinite scroll**: Home and tickets screens use `limit/offset` but don't load more on scroll. Add `onEndReached` + offset increment.
 - **Loading skeletons**: All loading states use `ActivityIndicator`. Replace with `SkeletonPlaceholder` for perceived performance.
-- **MY_TICKETS_QUERY / TICKET_QUERY**: Added to api-client but the backend has no `myTickets`/`ticket` GraphQL resolvers yet — these will fail until Phase 7 implements the tickets domain.
-- **api-client offset pagination**: `EVENTS_QUERY` uses `items/total/hasNextPage` (offset) despite CLAUDE.md requiring cursor pagination. Deuda técnica — must be migrated when backend aligns.
+- **MY_TICKETS_QUERY / TICKET_QUERY**: Backed by `myTickets` (declared in `event_queries.ex`) and the new `ticket` query in `ticket_queries.ex`. Wired against the Phase 16 Tickets context.
+- **api-client cursor pagination**: `EVENTS_QUERY`, `SEARCH_EVENTS_QUERY`, `MY_COMPANY_EVENTS_QUERY` all use cursor pagination (`first`/`after`/`edges`/`pageInfo`/`endCursor`). Mobile-user home, marketplace and artist screens use `fetchMore` with `endCursor`.
 
 ### Mobile Manager App (`apps/mobile-manager`)
 
-- **`MY_COMPANY_EVENTS_QUERY`**: Requires a `myCompanyEvents` GraphQL resolver on the backend — not yet implemented. Will fail until Phase 7+ adds this resolver. Fallback: use `events` query filtered by `companyId`.
-- **`MY_COMPANY_QUERY`**: Requires a `myCompany` GraphQL resolver — not yet implemented. Fallback: use `company(id)` query with the user's first `companyRoles` entry.
-- **QR scanner deferred**: Scanner mode (react-native-vision-camera + hash cache) is Phase 8 work. The scanner tab is not included in this scaffold.
+- **`MY_COMPANY_EVENTS_QUERY`**: Backed by the `myCompanyEvents` resolver (Task 90 ✅). Returns events across all companies the authenticated user manages with cursor pagination.
+- **`MY_COMPANY_QUERY`**: Backed by the `myCompany` resolver (Task 90 ✅). Returns the user's primary company with the nested `managers` list.
+- **QR scanner UI**: Scanner backend (REST + Channel + crypto) is complete. Mobile UI screen with `react-native-vision-camera` + offline cache decryption is pending — see Phase 16 task 107.4.
 - **venueId field in create form**: Create event screen uses a raw UUID input for venueId — needs a venue picker (dropdown/search) once venue listing is wired.
 - **Environment config**: Apollo client URL falls back to `localhost:4000`. Set `EXPO_PUBLIC_API_URL` in `.env`.
 
@@ -237,7 +237,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 13: Internationalization & Translations | in progress |
 | Phase 14: Deployment & Infrastructure | completed |
 | Phase 15: Complete Frontend Applications | completed |
-| Phase 16: Ticket System & Scanner | completed |
+| Phase 16: Ticket System & Scanner | backend complete (105–106 backend, 107.1–107.3, 108.1 ✅, 70 tests), mobile UI pending (106.5, 107.4, 108.2) |
 
 ---
 
