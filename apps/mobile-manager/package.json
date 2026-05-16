@@ -17,7 +17,7 @@
     "@expo/metro-runtime": "^55.0.11",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.2.2",
-    "@noble/ciphers": "^1.4.0",
+    "@noble/ciphers": "^2.2.0",
     "@noble/hashes": "^2.0.0",
     "@react-native-community/netinfo": "11.4.1",
     "@zeny/api-client": "workspace:*",
