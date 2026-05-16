@@ -325,6 +325,11 @@ export function EventDetail({ id }: EventDetailProps) {
 
       {/* ─── Action Bar ─── */}
       <div className="flex flex-wrap items-center gap-3 mb-8">
+        <Button asChild size="lg">
+          <Link href={`/events/${id}/purchase`} className="font-semibold">
+            {t('buyTickets')}
+          </Link>
+        </Button>
         <ShareButton title={event.title} text={event.description ?? event.title} />
         <CopyLinkButton />
       </div>
