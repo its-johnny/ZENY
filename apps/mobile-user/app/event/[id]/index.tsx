@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
@@ -102,6 +102,25 @@ export default function EventDetailScreen() {
         )}
 
         <Pressable
+          style={styles.shareBtn}
+          onPress={async () => {
+            try {
+              await Share.share({
+                title: event.title,
+                message: `${event.title} — https://zeny.app/events/${id}`,
+                url: `https://zeny.app/events/${id}`,
+              });
+            } catch {
+              // User cancelled or share failed
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('events.share')}
+        >
+          <Text style={styles.shareBtnText}>{t('events.share')}</Text>
+        </Pressable>
+
+        <Pressable
           style={[styles.buyBtn, !hasTicketsForSale && { opacity: 0.5 }]}
           onPress={() => hasTicketsForSale && router.push(`/event/${id}/purchase`)}
           accessibilityRole="button"
@@ -148,4 +167,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buyBtnText: { color: '#fff', fontWeight: '700', fontSize: 17 },
+  shareBtn: {
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  shareBtnText: { color: '#6366f1', fontWeight: '600', fontSize: 15 },
 });
