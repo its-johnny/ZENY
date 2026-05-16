@@ -125,10 +125,46 @@ defmodule ZenyWeb.Resolvers.EventResolver do
     list_events(parent, args, ctx)
   end
 
-  @doc "Returns the current user's tickets. (Placeholder — ticket system not yet implemented.)"
-  def list_my_tickets(_parent, args, _ctx) do
-    _first = min(Map.get(args, :first, 20), 100)
-    {:ok, build_connection([], false)}
+  @doc """
+  Returns the current user's tickets via the Tickets context.
+  Uses the Relay connection format for cursor pagination.
+  """
+  def list_my_tickets(_parent, args, %{context: %{current_user: user}}) do
+    first = min(Map.get(args, :first, 20), 100)
+
+    # Tickets are ordered by inserted_at desc. We use a simple offset cursor
+    # (base64-encoded integer) since tickets don't have a natural UUID ordering.
+    offset =
+      case Map.get(args, :after) do
+        nil -> 0
+        cursor ->
+          case Base.url_decode64(cursor) do
+            {:ok, bin} -> String.to_integer(bin)
+            _ -> 0
+          end
+      end
+
+    tickets = Zeny.Tickets.list_user_tickets(user.id, limit: first + 1, offset: offset)
+    has_next = length(tickets) > first
+    page = Enum.take(tickets, first)
+
+    edges =
+      page
+      |> Enum.with_index(offset)
+      |> Enum.map(fn {ticket, idx} ->
+        %{node: ticket, cursor: Base.url_encode64(Integer.to_string(idx + 1))}
+      end)
+
+    end_cursor = if edges != [], do: List.last(edges).cursor, else: nil
+
+    {:ok, %{
+      edges: edges,
+      page_info: %{has_next_page: has_next, end_cursor: end_cursor}
+    }}
+  end
+
+  def list_my_tickets(_parent, _args, _ctx) do
+    {:error, :unauthenticated}
   end
 
   @doc """

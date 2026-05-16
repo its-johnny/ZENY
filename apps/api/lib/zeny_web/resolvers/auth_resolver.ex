@@ -268,9 +268,9 @@ defmodule ZenyWeb.Resolvers.AuthResolver do
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
-  # Exchanges an OAuth authorization code for an Ueberauth.Auth struct.
-  # Mobile/SPA flows pass the code here; redirect-based flows use OAuthController.
-  # This is a placeholder for a future direct code-exchange implementation.
+  # Mobile/SPA OAuth flows use the redirect-based OAuthController (GET /auth/:provider/callback).
+  # Direct code exchange from the GraphQL mutation is not supported — the mutation
+  # returns an error directing the client to use the redirect flow instead.
   defp exchange_oauth_code(provider, _code) when provider in ["google", "apple"] do
     {:error, :use_oauth_redirect_flow}
   end
