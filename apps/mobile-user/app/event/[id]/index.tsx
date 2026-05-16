@@ -1,13 +1,30 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
-import { EVENT_QUERY } from '@zeny/api-client';
+import { EVENT_QUERY, EVENT_TICKET_TYPES_QUERY } from '@zeny/api-client';
+
+interface TicketTypeRef {
+  id: string;
+  available: number;
+}
+
+interface EventTicketTypesData {
+  eventTicketTypes: TicketTypeRef[];
+}
 
 export default function EventDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
+  const { data: ticketTypesData } = useQuery<EventTicketTypesData>(EVENT_TICKET_TYPES_QUERY, {
+    variables: { eventId: id },
+    skip: !id,
+  });
+
+  const hasTicketsForSale = (ticketTypesData?.eventTicketTypes ?? []).some(
+    (tt) => tt.available > 0,
+  );
 
   if (loading) {
     return (
@@ -85,13 +102,16 @@ export default function EventDetailScreen() {
         )}
 
         <Pressable
-          style={[styles.buyBtn, { opacity: 0.5 }]}
+          style={[styles.buyBtn, !hasTicketsForSale && { opacity: 0.5 }]}
+          onPress={() => hasTicketsForSale && router.push(`/event/${id}/purchase`)}
           accessibilityRole="button"
           accessibilityLabel={t('events.buyTicket')}
-          accessibilityState={{ disabled: true }}
-          disabled
+          accessibilityState={{ disabled: !hasTicketsForSale }}
+          disabled={!hasTicketsForSale}
         >
-          <Text style={styles.buyBtnText}>{t('events.buyTicket')}</Text>
+          <Text style={styles.buyBtnText}>
+            {hasTicketsForSale ? t('events.buyTicket') : t('purchase.soldOut')}
+          </Text>
         </Pressable>
       </View>
     </ScrollView>
