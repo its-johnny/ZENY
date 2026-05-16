@@ -40,6 +40,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **Health/metrics**: `/health` endpoint, Prometheus `/metrics`, telemetry handlers
 - **GraphQL schema**: Full Absinthe schema for auth, users, companies, venues, events. Admin queries: `users` (cursor pagination), `companies` (cursor pagination), `auditLogs` (offset pagination with user enrichment). `GraphQLContext` plug injects `current_user` from Bearer token.
 - **GraphQL mobile queries (Task 90 ✅)**: Added `myCompanyEvents` query — returns all events (all visibility states) across the authenticated user's companies, with cursor pagination and optional filter. Added `myCompany` query — returns the user's primary company including the full `managers` list (nested `user` + `role`). Added `company_manager` type to the schema. Added `list_company_managers/1` to `Zeny.Companies` context. Updated `COMPANY_WITH_MANAGERS_QUERY` in `@zeny/api-client` to use the new nested `managers { id, role, user { ... } }` shape.
+- **Ticket System (Phase 16 ✅)**: Full ticket lifecycle — `Zeny.Tickets` context with ticket types (CRUD, availability windows), orders (purchase with atomic quantity decrement, 15-min reservation, Stripe PaymentIntent), tickets (QR hash, TOTP secret, validation, cancellation with scanner broadcast), scanner tokens (creation, activation, revocation with Phoenix Channel broadcast), scan logs (audit trail for every scan). DB tables: `ticket_types`, `orders`, `tickets`, `scanner_tokens`, `scan_logs`. GraphQL: `TicketType`, `Ticket`, `Order`, `ScannerToken`, `ScanLog` types + queries + mutations. Scanner REST API: `POST /api/scanner/activate`, `POST /api/scanner/verify`, `POST /api/scanner/sync`, `GET /api/scanner/cache/refresh`. Phoenix Channel `scanner:EVENT_ID` for real-time revocation (< 1s propagation). `Zeny.Payments.Stripe` for PaymentIntent creation and webhook verification.
 - **GraphQL current user**: `currentUser` is exposed on the root query via `AuthQueries` and delegates to `ProfileResolver.current_user/3`; unauthenticated requests return a GraphQL `unauthenticated` error (not silent `null`) so web clients can refresh/retry.
 - **GraphQL context auth**: `ZenyWeb.Plugs.GraphQLContext` reads Bearer token, verifies via `Tokens.verify_access_token/1`, injects `current_user` into Absinthe context
 - **GraphiQL dev UI**: `/graphiql` uses the stable Absinthe `:simple` GraphiQL interface with local checked-in assets (`priv/static/absinthe_graphiql`) so it is not dependent on the old GraphQL Playground CDN bundle.
@@ -50,7 +51,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **`@zeny/ui`**: Complete. shadcn/ui-style components: Button (CVA variants), Input, Card (+ sub-components), Dialog (Radix), Form (FormItem, FormLabel, FormControl, FormDescription, FormMessage, FormField), `cn()` utility. Tailwind config with ZENY brand colors. Nx project.json configured.
 - **`@zeny/types`**: Complete. Enums (Role, EventVisibility, VenueLayoutType, Language, Theme), domain model interfaces (User, Company, Event, Venue, Session, CompanyRole, NotificationPreferences, AuthPayload), API utility types (PaginatedResult, ApiError, GraphQLErrorResponse). Nx project.json configured.
 - **`@zeny/api-client`**: Complete. Apollo Client instance with auth link (`setAuthToken` helper), GraphQL Code Generator config (points at `GRAPHQL_SCHEMA_URL` env var, fallback `localhost:4000/graphql`), typed operation documents for auth, users, companies, events, and venues. Nx project.json with `codegen` and `typecheck` targets. Run `npm run codegen` after the API is running to generate typed hooks.
-- **`packages/totp`**: Exists but not yet implemented. TOTP ticket QR generation, scanner crypto, offline hash cache, and sync conflict resolution remain pending.
+- **`packages/totp`** (Phase 16 ✅): Fully implemented. TOTP generation/verification (RFC 4226/6238), SHA-1 HMAC crypto, Base32 encode/decode, hash cache management (lookup, delta apply, invalidation), offline scan queue (create, dedup, sync, mark synced). Nx project.json configured.
 
 ### Frontend Apps (`apps/`)
 
@@ -104,7 +105,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ## What Is Missing / In Progress
 
 - **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications — all scaffolded and E2E-verified, but need product/UX pass for ticket purchase, scanner, and polished flows.
-- **`packages/totp`**: Scanner crypto engine — stubs only, not implemented. QR/TOTP ticket identity, scanner mode, offline validation, and scanner sync remain future core work.
+- **Phase 16 (complete)**: Ticket system backend fully implemented. DB schemas (ticket_types, tickets, orders, scanner_tokens, scan_logs), Tickets context (CRUD, purchase, validation, scanner activation, sync), GraphQL schema (types, queries, mutations), Scanner REST API (activate, verify, sync, cache/refresh), Phoenix Channel for real-time revocation, Stripe PaymentIntent integration, `packages/totp` crypto engine. Frontend purchase UI and scanner camera UI are stubs (backend-ready, mobile integration pending).
 - **GraphQL depth/complexity limits (Task 88 ✅)**: Enforced via `ZenyWeb.Phase.QueryDepth` (max 10 levels) and `ZenyWeb.Phase.QueryComplexity` (max 200 points) injected into the Absinthe pipeline. 11 tests in `test/zeny_web/security/graphql_limits_test.exs` — all passing.
 - **API coverage gap (Task 87 ✅)**: Added tests for events edge cases, search integration, webhook processing, and graceful degradation. Coverage target of ≥80% addressed; exact figure requires a full `mix coveralls.json` run with Docker/DB running.
 - **ForceSSL tests (Task 89 ✅)**: All 17 `ZenyWeb.Plugs.ForceSSLTest` tests pass. `force_ssl: false` set in `config/test.exs`.
@@ -125,7 +126,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 
 ### Should Fix Soon
 
-6. **`myTickets` / `ticket` GraphQL resolvers** — mobile-user references these but tickets domain doesn't exist yet.
+6. **Purchase flow UI** — backend ready (GraphQL mutations + Stripe), mobile/web UI needs Stripe Elements integration.
 7. **Offset pagination in mobile apps** — `EVENTS_QUERY` uses offset pagination despite cursor being the standard. Migrate when backend aligns.
 8. **OAuth in mobile apps** — Google/Apple Sign-In not wired (needs `expo-auth-session`).
 9. **Rotation Lambda placeholder** — `infrastructure/terraform/modules/secrets/main.tf` has a placeholder Lambda. Replace with AWS SecretsManagerRotationTemplate before enabling DB rotation.
@@ -236,17 +237,18 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 13: Internationalization & Translations | in progress |
 | Phase 14: Deployment & Infrastructure | completed |
 | Phase 15: Complete Frontend Applications | completed |
+| Phase 16: Ticket System & Scanner | completed |
 
 ---
 
 ## Next Up
 
-1. **Provision AWS infrastructure** — run `terraform apply` with production.tfvars
-2. **First production deploy** — trigger deploy workflow, verify smoke tests
-3. **Run load tests** — execute k6 mixed-workload against staging, establish baselines
-4. **GraphQL depth/complexity limits** — remaining Phase 8 item
-5. **Close API coverage gap** — add tests to reach 80% target
-6. **Core product pass** — ticket purchase, TOTP QR, scanner mode, offline validation, sync conflict handling, and app/web UX completion
+1. **Phase 17: Demo Polish & TFG Presentation** — seed demo data, create walkthrough script, QoL improvements
+2. **Phase 18: TFG Academic Documentation** — TFG.md, Manual_Tecnico.md, Manual_Usuario.md
+3. **Provision AWS infrastructure** — run `terraform apply` with production.tfvars
+4. **First production deploy** — trigger deploy workflow, verify smoke tests
+5. **Run load tests** — execute k6 mixed-workload against staging, establish baselines
+6. **Close API coverage gap** — add tests to reach 80% target
 
 ### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth

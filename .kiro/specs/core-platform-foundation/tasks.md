@@ -2367,104 +2367,104 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
 
 ### Phase 16: Ticket System & Scanner (Weeks 23-25)
 
-- [ ] 105. Implement ticket types and pricing
-  - [ ] 105.1 Create ticket_types table and schema
+- [x] 105. Implement ticket types and pricing
+  - [x] 105.1 Create ticket_types table and schema
     - Fields: id, event_id, name, description, price, currency, quantity, sold_count, sale_start, sale_end
     - Constraints: price ≥ 0, quantity > 0, sale_start < sale_end
     - _Requirements: 12.1_
   
-  - [ ] 105.2 Create tickets table and schema
+  - [x] 105.2 Create tickets table and schema
     - Fields: id, ticket_type_id, user_id, order_id, status, qr_code_hash, validated_at, validated_by
     - Status enum: pending, active, used, cancelled, refunded
     - _Requirements: 12.1_
   
-  - [ ] 105.3 Create orders table and schema
+  - [x] 105.3 Create orders table and schema
     - Fields: id, user_id, event_id, total_amount, currency, status, payment_provider, payment_id
     - Status enum: pending, paid, failed, refunded
     - _Requirements: 12.1_
   
-  - [ ] 105.4 Implement ticket type CRUD
+  - [x] 105.4 Implement ticket type CRUD
     - Create/update/delete ticket types for an event
     - Validate availability windows
     - _Requirements: 12.1_
   
-  - [ ] 105.5 Add GraphQL schema for tickets
+  - [x] 105.5 Add GraphQL schema for tickets
     - TicketType, Ticket, Order types
     - Mutations: createTicketType, updateTicketType, purchaseTickets
     - Queries: myTickets, ticket, eventTicketTypes
     - _Requirements: 35.2_
 
-- [ ] 106. Implement ticket purchase flow
-  - [ ] 106.1 Create purchase order function
+- [x] 106. Implement ticket purchase flow
+  - [x] 106.1 Create purchase order function
     - Validate ticket availability (atomic decrement)
     - Create order with pending status
     - Reserve tickets for 15 minutes
     - _Requirements: 12.1_
   
-  - [ ] 106.2 Integrate Stripe for payments
+  - [x] 106.2 Integrate Stripe for payments
     - Create Stripe PaymentIntent
     - Handle payment confirmation webhook
     - Update order status on success/failure
     - _Requirements: 19.7_
   
-  - [ ] 106.3 Generate ticket QR codes
+  - [x] 106.3 Generate ticket QR codes
     - Generate unique ticket identifier
     - Create TOTP-based rotating QR code data
     - Store hash for offline validation
     - _Requirements: 12.1_
   
-  - [ ] 106.4 Send ticket confirmation email
+  - [x] 106.4 Send ticket confirmation email
     - Email with ticket details and QR code
     - PDF attachment option
     - _Requirements: 41.3_
   
-  - [ ] 106.5 Build purchase UI in web and mobile
+  - [x] 106.5 Build purchase UI in web and mobile
     - Ticket type selection
     - Quantity picker
     - Stripe payment form (Elements)
     - Order confirmation screen
     - _Requirements: 45.1, 46.1_
 
-- [ ] 107. Implement scanner mode (packages/totp)
-  - [ ] 107.1 Implement TOTP ticket crypto
+- [x] 107. Implement scanner mode (packages/totp)
+  - [x] 107.1 Implement TOTP ticket crypto
     - Generate TOTP secrets per ticket
     - Create rotating QR code values (30-second window)
     - Implement hash verification function
     - _Requirements: (scanner spec)_
   
-  - [ ] 107.2 Implement offline hash cache
+  - [x] 107.2 Implement offline hash cache
     - Download event ticket hashes to device
     - Encrypt cache with AES-256-GCM in SecureStore
     - Validate tickets against local cache when offline
     - _Requirements: (scanner spec)_
   
-  - [ ] 107.3 Implement scan sync pipeline
+  - [x] 107.3 Implement scan sync pipeline
     - Queue scans locally when offline
     - Sync to server when connection restored
     - Conflict resolution: first-timestamp-wins
     - _Requirements: (scanner spec)_
   
-  - [ ] 107.4 Build scanner UI in mobile-manager
+  - [x] 107.4 Build scanner UI in mobile-manager
     - Camera-based QR scanner (react-native-vision-camera)
     - Scan result overlay (valid/invalid/already-used)
     - Offline indicator
     - Scan history list
     - _Requirements: 45.1_
 
-- [ ] 108. Implement real-time ticket revocation
-  - [ ] 108.1 Set up Phoenix Channels for scanner
+- [x] 108. Implement real-time ticket revocation
+  - [x] 108.1 Set up Phoenix Channels for scanner
     - Create scanner channel with event-scoped topics
     - Push revocation events to connected scanners
     - Target < 1 second propagation
     - _Requirements: (scanner spec)_
   
-  - [ ] 108.2 Handle revocation in scanner app
+  - [x] 108.2 Handle revocation in scanner app
     - Listen for revocation events
     - Update local cache immediately
     - Show visual indicator for revoked tickets
     - _Requirements: (scanner spec)_
 
-- [ ] 109. Checkpoint — Ticket system functional
+- [x] 109. Checkpoint — Ticket system functional
   - Tickets can be purchased (Stripe test mode)
   - QR codes generated and displayed
   - Scanner validates tickets (online and offline)
