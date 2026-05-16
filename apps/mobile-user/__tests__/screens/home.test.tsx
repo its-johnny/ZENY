@@ -16,7 +16,6 @@ jest.mock('expo-router', () => ({
 
 import HomeScreen from '../../app/(tabs)/index';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function MockedProvider({ mocks, children }: { mocks: any[]; children: React.ReactNode }) {
   const link = new MockLink(mocks);
   const client = new ApolloClient({ link, cache: new InMemoryCache() });

@@ -48,7 +48,7 @@ export function ConfirmationView({ orderId }: ConfirmationViewProps) {
     return () => clearInterval(id);
   }, []);
 
-  const order = data?.myOrders.find((o) => o.id === orderId);
+  const order = data?.myOrders.find((o: Order) => o.id === orderId);
   const status = order?.status ?? 'pending';
   const isPaid = status === 'paid';
   const isFailed = status === 'failed' || status === 'expired';

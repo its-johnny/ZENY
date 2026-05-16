@@ -67,7 +67,7 @@ export default function EventsPage() {
   const handleChangeVisibility = useCallback((visible: boolean) => {
     // In production, this would call a GraphQL mutation
     // e.g., bulkChangeEventVisibility({ variables: { eventIds: [...selectedIds], visible } })
-    console.info(`Bulk change visibility to ${visible} for events:`, [...selectedIds]);
+    console.warn(`Bulk change visibility to ${visible} for events:`, [...selectedIds]);
     setSelectedIds(new Set());
   }, [selectedIds]);
 

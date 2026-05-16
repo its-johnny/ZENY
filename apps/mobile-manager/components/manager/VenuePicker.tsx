@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
-import { VENUES_QUERY, CREATE_VENUE_MUTATION, MY_COMPANY_QUERY } from '@zeny/api-client';
+import { VENUES_QUERY, CREATE_VENUE_MUTATION } from '@zeny/api-client';
 
 interface Venue {
   id: string;

@@ -92,7 +92,7 @@ export default function UsersPage() {
   const handleAssignRole = useCallback((role: string) => {
     // In production, this would call a GraphQL mutation with the selected IDs
     // e.g., bulkAssignRole({ variables: { userIds: [...selectedIds], role } })
-    console.info(`Bulk assign role "${role}" to users:`, [...selectedIds]);
+    console.warn(`Bulk assign role "${role}" to users:`, [...selectedIds]);
     setSelectedIds(new Set());
   }, [selectedIds]);
 

@@ -38,7 +38,7 @@ function ManagerRow({ manager }: { manager: Manager }) {
   };
 
   return (
-    <View style={styles.managerRow} accessibilityRole="listitem">
+    <View style={styles.managerRow} accessibilityRole="none">
       <View style={styles.managerAvatar}>
         <Text style={styles.managerAvatarText}>
           {manager.user.username.charAt(0).toUpperCase()}
