@@ -23,7 +23,7 @@ export default function EventDetailScreen() {
   });
 
   const hasTicketsForSale = (ticketTypesData?.eventTicketTypes ?? []).some(
-    (tt) => tt.available > 0,
+    (tt: TicketTypeRef) => tt.available > 0,
   );
 
   if (loading) {

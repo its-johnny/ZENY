@@ -86,7 +86,7 @@ export default function ActivateScannerScreen() {
           autoComplete="off"
           maxLength={12}
           value={token}
-          onChangeText={(value) => {
+          onChangeText={(value: string) => {
             setToken(value);
             setError(null);
           }}

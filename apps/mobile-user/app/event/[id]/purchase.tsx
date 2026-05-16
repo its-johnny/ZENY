@@ -158,7 +158,7 @@ export default function PurchaseScreen() {
     let cents = 0;
     let qty = 0;
     let cur = 'EUR';
-    ticketTypes.forEach((tt) => {
+    ticketTypes.forEach((tt: TicketType) => {
       const q = quantities[tt.id] ?? 0;
       cents += tt.price * q;
       qty += q;
@@ -264,7 +264,7 @@ export default function PurchaseScreen() {
         )}
         <Text style={styles.subtitle}>{t('purchase.selectTickets')}</Text>
 
-        {ticketTypes.map((tt) => (
+        {ticketTypes.map((tt: TicketType) => (
           <QuantityRow
             key={tt.id}
             ticketType={tt}
