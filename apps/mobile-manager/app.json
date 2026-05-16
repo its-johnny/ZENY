@@ -14,14 +14,20 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "es.zeny.manager"
+      "bundleIdentifier": "es.zeny.manager",
+      "infoPlist": {
+        "NSCameraUsageDescription": "ZENY Manager needs camera access to scan ticket QR codes at event entrances."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "es.zeny.manager"
+      "package": "es.zeny.manager",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -29,7 +35,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ZENY Manager needs camera access to scan ticket QR codes at event entrances."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
