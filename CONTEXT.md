@@ -105,7 +105,10 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ## What Is Missing / In Progress
 
 - **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications — all scaffolded and E2E-verified, but need product/UX pass for ticket purchase, scanner, and polished flows.
-- **Phase 16 (complete)**: Ticket system backend fully implemented. DB schemas (ticket_types, tickets, orders, scanner_tokens, scan_logs), Tickets context (CRUD, purchase, validation, scanner activation, sync), GraphQL schema (types, queries, mutations), Scanner REST API (activate, verify, sync, cache/refresh), Phoenix Channel for real-time revocation, Stripe PaymentIntent integration, `packages/totp` crypto engine. Frontend purchase UI and scanner camera UI are stubs (backend-ready, mobile integration pending).
+- **Phase 16 (complete)**: Full ticket lifecycle in place. Backend (DB schemas, Tickets context, GraphQL, Stripe webhook, Phoenix Channel, AES-256-GCM cache encryption) plus frontends:
+  - Web: `/events/[id]/purchase` with Stripe Elements + `/purchase/[orderId]/confirmation` polling.
+  - mobile-user: `event/[id]/purchase` with Stripe Payment Sheet + `purchase/[orderId]/confirmation`.
+  - mobile-manager: `(scanner)/activate` + `(scanner)/scan` with encrypted offline cache, expo-sqlite used-log, sync queue, and Phoenix Channel revocation.
 - **GraphQL depth/complexity limits (Task 88 ✅)**: Enforced via `ZenyWeb.Phase.QueryDepth` (max 10 levels) and `ZenyWeb.Phase.QueryComplexity` (max 200 points) injected into the Absinthe pipeline. 11 tests in `test/zeny_web/security/graphql_limits_test.exs` — all passing.
 - **API coverage gap (Task 87 ✅)**: Added tests for events edge cases, search integration, webhook processing, and graceful degradation. Coverage target of ≥80% addressed; exact figure requires a full `mix coveralls.json` run with Docker/DB running.
 - **ForceSSL tests (Task 89 ✅)**: All 17 `ZenyWeb.Plugs.ForceSSLTest` tests pass. `force_ssl: false` set in `config/test.exs`.
@@ -127,7 +130,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ### Should Fix Soon
 
 6. **Purchase flow UI** — backend ready (GraphQL mutations + Stripe), mobile/web UI needs Stripe Elements integration.
-7. **Mobile purchase flow UI not yet built** — backend (GraphQL + Stripe + webhooks) is wired and tested. Mobile and web need Stripe Elements integration and ticket selection screens.
+7. **Stripe end-to-end on a deployed environment** — local tests use a deterministic fake intent. The webhook + signature path needs a real Stripe test-mode run (CLI `stripe listen` + a sandbox dashboard) before production cutover.
 8. **OAuth in mobile apps** — Google/Apple Sign-In not wired (needs `expo-auth-session`).
 9. **Rotation Lambda placeholder** — `infrastructure/terraform/modules/secrets/main.tf` has a placeholder Lambda. Replace with AWS SecretsManagerRotationTemplate before enabling DB rotation.
 
@@ -237,7 +240,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 13: Internationalization & Translations | in progress |
 | Phase 14: Deployment & Infrastructure | completed |
 | Phase 15: Complete Frontend Applications | completed |
-| Phase 16: Ticket System & Scanner | backend complete (105–106 backend, 107.1–107.3, 108.1 ✅, 70 tests), mobile UI pending (106.5, 107.4, 108.2) |
+| Phase 16: Ticket System & Scanner | completed (105–109 ✅, backend + web/mobile UI + scanner mode) |
 
 ---
 

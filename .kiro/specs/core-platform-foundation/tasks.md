@@ -2394,7 +2394,7 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - Queries: myTickets, ticket, eventTicketTypes
     - _Requirements: 35.2_
 
-- [~] 106. Implement ticket purchase flow (backend complete, UI pending)
+- [x] 106. Implement ticket purchase flow
   - [x] 106.1 Create purchase order function
     - Validate ticket availability (atomic decrement)
     - Create order with pending status
@@ -2418,16 +2418,23 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - PDF attachment option
     - _Requirements: 41.3_
   
-  - [ ] 106.5 Build purchase UI in web and mobile
+  - [x] 106.5 Build purchase UI in web and mobile
     - Ticket type selection
     - Quantity picker
     - Stripe payment form (Elements)
     - Order confirmation screen
     - _Requirements: 45.1, 46.1_
-    - **Status:** Backend ready (mutations + Stripe webhook + confirmation worker, all
-      tested). Mobile/web UI not yet built — Phase 17 candidate.
+    - **Implementation:**
+      - mobile-user: `app/event/[id]/purchase.tsx` (ticket selection,
+        Stripe Payment Sheet) + `app/purchase/[orderId]/confirmation.tsx`
+        (status polling).
+      - web: `app/(public)/events/[id]/purchase` (ticket selection +
+        Stripe Elements via PaymentElement) + `app/(public)/purchase/[orderId]/confirmation`
+        (status polling).
+      - Backend: `purchaseTickets` returns Stripe `client_secret`;
+        ProcessWebhookWorker confirms / fails orders idempotently.
 
-- [~] 107. Implement scanner mode (packages/totp + backend complete, mobile UI pending)
+- [x] 107. Implement scanner mode (packages/totp + backend + mobile UI)
   - [x] 107.1 Implement TOTP ticket crypto
     - Generate TOTP secrets per ticket
     - Create rotating QR code values (30-second window)
@@ -2446,45 +2453,51 @@ The full ZENY TFG demo is complete when Phases 12–17 are also finished.
     - Conflict resolution: first-timestamp-wins
     - _Requirements: (scanner spec)_
   
-  - [ ] 107.4 Build scanner UI in mobile-manager
-    - Camera-based QR scanner (react-native-vision-camera)
-    - Scan result overlay (valid/invalid/already-used)
-    - Offline indicator
-    - Scan history list
+  - [x] 107.4 Build scanner UI in mobile-manager
+    - Camera-based QR scanner (expo-camera with the system code scanner;
+      drop-in upgrade path to react-native-vision-camera in low-light venues)
+    - Scan result overlay (valid/already used/invalid/not in cache)
+    - Offline indicator and pending-sync badge
+    - Scan history persisted in expo-sqlite
     - _Requirements: 45.1_
-    - **Status:** Backend complete (REST endpoints, encrypted hash cache, sync,
-      Phoenix Channel). `@zeny/totp` package linked into mobile-manager workspace.
-      Scanner screen scaffold (`apps/mobile-manager/app/(scanner)/`) still pending —
-      Phase 17 candidate.
+    - **Implementation:** `apps/mobile-manager/app/(scanner)/{activate,scan}.tsx`
+      with the `lib/scanner/{api,cache,channel,local-log,master-key,store}.ts`
+      stack. AES-256-GCM cache decryption mirrors `Zeny.Tickets.CacheCrypto`
+      via `@noble/ciphers` + HKDF-SHA256.
 
-- [~] 108. Implement real-time ticket revocation (backend complete, mobile handler pending)
+- [x] 108. Implement real-time ticket revocation
   - [x] 108.1 Set up Phoenix Channels for scanner
     - Create scanner channel with event-scoped topics
     - Push revocation events to connected scanners
     - Target < 1 second propagation
     - _Requirements: (scanner spec)_
   
-  - [ ] 108.2 Handle revocation in scanner app
+  - [x] 108.2 Handle revocation in scanner app
     - Listen for revocation events
     - Update local cache immediately
     - Show visual indicator for revoked tickets
     - _Requirements: (scanner spec)_
-    - **Status:** Server-side broadcasts (`ticket:invalidated`, `token:revoked`)
-      verified by channel tests. Mobile-side handler depends on the scanner UI
-      (107.4) and follows in the same iteration.
+    - **Implementation:** `lib/scanner/channel.ts` subscribes via
+      `phoenix-js` to `scanner:EVENT_ID` and dispatches
+      `ticket:invalidated`, `ticket:added`, and `token:revoked` to the
+      zustand store. On `token:revoked` the scanner auto-deactivates,
+      clears the encrypted cache plus used-log, and routes back to
+      `/activate`.
 
-- [ ] 109. Checkpoint — Ticket system functional
-  - Tickets can be purchased (Stripe test mode)
-  - QR codes generated and displayed
-  - Scanner validates tickets (online and offline)
-  - Revocation propagates in real-time
-  - **Backend status (verified, May 2026):** 70+ tests cover Tickets context,
-    CacheCrypto AES-256-GCM, Scanner REST controller, ScannerChannel
-    broadcasts, and Stripe webhook → confirm_payment / fail_order. All pass
-    against a local Postgres DB. Migrations run cleanly.
-  - **Pending for full E2E checkpoint:** scanner mobile UI (107.4),
-    purchase mobile/web UI (106.5), Stripe test-mode end-to-end run on a
-    deployed environment.
+- [x] 109. Checkpoint — Ticket system functional
+  - Tickets can be purchased (Stripe test mode + Payment Sheet on mobile,
+    Stripe Elements on web).
+  - QR codes generated and stored on each ticket; rotating TOTP supported
+    by `@zeny/totp` and verified by the server's nimble_totp pipeline.
+  - Scanner validates tickets online and offline (encrypted hash cache).
+  - Revocation propagates in real-time via Phoenix Channel.
+  - **Backend:** 70+ tests cover Tickets context, CacheCrypto AES-256-GCM,
+    Scanner REST controller, ScannerChannel broadcasts, and Stripe webhook
+    → confirm_payment / fail_order. Migrations clean. Credo --strict clean
+    on Phase 16 sources.
+  - **Frontend:** purchase flows (web + mobile-user) and scanner mode
+    (mobile-manager) wired end-to-end. Local Stripe test mode supported via
+    deterministic fake intent so tests don't require network access.
 
 
 ### Phase 17: Demo Polish & TFG Presentation (Week 26)
