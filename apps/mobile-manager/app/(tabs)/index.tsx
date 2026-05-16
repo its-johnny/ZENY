@@ -226,14 +226,24 @@ export default function DashboardScreen() {
               <Text style={styles.heading} accessibilityRole="header">
                 {t('dashboard.title')}
               </Text>
-              <Pressable
-                style={styles.createBtn}
-                onPress={() => router.push('/event/create')}
-                accessibilityRole="button"
-                accessibilityLabel={t('events.create')}
-              >
-                <Text style={styles.createBtnText}>{t('events.new')}</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable
+                  style={[styles.createBtn, { backgroundColor: '#0f172a' }]}
+                  onPress={() => router.push('/(scanner)/activate')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('scanner.modeTitle')}
+                >
+                  <Text style={styles.createBtnText}>{t('scanner.scan')}</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.createBtn}
+                  onPress={() => router.push('/event/create')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('events.create')}
+                >
+                  <Text style={styles.createBtnText}>{t('events.new')}</Text>
+                </Pressable>
+              </View>
             </View>
           );
         }
