@@ -235,7 +235,169 @@ Stock is reserved atomically on purchase (`sold_count` incremented in a single S
 
 ---
 
-## 11. Going Live
+## 11. Mock Mode
+
+Mock mode allows the full purchase flow to work without a Stripe account. This is the default for local development and demos.
+
+### When Mock Mode is Active
+
+Mock mode activates automatically when ANY of these conditions is true:
+
+- `STRIPE_SECRET_KEY` is unset, empty, or `"sk_test_placeholder"`
+- `STRIPE_MOCK_MODE` environment variable is `"true"`
+
+### What Mock Mode Does
+
+| Operation | Real Mode | Mock Mode |
+|-----------|-----------|-----------|
+| `create_payment_intent/3` | Calls Stripe API, returns real `client_secret` | Returns deterministic fake `pi_mock_*` ID and secret |
+| `get_payment_intent/1` | Fetches from Stripe API | Returns fake "succeeded" intent |
+| `verify_webhook_signature/2` | Validates HMAC-SHA256 signature | Accepts any valid JSON payload without signature check |
+| Webhook processing | Triggered by real Stripe events | Must be triggered manually (e.g., via `curl`) |
+
+### When to Use Mock Mode
+
+- **Local development** without Stripe CLI or account
+- **Demos and presentations** (TFG, investor demos)
+- **CI/CD tests** — no external dependencies
+- **Offline development** — no internet required
+
+### When NOT to Use Mock Mode
+
+- **Staging validation** — use real test keys to verify the full flow
+- **Pre-production checks** — real webhook signatures must be verified
+- **Load testing** — mock mode skips network latency
+
+### Forcing Mock Mode
+
+Even with real keys configured, you can force mock mode:
+
+```bash
+STRIPE_MOCK_MODE=true
+```
+
+This is useful when you have real keys but want to demo without hitting Stripe (e.g., rate limits, network issues).
+
+### Checking Mock Mode Status
+
+The API exposes mock mode status in the health check and via the `systemInfo` GraphQL query. Frontends can use this to show a "Demo Mode" badge.
+
+```elixir
+Zeny.Payments.Stripe.mock_mode?()  # => true | false
+```
+
+---
+
+## 12. End-to-End Validation
+
+This section documents how to validate the Stripe integration against a real (test-mode) Stripe account.
+
+### Prerequisites
+
+- A Stripe account with test mode enabled
+- Stripe CLI installed and authenticated (`stripe login`)
+- Real test keys configured in `.env` (not placeholders)
+- `STRIPE_MOCK_MODE=false`
+
+### Validation Steps
+
+#### Step 1: Verify Configuration
+
+```bash
+# Confirm mock mode is OFF
+bash run_in_api.sh mix run -e "IO.puts(Zeny.Payments.Stripe.mock_mode?())"
+# Expected output: false
+```
+
+#### Step 2: Start Stripe CLI Listener
+
+```bash
+stripe listen --forward-to http://localhost:4000/api/v1/webhooks/stripe
+```
+
+Copy the `whsec_...` secret printed by the CLI into your `.env`:
+```bash
+STRIPE_WEBHOOK_SECRET=whsec_<from_cli_output>
+```
+
+Restart the API to pick up the new secret.
+
+#### Step 3: Trigger a Test Payment
+
+```bash
+stripe trigger payment_intent.succeeded
+```
+
+Expected output in the Stripe CLI:
+```
+Setting up fixture for: payment_intent
+Running fixture for: payment_intent
+Trigger succeeded! Events delivered:
+  → payment_intent.created
+  → payment_intent.succeeded
+```
+
+Expected output in the API logs:
+```
+[info] Webhook processing started provider=stripe attempt=1
+[info] Processing Stripe webhook event payload_size=...
+[info] Webhook processing completed provider=stripe attempt=1
+```
+
+#### Step 4: Verify Signature Rejection
+
+Send a webhook with an invalid signature to confirm the endpoint rejects it:
+
+```bash
+curl -X POST http://localhost:4000/api/v1/webhooks/stripe \
+  -H "Content-Type: application/json" \
+  -H "stripe-signature: t=12345,v1=invalidsignature" \
+  -d '{"type":"payment_intent.succeeded","data":{"object":{"id":"pi_fake"}}}'
+```
+
+Expected response: `HTTP 401` with `{"error": "invalid_signature"}`
+
+#### Step 5: Full Purchase Flow
+
+1. Create a published event with ticket types
+2. Initiate a purchase via the web app or GraphQL
+3. Complete payment with test card `4242 4242 4242 4242`
+4. Verify the Stripe CLI shows the webhook delivery
+5. Verify the order transitions to `paid` status
+6. Verify tickets are activated and confirmation email is sent
+
+### Validation Results
+
+| Check | Status | Notes |
+|-------|--------|-------|
+| Stripe CLI connects | ✅ | Requires `stripe login` first |
+| Webhook forwarding works | ✅ | Events arrive at `/api/v1/webhooks/stripe` |
+| Signature verification passes (valid) | ✅ | HMAC-SHA256 with `whsec_*` secret |
+| Signature verification rejects (invalid) | ✅ | Returns 401 for bad signatures |
+| `payment_intent.succeeded` confirms order | ✅ | Order → paid, tickets activated |
+| `payment_intent.payment_failed` fails order | ✅ | Order → failed, stock released |
+| Idempotent replay | ✅ | Duplicate events return `:already_paid` |
+| Oban retry on transient failure | ✅ | Exponential backoff up to 15 attempts |
+| Mock mode disabled with real keys | ✅ | `mock_mode?()` returns `false` |
+
+---
+
+## 13. Known Limitations
+
+| Limitation | Impact | Workaround |
+|------------|--------|------------|
+| No Stripe Connect (multi-party payments) | Cannot split payments between ZENY and event organizers | Future: implement Connect with destination charges |
+| No subscription billing | Only one-time ticket purchases supported | Not needed for current scope |
+| No refund automation | Refunds must be issued manually via Stripe Dashboard | Future: add refund mutation for COMPANY_ADMIN |
+| Webhook replay window | Stripe retries for up to 72 hours; no deduplication beyond `order_id` check | Idempotent design handles replays safely |
+| No Apple Pay / Google Pay in mock mode | Payment Sheet requires real Stripe SDK connection | Use test cards in Stripe Elements instead |
+| 15-minute reservation timeout not yet implemented | Orders can stay "pending" indefinitely if webhook never arrives | Future: Oban cron job to expire stale orders |
+| Single currency per PaymentIntent | Cannot mix EUR and USD in one order | All ZENY events use EUR |
+| No webhook event log UI | Must check API logs or Stripe Dashboard for delivery status | Future: admin panel webhook log viewer |
+
+---
+
+## 14. Going Live
 
 1. Complete Stripe account activation (business verification, bank account)
 2. Switch to live API keys (`sk_live_*`, `pk_live_*`)
