@@ -146,7 +146,39 @@ defmodule Zeny.Tickets do
     tickets = create_ticket_records(tickets_attrs, order, user, event_id, total_amount)
     order = maybe_mark_free_order_paid(order, total_amount)
     if total_amount == 0, do: schedule_confirmation_email(order.id)
-    %{order | tickets: tickets}
+    order_with_intent = maybe_create_payment_intent(order, total_amount, currency)
+    %{order_with_intent | tickets: tickets}
+  end
+
+  defp maybe_create_payment_intent(order, 0, _currency), do: order
+
+  defp maybe_create_payment_intent(order, amount, currency) do
+    case Zeny.Payments.Stripe.create_payment_intent(amount, currency, %{
+           order_id: order.id,
+           event_id: order.event_id
+         }) do
+      {:ok, %{payment_intent_id: intent_id, client_secret: secret}} ->
+        # Persist the intent id so we can correlate webhook events back to the order.
+        {:ok, persisted} =
+          order
+          |> Order.payment_changeset(%{
+            status: "pending",
+            payment_id: intent_id,
+            payment_provider: "stripe"
+          })
+          |> Repo.update()
+
+        # Attach the client_secret to the in-memory struct only.
+        Map.put(persisted, :client_secret, secret)
+
+      {:error, reason} ->
+        Logger.warning(
+          "Stripe PaymentIntent creation failed for order #{order.id}: #{inspect(reason)}. " <>
+            "Order remains in pending state without a client_secret."
+        )
+
+        order
+    end
   end
 
   defp fetch_published_event(event_id) do

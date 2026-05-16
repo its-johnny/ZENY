@@ -66,6 +66,12 @@ defmodule ZenyWeb.Schema.Types.TicketTypes do
     field :validated_at, :datetime
     field :validated_by, :string
     field :ticket_type, :ticket_type
+    field :event, :event do
+      resolve fn ticket, _, _ ->
+        ticket = Zeny.Repo.preload(ticket, ticket_type: :event)
+        {:ok, ticket.ticket_type && ticket.ticket_type.event}
+      end
+    end
     field :user_id, non_null(:id)
     field :order_id, :id
     field :inserted_at, non_null(:datetime)
@@ -82,9 +88,17 @@ defmodule ZenyWeb.Schema.Types.TicketTypes do
     end
     field :payment_provider, :string
     field :payment_id, :string
+    field :client_secret, :string,
+      description: "Stripe PaymentIntent client_secret. Only present immediately after purchase."
     field :expires_at, :datetime
     field :tickets, list_of(non_null(:ticket_item))
     field :event_id, non_null(:id)
+    field :event, :event do
+      resolve fn order, _, _ ->
+        order = Zeny.Repo.preload(order, :event)
+        {:ok, order.event}
+      end
+    end
     field :user_id, non_null(:id)
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)

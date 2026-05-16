@@ -16,10 +16,21 @@ defmodule Zeny.Payments.Stripe do
   Creates a Stripe PaymentIntent for an order.
 
   Returns `{:ok, %{client_secret: ..., payment_intent_id: ...}}` on success.
+
+  In test mode (`STRIPE_SECRET_KEY` unset or a placeholder), returns a
+  deterministic fake intent so unit tests don't require network access.
   """
   @spec create_payment_intent(integer(), String.t(), map()) ::
           {:ok, map()} | {:error, term()}
   def create_payment_intent(amount, currency, metadata \\ %{}) do
+    if test_mode?() do
+      fake_payment_intent(amount, currency, metadata)
+    else
+      do_create_payment_intent(amount, currency, metadata)
+    end
+  end
+
+  defp do_create_payment_intent(amount, currency, metadata) do
     body =
       URI.encode_query(%{
         "amount" => amount,
@@ -41,6 +52,17 @@ defmodule Zeny.Payments.Stripe do
         Logger.error("Stripe API request failed: #{inspect(reason)}")
         {:error, :stripe_unavailable}
     end
+  end
+
+  defp test_mode? do
+    secret = secret_key()
+    secret == "sk_test_placeholder" or secret == "" or is_nil(secret)
+  end
+
+  defp fake_payment_intent(_amount, _currency, _metadata) do
+    intent_id = "pi_test_" <> (:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower))
+    secret = intent_id <> "_secret_" <> (:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower))
+    {:ok, %{payment_intent_id: intent_id, client_secret: secret}}
   end
 
   @doc """

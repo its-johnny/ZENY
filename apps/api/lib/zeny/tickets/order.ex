@@ -27,6 +27,10 @@ defmodule Zeny.Tickets.Order do
     field :metadata, :map, default: %{}
     field :expires_at, :utc_datetime
 
+    # Non-persisted: returned to the client immediately after purchase so the
+    # browser/app can mount Stripe Elements. Never read back from the DB.
+    field :client_secret, :string, virtual: true
+
     belongs_to :user, Zeny.Accounts.User
     belongs_to :event, Zeny.Events.Event
     has_many :tickets, Zeny.Tickets.Ticket
