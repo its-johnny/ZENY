@@ -38,9 +38,10 @@
       "expo-secure-store",
       "expo-sqlite",
       [
-        "expo-camera",
+        "react-native-vision-camera",
         {
-          "cameraPermission": "ZENY Manager needs camera access to scan ticket QR codes at event entrances."
+          "cameraPermissionText": "ZENY Manager needs camera access to scan ticket QR codes at event entrances.",
+          "enableCodeScanner": true
         }
       ]
     ],

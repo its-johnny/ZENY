@@ -1,16 +1,20 @@
 /**
  * Scanner camera screen.
  *
+ * ⚠️  REQUIRES EAS DEV CLIENT BUILD — this screen uses react-native-vision-camera
+ * which includes native modules not available in Expo Go. Run:
+ *   npx eas build --profile development --platform [ios|android]
+ *
  * Implements SCANNER_BEHAVIOUR.md §4 and §5 — opens the camera viewfinder,
  * decodes QR codes, validates online or offline depending on connectivity,
  * and shows the high-contrast result overlay (VALID / ALREADY_USED /
  * INVALID / OFFLINE_VALID / NOT_IN_CACHE).
  *
- * Uses expo-camera's built-in barcode detector for portability across Expo
- * Go and dev clients. For ultra-low-light venues a future task can swap
- * this for react-native-vision-camera + the system code scanner.
+ * Uses react-native-vision-camera with the built-in codeScanner prop for
+ * barcode detection. This provides better low-light performance than
+ * expo-camera and supports auto-torch for dark venues.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,7 +23,12 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import {
+  Camera,
+  useCameraDevice,
+  useCameraPermission,
+  useCodeScanner,
+} from 'react-native-vision-camera';
 import * as Haptics from 'expo-haptics';
 import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,8 +40,10 @@ const RESCAN_DEBOUNCE_MS = 1500;
 
 export default function ScanScreen() {
   const { t } = useTranslation();
-  const [permission, requestPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
+  const { hasPermission, requestPermission } = useCameraPermission();
+  const device = useCameraDevice('back');
+  const [torch, setTorch] = useState<'off' | 'on'>('off');
+  const [isActive, setIsActive] = useState(true);
 
   const meta = useScanner((s) => s.meta);
   const cache = useScanner((s) => s.cache);
@@ -49,12 +60,12 @@ export default function ScanScreen() {
 
   const lastScannedRef = useRef<{ value: string; at: number }>({ value: '', at: 0 });
 
-  // Permissions
+  // Request permissions on mount
   useEffect(() => {
-    if (permission && !permission.granted && permission.canAskAgain) {
+    if (!hasPermission) {
       void requestPermission();
     }
-  }, [permission, requestPermission]);
+  }, [hasPermission, requestPermission]);
 
   // Connectivity tracking
   useEffect(() => {
@@ -68,6 +79,11 @@ export default function ScanScreen() {
     void refreshSyncCount();
     return () => unsubscribe();
   }, [refreshSyncCount, setConnectivity]);
+
+  // Pause camera when showing result overlay
+  useEffect(() => {
+    setIsActive(lastResult.kind === 'idle');
+  }, [lastResult.kind]);
 
   // Auto-dismiss successful scan overlays so the staff can keep moving.
   useEffect(() => {
@@ -85,35 +101,44 @@ export default function ScanScreen() {
     }
   }, [meta]);
 
-  const onBarcodeScanned = ({ data }: { data: string }) => {
-    const now = Date.now();
-    const last = lastScannedRef.current;
-    if (last.value === data && now - last.at < RESCAN_DEBOUNCE_MS) return;
-    lastScannedRef.current = { value: data, at: now };
-    void handleScan(data);
-  };
-
-  const handleScan = async (data: string) => {
+  const handleScan = useCallback(async (data: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const result = await scan(data);
     void Haptics.notificationAsync(mapHaptic(result));
-  };
+  }, [scan]);
 
-  if (!permission) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#fff" size="large" />
-      </View>
-    );
-  }
+  // Built-in code scanner — no frame processor or worklets needed
+  const codeScanner = useCodeScanner({
+    codeTypes: ['qr'],
+    onCodeScanned: (codes) => {
+      if (codes.length === 0) return;
+      const data = codes[0].value;
+      if (!data) return;
 
-  if (!permission.granted) {
+      const now = Date.now();
+      const last = lastScannedRef.current;
+      if (last.value === data && now - last.at < RESCAN_DEBOUNCE_MS) return;
+      lastScannedRef.current = { value: data, at: now };
+      void handleScan(data);
+    },
+  });
+
+  if (!hasPermission) {
     return (
       <View style={styles.center}>
         <Text style={styles.permissionText}>{t('scanner.cameraPermission')}</Text>
         <Pressable style={styles.button} onPress={requestPermission}>
           <Text style={styles.buttonText}>{t('scanner.grantPermission')}</Text>
         </Pressable>
+      </View>
+    );
+  }
+
+  if (!device) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color="#fff" size="large" />
+        <Text style={styles.permissionText}>{t('scanner.noCamera', { defaultValue: 'No camera device found' })}</Text>
       </View>
     );
   }
@@ -130,12 +155,13 @@ export default function ScanScreen() {
 
   return (
     <View style={styles.container}>
-      <CameraView
+      <Camera
         style={StyleSheet.absoluteFill}
-        facing="back"
-        enableTorch={torch}
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={lastResult.kind === 'idle' ? onBarcodeScanned : undefined}
+        device={device}
+        isActive={isActive}
+        codeScanner={codeScanner}
+        torch={torch}
+        enableZoomGesture
       />
 
       {/* ─── Header ─── */}
@@ -153,12 +179,16 @@ export default function ScanScreen() {
           </Text>
         </View>
         <Pressable
-          style={styles.iconBtn}
-          onPress={() => setTorch((t) => !t)}
+          style={[styles.iconBtn, torch === 'on' && styles.iconBtnActive]}
+          onPress={() => setTorch((prev) => (prev === 'off' ? 'on' : 'off'))}
           accessibilityRole="button"
           accessibilityLabel={t('scanner.torchToggle')}
         >
-          <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color="#fff" />
+          <Ionicons
+            name={torch === 'on' ? 'flashlight' : 'flashlight-outline'}
+            size={22}
+            color="#fff"
+          />
         </Pressable>
       </View>
 
@@ -195,6 +225,7 @@ export default function ScanScreen() {
     </View>
   );
 }
+
 
 function ResultOverlay({
   result,
@@ -310,6 +341,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  iconBtnActive: {
+    backgroundColor: 'rgba(250,204,21,0.4)',
   },
   reticleWrap: {
     position: 'absolute',
