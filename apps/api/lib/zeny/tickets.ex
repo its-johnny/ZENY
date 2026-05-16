@@ -1,0 +1,735 @@
+defmodule Zeny.Tickets do
+  @moduledoc """
+  Context module for ticket, order, and scanner operations.
+
+  Handles ticket type management, ticket purchases, QR code generation,
+  scanner token management, and scan validation.
+
+  Requirements: 12.1
+  """
+
+  import Ecto.Query
+
+  alias Zeny.Authorization
+  alias Zeny.Events
+  alias Zeny.Repo
+  alias Zeny.Tickets.{Order, ScanLog, ScannerToken, Ticket, TicketType}
+
+  require Logger
+
+  # ===========================================================================
+  # Ticket Types
+  # ===========================================================================
+
+  @doc "Gets a ticket type by ID."
+  @spec get_ticket_type(binary()) :: TicketType.t() | nil
+  def get_ticket_type(id), do: Repo.get(TicketType, id)
+
+  @doc "Lists ticket types for an event."
+  @spec list_ticket_types(binary()) :: [TicketType.t()]
+  def list_ticket_types(event_id) do
+    from(tt in TicketType, where: tt.event_id == ^event_id, order_by: [asc: tt.inserted_at])
+    |> Repo.all()
+  end
+
+  @doc """
+  Creates a ticket type for an event.
+
+  The requesting user must have MANAGER role for the event's company.
+  """
+  @spec create_ticket_type(struct(), binary(), map()) ::
+          {:ok, TicketType.t()} | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
+  def create_ticket_type(user, event_id, attrs) do
+    with {:ok, event} <- fetch_event(event_id),
+         :ok <- authorize_manager(user, event.company_id) do
+      %TicketType{}
+      |> TicketType.creation_changeset(Map.put(attrs, :event_id, event_id))
+      |> Repo.insert()
+    end
+  end
+
+  @doc """
+  Updates a ticket type.
+
+  The requesting user must have MANAGER role for the event's company.
+  """
+  @spec update_ticket_type(struct(), binary(), map()) ::
+          {:ok, TicketType.t()} | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
+  def update_ticket_type(user, ticket_type_id, attrs) do
+    with {:ok, ticket_type} <- fetch_ticket_type_with_event(ticket_type_id),
+         :ok <- authorize_manager(user, ticket_type.event.company_id) do
+      ticket_type
+      |> TicketType.update_changeset(attrs)
+      |> Repo.update()
+    end
+  end
+
+  @doc """
+  Deletes a ticket type.
+
+  Only allowed if no tickets have been sold for this type.
+  """
+  @spec delete_ticket_type(struct(), binary()) ::
+          {:ok, TicketType.t()} | {:error, :not_found | :unauthorized | :has_tickets}
+  def delete_ticket_type(user, ticket_type_id) do
+    with {:ok, ticket_type} <- fetch_ticket_type_with_event(ticket_type_id),
+         :ok <- authorize_manager(user, ticket_type.event.company_id),
+         :ok <- ensure_no_sold_tickets(ticket_type) do
+      Repo.delete(ticket_type)
+    end
+  end
+
+  # ===========================================================================
+  # Orders
+  # ===========================================================================
+
+  @doc "Gets an order by ID."
+  @spec get_order(binary()) :: Order.t() | nil
+  def get_order(id), do: Repo.get(Order, id)
+
+  @doc "Lists orders for a user."
+  @spec list_user_orders(binary(), keyword()) :: [Order.t()]
+  def list_user_orders(user_id, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 50)
+    offset = Keyword.get(opts, :offset, 0)
+
+    from(o in Order,
+      where: o.user_id == ^user_id,
+      order_by: [desc: o.inserted_at],
+      limit: ^limit,
+      offset: ^offset
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Creates a purchase order with ticket reservation.
+
+  Atomically decrements available quantity and creates pending tickets.
+  Tickets are reserved for 15 minutes (order expires_at).
+
+  Returns `{:ok, order}` with preloaded tickets, or error.
+  """
+  @spec purchase_tickets(struct(), binary(), [{binary(), pos_integer()}]) ::
+          {:ok, Order.t()} | {:error, atom() | Ecto.Changeset.t()}
+  def purchase_tickets(user, event_id, items) do
+    Repo.transaction(fn ->
+      event = Events.get_event(event_id) || Repo.rollback(:event_not_found)
+
+      if event.visibility != "published", do: Repo.rollback(:event_not_published)
+
+      {total_amount, currency, tickets_attrs} = prepare_order_items(items, event_id)
+      order = create_order_record(user, event_id, total_amount, currency)
+      tickets = create_ticket_records(tickets_attrs, order, user, event_id, total_amount)
+      order = maybe_mark_free_order_paid(order, total_amount)
+      %{order | tickets: tickets}
+    end)
+  end
+
+  defp create_order_record(user, event_id, total_amount, currency) do
+    order_attrs = %{
+      user_id: user.id,
+      event_id: event_id,
+      total_amount: total_amount,
+      currency: currency,
+      payment_provider: if(total_amount == 0, do: "free", else: nil),
+      expires_at: DateTime.utc_now() |> DateTime.add(15 * 60, :second) |> DateTime.truncate(:second)
+    }
+
+    %Order{}
+    |> Order.creation_changeset(order_attrs)
+    |> Repo.insert!()
+  end
+
+  defp create_ticket_records(tickets_attrs, order, user, event_id, total_amount) do
+    Enum.map(tickets_attrs, fn ticket_attrs ->
+      %Ticket{}
+      |> Ticket.creation_changeset(Map.merge(ticket_attrs, %{
+        order_id: order.id,
+        user_id: user.id,
+        status: if(total_amount == 0, do: "active", else: "pending"),
+        qr_code_hash: generate_qr_hash(ticket_attrs.ticket_type_id, event_id),
+        totp_secret_encrypted: generate_totp_secret()
+      }))
+      |> Repo.insert!()
+    end)
+  end
+
+  defp maybe_mark_free_order_paid(order, 0) do
+    order |> Order.status_changeset("paid") |> Repo.update!()
+  end
+
+  defp maybe_mark_free_order_paid(order, _amount), do: order
+
+  @doc """
+  Confirms payment for an order (called by webhook or after Stripe confirmation).
+
+  Activates all pending tickets in the order.
+  """
+  @spec confirm_payment(binary(), map()) ::
+          {:ok, Order.t()} | {:error, :not_found | :already_paid | Ecto.Changeset.t()}
+  def confirm_payment(order_id, payment_attrs) do
+    case get_order(order_id) do
+      nil ->
+        {:error, :not_found}
+
+      %{status: "paid"} ->
+        {:error, :already_paid}
+
+      order ->
+        Repo.transaction(fn ->
+          updated_order =
+            order
+            |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "paid"}))
+            |> Repo.update!()
+
+          # Activate all pending tickets
+          from(t in Ticket, where: t.order_id == ^order.id and t.status == "pending")
+          |> Repo.update_all(set: [status: "active", updated_at: DateTime.utc_now() |> DateTime.truncate(:second)])
+
+          updated_order
+        end)
+    end
+  end
+
+  # ===========================================================================
+  # Tickets
+  # ===========================================================================
+
+  @doc "Gets a ticket by ID."
+  @spec get_ticket(binary()) :: Ticket.t() | nil
+  def get_ticket(id), do: Repo.get(Ticket, id)
+
+  @doc "Lists tickets for a user."
+  @spec list_user_tickets(binary(), keyword()) :: [Ticket.t()]
+  def list_user_tickets(user_id, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 50)
+    offset = Keyword.get(opts, :offset, 0)
+
+    from(t in Ticket,
+      where: t.user_id == ^user_id,
+      join: tt in assoc(t, :ticket_type),
+      preload: [ticket_type: tt],
+      order_by: [desc: t.inserted_at],
+      limit: ^limit,
+      offset: ^offset
+    )
+    |> Repo.all()
+  end
+
+  @doc "Lists tickets for an event (for scanner hash cache generation)."
+  @spec list_event_tickets(binary(), keyword()) :: [Ticket.t()]
+  def list_event_tickets(event_id, opts \\ []) do
+    status = Keyword.get(opts, :status, "active")
+
+    from(t in Ticket,
+      join: tt in assoc(t, :ticket_type),
+      where: tt.event_id == ^event_id and t.status == ^status,
+      preload: [ticket_type: tt, user: []]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Validates a ticket (marks as used).
+
+  Used by online scanner verification.
+  """
+  @spec validate_ticket(binary(), binary()) ::
+          {:ok, Ticket.t()} | {:error, :not_found | :already_used | :invalid_status}
+  def validate_ticket(ticket_id, validated_by) do
+    case get_ticket(ticket_id) do
+      nil ->
+        {:error, :not_found}
+
+      %{status: "used"} ->
+        {:error, :already_used}
+
+      %{status: "active"} = ticket ->
+        ticket
+        |> Ticket.validate_changeset(%{
+          status: "used",
+          validated_at: DateTime.utc_now() |> DateTime.truncate(:second),
+          validated_by: validated_by
+        })
+        |> Repo.update()
+
+      _ticket ->
+        {:error, :invalid_status}
+    end
+  end
+
+  @doc "Cancels a ticket."
+  @spec cancel_ticket(struct(), binary()) ::
+          {:ok, Ticket.t()} | {:error, :not_found | :unauthorized | :already_used}
+  def cancel_ticket(user, ticket_id) do
+    case get_ticket(ticket_id) do
+      nil ->
+        {:error, :not_found}
+
+      %{user_id: uid} = ticket when uid == user.id ->
+        do_cancel_ticket(ticket)
+
+      _ticket ->
+        {:error, :unauthorized}
+    end
+  end
+
+  defp do_cancel_ticket(%{status: "used"}), do: {:error, :already_used}
+  defp do_cancel_ticket(%{status: "cancelled"} = ticket), do: {:ok, ticket}
+
+  defp do_cancel_ticket(ticket) do
+    case ticket |> Ticket.status_changeset("cancelled") |> Repo.update() do
+      {:ok, updated_ticket} ->
+        broadcast_ticket_invalidation(updated_ticket)
+        {:ok, updated_ticket}
+
+      error ->
+        error
+    end
+  end
+
+  defp broadcast_ticket_invalidation(ticket) do
+    ticket_with_type = Repo.preload(ticket, :ticket_type)
+    event_id = ticket_with_type.ticket_type.event_id
+    hash = compute_ticket_hash(ticket.id, event_id)
+    ZenyWeb.ScannerChannel.broadcast_ticket_invalidated(event_id, hash)
+  end
+
+  # ===========================================================================
+  # Scanner Tokens
+  # ===========================================================================
+
+  @doc "Gets a scanner token by ID."
+  @spec get_scanner_token(binary()) :: ScannerToken.t() | nil
+  def get_scanner_token(id), do: Repo.get(ScannerToken, id)
+
+  @doc "Lists scanner tokens for an event."
+  @spec list_scanner_tokens(binary()) :: [ScannerToken.t()]
+  def list_scanner_tokens(event_id) do
+    from(st in ScannerToken,
+      where: st.event_id == ^event_id,
+      order_by: [asc: st.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Creates a scanner token for an event.
+
+  The raw token is returned only once — it is stored hashed.
+  """
+  @spec create_scanner_token(struct(), binary(), map()) ::
+          {:ok, ScannerToken.t(), String.t()} | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
+  def create_scanner_token(user, event_id, attrs) do
+    with {:ok, event} <- fetch_event(event_id),
+         :ok <- authorize_manager(user, event.company_id) do
+      raw_token = Map.get(attrs, :token) || generate_scanner_token_value()
+      token_hash = hash_scanner_token(raw_token)
+
+      result =
+        %ScannerToken{}
+        |> ScannerToken.creation_changeset(Map.merge(attrs, %{
+          event_id: event_id,
+          token_hash: token_hash,
+          created_by_id: user.id
+        }))
+        |> Repo.insert()
+
+      case result do
+        {:ok, scanner_token} -> {:ok, scanner_token, raw_token}
+        {:error, changeset} -> {:error, changeset}
+      end
+    end
+  end
+
+  @doc "Revokes a scanner token."
+  @spec revoke_scanner_token(struct(), binary()) ::
+          {:ok, ScannerToken.t()} | {:error, :not_found | :unauthorized}
+  def revoke_scanner_token(user, scanner_token_id) do
+    with {:ok, scanner_token} <- fetch_scanner_token_with_event(scanner_token_id),
+         :ok <- authorize_manager(user, scanner_token.event.company_id) do
+      case scanner_token |> ScannerToken.revoke_changeset() |> Repo.update() do
+        {:ok, revoked_token} ->
+          # Broadcast revocation to connected scanners (< 1 second)
+          ZenyWeb.ScannerChannel.broadcast_token_revoked(
+            scanner_token.event_id,
+            scanner_token_id
+          )
+
+          {:ok, revoked_token}
+
+        error ->
+          error
+      end
+    end
+  end
+
+  @doc """
+  Activates a scanner by verifying the raw token.
+
+  Returns the scanner token record if valid, or an error.
+  """
+  @spec activate_scanner(String.t()) ::
+          {:ok, ScannerToken.t()} | {:error, :invalid | :expired | :revoked}
+  def activate_scanner(raw_token) do
+    token_hash = hash_scanner_token(raw_token)
+    now = DateTime.utc_now()
+
+    case Repo.get_by(ScannerToken, token_hash: token_hash) do
+      nil ->
+        {:error, :invalid}
+
+      %{revoked_at: revoked_at} when not is_nil(revoked_at) ->
+        {:error, :revoked}
+
+      %{valid_until: valid_until} = token ->
+        if DateTime.compare(now, valid_until) == :gt do
+          {:error, :expired}
+        else
+          {:ok, Repo.preload(token, :event)}
+        end
+    end
+  end
+
+  # ===========================================================================
+  # Scan Logs
+  # ===========================================================================
+
+  @doc "Creates a scan log entry."
+  @spec create_scan_log(map()) :: {:ok, ScanLog.t()} | {:error, Ecto.Changeset.t()}
+  def create_scan_log(attrs) do
+    %ScanLog{}
+    |> ScanLog.creation_changeset(attrs)
+    |> Repo.insert()
+  end
+
+  @doc "Lists scan logs for an event."
+  @spec list_scan_logs(binary(), keyword()) :: [ScanLog.t()]
+  def list_scan_logs(event_id, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 100)
+    offset = Keyword.get(opts, :offset, 0)
+
+    from(sl in ScanLog,
+      where: sl.event_id == ^event_id,
+      order_by: [desc: sl.scanned_at],
+      limit: ^limit,
+      offset: ^offset
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Syncs offline scans from a scanner device.
+
+  Processes each scan, detects conflicts (duplicate validations),
+  and returns results per scan.
+  """
+  @spec sync_scans([map()]) :: {:ok, [map()]}
+  def sync_scans(scans) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    results =
+      Enum.map(scans, fn scan ->
+        result = process_offline_scan(scan, now)
+        %{id: scan[:id] || scan["id"], result: result}
+      end)
+
+    {:ok, results}
+  end
+
+  # ===========================================================================
+  # Hash Cache Generation
+  # ===========================================================================
+
+  @doc """
+  Generates the hash cache for a scanner token's event.
+
+  Returns a list of TicketHashEntry maps for all active tickets
+  in the event (optionally filtered by entrance zone).
+  """
+  @spec generate_hash_cache(ScannerToken.t()) :: map()
+  def generate_hash_cache(scanner_token) do
+    scanner_token = Repo.preload(scanner_token, event: [:venue])
+    tickets = list_event_tickets(scanner_token.event_id, status: "active")
+
+    entries =
+      Enum.map(tickets, fn ticket ->
+        ticket = Repo.preload(ticket, [:user, :ticket_type])
+
+        %{
+          hash: compute_ticket_hash(ticket.id, scanner_token.event_id),
+          tierName: ticket.ticket_type.name,
+          holderName: truncate_name(ticket.user),
+          isTransferred: Map.get(ticket.metadata, "transferred", false)
+        }
+      end)
+
+    venue_label =
+      if scanner_token.event.venue do
+        "#{scanner_token.event.venue.name}"
+      else
+        ""
+      end
+
+    %{
+      eventId: scanner_token.event_id,
+      eventName: scanner_token.event.title,
+      venueLabel: venue_label,
+      tokenLabel: scanner_token.label,
+      tokenPrefix: String.slice(scanner_token.label, 0, 3),
+      entranceZone: scanner_token.entrance_zone,
+      entries: entries,
+      generatedAt: DateTime.utc_now() |> DateTime.truncate(:second),
+      validUntil: DateTime.add(scanner_token.valid_until, 3 * 3600, :second),
+      schemaVersion: "1.0"
+    }
+  end
+
+  # ===========================================================================
+  # Online Ticket Verification
+  # ===========================================================================
+
+  @doc """
+  Verifies a ticket scan online.
+
+  Validates the QR payload, checks ticket status, and marks as used.
+  Returns the scan result.
+  """
+  @spec verify_scan(map(), ScannerToken.t()) ::
+          {:ok, :valid, Ticket.t()} | {:ok, :already_used} | {:ok, :invalid}
+  def verify_scan(%{"ticketId" => ticket_id, "eventId" => event_id} = _payload, scanner_token) do
+    case get_ticket(ticket_id) do
+      nil ->
+        log_scan(nil, event_id, scanner_token, "invalid")
+        {:ok, :invalid}
+
+      ticket ->
+        do_verify_ticket(ticket, event_id, scanner_token)
+    end
+  end
+
+  def verify_scan(_payload, _scanner_token), do: {:ok, :invalid}
+
+  defp do_verify_ticket(ticket, event_id, scanner_token) do
+    ticket = Repo.preload(ticket, :ticket_type)
+
+    if ticket.ticket_type.event_id != event_id do
+      log_scan(ticket.id, event_id, scanner_token, "invalid")
+      {:ok, :invalid}
+    else
+      verify_ticket_status(ticket, event_id, scanner_token)
+    end
+  end
+
+  defp verify_ticket_status(%{status: "active"} = ticket, event_id, scanner_token) do
+    case validate_ticket(ticket.id, scanner_token.label) do
+      {:ok, updated_ticket} ->
+        log_scan(ticket.id, event_id, scanner_token, "valid")
+        increment_scanner_count(scanner_token)
+        {:ok, :valid, updated_ticket}
+
+      {:error, _} ->
+        log_scan(ticket.id, event_id, scanner_token, "invalid")
+        {:ok, :invalid}
+    end
+  end
+
+  defp verify_ticket_status(%{status: "used"} = ticket, event_id, scanner_token) do
+    log_scan(ticket.id, event_id, scanner_token, "already_used")
+    {:ok, :already_used}
+  end
+
+  defp verify_ticket_status(ticket, event_id, scanner_token) do
+    log_scan(ticket.id, event_id, scanner_token, "invalid")
+    {:ok, :invalid}
+  end
+
+  # ===========================================================================
+  # Private Helpers — Authorization & Fetching
+  # ===========================================================================
+
+  defp fetch_event(event_id) do
+    case Events.get_event(event_id) do
+      nil -> {:error, :not_found}
+      event -> {:ok, event}
+    end
+  end
+
+  defp authorize_manager(user, company_id) do
+    if Authorization.has_permission?(user, company_id, "MANAGER") do
+      :ok
+    else
+      {:error, :unauthorized}
+    end
+  end
+
+  defp fetch_ticket_type_with_event(ticket_type_id) do
+    case get_ticket_type(ticket_type_id) do
+      nil -> {:error, :not_found}
+      ticket_type -> {:ok, Repo.preload(ticket_type, :event)}
+    end
+  end
+
+  defp ensure_no_sold_tickets(%{sold_count: count}) when count > 0, do: {:error, :has_tickets}
+  defp ensure_no_sold_tickets(_ticket_type), do: :ok
+
+  defp fetch_scanner_token_with_event(scanner_token_id) do
+    case get_scanner_token(scanner_token_id) do
+      nil -> {:error, :not_found}
+      scanner_token -> {:ok, Repo.preload(scanner_token, event: [])}
+    end
+  end
+
+  # ===========================================================================
+  # Private Helpers — Crypto & Utilities
+  # ===========================================================================
+
+  defp prepare_order_items(items, event_id) do
+    {total, currency, ticket_attrs} =
+      Enum.reduce(items, {0, "EUR", []}, fn {ticket_type_id, quantity}, {total, _currency, attrs} ->
+        ticket_type = get_ticket_type(ticket_type_id)
+
+        unless ticket_type do
+          raise "Ticket type #{ticket_type_id} not found"
+        end
+
+        unless ticket_type.event_id == event_id do
+          raise "Ticket type #{ticket_type_id} does not belong to event #{event_id}"
+        end
+
+        available = ticket_type.quantity - ticket_type.sold_count
+
+        unless available >= quantity do
+          raise "Not enough tickets available for #{ticket_type.name}"
+        end
+
+        # Atomically increment sold_count
+        {1, _} =
+          from(tt in TicketType,
+            where: tt.id == ^ticket_type_id and tt.quantity - tt.sold_count >= ^quantity
+          )
+          |> Repo.update_all(inc: [sold_count: quantity])
+
+        new_attrs =
+          for _i <- 1..quantity do
+            %{ticket_type_id: ticket_type_id}
+          end
+
+        {total + ticket_type.price * quantity, ticket_type.currency, attrs ++ new_attrs}
+      end)
+
+    {total, currency, ticket_attrs}
+  end
+
+  defp generate_qr_hash(ticket_type_id, event_id) do
+    data = "#{Ecto.UUID.generate()}:#{ticket_type_id}:#{event_id}"
+    :crypto.hash(:sha256, data) |> Base.encode16(case: :lower)
+  end
+
+  defp generate_totp_secret do
+    :crypto.strong_rand_bytes(20) |> Base.encode32(padding: false)
+  end
+
+  defp generate_scanner_token_value do
+    # Generate a short, human-readable token (6-8 chars, alphanumeric uppercase)
+    :crypto.strong_rand_bytes(4)
+    |> Base.encode32(padding: false)
+    |> String.slice(0, 6)
+    |> String.upcase()
+  end
+
+  defp hash_scanner_token(raw_token) do
+    normalized = raw_token |> String.trim() |> String.upcase()
+    salt = Application.get_env(:zeny, :scanner_token_salt, "zeny_scanner_salt")
+    :crypto.hash(:sha256, normalized <> salt) |> Base.encode16(case: :lower)
+  end
+
+  @doc false
+  def compute_ticket_hash(ticket_id, event_id) do
+    pepper = Application.get_env(:zeny, :scanner_pepper, "zeny_scanner_pepper")
+    :crypto.hash(:sha256, "#{ticket_id}#{event_id}#{pepper}") |> Base.encode16(case: :lower)
+  end
+
+  defp truncate_name(%{username: username}) when is_binary(username) and byte_size(username) > 0 do
+    first = String.first(username) |> String.upcase()
+    "#{first}. #{String.slice(username, 1, 5)}"
+  end
+
+  defp truncate_name(_user), do: "Attendee"
+
+  defp log_scan(ticket_id, event_id, scanner_token, result) do
+    create_scan_log(%{
+      ticket_id: ticket_id,
+      event_id: event_id,
+      scanner_token_id: scanner_token.id,
+      device_id: nil,
+      result: result,
+      method: "qr",
+      scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+    })
+  end
+
+  defp increment_scanner_count(scanner_token) do
+    scanner_token
+    |> ScannerToken.scan_changeset()
+    |> Repo.update()
+  end
+
+  defp process_offline_scan(scan, synced_at) do
+    params = extract_scan_params(scan)
+    ticket = if params.ticket_id, do: get_ticket(params.ticket_id)
+    result = determine_offline_scan_result(ticket, params.device_id)
+
+    create_scan_log(%{
+      ticket_id: params.ticket_id,
+      event_id: params.event_id,
+      scanner_token_id: params.scanner_token_id,
+      device_id: params.device_id,
+      result: result,
+      method: "qr",
+      scanned_at: params.scanned_at || synced_at,
+      synced_at: synced_at,
+      metadata: %{local_result: params.local_result}
+    })
+
+    result
+  end
+
+  defp extract_scan_params(scan) do
+    %{
+      ticket_id: scan[:ticket_id] || scan["ticketId"] || scan["ticket_id"],
+      event_id: scan[:event_id] || scan["eventId"] || scan["event_id"],
+      scanner_token_id: scan[:token_id] || scan["tokenId"] || scan["token_id"],
+      device_id: scan[:device_id] || scan["deviceId"] || scan["device_id"],
+      scanned_at: parse_datetime(scan[:scanned_at] || scan["scannedAt"] || scan["scanned_at"]),
+      local_result: scan[:result] || scan["result"]
+    }
+  end
+
+  defp determine_offline_scan_result(nil, _device_id), do: "not_in_cache"
+  defp determine_offline_scan_result(%{status: "used", validated_by: vb}, device_id) when vb == device_id, do: "valid"
+  defp determine_offline_scan_result(%{status: "used"}, _device_id), do: "conflict"
+
+  defp determine_offline_scan_result(%{status: "active"} = ticket, device_id) do
+    case validate_ticket(ticket.id, device_id || "offline") do
+      {:ok, _} -> "valid"
+      {:error, :already_used} -> "conflict"
+      _ -> "invalid"
+    end
+  end
+
+  defp determine_offline_scan_result(_ticket, _device_id), do: "invalid"
+
+  defp parse_datetime(nil), do: nil
+  defp parse_datetime(%DateTime{} = dt), do: dt
+
+  defp parse_datetime(str) when is_binary(str) do
+    case DateTime.from_iso8601(str) do
+      {:ok, dt, _} -> dt
+      _ -> nil
+    end
+  end
+
+  defp parse_datetime(_), do: nil
+end

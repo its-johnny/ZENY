@@ -117,6 +117,16 @@ defmodule ZenyWeb.Router do
     post "/webhooks/apple-pay", WebhookController, :apple_pay
   end
 
+  # Scanner REST API — uses X-Scanner-Token header, no JWT
+  scope "/api/scanner", ZenyWeb do
+    pipe_through :api
+
+    post "/activate", ScannerController, :activate
+    post "/verify", ScannerController, :verify
+    post "/sync", ScannerController, :sync
+    get "/cache/refresh", ScannerController, :cache_refresh
+  end
+
   # Enable LiveDashboard in development
   if Application.compile_env(:zeny, :dev_routes) do
     import Phoenix.LiveDashboard.Router

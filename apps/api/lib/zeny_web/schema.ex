@@ -12,6 +12,7 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Types.CompanyTypes
   import_types ZenyWeb.Schema.Types.AuditTypes
   import_types ZenyWeb.Schema.Types.EventTypes
+  import_types ZenyWeb.Schema.Types.TicketTypes
   import_types ZenyWeb.Schema.Types.EventConnection
   import_types ZenyWeb.Schema.Types.VenueConnection
   import_types ZenyWeb.Schema.Types.TicketConnection
@@ -21,10 +22,12 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Queries.CompanyQueries
   import_types ZenyWeb.Schema.Queries.AuditQueries
   import_types ZenyWeb.Schema.Queries.EventQueries
+  import_types ZenyWeb.Schema.Queries.TicketQueries
   import_types ZenyWeb.Schema.Mutations.AuthMutations
   import_types ZenyWeb.Schema.Mutations.UserMutations
   import_types ZenyWeb.Schema.Mutations.CompanyMutations
   import_types ZenyWeb.Schema.Mutations.EventMutations
+  import_types ZenyWeb.Schema.Mutations.TicketMutations
 
   alias Zeny.Events
   alias Zeny.Venues
@@ -81,6 +84,7 @@ defmodule ZenyWeb.Schema do
     import_fields :company_queries
     import_fields :audit_queries
     import_fields :event_queries
+    import_fields :ticket_queries
   end
 
   mutation do
@@ -88,6 +92,7 @@ defmodule ZenyWeb.Schema do
     import_fields :user_mutations
     import_fields :company_mutations
     import_fields :event_mutations
+    import_fields :ticket_mutations
   end
 
   # Prepend Locale middleware so resolvers execute with the correct Gettext locale,
