@@ -138,6 +138,57 @@ try {
 Write-Ok "WSL repo path: $WslRepoPath"
 
 # ---------------------------------------------------------------------------
+# WSL2 Port Forwarding (requires Administrator)
+# ---------------------------------------------------------------------------
+Write-Step "Configuring WSL2 port forwarding"
+
+function Test-IsAdmin {
+  $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+  $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+  return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Set-WslPortForwarding {
+  param(
+    [string]$WslIp,
+    [int[]]$Ports = @(4000)
+  )
+
+  foreach ($port in $Ports) {
+    try {
+      # Remove existing rule (ignore errors if none exists)
+      netsh interface portproxy delete v4tov4 listenport=$port listenaddress=127.0.0.1 2>$null | Out-Null
+      # Add new forwarding rule
+      netsh interface portproxy add v4tov4 listenport=$port listenaddress=127.0.0.1 connectport=$port connectaddress=$WslIp 2>$null | Out-Null
+      if ($LASTEXITCODE -eq 0) {
+        Write-Ok "Port forwarding: localhost:$port -> ${WslIp}:$port"
+      } else {
+        Write-Warn "Failed to set port forwarding for port $port"
+      }
+    } catch {
+      Write-Warn "Port forwarding failed for port ${port}: $_"
+    }
+  }
+}
+
+# Detect WSL2 IP address
+$WslIp = $null
+try {
+  $WslIp = (& wsl hostname -I 2>$null).Trim().Split(' ')[0]
+} catch {}
+
+if (-not $WslIp) {
+  Write-Warn "Could not detect WSL2 IP address. Port forwarding skipped."
+} elseif (Test-IsAdmin) {
+  Set-WslPortForwarding -WslIp $WslIp -Ports @(4000)
+} else {
+  Write-Warn "Not running as Administrator — cannot configure port forwarding automatically."
+  Write-Host "  To fix manually, run this in an elevated PowerShell:" -ForegroundColor Yellow
+  Write-Host "    netsh interface portproxy add v4tov4 listenport=4000 listenaddress=127.0.0.1 connectport=4000 connectaddress=$WslIp" -ForegroundColor Gray
+  Write-Host ""
+}
+
+# ---------------------------------------------------------------------------
 # Start Docker Compose services
 # ---------------------------------------------------------------------------
 Write-Step "Starting Docker Compose services"
