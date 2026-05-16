@@ -231,6 +231,7 @@ if config_env() == :prod do
   # ---------------------------------------------------------------------------
   # Fail fast if these are not set. Falling back to dev placeholders in
   # production would make the system silently insecure.
+  # STRIPE_MOCK_MODE=true bypasses real Stripe calls (for staging demos only).
   config :zeny,
     stripe_secret_key:
       System.get_env("STRIPE_SECRET_KEY") ||
@@ -239,6 +240,7 @@ if config_env() == :prod do
       System.get_env("STRIPE_WEBHOOK_SECRET") ||
         raise("environment variable STRIPE_WEBHOOK_SECRET is missing."),
     stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "",
+    stripe_mock_mode: System.get_env("STRIPE_MOCK_MODE") == "true",
     scanner_token_salt:
       System.get_env("SCANNER_TOKEN_SALT") ||
         raise("environment variable SCANNER_TOKEN_SALT is missing."),

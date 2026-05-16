@@ -63,6 +63,8 @@ config :zeny, Oban,
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
     {Oban.Plugins.Cron,
      crontab: [
+       # Every 5 minutes: expire pending orders older than 15 minutes and release stock
+       {"*/5 * * * *", Zeny.Workers.OrderExpirationWorker},
        # Daily at 2 AM: clean up expired password reset tokens and phone verification codes
        {"0 2 * * *", Zeny.Workers.TokenCleanupWorker},
        # Daily at 3 AM: clean up inactive sessions and enforce session limits
@@ -117,7 +119,8 @@ config :zeny, :meilisearch,
 config :zeny,
   stripe_secret_key: System.get_env("STRIPE_SECRET_KEY") || "sk_test_placeholder",
   stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET") || "whsec_placeholder",
-  stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "pk_test_placeholder"
+  stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "pk_test_placeholder",
+  stripe_mock_mode: System.get_env("STRIPE_MOCK_MODE") == "true"
 
 # Configure scanner crypto (See SCANNER_BEHAVIOUR.md §3, §10)
 config :zeny,

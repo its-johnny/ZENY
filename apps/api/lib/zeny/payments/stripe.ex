@@ -5,6 +5,17 @@ defmodule Zeny.Payments.Stripe do
   Creates PaymentIntents for orders and handles webhook confirmations.
   Uses Stripe API directly via Finch HTTP client (no stripe-elixir dependency).
 
+  ## Mock Mode
+
+  When running without real Stripe credentials (keys are placeholders, empty,
+  or `STRIPE_MOCK_MODE=true`), all operations return deterministic fake
+  responses. This allows the full purchase flow to work in demos and tests
+  without a Stripe account.
+
+  Mock mode is active when ANY of these conditions is true:
+  - `STRIPE_SECRET_KEY` is unset, empty, or `"sk_test_placeholder"`
+  - `STRIPE_MOCK_MODE` environment variable is `"true"`
+
   Requirements: 19.7
   """
 
@@ -17,17 +28,33 @@ defmodule Zeny.Payments.Stripe do
 
   Returns `{:ok, %{client_secret: ..., payment_intent_id: ...}}` on success.
 
-  In test mode (`STRIPE_SECRET_KEY` unset or a placeholder), returns a
-  deterministic fake intent so unit tests don't require network access.
+  In mock mode, returns a deterministic fake intent so the purchase flow
+  works end-to-end without network access or a real Stripe account.
   """
   @spec create_payment_intent(integer(), String.t(), map()) ::
           {:ok, map()} | {:error, term()}
   def create_payment_intent(amount, currency, metadata \\ %{}) do
-    if test_mode?() do
+    if mock_mode?() do
+      Logger.info("[Stripe Mock] Creating fake PaymentIntent: #{amount} #{currency}")
       fake_payment_intent(amount, currency, metadata)
     else
       do_create_payment_intent(amount, currency, metadata)
     end
+  end
+
+  @doc """
+  Returns true when Stripe is running in mock mode (no real API calls).
+  Useful for frontends to show a "demo mode" badge.
+  """
+  @spec mock_mode?() :: boolean()
+  def mock_mode? do
+    force_mock = Application.get_env(:zeny, :stripe_mock_mode, false)
+    secret = secret_key()
+
+    force_mock == true or
+      secret == "sk_test_placeholder" or
+      secret == "" or
+      is_nil(secret)
   end
 
   defp do_create_payment_intent(amount, currency, metadata) do
@@ -54,34 +81,63 @@ defmodule Zeny.Payments.Stripe do
     end
   end
 
-  defp test_mode? do
-    secret = secret_key()
-    secret == "sk_test_placeholder" or secret == "" or is_nil(secret)
-  end
+  defp fake_payment_intent(amount, _currency, metadata) do
+    # Generate deterministic-looking IDs for demo consistency
+    order_id = Map.get(metadata, :order_id, "unknown")
+    hash = :crypto.hash(:sha256, "#{order_id}:#{amount}") |> Base.encode16(case: :lower) |> binary_part(0, 16)
+    intent_id = "pi_mock_#{hash}"
+    secret = "#{intent_id}_secret_#{hash}"
 
-  defp fake_payment_intent(_amount, _currency, _metadata) do
-    intent_id = "pi_test_" <> (:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower))
-    secret = intent_id <> "_secret_" <> (:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower))
     {:ok, %{payment_intent_id: intent_id, client_secret: secret}}
   end
 
   @doc """
   Retrieves a PaymentIntent by ID.
+
+  In mock mode, returns a fake "succeeded" PaymentIntent.
   """
   @spec get_payment_intent(String.t()) :: {:ok, map()} | {:error, term()}
   def get_payment_intent(payment_intent_id) do
-    case get("/payment_intents/#{payment_intent_id}") do
-      {:ok, %{"id" => _} = intent} -> {:ok, intent}
-      {:ok, %{"error" => error}} -> {:error, error}
-      {:error, reason} -> {:error, reason}
+    if mock_mode?() do
+      Logger.info("[Stripe Mock] Retrieving fake PaymentIntent: #{payment_intent_id}")
+      {:ok, %{
+        "id" => payment_intent_id,
+        "status" => "succeeded",
+        "amount" => 0,
+        "currency" => "eur",
+        "metadata" => %{}
+      }}
+    else
+      case get("/payment_intents/#{payment_intent_id}") do
+        {:ok, %{"id" => _} = intent} -> {:ok, intent}
+        {:ok, %{"error" => error}} -> {:error, error}
+        {:error, reason} -> {:error, reason}
+      end
     end
   end
 
   @doc """
   Verifies a Stripe webhook signature.
+
+  In mock mode, accepts any payload without signature verification.
   """
   @spec verify_webhook_signature(String.t(), String.t()) :: {:ok, map()} | {:error, :invalid_signature}
   def verify_webhook_signature(payload, signature_header) do
+    if mock_mode?() do
+      case Jason.decode(payload) do
+        {:ok, event} ->
+          Logger.info("[Stripe Mock] Accepting webhook without signature verification")
+          {:ok, event}
+
+        _ ->
+          {:error, :invalid_signature}
+      end
+    else
+      do_verify_webhook_signature(payload, signature_header)
+    end
+  end
+
+  defp do_verify_webhook_signature(payload, signature_header) do
     secret = webhook_secret()
 
     with {:ok, timestamp, signatures} <- parse_signature(signature_header),
