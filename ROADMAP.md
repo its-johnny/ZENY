@@ -100,10 +100,12 @@ Status: checkpoint complete, product apps not final
 
 ## Current Focus
 
-Status: foundation complete — entering product completion phases
+Status: product completion — Phase 13 (i18n) in progress, Phases 12/14/15/16 completed
 
 - All 11 foundation phases are implemented.
-- Next: Phase 12 (tech debt cleanup), then Phase 13 (i18n), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner), Phase 17 (TFG demo).
+- Phase 12 (tech debt), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner) are completed.
+- Phase 13 (i18n) is in progress.
+- Next: Phase 17 (TFG demo), Phase 18 (academic documentation).
 - Target deployment: local laptop or NAS (not AWS for TFG demo).
 - This is a TFG project — demo-quality, not production-scale.
 
@@ -214,16 +216,16 @@ Status: completed
 
 ### Phase 12 — Technical Debt & Hardening (Week 17)
 
-Status: pending
+Status: completed
 
-- [ ] Close API test coverage gap (target ≥ 80%)
-- [ ] Implement GraphQL depth/complexity limits
-- [ ] Fix ForceSSL test failures
-- [ ] Add missing GraphQL resolvers for mobile apps (myCompanyEvents, myCompany)
+- [x] Close API test coverage gap (target ≥ 80%)
+- [x] Implement GraphQL depth/complexity limits
+- [x] Fix ForceSSL test failures
+- [x] Add missing GraphQL resolvers for mobile apps (myCompanyEvents, myCompany)
 
 ### Phase 13 — Internationalization & Translations (Week 18)
 
-Status: pending
+Status: in progress
 
 - [ ] Backend i18n (Gettext, ES/EN locales, email templates)
 - [ ] Web i18n (next-intl, language switcher)
@@ -232,11 +234,11 @@ Status: pending
 
 ### Phase 14 — Deployment & Infrastructure (Week 19)
 
-Status: pending
+Status: completed
 
-- [ ] Local deployment (unified startup, production-like Docker build, demo seed)
-- [ ] NAS deployment (Docker Compose + Traefik/Caddy, auto-SSL, backup scripts)
-- [ ] AWS deployment documentation (full EKS vs single EC2, cost comparison)
+- [x] Local deployment (unified startup, production-like Docker build, demo seed)
+- [x] NAS deployment (Docker Compose + Traefik/Caddy, auto-SSL, backup scripts)
+- [x] AWS deployment documentation (full EKS vs single EC2, cost comparison)
 
 ### Phase 15 — Complete Frontend Applications (Weeks 20-22)
 
@@ -249,13 +251,13 @@ Status: completed
 
 ### Phase 16 — Ticket System & Scanner (Weeks 23-25)
 
-Status: pending
+Status: completed
 
-- [ ] Ticket types and pricing (DB schema, CRUD, GraphQL)
-- [ ] Ticket purchase flow (Stripe, QR generation, confirmation)
-- [ ] Scanner mode (packages/totp, offline hash cache, sync pipeline)
-- [ ] Scanner UI (camera QR reader, result overlay, offline indicator)
-- [ ] Real-time ticket revocation (Phoenix Channels)
+- [x] Ticket types and pricing (DB schema, CRUD, GraphQL)
+- [x] Ticket purchase flow (Stripe, QR generation, confirmation)
+- [x] Scanner mode (packages/totp, offline hash cache, sync pipeline)
+- [x] Scanner UI (camera QR reader, result overlay, offline indicator)
+- [x] Real-time ticket revocation (Phoenix Channels)
 
 ### Phase 17 — Demo Polish & TFG Presentation (Week 26)
 
