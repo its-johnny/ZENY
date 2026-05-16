@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@zeny/ui';
+import { fromRelayId } from '@/lib/utils/relay-id';
 
 interface EventCardProps {
   id: string;
@@ -39,7 +40,7 @@ export function EventCard({
 
   return (
     <Link
-      href={`/events/${id}`}
+      href={`/events/${fromRelayId(id)}`}
       className="block hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg"
       /* Descriptive label for screen readers (43.2) */
       aria-label={`${title} by ${companyName}, ${dateRange}${venueText ? `, at ${venueText}` : ''}`}

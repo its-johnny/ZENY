@@ -85,6 +85,11 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
 
+    # Alias for frontend compatibility (Ecto uses inserted_at, clients expect createdAt)
+    field :created_at, non_null(:datetime) do
+      resolve fn event, _, _ -> {:ok, event.inserted_at} end
+    end
+
     # Nested relations — loaded lazily via Repo.preload when requested.
     @desc "The company that owns this event"
     field :company, non_null(:company) do
