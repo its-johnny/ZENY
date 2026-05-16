@@ -15,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useForm, Controller } from 'react-hook-form';
@@ -240,6 +240,17 @@ export default function EventDetailScreen() {
             </Text>
           </Pressable>
         )}
+
+        <Text style={styles.sectionTitle}>{t('company.team')}</Text>
+
+        <Pressable
+          style={[styles.btn, styles.teamBtn]}
+          onPress={() => router.push(`/event/${id}/scanner-tokens`)}
+          accessibilityRole="button"
+          accessibilityLabel={t('scannerTokens.title')}
+        >
+          <Text style={styles.teamBtnText}>🔑 {t('scannerTokens.title')}</Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -287,4 +298,6 @@ const styles = StyleSheet.create({
   publishBtnText: { color: '#10b981', fontWeight: '700', fontSize: 15 },
   archiveBtn: { backgroundColor: '#9ca3af22', borderWidth: 1, borderColor: '#9ca3af' },
   archiveBtnText: { color: '#6b7280', fontWeight: '700', fontSize: 15 },
+  teamBtn: { backgroundColor: '#6366f110', borderWidth: 1, borderColor: '#6366f1' },
+  teamBtnText: { color: '#6366f1', fontWeight: '700', fontSize: 15 },
 });

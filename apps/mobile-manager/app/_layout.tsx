@@ -37,7 +37,7 @@ function RootLayoutNav() {
       <Stack.Screen name="auth" />
       <Stack.Screen
         name="event/[id]"
-        options={{ headerShown: true, title: t('events.details') }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="event/create"
