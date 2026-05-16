@@ -13,7 +13,8 @@ import {
   PURCHASE_TICKETS_MUTATION,
 } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, LogIn } from 'lucide-react';
+import { useAuthStore } from '@/lib/auth/token-store';
 import { CheckoutForm } from './checkout-form';
 
 interface TicketType {
@@ -64,6 +65,8 @@ interface PurchaseFlowProps {
 export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
   const t = useTranslations('purchase');
   const router = useRouter();
+  const { accessToken } = useAuthStore();
+  const isAuthenticated = !!accessToken;
 
   const [step, setStep] = useState<'select' | 'pay'>('select');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -266,15 +269,34 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
       )}
 
       <div className="sticky bottom-0 -mx-4 sm:-mx-6 border-t border-border bg-background px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm text-foreground-secondary">
-            {t('total', { count: totalQty })}
-          </p>
-          <p className="text-2xl font-bold">{formatPrice(totalCents, currency)}</p>
-        </div>
-        <Button size="lg" onClick={onCheckout} disabled={totalQty === 0 || submitting}>
-          {submitting ? t('processing') : t('continueToPayment')}
-        </Button>
+        {!isAuthenticated ? (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full">
+            <div className="flex items-center gap-2 text-foreground-secondary">
+              <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <p className="text-sm">{t('loginRequired')}</p>
+            </div>
+            <div className="flex gap-2 ml-auto">
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/login?next=/events/${eventId}/purchase`}>{t('loginBtn')}</Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href={`/register?next=/events/${eventId}/purchase`}>{t('registerBtn')}</Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div>
+              <p className="text-sm text-foreground-secondary">
+                {t('total', { count: totalQty })}
+              </p>
+              <p className="text-2xl font-bold">{formatPrice(totalCents, currency)}</p>
+            </div>
+            <Button size="lg" onClick={onCheckout} disabled={totalQty === 0 || submitting}>
+              {submitting ? t('processing') : t('continueToPayment')}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
