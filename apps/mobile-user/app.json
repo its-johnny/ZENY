@@ -36,6 +36,13 @@
         {
           "photosPermission": "Permite a ZENY acceder a tu galería para subir tu foto de perfil."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#7B2FBE"
+        }
       ]
     ],
     "experiments": {
