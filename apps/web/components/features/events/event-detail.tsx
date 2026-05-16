@@ -6,6 +6,7 @@ import { EVENT_QUERY, EVENTS_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
+import { fromRelayId } from '@/lib/utils/relay-id';
 import {
   ArrowLeft,
   Calendar,
@@ -224,7 +225,7 @@ function RelatedEvents({
           }) => (
             <Link
               key={event.id}
-              href={`/events/${event.id}`}
+              href={`/events/${fromRelayId(event.id)}`}
               className="group block rounded-xl border border-border bg-background-card p-4 transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {/* Mini gradient banner */}
@@ -326,7 +327,7 @@ export function EventDetail({ id }: EventDetailProps) {
       {/* ─── Action Bar ─── */}
       <div className="flex flex-wrap items-center gap-3 mb-8">
         <Button asChild size="lg">
-          <Link href={`/events/${id}/purchase`} className="font-semibold">
+          <Link href={`/events/${fromRelayId(id)}/purchase`} className="font-semibold">
             {t('buyTickets')}
           </Link>
         </Button>
