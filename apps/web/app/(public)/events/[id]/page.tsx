@@ -1,8 +1,77 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { EventDetail, EventDetailSkeleton } from '@/components/features/events/event-detail';
 
 interface EventDetailPageProps {
   params: { id: string };
+}
+
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_API_URL
+  ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
+  : 'http://localhost:4000/graphql';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://zeny.app';
+
+async function fetchEvent(id: string) {
+  try {
+    const res = await fetch(GRAPHQL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: `query Event($id: ID!) {
+          event(id: $id) {
+            id
+            title
+            description
+            category
+            startDate
+            company { name logoUrl }
+            venue { name }
+          }
+        }`,
+        variables: { id },
+      }),
+      next: { revalidate: 60 },
+    });
+    const json = await res.json();
+    return json?.data?.event ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: EventDetailPageProps): Promise<Metadata> {
+  const event = await fetchEvent(params.id);
+
+  if (!event) {
+    return { title: 'Event Not Found — ZENY' };
+  }
+
+  const title = `${event.title} — ZENY`;
+  const description =
+    event.description?.slice(0, 160) ??
+    `${event.title} by ${event.company.name}`;
+  const url = `${SITE_URL}/events/${event.id}`;
+  const image = event.company.logoUrl ?? `${SITE_URL}/og-default.png`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: event.title,
+      description,
+      url,
+      type: 'website',
+      images: [{ url: image, alt: event.title }],
+      siteName: 'ZENY',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: event.title,
+      description,
+      images: [image],
+    },
+  };
 }
 
 export default function EventDetailPage({ params }: EventDetailPageProps) {
