@@ -13,6 +13,7 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Types.AuditTypes
   import_types ZenyWeb.Schema.Types.EventTypes
   import_types ZenyWeb.Schema.Types.TicketTypes
+  import_types ZenyWeb.Schema.Types.AdminTypes
   import_types ZenyWeb.Schema.Types.EventConnection
   import_types ZenyWeb.Schema.Types.VenueConnection
   import_types ZenyWeb.Schema.Types.TicketConnection
@@ -23,6 +24,7 @@ defmodule ZenyWeb.Schema do
   import_types ZenyWeb.Schema.Queries.AuditQueries
   import_types ZenyWeb.Schema.Queries.EventQueries
   import_types ZenyWeb.Schema.Queries.TicketQueries
+  import_types ZenyWeb.Schema.Queries.AdminQueries
   import_types ZenyWeb.Schema.Mutations.AuthMutations
   import_types ZenyWeb.Schema.Mutations.UserMutations
   import_types ZenyWeb.Schema.Mutations.CompanyMutations
@@ -85,6 +87,7 @@ defmodule ZenyWeb.Schema do
     import_fields :audit_queries
     import_fields :event_queries
     import_fields :ticket_queries
+    import_fields :admin_queries
   end
 
   mutation do

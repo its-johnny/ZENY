@@ -145,3 +145,25 @@ export const UPDATE_GLOBAL_ROLE_MUTATION = gql`
     }
   }
 `;
+
+export const PLATFORM_STATS_QUERY = gql`
+  query PlatformStats {
+    platformStats {
+      totalUsers
+      totalEvents
+      eventsPublished
+      eventsDraft
+      eventsArchived
+      totalCompanies
+      totalTickets
+      ticketsActive
+      ticketsUsed
+      ticketsCancelled
+      totalOrders
+      ordersPaid
+      ordersPending
+      ordersExpired
+      totalRevenue
+    }
+  }
+`;
