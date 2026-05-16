@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const t = await getTranslations('common');
 
   return (
-    <html lang={locale} className="dark">
+    <html lang={locale} className="dark" suppressHydrationWarning>
       <body>
         <a href="#main-content" className="skip-link">
           {t('skipToContent')}
