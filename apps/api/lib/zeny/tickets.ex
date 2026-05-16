@@ -108,22 +108,43 @@ defmodule Zeny.Tickets do
   Atomically decrements available quantity and creates pending tickets.
   Tickets are reserved for 15 minutes (order expires_at).
 
-  Returns `{:ok, order}` with preloaded tickets, or error.
+  Returns `{:ok, order}` with preloaded tickets, or `{:error, reason}`.
+
+  Possible error reasons:
+  - `:event_not_found`
+  - `:event_not_published`
+  - `{:ticket_type_not_found, ticket_type_id}`
+  - `{:ticket_type_event_mismatch, ticket_type_id}`
+  - `{:not_enough_tickets, ticket_type_name}`
+  - `{:invalid_quantity, ticket_type_id}`
   """
   @spec purchase_tickets(struct(), binary(), [{binary(), pos_integer()}]) ::
-          {:ok, Order.t()} | {:error, atom() | Ecto.Changeset.t()}
+          {:ok, Order.t()} | {:error, atom() | tuple() | Ecto.Changeset.t()}
   def purchase_tickets(user, event_id, items) do
     Repo.transaction(fn ->
-      event = Events.get_event(event_id) || Repo.rollback(:event_not_found)
+      with {:ok, event} <- fetch_published_event(event_id),
+           {:ok, total_amount, currency, tickets_attrs} <- prepare_order_items(items, event_id) do
+        order = create_order_record(user, event.id, total_amount, currency)
+        tickets = create_ticket_records(tickets_attrs, order, user, event.id, total_amount)
+        order = maybe_mark_free_order_paid(order, total_amount)
 
-      if event.visibility != "published", do: Repo.rollback(:event_not_published)
+        if total_amount == 0 do
+          schedule_confirmation_email(order.id)
+        end
 
-      {total_amount, currency, tickets_attrs} = prepare_order_items(items, event_id)
-      order = create_order_record(user, event_id, total_amount, currency)
-      tickets = create_ticket_records(tickets_attrs, order, user, event_id, total_amount)
-      order = maybe_mark_free_order_paid(order, total_amount)
-      %{order | tickets: tickets}
+        %{order | tickets: tickets}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
     end)
+  end
+
+  defp fetch_published_event(event_id) do
+    case Events.get_event(event_id) do
+      nil -> {:error, :event_not_found}
+      %{visibility: "published"} = event -> {:ok, event}
+      _event -> {:error, :event_not_published}
+    end
   end
 
   defp create_order_record(user, event_id, total_amount, currency) do
@@ -164,7 +185,7 @@ defmodule Zeny.Tickets do
   @doc """
   Confirms payment for an order (called by webhook or after Stripe confirmation).
 
-  Activates all pending tickets in the order.
+  Activates all pending tickets in the order and enqueues a confirmation email.
   """
   @spec confirm_payment(binary(), map()) ::
           {:ok, Order.t()} | {:error, :not_found | :already_paid | Ecto.Changeset.t()}
@@ -177,18 +198,111 @@ defmodule Zeny.Tickets do
         {:error, :already_paid}
 
       order ->
+        result =
+          Repo.transaction(fn ->
+            updated_order =
+              order
+              |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "paid"}))
+              |> Repo.update!()
+
+            from(t in Ticket, where: t.order_id == ^order.id and t.status == "pending")
+            |> Repo.update_all(
+              set: [
+                status: "active",
+                updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+              ]
+            )
+
+            updated_order
+          end)
+
+        case result do
+          {:ok, updated_order} ->
+            schedule_confirmation_email(updated_order.id)
+            {:ok, updated_order}
+
+          error ->
+            error
+        end
+    end
+  end
+
+  @doc """
+  Marks an order as failed (e.g. payment declined). Releases reserved stock
+  by decrementing sold_count for every pending ticket belonging to the order.
+  """
+  @spec fail_order(binary(), map()) :: {:ok, Order.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  def fail_order(order_id, attrs \\ %{}) do
+    case get_order(order_id) do
+      nil ->
+        {:error, :not_found}
+
+      order ->
         Repo.transaction(fn ->
-          updated_order =
+          release_reserved_stock(order.id)
+
+          {:ok, updated} =
             order
-            |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "paid"}))
-            |> Repo.update!()
+            |> Order.status_changeset("failed")
+            |> Repo.update()
+            |> case do
+              {:ok, _} = ok ->
+                attrs
+                |> case do
+                  empty when empty == %{} ->
+                    ok
 
-          # Activate all pending tickets
-          from(t in Ticket, where: t.order_id == ^order.id and t.status == "pending")
-          |> Repo.update_all(set: [status: "active", updated_at: DateTime.utc_now() |> DateTime.truncate(:second)])
+                  payment_attrs ->
+                    order
+                    |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "failed"}))
+                    |> Repo.update()
+                end
 
-          updated_order
+              other ->
+                other
+            end
+
+          updated
         end)
+    end
+  end
+
+  defp release_reserved_stock(order_id) do
+    pending_tickets =
+      from(t in Ticket,
+        where: t.order_id == ^order_id and t.status == "pending",
+        select: t.ticket_type_id
+      )
+      |> Repo.all()
+
+    pending_tickets
+    |> Enum.frequencies()
+    |> Enum.each(fn {ticket_type_id, count} ->
+      from(tt in TicketType, where: tt.id == ^ticket_type_id)
+      |> Repo.update_all(inc: [sold_count: -count])
+    end)
+
+    from(t in Ticket, where: t.order_id == ^order_id and t.status == "pending")
+    |> Repo.update_all(
+      set: [
+        status: "cancelled",
+        updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      ]
+    )
+  end
+
+  defp schedule_confirmation_email(order_id) do
+    case Zeny.Workers.TicketConfirmationWorker.new_confirmation(order_id)
+         |> Oban.insert() do
+      {:ok, _} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.warning(
+          "Failed to enqueue ticket confirmation for order #{order_id}: #{inspect(reason)}"
+        )
+
+        :error
     end
   end
 
@@ -445,8 +559,8 @@ defmodule Zeny.Tickets do
   @doc """
   Generates the hash cache for a scanner token's event.
 
-  Returns a list of TicketHashEntry maps for all active tickets
-  in the event (optionally filtered by entrance zone).
+  Returns a plain map of cache entries plus metadata (pre-encryption).
+  Use `encrypted_hash_cache/2` for the wire format that includes the pepper.
   """
   @spec generate_hash_cache(ScannerToken.t()) :: map()
   def generate_hash_cache(scanner_token) do
@@ -484,6 +598,32 @@ defmodule Zeny.Tickets do
       validUntil: DateTime.add(scanner_token.valid_until, 3 * 3600, :second),
       schemaVersion: "1.0"
     }
+  end
+
+  @doc """
+  Generates the hash cache and returns it AES-256-GCM encrypted.
+
+  The plaintext payload includes the server pepper so the scanner can
+  recompute hashes locally for offline validation. The cache key is
+  derived from the raw scanner token via HKDF-SHA256 — neither the key
+  nor the pepper ever travel in plaintext over the wire.
+
+  Returns `{:ok, ciphertext_envelope_json}` or `{:error, reason}`.
+  """
+  @spec encrypted_hash_cache(ScannerToken.t(), String.t()) ::
+          {:ok, String.t()} | {:error, atom()}
+  def encrypted_hash_cache(scanner_token, raw_token) do
+    cache = generate_hash_cache(scanner_token)
+    pepper = Application.get_env(:zeny, :scanner_pepper, "")
+
+    plaintext_payload =
+      cache
+      |> Map.put(:pepper, pepper)
+      |> Jason.encode!()
+
+    key = Zeny.Tickets.CacheCrypto.derive_cache_key(raw_token, Zeny.Tickets.CacheCrypto.master_key())
+
+    Zeny.Tickets.CacheCrypto.encrypt(plaintext_payload, key)
   end
 
   # ===========================================================================
@@ -586,40 +726,63 @@ defmodule Zeny.Tickets do
   # ===========================================================================
 
   defp prepare_order_items(items, event_id) do
-    {total, currency, ticket_attrs} =
-      Enum.reduce(items, {0, "EUR", []}, fn {ticket_type_id, quantity}, {total, _currency, attrs} ->
-        ticket_type = get_ticket_type(ticket_type_id)
+    Enum.reduce_while(items, {:ok, 0, "EUR", []}, fn {ticket_type_id, quantity},
+                                                     {:ok, total, _currency, attrs} ->
+      case process_purchase_item(ticket_type_id, quantity, event_id) do
+        {:ok, ticket_type, new_attrs} ->
+          {:cont, {:ok, total + ticket_type.price * quantity, ticket_type.currency, attrs ++ new_attrs}}
 
-        unless ticket_type do
-          raise "Ticket type #{ticket_type_id} not found"
-        end
+        {:error, _reason} = error ->
+          {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, total, currency, attrs} -> {:ok, total, currency, attrs}
+      {:error, _reason} = error -> error
+    end
+  end
 
-        unless ticket_type.event_id == event_id do
-          raise "Ticket type #{ticket_type_id} does not belong to event #{event_id}"
-        end
+  defp process_purchase_item(ticket_type_id, quantity, event_id) when quantity > 0 do
+    with {:ok, ticket_type} <- fetch_ticket_type_for_purchase(ticket_type_id),
+         :ok <- ensure_ticket_type_in_event(ticket_type, event_id),
+         :ok <- atomic_reserve(ticket_type_id, quantity, ticket_type) do
+      new_attrs = for _ <- 1..quantity, do: %{ticket_type_id: ticket_type_id}
+      {:ok, ticket_type, new_attrs}
+    end
+  end
 
-        available = ticket_type.quantity - ticket_type.sold_count
+  defp process_purchase_item(ticket_type_id, _quantity, _event_id) do
+    {:error, {:invalid_quantity, ticket_type_id}}
+  end
 
-        unless available >= quantity do
-          raise "Not enough tickets available for #{ticket_type.name}"
-        end
+  defp fetch_ticket_type_for_purchase(ticket_type_id) do
+    case get_ticket_type(ticket_type_id) do
+      nil -> {:error, {:ticket_type_not_found, ticket_type_id}}
+      ticket_type -> {:ok, ticket_type}
+    end
+  end
 
-        # Atomically increment sold_count
-        {1, _} =
-          from(tt in TicketType,
-            where: tt.id == ^ticket_type_id and tt.quantity - tt.sold_count >= ^quantity
-          )
-          |> Repo.update_all(inc: [sold_count: quantity])
+  defp ensure_ticket_type_in_event(%{event_id: event_id}, event_id), do: :ok
 
-        new_attrs =
-          for _i <- 1..quantity do
-            %{ticket_type_id: ticket_type_id}
-          end
+  defp ensure_ticket_type_in_event(%{id: id}, _event_id),
+    do: {:error, {:ticket_type_event_mismatch, id}}
 
-        {total + ticket_type.price * quantity, ticket_type.currency, attrs ++ new_attrs}
-      end)
+  # Atomically increments sold_count using a single SQL statement guarded by
+  # a `quantity - sold_count >= ?` predicate. This serialises concurrent
+  # purchases at the row level: only one transaction can succeed in
+  # decrementing remaining stock when supply is tight.
+  defp atomic_reserve(ticket_type_id, quantity, ticket_type) do
+    {affected, _} =
+      from(tt in TicketType,
+        where: tt.id == ^ticket_type_id and tt.quantity - tt.sold_count >= ^quantity
+      )
+      |> Repo.update_all(inc: [sold_count: quantity])
 
-    {total, currency, ticket_attrs}
+    if affected == 1 do
+      :ok
+    else
+      {:error, {:not_enough_tickets, ticket_type.name}}
+    end
   end
 
   defp generate_qr_hash(ticket_type_id, event_id) do

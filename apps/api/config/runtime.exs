@@ -227,6 +227,39 @@ if config_env() == :prod do
     from_number: System.get_env("TWILIO_PHONE_NUMBER") || "+15005550006"
 
   # ---------------------------------------------------------------------------
+  # Stripe & scanner secrets — REQUIRED in production
+  # ---------------------------------------------------------------------------
+  # Fail fast if these are not set. Falling back to dev placeholders in
+  # production would make the system silently insecure.
+  config :zeny,
+    stripe_secret_key:
+      System.get_env("STRIPE_SECRET_KEY") ||
+        raise("environment variable STRIPE_SECRET_KEY is missing."),
+    stripe_webhook_secret:
+      System.get_env("STRIPE_WEBHOOK_SECRET") ||
+        raise("environment variable STRIPE_WEBHOOK_SECRET is missing."),
+    stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "",
+    scanner_token_salt:
+      System.get_env("SCANNER_TOKEN_SALT") ||
+        raise("environment variable SCANNER_TOKEN_SALT is missing."),
+    scanner_pepper:
+      System.get_env("SCANNER_PEPPER") ||
+        raise("environment variable SCANNER_PEPPER is missing.")
+
+  scanner_master_key_b64 =
+    System.get_env("SCANNER_CACHE_MASTER_KEY") ||
+      raise("environment variable SCANNER_CACHE_MASTER_KEY is missing. " <>
+            "Generate with: openssl rand -base64 32")
+
+  scanner_master_key =
+    case Base.decode64(scanner_master_key_b64) do
+      {:ok, bin} when byte_size(bin) == 32 -> bin
+      _ -> raise("SCANNER_CACHE_MASTER_KEY must be Base64-encoded 32 bytes (256 bits).")
+    end
+
+  config :zeny, :scanner_cache_master_key, scanner_master_key
+
+  # ---------------------------------------------------------------------------
   # Sentry error tracking — runtime config for staging/production (Req 20.6)
   # ---------------------------------------------------------------------------
   sentry_dsn = System.get_env("SENTRY_DSN")

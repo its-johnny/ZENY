@@ -20,22 +20,27 @@ defmodule ZenyWeb.ScannerController do
   def activate(conn, %{"token" => raw_token, "deviceId" => device_id}) do
     case Tickets.activate_scanner(raw_token) do
       {:ok, scanner_token} ->
-        hash_cache = Tickets.generate_hash_cache(scanner_token)
+        case Tickets.encrypted_hash_cache(scanner_token, raw_token) do
+          {:ok, encrypted_cache} ->
+            Logger.info("Scanner activated: #{scanner_token.label} (device: #{device_id})")
 
-        Logger.info("Scanner activated: #{scanner_token.label} (device: #{device_id})")
+            conn
+            |> put_status(200)
+            |> json(%{
+              encryptedCache: encrypted_cache,
+              channelToken: generate_channel_token(scanner_token),
+              eventMeta: %{
+                eventId: scanner_token.event_id,
+                eventName: scanner_token.event.title,
+                tokenLabel: scanner_token.label,
+                entranceZone: scanner_token.entrance_zone
+              }
+            })
 
-        conn
-        |> put_status(200)
-        |> json(%{
-          encryptedCache: hash_cache,
-          channelToken: generate_channel_token(scanner_token),
-          eventMeta: %{
-            eventId: scanner_token.event_id,
-            eventName: scanner_token.event.title,
-            tokenLabel: scanner_token.label,
-            entranceZone: scanner_token.entrance_zone
-          }
-        })
+          {:error, reason} ->
+            Logger.error("Cache encryption failed: #{inspect(reason)}")
+            conn |> put_status(500) |> json(%{error: "Cache generation failed"})
+        end
 
       {:error, :invalid} ->
         conn |> put_status(401) |> json(%{error: "Token not recognised"})
@@ -138,23 +143,31 @@ defmodule ZenyWeb.ScannerController do
   @doc """
   GET /api/scanner/cache/refresh
 
-  Returns delta cache entries changed since last sync.
+  Returns delta cache entries (encrypted) since last sync.
   Requires X-Scanner-Token header.
   """
   def cache_refresh(conn, _params) do
-    case get_scanner_from_header(conn) do
-      {:ok, scanner_token} ->
-        hash_cache = Tickets.generate_hash_cache(scanner_token)
-
-        conn
-        |> put_status(200)
-        |> json(%{delta: hash_cache.entries})
-
-      {:error, :no_token} ->
+    with [raw_token | _] <- Plug.Conn.get_req_header(conn, "x-scanner-token"),
+         {:ok, scanner_token} <- Tickets.activate_scanner(raw_token),
+         {:ok, encrypted_cache} <- Tickets.encrypted_hash_cache(scanner_token, raw_token) do
+      conn
+      |> put_status(200)
+      |> json(%{encryptedCache: encrypted_cache})
+    else
+      [] ->
         conn |> put_status(401) |> json(%{error: "X-Scanner-Token header required"})
 
-      {:error, reason} ->
-        conn |> put_status(401) |> json(%{error: "Scanner token #{reason}"})
+      {:error, :invalid} ->
+        conn |> put_status(401) |> json(%{error: "Invalid scanner token"})
+
+      {:error, :expired} ->
+        conn |> put_status(401) |> json(%{error: "Scanner token expired"})
+
+      {:error, :revoked} ->
+        conn |> put_status(401) |> json(%{error: "Scanner token revoked"})
+
+      {:error, _other} ->
+        conn |> put_status(500) |> json(%{error: "Cache refresh failed"})
     end
   end
 
