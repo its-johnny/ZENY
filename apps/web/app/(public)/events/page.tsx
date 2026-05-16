@@ -1,22 +1,25 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, use } from 'react';
 import { useTranslations } from 'next-intl';
 import { EventFilters } from '@/components/features/events/event-filters';
 import { EventsGrid } from '@/components/features/events/events-grid';
 
+interface SearchParamsShape {
+  search?: string;
+  category?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: string;
+}
+
 interface EventsPageProps {
-  searchParams: {
-    search?: string;
-    category?: string;
-    dateFrom?: string;
-    dateTo?: string;
-    page?: string;
-  };
+  searchParams: Promise<SearchParamsShape>;
 }
 
 export default function EventsPage({ searchParams }: EventsPageProps) {
   const t = useTranslations('events');
+  const params = use(searchParams);
 
   return (
     <div className="container mx-auto px-6 py-8">
@@ -36,7 +39,7 @@ export default function EventsPage({ searchParams }: EventsPageProps) {
           aria-atomic="false"
         >
           <Suspense fallback={<EventsGridSkeleton />}>
-            <EventsGrid searchParams={searchParams} />
+            <EventsGrid searchParams={params} />
           </Suspense>
         </section>
       </div>
