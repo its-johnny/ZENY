@@ -141,6 +141,24 @@ defmodule Zeny.TicketsTest do
       assert reloaded.sold_count == 3
     end
 
+    test "paid orders include a Stripe client_secret and persisted payment_id" do
+      user = create_user()
+      company = create_company_for(user)
+      event = create_published_event(user, company)
+      tt = create_ticket_type(user, event.id, %{quantity: 5, price: 2500})
+
+      buyer = create_user()
+      assert {:ok, order} = Tickets.purchase_tickets(buyer, event.id, [{tt.id, 1}])
+
+      assert is_binary(order.client_secret)
+      assert String.starts_with?(order.client_secret, "pi_test_")
+
+      reloaded = Tickets.get_order(order.id)
+      assert reloaded.payment_provider == "stripe"
+      assert is_binary(reloaded.payment_id)
+      assert reloaded.status == "pending"
+    end
+
     test "free orders are auto-paid and tickets activated" do
       user = create_user()
       company = create_company_for(user)
