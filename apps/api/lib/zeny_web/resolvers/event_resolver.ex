@@ -87,11 +87,29 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   # Event queries
   # ---------------------------------------------------------------------------
 
-  @doc "Returns an event by ID."
+  @doc "Returns an event by ID. Accepts both raw UUID and Relay Global ID."
   def get_event(_parent, %{id: id}, _ctx) do
-    case Events.get_event(id) do
+    # Relay Global IDs are base64-encoded "Type:uuid". Decode if needed.
+    raw_id = decode_id(id)
+
+    case Events.get_event(raw_id) do
       nil -> {:error, "not_found"}
       event -> {:ok, event}
+    end
+  end
+
+  # Decodes a Relay Global ID (base64 "Type:uuid") to the raw UUID.
+  # If the input is already a valid UUID, returns it unchanged.
+  defp decode_id(id) do
+    case Base.decode64(id) do
+      {:ok, decoded} ->
+        case String.split(decoded, ":", parts: 2) do
+          [_type, uuid] -> uuid
+          _ -> id
+        end
+
+      :error ->
+        id
     end
   end
 
