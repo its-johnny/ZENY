@@ -5,13 +5,14 @@
  * every 2s until the order flips to "paid" (Stripe webhook → Tickets.confirm_payment),
  * then shows the success state with a CTA to view the user's tickets.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { MY_ORDERS_QUERY } from '@zeny/api-client';
+import { schedulePurchaseConfirmationNotification } from '@/lib/notifications';
 
 interface Order {
   id: string;
@@ -55,6 +56,20 @@ export default function ConfirmationScreen() {
   const isPaid = status === 'paid';
   const isFailed = status === 'failed' || status === 'expired';
   const timedOut = elapsed >= POLL_TIMEOUT_MS;
+
+  // Send push notification on successful purchase (fires once)
+  const notificationSent = useRef(false);
+  useEffect(() => {
+    if (isPaid && order && !notificationSent.current) {
+      notificationSent.current = true;
+      schedulePurchaseConfirmationNotification({
+        orderId: order.id,
+        eventTitle: order.eventId, // TODO: resolve event title from eventId
+        ticketCount: order.tickets.length,
+        totalAmount: formatPrice(order.totalAmount, order.currency),
+      });
+    }
+  }, [isPaid, order]);
 
   if (isPaid) {
     return (

@@ -26,6 +26,7 @@ declare module 'react-native' {
   const StatusBar: any;
   const Dimensions: any;
   const Animated: any;
+  const Share: any;
   export {
     View,
     Text,
@@ -46,5 +47,6 @@ declare module 'react-native' {
     StatusBar,
     Dimensions,
     Animated,
+    Share,
   };
 }
