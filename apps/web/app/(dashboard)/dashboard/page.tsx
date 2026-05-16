@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY } from '@zeny/api-client';
-import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@zeny/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@zeny/ui';
 import {
   CalendarPlus,
   Building2,
@@ -213,7 +213,7 @@ export default function DashboardPage() {
 
         {/* Right Column — Tickets + Notifications */}
         <div className="space-y-6">
-          {/* My Tickets (placeholder) */}
+          {/* My Tickets */}
           <section aria-labelledby="tickets-heading">
             <Card className="border-border bg-background-card">
               <CardHeader>
@@ -221,9 +221,6 @@ export default function DashboardPage() {
                   <Ticket className="h-5 w-5 text-primary" />
                   {t('myTickets')}
                 </CardTitle>
-                <CardDescription className="text-foreground-secondary">
-                  {t('ticketsComingSoon')}
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col items-center py-6 text-center">
@@ -237,7 +234,7 @@ export default function DashboardPage() {
             </Card>
           </section>
 
-          {/* Notifications (placeholder) */}
+          {/* Notifications — push notifications pending (Phase 17 task 111.1) */}
           <section aria-labelledby="notifications-heading">
             <Card className="border-border bg-background-card">
               <CardHeader>
@@ -245,9 +242,6 @@ export default function DashboardPage() {
                   <Bell className="h-5 w-5 text-primary" />
                   {t('notifications')}
                 </CardTitle>
-                <CardDescription className="text-foreground-secondary">
-                  {t('notificationsComingSoon')}
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col items-center py-6 text-center">

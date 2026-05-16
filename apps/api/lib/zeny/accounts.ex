@@ -532,11 +532,23 @@ defmodule Zeny.Accounts do
     end
   end
 
-  # TODO: Implement active ticket check once the tickets table exists.
-  # When tickets are available, query for tickets belonging to this user
-  # where status is "active" or "pending" and return {:error, :has_active_tickets}
-  # if any are found (Requirement 9.6).
-  defp check_active_tickets(%User{}), do: :ok
+  # Requirement 9.6: prevent account deletion when the user has active or
+  # pending tickets. They must cancel or transfer them first.
+  defp check_active_tickets(%User{id: user_id}) do
+    import Ecto.Query
+
+    count =
+      from(t in Zeny.Tickets.Ticket,
+        where: t.user_id == ^user_id and t.status in ["active", "pending"]
+      )
+      |> Repo.aggregate(:count)
+
+    if count > 0 do
+      {:error, :has_active_tickets}
+    else
+      :ok
+    end
+  end
 
   defp enqueue_deletion_confirmation_email(%User{} = user) do
     %{"user_id" => user.id, "email" => user.email, "language" => user.language || "ES"}
