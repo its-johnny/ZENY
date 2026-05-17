@@ -1,418 +1,290 @@
-# Guión de Demo — ZENY Platform (TFG)
+# Guión de Demo en Vivo — ZENY Platform
 
-> Guión paso a paso para la presentación del Trabajo Fin de Grado.
-> Duración estimada: 15-20 minutos.
-> Última actualización: junio 2025.
+> **Contexto:** Este documento es el guión para la demostración en vivo durante la defensa del TFG. Duración total: 5 minutos. Cada paso tiene un timing asignado y un objetivo claro.
 
 ---
 
-## Requisitos Previos
+## 1. Flujo de Demo Paso a Paso (con timing)
 
-Antes de la presentación, verificar que todo está operativo:
+**Duración total: 5 minutos**
+
+### Paso 1 — Sistema en funcionamiento (30s)
+
+**Objetivo:** Demostrar que la plataforma está corriendo y es funcional.
+
+1. Abrir terminal → mostrar `docker compose ps` con todos los servicios healthy
+2. Abrir navegador → `http://localhost:4000/health` → JSON con status OK
+3. Abrir `http://localhost:4000/graphiql` → mostrar la interfaz GraphiQL con el schema cargado
+4. Comentar brevemente: "API Phoenix con GraphQL, PostgreSQL, Redis, Meilisearch — todo levantado"
+
+**Narración sugerida:**
+> "Aquí tenemos el sistema completo corriendo en local con Docker. La API responde correctamente y podemos explorar el schema GraphQL con más de 50 tipos y 30 queries/mutations."
+
+---
+
+### Paso 2 — Login y navegación de eventos (45s)
+
+**Objetivo:** Mostrar autenticación JWT y búsqueda con Meilisearch.
+
+1. Abrir `http://localhost:3000` (Web App)
+2. Hacer login con `javier.moreno@gmail.com` / `User1234!`
+3. Navegar a la lista de eventos → mostrar los 12 eventos publicados
+4. Usar la barra de búsqueda: escribir "festval" (con typo) → mostrar que Meilisearch devuelve "Noches de Verano Festival 2025" gracias a la tolerancia a errores tipográficos
+5. Buscar "techno" → mostrar resultados filtrados por tag
+
+**Narración sugerida:**
+> "Login con JWT RS256, access token de 15 minutos. La búsqueda usa Meilisearch con respuesta inferior a 100ms y tolerancia a errores tipográficos."
+
+---
+
+### Paso 3 — Ticket TOTP con QR dinámico (45s)
+
+**Objetivo:** Demostrar el sistema anti-fraude — QR que rota cada 30 segundos.
+
+1. Navegar a "Mis Entradas" en la web o abrir la app mobile-user
+2. Abrir un ticket comprado previamente (del seed de demo)
+3. Mostrar el código QR con el countdown de 30 segundos
+4. **Esperar a que el código rote** — señalar visualmente la transición del QR
+5. Explicar: "Cada 30 segundos se genera un nuevo código TOTP según RFC 6238. Una captura de pantalla caduca antes de poder usarse."
+
+**Narración sugerida:**
+> "Este es el diferenciador principal de ZENY. El QR cambia cada 30 segundos usando TOTP — el mismo estándar que Google Authenticator. Es criptográficamente imposible duplicar una entrada."
+
+---
+
+### Paso 4 — Escáner online (1 min)
+
+**Objetivo:** Validación de ticket en tiempo real con conexión a internet.
+
+1. Abrir la app mobile-manager o usar la interfaz de escáner
+2. Activar el escáner con el token `FEST01`
+3. Mostrar que se conecta al Phoenix Channel (`scanner:EVENT_ID`)
+4. Escanear el ticket del paso anterior (QR actual)
+5. Mostrar resultado: **pantalla verde — "VÁLIDO"** con datos del asistente
+6. Mencionar: "Se ha generado un registro en el audit log automáticamente"
+
+**Narración sugerida:**
+> "El escáner verifica el código TOTP contra el secreto almacenado en servidor. Validación online en menos de 100ms. Cada escaneo queda registrado en el audit log inmutable."
+
+---
+
+### Paso 5 — Validación offline (1 min)
+
+**Objetivo:** Demostrar la capacidad offline — el diferenciador clave frente a la competencia.
+
+1. **Desconectar la red** — desactivar WiFi visiblemente o desconectar cable
+2. Mostrar el indicador "Sin conexión" en la interfaz del escáner
+3. Escanear un ticket → mostrar resultado: **pantalla verde con badge "Offline"**
+4. Explicar: "La decisión se toma en menos de 50ms usando la caché cifrada AES-256-GCM descargada previamente"
+5. **Reconectar la red** — activar WiFi o reconectar cable
+6. Mostrar la sincronización automática — los escaneos offline se envían al servidor
+7. Mencionar la resolución de conflictos: "first-scan-wins por timestamp"
+
+**Narración sugerida:**
+> "Esto es lo que ninguna otra plataforma ofrece. Sin internet, el escáner valida localmente con la caché cifrada. Al reconectar, sincroniza automáticamente. Ideal para festivales, naves industriales o recintos sin cobertura."
+
+---
+
+### Paso 6 — Backoffice y audit logs (45s)
+
+**Objetivo:** Mostrar el panel de administración y la trazabilidad completa.
+
+1. Abrir `http://localhost:3001` (Backoffice)
+2. Login con `admin@zeny.app` / `Admin123!`
+3. Mostrar el Dashboard con métricas generales
+4. Navegar a **Audit Logs**
+5. Mostrar los registros de los escaneos que acabamos de realizar (online + offline sincronizado)
+6. Señalar los campos: timestamp, usuario, acción, resultado, modo (online/offline)
+
+**Narración sugerida:**
+> "El backoffice muestra trazabilidad completa. Aquí vemos los escaneos que acabamos de hacer — tanto el online como el offline ya sincronizado. Cada acción queda registrada de forma inmutable."
+
+---
+
+### Paso 7 — Cierre (15s)
+
+**Objetivo:** Recapitular lo demostrado.
+
+> "En 5 minutos hemos visto: autenticación segura, búsqueda tolerante a errores, tickets TOTP anti-fraude, validación online y offline, sincronización diferida, y trazabilidad completa en el backoffice. Todo esto con un stack de Elixir, Phoenix, Next.js y Expo."
+
+---
+
+## 2. Plan de Contingencia (si algo falla)
+
+| Problema | Plan B |
+|----------|--------|
+| **API no arranca** | Mostrar vídeo pre-grabado de la demo completa |
+| **Web no carga** | Usar GraphiQL directamente para ejecutar queries y mutations |
+| **Escáner falla** | Demostrar con comandos `curl` contra la API REST del escáner |
+| **Desconexión de red no funciona** | Explicar el flujo verbalmente con los diagramas de la presentación |
+| **Todo falla** | Reproducir vídeo de backup + mostrar código fuente + mostrar resultados de tests (1.235 tests, 0 failures) |
+
+### Comandos curl de respaldo (escáner)
 
 ```bash
-# 1. Servicios Docker levantados
+# Activar escáner
+curl -X POST http://localhost:4000/api/scanner/activate \
+  -H "Content-Type: application/json" \
+  -d '{"token": "FEST01"}'
+
+# Verificar ticket
+curl -X POST http://localhost:4000/api/scanner/verify \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <scanner_jwt>" \
+  -d '{"ticket_id": "<TICKET_ID>", "code": "<TOTP_CODE>"}'
+
+# Sincronizar escaneos offline
+curl -X POST http://localhost:4000/api/scanner/sync \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <scanner_jwt>" \
+  -d '{"scans": [...]}'
+```
+
+### Vídeo de backup
+
+- Ubicación: `docs/demo_backup_video.mp4` (o USB de respaldo)
+- Duración: 5–7 minutos
+- Contenido: grabación previa del flujo completo descrito arriba
+- Grabar al menos 48h antes de la defensa
+
+---
+
+## 3. Datos Pre-Sembrados
+
+El seed de demo crea un entorno realista con contenido en español:
+
+```bash
+bash run_in_api.sh mix run priv/repo/seeds/demo.exs
+```
+
+### Resumen del seed
+
+| Entidad | Cantidad | Detalle |
+|---------|----------|---------|
+| Usuarios | 10 | 1 superadmin, 1 soporte, 4 admins de empresa, 2 managers, 3 usuarios regulares |
+| Empresas | 4 | Noches de Verano, Teatro Lope de Vega, Madrid Sports Events, Neon Club Madrid |
+| Venues | 7 | Parque Tierno Galván, Teatro (2 salas), WiZink Center, Retiro, Neon Club, Sala Siroco |
+| Eventos | 19 | 12 publicados, 3 borradores, 4 archivados |
+| Tipos de entrada | ~15 | General, VIP, Early Bird, Patio de Butacas, etc. |
+| Tickets | Pre-generados con secretos TOTP | Listos para escanear |
+| Scanner tokens | FEST01 | Asociado al evento principal del festival |
+
+### Credenciales clave para la demo
+
+| Rol | Email | Contraseña | Uso en demo |
+|-----|-------|------------|-------------|
+| **SUPERADMIN** | `admin@zeny.app` | `Admin123!` | Backoffice (Paso 6) |
+| **Usuario regular** | `javier.moreno@gmail.com` | `User1234!` | Login web (Paso 2) |
+| **Admin empresa** | `carlos.garcia@nochesdeverano.es` | `Admin123!` | Gestión de eventos |
+| **Manager** | `pablo.ruiz@nochesdeverano.es` | `Admin123!` | Escáner |
+
+### Token de escáner
+
+- **Token:** `FEST01`
+- **Asociado a:** Noches de Verano Festival 2025
+- **Venue:** Parque Tierno Galván — Recinto Ferial (15.000 capacidad)
+
+### Tarjeta de test Stripe
+
+- **Número:** `4242 4242 4242 4242`
+- **Expiración:** cualquier fecha futura (ej: 12/26)
+- **CVC:** cualquier 3 dígitos (ej: 123)
+- **ZIP:** cualquier código postal (ej: 28001)
+
+---
+
+## 4. Checklist Pre-Demo (día de la presentación)
+
+Completar **al menos 1 hora antes** de la defensa:
+
+### Infraestructura
+
+- [ ] Docker Desktop arrancado y con suficiente memoria (mínimo 4GB asignados)
+- [ ] Servicios Docker corriendo: `docker compose -f infrastructure/docker/docker-compose.yml up -d`
+- [ ] Verificar todos healthy: `docker compose -f infrastructure/docker/docker-compose.yml ps`
+
+### API
+
+- [ ] Seed de demo cargado: `bash run_in_api.sh mix run priv/repo/seeds/demo.exs`
+- [ ] API arrancada: `bash run_in_api.sh mix phx.server`
+- [ ] Health check OK: `curl http://localhost:4000/health`
+- [ ] GraphiQL accesible: `http://localhost:4000/graphiql`
+
+### Frontend
+
+- [ ] Web cargando: `pnpm exec nx run web:dev` → `http://localhost:3000`
+- [ ] Backoffice cargando: `pnpm exec nx run backoffice:dev` → `http://localhost:3001`
+- [ ] Login funciona en web con `javier.moreno@gmail.com` / `User1234!`
+- [ ] Login funciona en backoffice con `admin@zeny.app` / `Admin123!`
+
+### Escáner y tickets
+
+- [ ] Al menos 1 ticket con secreto TOTP existe (verificar en DB o via GraphQL)
+- [ ] Token `FEST01` existe y está activo
+- [ ] QR del ticket rota correctamente cada 30 segundos
+
+### Validación offline
+
+- [ ] Método de desconexión de red probado (WiFi toggle o cable)
+- [ ] Caché del escáner descargada previamente (sync endpoint)
+- [ ] Escaneo offline funciona tras desconectar
+- [ ] Reconexión y sincronización verificadas
+
+### Contingencia
+
+- [ ] Vídeo de backup grabado y accesible (USB o disco local)
+- [ ] Comandos curl de respaldo copiados y listos
+- [ ] Presentación Marp exportada a PDF como respaldo
+
+### Entorno de presentación
+
+- [ ] Resolución de pantalla adecuada para proyector (1920×1080 o 1280×720)
+- [ ] Zoom del navegador al 110–125% para legibilidad
+- [ ] Notificaciones del sistema desactivadas
+- [ ] Pestañas y aplicaciones innecesarias cerradas
+- [ ] Terminal con fuente grande visible desde la distancia
+
+---
+
+## 5. Orden de arranque (día D)
+
+Ejecutar en este orden exacto:
+
+```bash
+# 1. Servicios Docker
 docker compose -f infrastructure/docker/docker-compose.yml up -d
 
-# 2. API corriendo
+# 2. Verificar servicios
+docker compose -f infrastructure/docker/docker-compose.yml ps
+
+# 3. Seed de demo (si no está cargado)
+bash run_in_api.sh mix run priv/repo/seeds/demo.exs
+
+# 4. API Phoenix
 bash run_in_api.sh mix phx.server
 
-# 3. Web corriendo
+# 5. Web (en otra terminal)
 pnpm exec nx run web:dev
 
-# 4. Backoffice corriendo
+# 6. Backoffice (en otra terminal)
 pnpm exec nx run backoffice:dev
 
-# 5. Verificar health check
+# 7. Verificación final
 curl http://localhost:4000/health
 ```
 
-Si algo falla, ejecutar el script de reset:
+---
 
-```powershell
-.\scripts\demo-reset.ps1
-```
+## 6. Tips para la presentación en vivo
 
-### URLs de la Demo
-
-| Servicio | URL |
-|----------|-----|
-| Web (público) | http://localhost:3000 |
-| Backoffice (admin) | http://localhost:3001 |
-| API / GraphiQL | http://localhost:4000/graphiql |
-| Mailhog (emails) | http://localhost:8025 |
-
-### Credenciales
-
-| Rol | Email | Contraseña |
-|-----|-------|------------|
-| SUPERADMIN | `admin@zeny.app` | `Admin123!` |
-| Company Admin | `carlos.garcia@nochesdeverano.es` | `Admin123!` |
-| Usuario regular | `javier.moreno@gmail.com` | `User1234!` |
-
-### Scanner Tokens
-
-| Token | Evento | Zona |
-|-------|--------|------|
-| `FEST01` | Noches de Verano Festival 2025 | Principal |
-| `FEST02` | Noches de Verano Festival 2025 | VIP |
-| `TEAT01` | La Casa de Bernarda Alba | Principal |
-| `NEON01` | NEON Sessions: Amelie Lens | Principal |
-| `WIZK01` | Real Madrid vs FC Barcelona | General |
+- **No improvisar** — seguir este guión paso a paso
+- **Narrar mientras se hace** — el tribunal necesita contexto de lo que está viendo
+- **Si algo tarda** — llenar el silencio explicando la arquitectura
+- **Si algo falla** — no entrar en pánico, ir directamente al Plan B correspondiente
+- **Mantener el ritmo** — 5 minutos pasan rápido, no detenerse en detalles menores
+- **Practicar al menos 3 veces** antes del día de la defensa
 
 ---
 
-## Estructura de la Demo
-
-```
-1. Introducción y contexto           (~2 min)
-2. Flujo del usuario final           (~5 min)
-   2a. Registro
-   2b. Explorar eventos
-   2c. Compra de entrada
-3. Flujo del escáner                  (~5 min)
-   3a. Activación con token
-   3b. Validación online (TOTP)
-   3c. Validación offline (hash cache)
-   3d. Revocación en tiempo real
-4. Panel de administración            (~4 min)
-   4a. Backoffice (SUPERADMIN)
-   4b. Gestión de empresa y eventos
-5. Arquitectura técnica               (~3 min)
-   5a. GraphiQL en vivo
-   5b. Métricas y observabilidad
-```
-
----
-
-## 1. Introducción y Contexto
-
-**Narración sugerida:**
-
-> "ZENY es una plataforma SaaS de ticketing para eventos en vivo. Su diferenciador principal es un sistema de validación de entradas que funciona sin conexión a internet, usando caches criptográficos y tickets TOTP que rotan cada 30 segundos. Esto resuelve un problema real: en festivales y discotecas, la cobertura móvil es inexistente."
-
-**Mostrar:** Diagrama de arquitectura (slide o `docs/ARCHITECTURE.md`).
-
----
-
-## 2. Flujo del Usuario Final
-
-### 2a. Registro de nuevo usuario
-
-**Acción:** Abrir http://localhost:3000 en el navegador.
-
-1. Click en "Registrarse"
-2. Rellenar formulario:
-   - Email: `demo.tribunal@gmail.com`
-   - Username: `demo_tribunal`
-   - Contraseña: `Demo1234!`
-3. Click en "Crear cuenta"
-4. **Mostrar:** El token JWT devuelto (abrir DevTools → Network → ver respuesta)
-5. **Mostrar:** Email de bienvenida en Mailhog (http://localhost:8025)
-
-**Puntos clave a mencionar:**
-- Contraseña hasheada con bcrypt (cost 12)
-- JWT firmado con RS256 (clave asimétrica)
-- Access token: 15 min / Refresh token: 7 días
-
-> **Alternativa rápida:** Si el registro no funciona en la web, hacer login directamente con `javier.moreno@gmail.com` / `User1234!`
-
-### 2b. Explorar eventos
-
-**Acción:** Navegar a la sección de eventos.
-
-1. Mostrar el listado de eventos publicados (12 eventos)
-2. Filtrar por categoría: "Música"
-3. Abrir detalle de "Noches de Verano Festival 2025"
-4. **Destacar:**
-   - Solo se muestran eventos con `visibility: published`
-   - Los 3 eventos en borrador NO aparecen
-   - Paginación con cursor (Relay connections)
-
-### 2c. Compra de entrada
-
-**Acción:** Desde el detalle del evento, seleccionar tipo de entrada.
-
-1. Seleccionar "Entrada General" (75€)
-2. Proceder al pago (Stripe test mode)
-3. **Mostrar:** Ticket generado con QR code
-4. **Explicar:** El QR contiene `ticketId + eventId + TOTP` — el TOTP rota cada 30 segundos
-
-**Puntos clave:**
-- El ticket tiene un `totp_secret` único cifrado en BD
-- El QR es dinámico: una captura de pantalla caduca en 30s
-- Anti-fraude: imposible duplicar o falsificar
-
-> **Fallback:** Si Stripe no está configurado, mostrar los tickets ya existentes del usuario `javier.moreno@gmail.com` que tiene 4 entradas compradas.
-
----
-
-## 3. Flujo del Escáner (Diferenciador Principal)
-
-> "Esta es la parte más innovadora del proyecto. El escáner funciona sin internet."
-
-### 3a. Activación con token
-
-**Acción:** Abrir la app ZENY Manager (o simular con GraphiQL).
-
-1. Entrar en "Modo Escáner"
-2. Introducir token: `FEST01`
-3. **Explicar lo que ocurre:**
-   - El token se hashea (SHA-256 + salt) y se compara con la BD
-   - El servidor devuelve un cache cifrado (AES-256-GCM) con los hashes de todas las entradas del evento
-   - El cache se almacena en SecureStore del dispositivo
-   - Se abre conexión Phoenix Channel para actualizaciones en tiempo real
-
-**Query GraphiQL (alternativa):**
-
-```graphql
-# POST /api/scanner/activate
-# Header: Content-Type: application/json
-# Body:
-{
-  "token": "FEST01",
-  "deviceId": "demo-device-001"
-}
-```
-
-### 3b. Validación online (TOTP)
-
-**Acción:** Escanear un QR de ticket activo.
-
-1. Apuntar la cámara al QR del ticket de Javier (Festival General)
-2. **Resultado:** Pantalla verde "✓ VÁLIDO" — nombre del titular + tipo de entrada
-3. **Explicar:**
-   - Online: el servidor valida hash + TOTP + no-usado
-   - Respuesta en < 500ms
-   - Se registra en audit log
-
-### 3c. Validación offline (hash cache)
-
-**Acción:** Simular pérdida de conexión.
-
-1. Activar modo avión en el dispositivo (o desconectar WiFi)
-2. Escanear otro QR
-3. **Resultado:** Pantalla verde con banner "⚠ Offline — Sync pendiente"
-4. **Explicar:**
-   - El hash del ticket se busca en el cache local
-   - Validación en < 50ms (sin red)
-   - Se guarda en cola de sincronización (SQLite local)
-   - Al recuperar conexión, se sincroniza automáticamente
-
-**Puntos clave a destacar:**
-- El cache es inútil sin el pepper del servidor (seguridad)
-- Resolución de conflictos: "primer timestamp gana"
-- Funciona en festivales con 15.000 personas sin cobertura
-
-### 3d. Revocación en tiempo real
-
-**Acción:** Demostrar revocación instantánea.
-
-1. Desde el panel de Manager, revocar un ticket
-2. **Mostrar:** El escáner recibe la actualización via Phoenix Channel en < 1 segundo
-3. Intentar escanear el ticket revocado → Pantalla roja "✗ INVÁLIDO"
-
-**Narración:**
-
-> "Si un asistente solicita un reembolso o se detecta fraude, la revocación se propaga a todos los escáneres en menos de un segundo, incluso si están en diferentes puertas del recinto."
-
----
-
-## 4. Panel de Administración
-
-### 4a. Backoffice — SUPERADMIN
-
-**Acción:** Abrir http://localhost:3001 y hacer login con `admin@zeny.app` / `Admin123!`
-
-1. **Dashboard:** Mostrar estadísticas globales
-   - Usuarios totales, eventos activos, empresas registradas
-   - Gráficas de actividad
-2. **Gestión de usuarios:** Listar los 10 usuarios del sistema
-   - Mostrar roles: SUPERADMIN, SUPPORT, USER
-   - Mostrar empresas asociadas a cada usuario
-3. **Audit logs:** Mostrar registro de acciones
-   - Filtrar por tipo de acción (login, create_event, etc.)
-   - Destacar: inmutables, retención 7 años, cumplimiento GDPR
-4. **Gestión de empresas:** Ver las 4 empresas registradas
-   - Noches de Verano, Teatro Lope de Vega, Madrid Sports, Neon Club
-
-### 4b. Gestión de empresa y eventos (Company Admin)
-
-**Acción:** Hacer login como `carlos.garcia@nochesdeverano.es` / `Admin123!`
-
-1. **Panel de empresa:** Ver "Noches de Verano Producciones"
-2. **Eventos:** Mostrar los eventos de la empresa
-   - Publicados, borradores, archivados
-3. **Crear evento nuevo** (opcional):
-   - Título: "Demo Live — Concierto Prueba"
-   - Fechas, venue, categoría
-   - Guardar como borrador → publicar
-4. **Scanner tokens:** Mostrar tokens activos (FEST01, FEST02)
-   - Estadísticas de escaneos por token
-5. **Equipo:** Mostrar managers invitados
-   - Pablo Ruiz como MANAGER
-
----
-
-## 5. Arquitectura Técnica (para el tribunal)
-
-### 5a. GraphiQL en vivo
-
-**Acción:** Abrir http://localhost:4000/graphiql
-
-Ejecutar queries de ejemplo:
-
-```graphql
-# Login
-mutation {
-  login(input: { email: "javier.moreno@gmail.com", password: "User1234!" }) {
-    accessToken
-    refreshToken
-    user {
-      id
-      email
-      username
-    }
-  }
-}
-```
-
-```graphql
-# Listar eventos públicos (con el token del login anterior)
-query {
-  events(first: 5, filter: { visibility: PUBLISHED }) {
-    edges {
-      node {
-        title
-        category
-        startDate
-        venue { name }
-        company { name }
-      }
-    }
-    pageInfo {
-      hasNextPage
-      endCursor
-    }
-  }
-}
-```
-
-**Puntos a destacar:**
-- Paginación cursor-based (Relay)
-- Autorización por middleware (roles)
-- Introspección deshabilitada en producción
-- Límite de profundidad: 10 niveles
-
-### 5b. Métricas y observabilidad
-
-**Acción:** Mostrar brevemente:
-
-1. **Health check:** `curl http://localhost:4000/health` → JSON con estado de DB, Redis, Meilisearch
-2. **Prometheus metrics:** `http://localhost:4000/metrics` → contadores HTTP, latencias
-3. **Jaeger UI** (si está corriendo): http://localhost:16686 → trazas distribuidas
-4. **LiveDashboard:** http://localhost:4000/dev/dashboard → procesos Erlang, memoria, ETS
-
----
-
-## Plan de Contingencia
-
-### Si la API no arranca
-
-```bash
-# Verificar que Docker está corriendo
-docker compose -f infrastructure/docker/docker-compose.yml ps
-
-# Reiniciar solo la BD
-docker compose -f infrastructure/docker/docker-compose.yml restart postgres
-
-# Re-migrar
-bash run_in_api.sh mix ecto.reset
-bash run_in_api.sh mix run priv/repo/seeds/demo.exs
-bash run_in_api.sh mix phx.server
-```
-
-### Si la web no carga
-
-```bash
-# Reinstalar dependencias
-pnpm install
-pnpm exec nx run web:dev
-```
-
-### Si el login falla
-
-Usar GraphiQL directamente para demostrar la API:
-
-```graphql
-mutation {
-  login(input: { email: "admin@zeny.app", password: "Admin123!" }) {
-    accessToken
-    user { email globalRole }
-  }
-}
-```
-
-### Si el escáner no funciona
-
-Demostrar el flujo con `curl` o GraphiQL:
-
-```bash
-# Activar scanner token
-curl -X POST http://localhost:4000/api/scanner/activate \
-  -H "Content-Type: application/json" \
-  -d '{"token": "FEST01", "deviceId": "demo-001"}'
-
-# Verificar ticket (con el token activado)
-curl -X POST http://localhost:4000/api/scanner/verify \
-  -H "Content-Type: application/json" \
-  -H "X-Scanner-Token: FEST01" \
-  -d '{"qrPayload": "<payload-del-ticket>"}'
-```
-
-### Si Stripe no está configurado
-
-Saltar la sección de compra y mostrar directamente los tickets ya existentes:
-- Javier tiene 4 entradas (Festival, Amelie Lens, Basketball, Solomun)
-- Sofía tiene 3 entradas (Festival VIP, Comedia, Solomun)
-- David tiene 3 entradas (Teatro, Maratón)
-
-### Si nada funciona (último recurso)
-
-1. Mostrar el código fuente y explicar la arquitectura
-2. Usar las slides/diagramas preparados
-3. Mostrar los tests pasando: `bash run_in_api.sh mix test.fast`
-4. Mostrar el schema GraphQL en el código
-
----
-
-## Checklist Pre-Demo
-
-- [ ] Docker Compose corriendo (`docker compose ps` — todos healthy)
-- [ ] API respondiendo (`curl localhost:4000/health`)
-- [ ] Web cargando (`http://localhost:3000`)
-- [ ] Backoffice cargando (`http://localhost:3001`)
-- [ ] Mailhog accesible (`http://localhost:8025`)
-- [ ] Login funciona en GraphiQL (probar con admin@zeny.app)
-- [ ] Datos de demo presentes (verificar que hay 19 eventos)
-- [ ] Scanner token FEST01 funciona (probar activación)
-- [ ] Navegador con DevTools listo (para mostrar JWT)
-- [ ] Segundo navegador/pestaña para Backoffice
-- [ ] Slides de arquitectura preparadas como backup
-
----
-
-## Notas para el Presentador
-
-1. **Ritmo:** No correr. Dejar que el tribunal vea las pantallas.
-2. **Narración:** Explicar el "por qué" antes del "cómo". El tribunal valora decisiones de diseño.
-3. **Diferenciadores:** Volver siempre a los 3 puntos fuertes:
-   - Validación offline con hash cache criptográfico
-   - Tickets TOTP anti-captura (rotan cada 30s)
-   - Revocación en tiempo real via Phoenix Channels
-4. **Preguntas esperadas:**
-   - "¿Qué pasa si dos escáneres offline validan el mismo ticket?" → Primer timestamp gana, conflicto resuelto en sync.
-   - "¿Por qué Elixir?" → Concurrencia masiva (BEAM VM), Phoenix Channels nativos, tolerancia a fallos.
-   - "¿Cómo escala?" → Stateless API + Redis + PostgreSQL con connection pooling. Target: 50K concurrent.
-   - "¿Seguridad del QR?" → TOTP 30s + hash SHA-256 + pepper servidor. Screenshot inútil en 30s.
-5. **Si algo falla:** No entrar en pánico. Usar el plan de contingencia. El tribunal valora la capacidad de reacción.
+*Referencia: Requisito 90.2 — Demostración en vivo de la plataforma*
+*Spec: `.kiro/specs/core-platform-foundation`*
