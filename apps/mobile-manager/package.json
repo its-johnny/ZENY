@@ -24,7 +24,7 @@
     "@zeny/totp": "workspace:*",
     "@zeny/types": "workspace:*",
     "expo": "~55.0.23",
-    "react-native-vision-camera": "^4.6.3",
+    "react-native-vision-camera": "^5.0.9",
     "expo-clipboard": "^55.0.13",
     "expo-constants": "~55.0.16",
     "expo-crypto": "~15.0.7",
@@ -45,7 +45,7 @@
     "react-i18next": "^15.5.3",
     "react-native": "0.85.3",
     "react-native-safe-area-context": "5.7.0",
-    "react-native-screens": "~4.24.0",
+    "react-native-screens": "~4.25.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.13"
   },
