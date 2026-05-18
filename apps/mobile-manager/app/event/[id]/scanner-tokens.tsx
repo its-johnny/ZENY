@@ -354,6 +354,14 @@ function CreateTokenForm({
   );
 }
 
+interface ScannerTokensData {
+  scannerTokens: ScannerToken[];
+}
+
+interface CreateScannerTokenData {
+  createScannerToken: { rawToken: string };
+}
+
 // ---------------------------------------------------------------------------
 // Main Screen
 // ---------------------------------------------------------------------------
@@ -366,12 +374,12 @@ export default function ScannerTokensScreen() {
   const [rawToken, setRawToken] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
-  const { data, loading, refetch } = useQuery(SCANNER_TOKENS_QUERY, {
+  const { data, loading, refetch } = useQuery<ScannerTokensData>(SCANNER_TOKENS_QUERY, {
     variables: { eventId },
     skip: !eventId,
   });
 
-  const [createToken, { loading: creating }] = useMutation(
+  const [createToken, { loading: creating }] = useMutation<CreateScannerTokenData>(
     CREATE_SCANNER_TOKEN_MUTATION,
   );
   const [revokeToken] = useMutation(REVOKE_SCANNER_TOKEN_MUTATION);

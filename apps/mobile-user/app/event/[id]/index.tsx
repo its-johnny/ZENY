@@ -13,10 +13,21 @@ interface EventTicketTypesData {
   eventTicketTypes: TicketTypeRef[];
 }
 
+interface EventData {
+  event: {
+    id: string;
+    title: string;
+    description: string | null;
+    category: string | null;
+    startDate: string;
+    venue: { name: string; address: string };
+  } | null;
+}
+
 export default function EventDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
+  const { data, loading } = useQuery<EventData>(EVENT_QUERY, { variables: { id } });
   const { data: ticketTypesData } = useQuery<EventTicketTypesData>(EVENT_TICKET_TYPES_QUERY, {
     variables: { eventId: id },
     skip: !id,

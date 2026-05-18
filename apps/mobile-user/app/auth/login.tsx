@@ -31,11 +31,19 @@ function useLoginSchema() {
 
 type LoginForm = z.infer<ReturnType<typeof useLoginSchema>>;
 
+interface LoginData {
+  login: { accessToken: string; refreshToken: string };
+}
+
+interface LoginWithOAuthData {
+  loginWithOAuth: { accessToken: string; refreshToken: string };
+}
+
 export default function LoginScreen() {
   const { t } = useTranslation();
   const { setTokens } = useAuthStore();
-  const [login, { loading }] = useMutation(LOGIN_MUTATION);
-  const [loginWithOAuth, { loading: oauthLoading }] = useMutation(LOGIN_WITH_OAUTH_MUTATION);
+  const [login, { loading }] = useMutation<LoginData>(LOGIN_MUTATION);
+  const [loginWithOAuth, { loading: oauthLoading }] = useMutation<LoginWithOAuthData>(LOGIN_WITH_OAUTH_MUTATION);
   const loginSchema = useLoginSchema();
 
   const { response: googleResponse, promptAsync: promptGoogle } = useGoogleAuth();
@@ -46,7 +54,7 @@ export default function LoginScreen() {
       const result = await loginWithOAuth({
         variables: { input: { provider, code, redirectUri } },
       });
-      const { accessToken, refreshToken } = result.data.loginWithOAuth;
+      const { accessToken, refreshToken } = result.data!.loginWithOAuth;
       await setTokens(accessToken, refreshToken);
     } catch {
       Alert.alert(t('common.error'), t('auth.loginError'));
@@ -79,7 +87,7 @@ export default function LoginScreen() {
       const result = await login({
         variables: { input: { email: data.email, password: data.password } },
       });
-      const { accessToken, refreshToken } = result.data.login;
+      const { accessToken, refreshToken } = result.data!.login;
       await setTokens(accessToken, refreshToken);
     } catch {
       Alert.alert(t('common.error'), t('auth.loginError'));

@@ -38,6 +38,17 @@ interface VenuePickerProps {
   onSelect: (venueId: string, venueName: string) => void;
 }
 
+interface VenuesData {
+  venues: {
+    edges: VenueEdge[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
+}
+
+interface CreateVenueData {
+  createVenue: { id: string; name: string } | null;
+}
+
 export function VenuePicker({
   companyId,
   selectedVenueId,
@@ -51,12 +62,12 @@ export function VenuePicker({
   const [newName, setNewName] = useState('');
   const [newAddress, setNewAddress] = useState('');
 
-  const { data, loading } = useQuery(VENUES_QUERY, {
+  const { data, loading } = useQuery<VenuesData>(VENUES_QUERY, {
     variables: { companyId, first: 100 },
     skip: !companyId || !visible,
   });
 
-  const [createVenue, { loading: creating }] = useMutation(CREATE_VENUE_MUTATION);
+  const [createVenue, { loading: creating }] = useMutation<CreateVenueData>(CREATE_VENUE_MUTATION);
 
   const venues: Venue[] =
     data?.venues?.edges?.map((edge: VenueEdge) => edge.node) ?? [];

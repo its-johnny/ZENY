@@ -25,10 +25,17 @@ interface SearchEdge {
   cursor: string;
 }
 
+interface SearchEventsData {
+  searchEvents: {
+    edges: SearchEdge[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
+}
+
 export default function SearchScreen() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [search, { data, loading }] = useLazyQuery(SEARCH_EVENTS_QUERY);
+  const [search, { data, loading }] = useLazyQuery<SearchEventsData>(SEARCH_EVENTS_QUERY);
 
   const results: SearchResult[] =
     data?.searchEvents?.edges?.map((edge: SearchEdge) => edge.node) ?? [];

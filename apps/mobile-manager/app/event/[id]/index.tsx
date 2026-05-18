@@ -49,11 +49,15 @@ const VISIBILITY_COLOR: Record<EventVisibility, string> = {
   archived: '#9ca3af',
 };
 
+interface EventDetailData {
+  event: EventDetail | null;
+}
+
 export default function EventDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { data, loading, refetch } = useQuery(EVENT_QUERY, {
+  const { data, loading, refetch } = useQuery<EventDetailData>(EVENT_QUERY, {
     variables: { id },
     skip: !id,
   });
