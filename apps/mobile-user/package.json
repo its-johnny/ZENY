@@ -34,7 +34,7 @@
     "expo-notifications": "~0.31.1",
     "expo-device": "~55.0.17",
     "expo-auth-session": "~55.0.15",
-    "expo-web-browser": "~55.0.15",
+    "expo-web-browser": "~55.0.16",
     "graphql": "^16.14.0",
     "i18next": "^25.2.1",
     "react-i18next": "^15.5.3",
