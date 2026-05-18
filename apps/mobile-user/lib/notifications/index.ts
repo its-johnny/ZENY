@@ -8,11 +8,19 @@
  */
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
 export { schedulePurchaseConfirmationNotification } from './purchase-confirmation';
 export { scheduleEventReminderNotification, cancelEventReminder } from './event-reminder';
+
+/**
+ * Whether we're running inside Expo Go. Remote push (getExpoPushTokenAsync,
+ * notification listeners) was removed from Expo Go in SDK 53 and throws on
+ * Android, so we must skip those calls. Local notifications still work.
+ */
+const IS_EXPO_GO =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
  * Configure default notification behavior.
@@ -21,7 +29,6 @@ export { scheduleEventReminderNotification, cancelEventReminder } from './event-
 export function configureNotifications(): void {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
       shouldPlaySound: true,
       shouldSetBadge: true,
       shouldShowBanner: true,
@@ -43,23 +50,39 @@ export async function requestNotificationPermissions(): Promise<boolean> {
     return false;
   }
 
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
+  try {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
 
-  if (existingStatus === 'granted') {
-    return true;
+    if (existingStatus === 'granted') {
+      return true;
+    }
+
+    const { status } = await Notifications.requestPermissionsAsync();
+    return status === 'granted';
+  } catch (error) {
+    console.warn('[Notifications] Permission check failed:', error);
+    return false;
   }
-
-  const { status } = await Notifications.requestPermissionsAsync();
-  return status === 'granted';
 }
 
 /**
  * Register for push notifications and retrieve the Expo push token.
  * This token is used by the backend to send targeted push notifications.
  *
+ * Returns null when running inside Expo Go (remote push removed in SDK 53)
+ * or when permission is denied.
+ *
  * @returns The Expo push token string, or null if registration fails
  */
 export async function registerForPushNotifications(): Promise<string | null> {
+  if (IS_EXPO_GO) {
+    console.info(
+      '[Notifications] Skipping remote push registration: running in Expo Go. ' +
+        'Use a development build to enable Expo push tokens.',
+    );
+    return null;
+  }
+
   const permissionGranted = await requestNotificationPermissions();
 
   if (!permissionGranted) {
@@ -68,24 +91,28 @@ export async function registerForPushNotifications(): Promise<string | null> {
 
   // Set up Android notification channel
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'Default',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#7B2FBE',
-    });
+    try {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Default',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#7B2FBE',
+      });
 
-    await Notifications.setNotificationChannelAsync('purchases', {
-      name: 'Purchases',
-      description: 'Ticket purchase confirmations',
-      importance: Notifications.AndroidImportance.HIGH,
-    });
+      await Notifications.setNotificationChannelAsync('purchases', {
+        name: 'Purchases',
+        description: 'Ticket purchase confirmations',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
 
-    await Notifications.setNotificationChannelAsync('reminders', {
-      name: 'Event Reminders',
-      description: 'Reminders before events start',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+      await Notifications.setNotificationChannelAsync('reminders', {
+        name: 'Event Reminders',
+        description: 'Reminders before events start',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    } catch (error) {
+      console.warn('[Notifications] Failed to set Android channels:', error);
+    }
   }
 
   try {
@@ -108,7 +135,11 @@ export async function registerForPushNotifications(): Promise<string | null> {
  * Cancel all scheduled notifications.
  */
 export async function cancelAllScheduledNotifications(): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch (error) {
+    console.warn('[Notifications] Cancel all failed:', error);
+  }
 }
 
 /**

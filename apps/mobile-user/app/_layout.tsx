@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react';
-import Constants from 'expo-constants';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SecureStore from 'expo-secure-store';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { StripeProvider } from '@stripe/stripe-react-native';
 import i18n from '@/lib/i18n';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { useAuthStore } from '@/lib/auth/token-store';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useNotifications } from '@/hooks/useNotifications';
 import { ONBOARDING_COMPLETED_KEY } from '@/app/onboarding';
+import { StripeAppProvider } from '@/lib/stripe/provider';
 
 SplashScreen.preventAutoHideAsync();
-
-const STRIPE_PUBLISHABLE_KEY =
-  process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ??
-  (Constants.expoConfig?.extra?.stripePublishableKey as string | undefined) ??
-  'pk_test_placeholder';
 
 function RootLayoutNav() {
   const { t } = useTranslation();
@@ -80,14 +74,10 @@ export default function RootLayout() {
     <ErrorBoundary>
       <I18nextProvider i18n={i18n}>
         <ApolloClientProvider>
-          <StripeProvider
-            publishableKey={STRIPE_PUBLISHABLE_KEY}
-            urlScheme="zeny"
-            merchantIdentifier="merchant.es.zeny"
-          >
+          <StripeAppProvider>
             <StatusBar style="auto" />
             <RootLayoutNav />
-          </StripeProvider>
+          </StripeAppProvider>
         </ApolloClientProvider>
       </I18nextProvider>
     </ErrorBoundary>
