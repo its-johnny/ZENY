@@ -47,6 +47,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fad9a6e0-5cad-4851-be6a-43d4ae65bca9"
+      }
+    },
+    "owner": "zeny-es"
   }
 }

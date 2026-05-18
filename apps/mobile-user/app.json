@@ -21,10 +21,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "es.zeny.consumer",
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ]
+      "package": "es.zeny.consumer"
     },
     "web": {
       "bundler": "metro",
@@ -33,6 +30,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-auth-session",
       [
         "expo-image-picker",
         {
@@ -53,9 +51,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "db519a10-d351-4a9b-b490-6b6832984908"
+        "projectId": "f3a9487c-9fd5-4ad1-80b4-836ea1dc1b33"
       }
     },
-    "owner": "mcerezo9"
+    "owner": "zeny-es"
   }
 }
