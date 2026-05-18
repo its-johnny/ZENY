@@ -24,10 +24,14 @@ import { useAuthStore } from '@/lib/auth/token-store';
 
 type LoginForm = { email: string; password: string };
 
+interface LoginData {
+  login: { accessToken: string; refreshToken: string };
+}
+
 export default function LoginScreen() {
   const { t } = useTranslation();
   const { setTokens } = useAuthStore();
-  const [login, { loading }] = useMutation(LOGIN_MUTATION);
+  const [login, { loading }] = useMutation<LoginData>(LOGIN_MUTATION);
 
   const loginSchema = z.object({
     email: z.string().email(t('auth.invalidEmail')),
@@ -48,7 +52,7 @@ export default function LoginScreen() {
       const result = await login({
         variables: { input: { email: data.email, password: data.password } },
       });
-      const { accessToken, refreshToken } = result.data.login;
+      const { accessToken, refreshToken } = result.data!.login;
       await setTokens(accessToken, refreshToken);
     } catch {
       Alert.alert(t('common.error'), t('auth.invalidCredentials'));

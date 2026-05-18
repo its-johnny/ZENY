@@ -57,9 +57,13 @@ function ManagerRow({ manager }: { manager: Manager }) {
   );
 }
 
+interface MyCompanyData {
+  myCompany: Company | null;
+}
+
 export default function CompanyScreen() {
   const { t } = useTranslation();
-  const { data, loading } = useQuery(MY_COMPANY_QUERY);
+  const { data, loading } = useQuery<MyCompanyData>(MY_COMPANY_QUERY);
 
   if (loading) {
     return (

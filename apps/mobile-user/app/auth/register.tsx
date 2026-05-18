@@ -34,10 +34,14 @@ function useRegisterSchema() {
 
 type RegisterForm = z.infer<ReturnType<typeof useRegisterSchema>>;
 
+interface RegisterData {
+  register: { accessToken: string; refreshToken: string };
+}
+
 export default function RegisterScreen() {
   const { t } = useTranslation();
   const { setTokens } = useAuthStore();
-  const [register, { loading }] = useMutation(REGISTER_MUTATION);
+  const [register, { loading }] = useMutation<RegisterData>(REGISTER_MUTATION);
   const registerSchema = useRegisterSchema();
 
   const {
@@ -56,7 +60,7 @@ export default function RegisterScreen() {
           input: { username: data.username, email: data.email, password: data.password },
         },
       });
-      const { accessToken, refreshToken } = result.data.register;
+      const { accessToken, refreshToken } = result.data!.register;
       await setTokens(accessToken, refreshToken);
     } catch {
       Alert.alert(t('common.error'), t('auth.registerError'));

@@ -26,21 +26,32 @@ interface EventEdge {
   cursor: string;
 }
 
+interface CompanyData {
+  company: Company | null;
+}
+
+interface EventsData {
+  events: {
+    edges: EventEdge[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
+}
+
 export default function ArtistProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
 
-  const { data: companyData, loading: companyLoading } = useQuery(COMPANY_QUERY, {
+  const { data: companyData, loading: companyLoading } = useQuery<CompanyData>(COMPANY_QUERY, {
     variables: { id },
     skip: !id,
   });
 
-  const { data: eventsData, loading: eventsLoading, fetchMore } = useQuery(EVENTS_QUERY, {
+  const { data: eventsData, loading: eventsLoading, fetchMore } = useQuery<EventsData>(EVENTS_QUERY, {
     variables: { first: 10, filter: { companyId: id } },
     skip: !id,
   });
 
-  const company: Company | undefined = companyData?.company;
+  const company: Company | undefined = companyData?.company ?? undefined;
   const events: Event[] = eventsData?.events?.edges?.map((e: EventEdge) => e.node) ?? [];
   const pageInfo = eventsData?.events?.pageInfo;
 

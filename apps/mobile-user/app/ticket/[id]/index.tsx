@@ -15,10 +15,24 @@ function useStatusConfig(status: string): { label: string; color: string; bg: st
   }
 }
 
+interface TicketData {
+  ticket: {
+    id: string;
+    status: string;
+    qrCode?: string;
+    ticketType: { name: string };
+    event: {
+      title: string;
+      startDate: string;
+      venue: { name: string; address: string };
+    };
+  } | null;
+}
+
 export default function TicketDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading } = useQuery(TICKET_QUERY, { variables: { id } });
+  const { data, loading } = useQuery<TicketData>(TICKET_QUERY, { variables: { id } });
 
   if (loading) {
     return (

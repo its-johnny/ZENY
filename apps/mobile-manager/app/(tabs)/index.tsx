@@ -150,11 +150,18 @@ interface SectionItem {
   event?: EventItem;
 }
 
+interface MyCompanyEventsData {
+  myCompanyEvents: {
+    edges: EventEdge[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
+}
+
 // --- Main Dashboard ---
 
 export default function DashboardScreen() {
   const { t } = useTranslation();
-  const { data, loading, refetch, networkStatus } = useQuery(MY_COMPANY_EVENTS_QUERY, {
+  const { data, loading, refetch, networkStatus } = useQuery<MyCompanyEventsData>(MY_COMPANY_EVENTS_QUERY, {
     variables: { first: 50 },
     notifyOnNetworkStatusChange: true,
   });

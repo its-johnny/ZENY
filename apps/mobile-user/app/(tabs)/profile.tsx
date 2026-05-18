@@ -17,10 +17,19 @@ import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION, UPLOAD_AVATAR_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 
+interface CurrentUserData {
+  currentUser: {
+    id: string;
+    username: string;
+    email: string;
+    avatarUrl: string | null;
+  };
+}
+
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const { clearTokens } = useAuthStore();
-  const { data, loading, refetch } = useQuery(CURRENT_USER_QUERY);
+  const { data, loading, refetch } = useQuery<CurrentUserData>(CURRENT_USER_QUERY);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE_MUTATION);
   const [uploadAvatar, { loading: uploading }] = useMutation(UPLOAD_AVATAR_MUTATION);
   const [username, setUsername] = useState('');

@@ -34,10 +34,18 @@ type CreateForm = {
   venueId: string;
 };
 
+interface MyCompanyData {
+  myCompany: { id: string } | null;
+}
+
+interface CreateEventData {
+  createEvent: { id: string } | null;
+}
+
 export default function CreateEventScreen() {
   const { t } = useTranslation();
-  const [createEvent, { loading }] = useMutation(CREATE_EVENT_MUTATION);
-  const { data: companyData } = useQuery(MY_COMPANY_QUERY);
+  const [createEvent, { loading }] = useMutation<CreateEventData>(CREATE_EVENT_MUTATION);
+  const { data: companyData } = useQuery<MyCompanyData>(MY_COMPANY_QUERY);
   const companyId: string = companyData?.myCompany?.id ?? '';
 
   const createSchema = z.object({
@@ -87,7 +95,7 @@ export default function CreateEventScreen() {
           },
         },
       });
-      const newEventId = result.data?.createEvent?.event?.id;
+      const newEventId = result.data?.createEvent?.id;
       if (newEventId) {
         router.replace(`/event/${newEventId}`);
       } else {

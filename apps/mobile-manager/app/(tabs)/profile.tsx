@@ -22,10 +22,14 @@ interface CurrentUser {
   globalRole: string;
 }
 
+interface CurrentUserData {
+  currentUser: CurrentUser | null;
+}
+
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const { clearTokens } = useAuthStore();
-  const { data, loading } = useQuery(CURRENT_USER_QUERY);
+  const { data, loading } = useQuery<CurrentUserData>(CURRENT_USER_QUERY);
   const [logout] = useMutation(LOGOUT_MUTATION);
 
   const handleLogout = async () => {

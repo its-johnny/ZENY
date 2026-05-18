@@ -11,11 +11,6 @@ interface Ticket {
   ticketType: { name: string };
 }
 
-interface TicketEdge {
-  node: Ticket;
-  cursor: string;
-}
-
 function useStatusLabel(status: string): { text: string; color: string } {
   const { t } = useTranslation();
   switch (status) {
@@ -47,14 +42,17 @@ function TicketItem({ item }: { item: Ticket }) {
   );
 }
 
+interface MyTicketsData {
+  myTickets: Ticket[];
+}
+
 export default function TicketsScreen() {
   const { t } = useTranslation();
-  const { data, loading } = useQuery(MY_TICKETS_QUERY, {
+  const { data, loading } = useQuery<MyTicketsData>(MY_TICKETS_QUERY, {
     variables: { first: 50 },
   });
 
-  const tickets: Ticket[] =
-    data?.myTickets?.edges?.map((edge: TicketEdge) => edge.node) ?? [];
+  const tickets: Ticket[] = data?.myTickets ?? [];
 
   if (loading) {
     return (
