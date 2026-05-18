@@ -2,69 +2,93 @@
  * Hook to initialize push notifications and listen for incoming notifications.
  *
  * Usage: Call in the root layout to set up notification handling on app start.
+ *
+ * NOTE: All expo-notifications APIs are imported and called dynamically so
+ * that running inside Expo Go (SDK 53+) does not throw during module load.
  */
 import { useEffect, useRef, useState } from 'react';
-import * as Notifications from 'expo-notifications';
-import {
-  configureNotifications,
-  registerForPushNotifications,
-} from '@/lib/notifications';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 export interface UseNotificationsResult {
   /** The Expo push token, or null if not yet registered */
   expoPushToken: string | null;
   /** The last notification received while the app was foregrounded */
-  lastNotification: Notifications.Notification | null;
+  lastNotification: unknown | null;
 }
 
-/**
- * Initializes notification configuration, requests permissions,
- * and listens for incoming notifications.
- */
+const IS_EXPO_GO =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
 export function useNotifications(): UseNotificationsResult {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
-  const [lastNotification, setLastNotification] =
-    useState<Notifications.Notification | null>(null);
+  const [lastNotification, setLastNotification] = useState<unknown | null>(null);
 
-  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
-  const responseListener = useRef<Notifications.EventSubscription | null>(null);
+  const notificationListener = useRef<{ remove: () => void } | null>(null);
+  const responseListener = useRef<{ remove: () => void } | null>(null);
 
   useEffect(() => {
-    // Configure notification handler (how to display when app is foregrounded)
-    configureNotifications();
+    // In Expo Go (SDK 53+) push notifications are unavailable on Android and
+    // the native module throws on access. Skip the entire setup there.
+    if (IS_EXPO_GO) {
+      console.info(
+        '[Notifications] Running inside Expo Go — push notifications disabled. ' +
+          'Use a development build to enable them.',
+      );
+      return;
+    }
 
-    // Register for push and get token
-    registerForPushNotifications().then((token) => {
-      if (token) {
-        setExpoPushToken(token);
-        // TODO: Send token to backend for storage
-        // e.g., mutation updatePushToken({ token })
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const Notifications = await import('expo-notifications');
+        const { configureNotifications, registerForPushNotifications } = await import(
+          '@/lib/notifications'
+        );
+
+        if (cancelled) return;
+
+        try {
+          configureNotifications();
+        } catch (error) {
+          console.warn('[Notifications] configure failed:', error);
+        }
+
+        try {
+          const token = await registerForPushNotifications();
+          if (token && !cancelled) setExpoPushToken(token);
+        } catch (error) {
+          console.warn('[Notifications] register failed:', error);
+        }
+
+        if (cancelled) return;
+
+        try {
+          notificationListener.current =
+            Notifications.addNotificationReceivedListener((notification) => {
+              setLastNotification(notification);
+            });
+
+          responseListener.current =
+            Notifications.addNotificationResponseReceivedListener((response) => {
+              const data = response.notification.request.content.data;
+              console.log('[Notifications] User tapped notification:', data);
+            });
+        } catch (error) {
+          console.warn('[Notifications] listener setup failed:', error);
+        }
+      } catch (error) {
+        console.warn('[Notifications] dynamic import failed:', error);
       }
-    });
-
-    // Listen for notifications received while app is foregrounded
-    notificationListener.current =
-      Notifications.addNotificationReceivedListener((notification) => {
-        setLastNotification(notification);
-      });
-
-    // Listen for user interaction with notifications (tap)
-    responseListener.current =
-      Notifications.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data;
-
-        // TODO: Navigate based on notification type
-        // e.g., if data.type === 'purchase_confirmation', navigate to order
-        // e.g., if data.type === 'event_reminder', navigate to event
-        console.log('[Notifications] User tapped notification:', data);
-      });
+    })();
 
     return () => {
-      if (notificationListener.current) {
-        Notifications.removeNotificationSubscription(notificationListener.current);
-      }
-      if (responseListener.current) {
-        Notifications.removeNotificationSubscription(responseListener.current);
+      cancelled = true;
+      try {
+        notificationListener.current?.remove();
+        responseListener.current?.remove();
+      } catch {
+        // best-effort cleanup
       }
     };
   }, []);

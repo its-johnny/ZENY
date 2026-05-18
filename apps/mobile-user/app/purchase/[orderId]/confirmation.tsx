@@ -9,10 +9,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { MY_ORDERS_QUERY } from '@zeny/api-client';
-import { schedulePurchaseConfirmationNotification } from '@/lib/notifications';
+
+const IS_EXPO_GO =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 interface Order {
   id: string;
@@ -62,12 +65,19 @@ export default function ConfirmationScreen() {
   useEffect(() => {
     if (isPaid && order && !notificationSent.current) {
       notificationSent.current = true;
-      schedulePurchaseConfirmationNotification({
-        orderId: order.id,
-        eventTitle: order.eventId, // TODO: resolve event title from eventId
-        ticketCount: order.tickets.length,
-        totalAmount: formatPrice(order.totalAmount, order.currency),
-      });
+      // Skip in Expo Go (SDK 53+) where notifications are unavailable.
+      if (IS_EXPO_GO) return;
+      // Lazy-load to avoid evaluating expo-notifications at module load.
+      import('@/lib/notifications')
+        .then(({ schedulePurchaseConfirmationNotification }) => {
+          return schedulePurchaseConfirmationNotification({
+            orderId: order.id,
+            eventTitle: order.eventId, // TODO: resolve event title from eventId
+            ticketCount: order.tickets.length,
+            totalAmount: formatPrice(order.totalAmount, order.currency),
+          });
+        })
+        .catch((err) => console.warn('[Purchase] notification failed:', err));
     }
   }, [isPaid, order]);
 
