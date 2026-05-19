@@ -78,7 +78,7 @@ describe('OnboardingScreen', () => {
   });
 
   it('exports ONBOARDING_COMPLETED_KEY constant', () => {
-    expect(ONBOARDING_COMPLETED_KEY).toBe('@onboarding_completed');
+    expect(ONBOARDING_COMPLETED_KEY).toBe('onboarding_completed');
   });
 
   it('completes onboarding when Skip is pressed', async () => {
@@ -86,7 +86,7 @@ describe('OnboardingScreen', () => {
     fireEvent.press(screen.getByText('Skip'));
 
     await waitFor(() => {
-      expect(mockSetItem).toHaveBeenCalledWith('@onboarding_completed', 'true');
+      expect(mockSetItem).toHaveBeenCalledWith('onboarding_completed', 'true');
     });
     expect(mockRouterReplace).toHaveBeenCalledWith('/auth/login');
   });

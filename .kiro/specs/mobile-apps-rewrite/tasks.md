@@ -138,7 +138,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Implementar splash screen durante hydrate del Auth Store
     - _Requisitos: 18.4_
 
-  - [ ]* 5.6 Escribir tests unitarios para flujo de autenticación
+  - [x]* 5.6 Escribir tests unitarios para flujo de autenticación
     - Test login exitoso/fallido con Apollo MockedProvider
     - Test refresh silencioso con retry de operación original
     - Test OAuth cancelación y error
@@ -178,7 +178,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 
 - [ ] 7. mobile-user — Compra de entradas con Stripe
 
-  - [ ] 7.1 Implementar Purchase Store (Zustand)
+  - [-] 7.1 Implementar Purchase Store (Zustand)
     - Crear `lib/stores/purchase.ts` con interfaz `PurchaseStore` del diseño
     - Implementar `setQuantity()`, `initiatePurchase()`, `confirmPayment()`, `pollStatus()`, `reset()`
     - Implementar `pollOrderStatus()` con máximo 30 intentos × 2s = 60s timeout
