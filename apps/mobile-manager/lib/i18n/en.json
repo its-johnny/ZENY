@@ -34,6 +34,8 @@
   },
   "events": {
     "title": "Events",
+    "allEvents": "All Events",
+    "allEventsPlaceholder": "Full event list coming soon",
     "myEvents": "My events",
     "create": "Create event",
     "edit": "Edit event",
@@ -134,6 +136,8 @@
     "valid": "Valid ticket",
     "invalid": "Invalid ticket",
     "alreadyUsed": "Ticket already used",
+    "offlineValid": "Valid (offline)",
+    "notInCache": "Not found in cache",
     "offline": "Offline mode",
     "syncing": "Syncing...",
     "totalScanned": "Total scanned",
@@ -230,6 +234,10 @@
     "role": "Role",
     "logoutConfirm": "Are you sure you want to log out?",
     "logoutAction": "Log out"
+  },
+  "settings": {
+    "title": "Settings",
+    "placeholder": "Settings coming soon"
   },
   "errors": {
     "network": "Connection error. Check your internet.",

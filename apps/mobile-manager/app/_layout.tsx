@@ -34,6 +34,7 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="(scanner)" />
+      <Stack.Screen name="(manager)" />
       <Stack.Screen name="auth" />
       <Stack.Screen
         name="event/[id]"

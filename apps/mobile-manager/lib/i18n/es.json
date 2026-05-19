@@ -34,6 +34,8 @@
   },
   "events": {
     "title": "Eventos",
+    "allEvents": "Todos los eventos",
+    "allEventsPlaceholder": "Lista completa de eventos próximamente",
     "myEvents": "Mis eventos",
     "create": "Crear evento",
     "edit": "Editar evento",
@@ -134,6 +136,8 @@
     "valid": "Entrada válida",
     "invalid": "Entrada inválida",
     "alreadyUsed": "Entrada ya utilizada",
+    "offlineValid": "Válida (offline)",
+    "notInCache": "No encontrada en caché",
     "offline": "Modo sin conexión",
     "syncing": "Sincronizando...",
     "totalScanned": "Total escaneados",
@@ -230,6 +234,10 @@
     "role": "Rol",
     "logoutConfirm": "¿Seguro que quieres salir?",
     "logoutAction": "Salir"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "placeholder": "Ajustes próximamente"
   },
   "errors": {
     "network": "Error de conexión. Verifica tu internet.",

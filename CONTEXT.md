@@ -244,6 +244,23 @@ All 11 phases complete. The Elixir/Phoenix API has:
 
 ---
 
+## Mobile Apps Rewrite (In Progress)
+
+Spec: `.kiro/specs/mobile-apps-rewrite/` (design.md, requirements.md, tasks.md)
+
+Both apps are being rewritten on Expo SDK 55 / React Native 0.83 / Expo Router v4 to align with the completed backend (Phase 16). The rewrite covers: Stripe Payment Sheet, dynamic QR with TOTP rotation, offline scanner with AES-256-GCM cache, Phoenix Channels, OAuth2, push notifications, i18n, and professional UX.
+
+**Completed scaffolding (Wave 0):**
+- Navigation structure for both apps already existed and is complete (Expo Router v4 file-based routing)
+- Dependencies already in place: react-native-reanimated, react-native-qrcode-svg, expo-haptics, fast-check, @noble/ciphers, @noble/hashes, phoenix, react-native-vision-camera, expo-sqlite, etc.
+- Babel configs already have Reanimated plugin
+
+**In progress:** Zod validation schemas, i18n setup, Apollo Client with auth/refresh links, Auth Store
+
+**Still missing:** Auth screens wiring, Stripe purchase flow, QR dynamic display, scanner activation/validation, Phoenix Channel integration, push notifications, animations, accessibility pass, integration tests
+
+---
+
 ## Next Up
 
 1. **Phase 17: Demo Polish & TFG Presentation** — seed demo data, create walkthrough script, QoL improvements
