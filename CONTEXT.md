@@ -255,7 +255,16 @@ Both apps are being rewritten on Expo SDK 55 / React Native 0.83 / Expo Router v
 - Dependencies already in place: react-native-reanimated, react-native-qrcode-svg, expo-haptics, fast-check, @noble/ciphers, @noble/hashes, phoenix, react-native-vision-camera, expo-sqlite, etc.
 - Babel configs already have Reanimated plugin
 
-**In progress:** Zod validation schemas, i18n setup, Apollo Client with auth/refresh links, Auth Store
+**Completed infrastructure (Wave 1):**
+- Zod validation schemas (loginSchema, registerSchema, purchaseSchema, scannerTokenSchema, createEventSchema) at lib/validation/schemas.ts
+- Apollo Client with auth + refresh links (both apps)
+- Auth Store (Zustand) with hydrate, login, logout, refreshTokens, setTokens, clearTokens
+- i18n setup (i18next + es/en translations, expo-localization detection, fallback to Spanish)
+- UI Store with locale/theme/haptic preferences
+- Property tests: registration schema (Property 11), translation completeness (Property 13), i18n fallback (Property 14)
+- Auth Store unit tests (11 tests passing)
+
+**In progress:** Auth screens (login, register, OAuth), event browsing, purchase flow, scanner UI
 
 **Still missing:** Auth screens wiring, Stripe purchase flow, QR dynamic display, scanner activation/validation, Phoenix Channel integration, push notifications, animations, accessibility pass, integration tests
 
