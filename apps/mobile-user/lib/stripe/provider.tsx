@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
 import Constants from 'expo-constants';
 
 /**
@@ -20,7 +20,7 @@ const STRIPE_PUBLISHABLE_KEY =
   (Constants.expoConfig?.extra?.stripePublishableKey as string | undefined) ??
   'pk_test_placeholder';
 
-export function StripeAppProvider({ children }: { children: ReactNode }) {
+export function StripeAppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   if (isExpoGo) {
     if (__DEV__) {
       console.warn(
@@ -42,7 +42,7 @@ export function StripeAppProvider({ children }: { children: ReactNode }) {
       urlScheme="zeny"
       merchantIdentifier="merchant.es.zeny"
     >
-      {children}
+      {children as React.ReactElement}
     </StripeProvider>
   );
 }

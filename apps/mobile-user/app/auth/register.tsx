@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -120,9 +120,9 @@ export default function RegisterScreen() {
           )}
         </Pressable>
 
-        <Link href="/auth/login" style={styles.link}>
+        <Pressable style={styles.link} onPress={() => router.push('/auth/login')}>
           <Text style={styles.linkText}>{t('auth.hasAccount')}</Text>
-        </Link>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );

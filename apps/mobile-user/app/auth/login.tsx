@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
@@ -189,9 +189,9 @@ export default function LoginScreen() {
           )}
         </Pressable>
 
-        <Link href="/auth/register" style={styles.link}>
+        <Pressable style={styles.link} onPress={() => router.push('/auth/register')}>
           <Text style={styles.linkText}>{t('auth.noAccount')}</Text>
-        </Link>
+        </Pressable>
       </View>
     </KeyboardAvoidingView>
   );
