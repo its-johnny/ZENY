@@ -4,6 +4,7 @@ packages:
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
+  dtrace-provider: set this to true or false
   nx: true
   sharp: true
   unrs-resolver: true
