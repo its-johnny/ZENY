@@ -49,7 +49,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@expo/metro-runtime": "55.0.11"
+      "@expo/metro-runtime": "55.0.11",
+      "react": "19.2.0"
     },
     "onlyBuiltDependencies": [
       "dtrace-provider"

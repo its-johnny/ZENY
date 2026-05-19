@@ -49,7 +49,9 @@
           "merchantIdentifier": "merchant.es.zeny",
           "enableGooglePay": true
         }
-      ]
+      ],
+      "expo-localization",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
