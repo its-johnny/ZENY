@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
-const ONBOARDING_COMPLETED_KEY = '@onboarding_completed';
+const ONBOARDING_COMPLETED_KEY = 'onboarding_completed';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 

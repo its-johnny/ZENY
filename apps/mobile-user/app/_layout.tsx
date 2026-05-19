@@ -50,10 +50,10 @@ function RootLayoutNav() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="onboarding" />
+      <Stack.Screen name="onboarding/index" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth" />
-      <Stack.Screen name="event/[id]" options={{ headerShown: true, title: t('screenTitles.event') }} />
+      <Stack.Screen name="event/[id]/index" options={{ headerShown: true, title: t('screenTitles.event') }} />
       <Stack.Screen
         name="event/[id]/purchase"
         options={{ headerShown: true, title: t('screenTitles.purchase') }}
@@ -62,9 +62,9 @@ function RootLayoutNav() {
         name="purchase/[orderId]/confirmation"
         options={{ headerShown: false, gestureEnabled: false }}
       />
-      <Stack.Screen name="artist/[id]" options={{ headerShown: true, title: t('screenTitles.artist') }} />
-      <Stack.Screen name="ticket/[id]" options={{ headerShown: true, title: t('screenTitles.ticket') }} />
-      <Stack.Screen name="marketplace" options={{ headerShown: true, title: t('screenTitles.marketplace') }} />
+      <Stack.Screen name="artist/[id]/index" options={{ headerShown: true, title: t('screenTitles.artist') }} />
+      <Stack.Screen name="ticket/[id]/index" options={{ headerShown: true, title: t('screenTitles.ticket') }} />
+      <Stack.Screen name="marketplace/index" options={{ headerShown: true, title: t('screenTitles.marketplace') }} />
     </Stack>
   );
 }
