@@ -272,7 +272,7 @@ Status: in progress (Wave 0 complete — scaffolding verified)
 - [x] i18n setup (i18next)
 - [x] Property tests: registration, translations, i18n fallback
 - [x] Auth Store unit tests
-- [ ] Auth screens (login, register, OAuth)
+- [x] Auth screens (login, register, OAuth)
 - [ ] Event browsing and purchase flow (Stripe)
 - [ ] Dynamic QR with TOTP rotation
 - [ ] Scanner activation and validation (online/offline)

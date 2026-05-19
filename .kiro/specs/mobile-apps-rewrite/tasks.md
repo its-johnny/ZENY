@@ -101,9 +101,9 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 - [~] 4. Checkpoint — Verificar scaffolding e infraestructura base
   - Asegurar que todas las pruebas pasan, preguntar al usuario si surgen dudas.
 
-- [ ] 5. Flujo de autenticación — Pantallas y OAuth
+- [x] 5. Flujo de autenticación — Pantallas y OAuth
 
-  - [~] 5.1 Implementar pantallas de login en ambas apps
+  - [x] 5.1 Implementar pantallas de login en ambas apps
     - Crear `app/auth/login.tsx` con formulario email/password usando react-hook-form + zod resolver
     - Integrar botones "Continuar con Google" y "Continuar con Apple"
     - Implementar manejo de errores con mensajes descriptivos sin revelar existencia de email
@@ -111,34 +111,34 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Añadir accessibilityLabel a todos los elementos interactivos
     - _Requisitos: 1.1, 1.2, 2.1, 2.2, 17.1_
 
-  - [~] 5.2 Implementar pantalla de registro en mobile-user
+  - [x] 5.2 Implementar pantalla de registro en mobile-user
     - Crear `app/auth/register.tsx` con formulario completo (email, password, confirm, nombre, apellido, términos)
     - Validar con `registerSchema` de Zod (≥8 chars, mayúscula, número, coincidencia)
     - Implementar checkbox de aceptación de términos obligatorio
     - Conectar con Auth Store `register()` y navegar a tabs tras éxito
     - _Requisitos: 3.1, 3.2, 3.3, 3.4_
 
-  - [~] 5.3 Implementar OAuth Google con expo-auth-session
+  - [x] 5.3 Implementar OAuth Google con expo-auth-session
     - Crear `lib/auth/google.ts` con flujo PKCE usando `useAuthRequest`
     - Configurar Google Client ID desde `app.json` extra
     - Intercambiar code por id_token y llamar `authStore.loginWithOAuth('google', idToken)`
     - Manejar cancelación (no-op) y errores (mensaje descriptivo)
     - _Requisitos: 2.1, 2.4, 2.5_
 
-  - [~] 5.4 Implementar Apple Sign-In con expo-apple-authentication
+  - [x] 5.4 Implementar Apple Sign-In con expo-apple-authentication
     - Crear `lib/auth/apple.ts` con `AppleAuthentication.signInAsync`
     - Obtener identityToken y llamar `authStore.loginWithOAuth('apple', identityToken)`
     - Manejar cancelación y errores
     - Condicionar botón Apple a `AppleAuthentication.isAvailableAsync()` (solo iOS)
     - _Requisitos: 2.2, 2.4, 2.5_
 
-  - [~] 5.5 Implementar guard de autenticación y navegación condicional
+  - [x] 5.5 Implementar guard de autenticación y navegación condicional
     - Crear `lib/auth/guard.tsx` que redirige a `auth/login` si no autenticado
     - Integrar en `_layout.tsx` raíz: si `!isAuthenticated && isHydrated` → redirect a auth
     - Implementar splash screen durante hydrate del Auth Store
     - _Requisitos: 18.4_
 
-  - [ ]* 5.6 Escribir tests unitarios para flujo de autenticación
+  - [x]* 5.6 Escribir tests unitarios para flujo de autenticación
     - Test login exitoso/fallido con Apollo MockedProvider
     - Test refresh silencioso con retry de operación original
     - Test OAuth cancelación y error
