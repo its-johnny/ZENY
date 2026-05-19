@@ -266,10 +266,12 @@ Status: in progress (Wave 0 complete — scaffolding verified)
 - [x] Expo Router v4 navigation structure (mobile-user: 4 tabs + all routes)
 - [x] Expo Router v4 navigation structure (mobile-manager: 4 tabs + scanner/manager groups)
 - [x] Dependencies installed (Reanimated, QR, haptics, fast-check, noble crypto, vision-camera, SQLite)
-- [ ] Zod validation schemas
-- [ ] Apollo Client with auth/refresh links
-- [ ] Auth Store (Zustand)
-- [ ] i18n setup (i18next)
+- [x] Zod validation schemas
+- [x] Apollo Client with auth/refresh links
+- [x] Auth Store (Zustand)
+- [x] i18n setup (i18next)
+- [x] Property tests: registration, translations, i18n fallback
+- [x] Auth Store unit tests
 - [ ] Auth screens (login, register, OAuth)
 - [ ] Event browsing and purchase flow (Stripe)
 - [ ] Dynamic QR with TOTP rotation
