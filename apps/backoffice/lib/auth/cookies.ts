@@ -10,7 +10,7 @@ export async function setRefreshTokenCookie(token: string): Promise<void> {
   (await cookies()).set(REFRESH_TOKEN_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict',
     maxAge: 60 * 60 * 24 * 7, // 7 days
     path: '/',
   });

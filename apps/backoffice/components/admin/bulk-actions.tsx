@@ -1,51 +1,178 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { X, Download, UserCog, Eye } from 'lucide-react';
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@zeny/ui';
+import { X, Download, UserCog, Globe, Archive } from 'lucide-react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@zeny/ui';
 
-interface BulkActionsToolbarProps {
-  selectedCount: number;
-  onClearSelection: () => void;
-  onExportCsv?: () => void;
-  onAssignRole?: (role: string) => void;
-  onChangeVisibility?: (visible: boolean) => void;
-  availableRoles?: string[];
-  showRoleAction?: boolean;
-  showVisibilityAction?: boolean;
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export interface BulkActionResult {
+  total: number;
+  succeeded: number;
+  failed: number;
+  failures: { id: string; identifier: string; error: string }[];
 }
+
+export interface BulkActionsToolbarProps {
+  readonly selectedCount: number;
+  readonly onClearSelection: () => void;
+  readonly onExportCsv?: () => void;
+  readonly onAssignRole?: (role: string) => Promise<BulkActionResult>;
+  readonly onPublish?: () => Promise<BulkActionResult>;
+  readonly onArchive?: () => Promise<BulkActionResult>;
+  readonly availableRoles?: string[];
+  readonly showRoleAction?: boolean;
+  readonly showPublishAction?: boolean;
+  readonly showArchiveAction?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// executeBulkAction utility
+// ---------------------------------------------------------------------------
+
+export async function executeBulkAction<T>(
+  ids: string[],
+  identifiers: string[],
+  action: (id: string) => Promise<T>,
+): Promise<BulkActionResult> {
+  const results = await Promise.allSettled(ids.map((id) => action(id)));
+
+  const failures: BulkActionResult['failures'] = [];
+  let succeeded = 0;
+
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled') {
+      succeeded++;
+    } else {
+      failures.push({
+        id: ids[index],
+        identifier: identifiers[index] ?? ids[index],
+        error: result.reason?.message ?? 'Unknown error',
+      });
+    }
+  });
+
+  return {
+    total: ids.length,
+    succeeded,
+    failed: failures.length,
+    failures,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// BulkActionsToolbar Component
+// ---------------------------------------------------------------------------
 
 export function BulkActionsToolbar({
   selectedCount,
   onClearSelection,
   onExportCsv,
   onAssignRole,
-  onChangeVisibility,
+  onPublish,
+  onArchive,
   availableRoles = [],
   showRoleAction = false,
-  showVisibilityAction = false,
-}: BulkActionsToolbarProps) {
+  showPublishAction = false,
+  showArchiveAction = false,
+}: Readonly<BulkActionsToolbarProps>) {
   const t = useTranslations('bulkActions');
+
+  // Dialog states
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
-  const [visibilityDialogOpen, setVisibilityDialogOpen] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState(availableRoles[0] ?? '');
+  const [pendingAction, setPendingAction] = useState<'publish' | 'archive' | null>(null);
+  const [isExecuting, setIsExecuting] = useState(false);
+  const [lastResult, setLastResult] = useState<BulkActionResult | null>(null);
 
-  if (selectedCount === 0) return null;
-
-  const handleAssignRole = () => {
-    if (onAssignRole && selectedRole) {
-      onAssignRole(selectedRole);
+  // Open confirmation dialog for a specific action
+  const openConfirmation = useCallback((action: 'publish' | 'archive' | 'assignRole') => {
+    if (action === 'assignRole') {
+      setRoleDialogOpen(true);
+    } else {
+      setPendingAction(action);
+      setConfirmDialogOpen(true);
     }
+  }, []);
+
+  // Execute the pending bulk action after confirmation
+  const handleConfirmAction = useCallback(async () => {
+    setIsExecuting(true);
+    let result: BulkActionResult | null = null;
+
+    try {
+      if (pendingAction === 'publish' && onPublish) {
+        result = await onPublish();
+      } else if (pendingAction === 'archive' && onArchive) {
+        result = await onArchive();
+      }
+    } catch {
+      result = { total: selectedCount, succeeded: 0, failed: selectedCount, failures: [] };
+    }
+
+    setIsExecuting(false);
+    setConfirmDialogOpen(false);
+
+    if (result) {
+      setLastResult(result);
+      setSummaryDialogOpen(true);
+    }
+  }, [pendingAction, onPublish, onArchive, selectedCount]);
+
+  // Execute role assignment after role selection
+  const handleAssignRole = useCallback(async () => {
+    if (!onAssignRole || !selectedRole) return;
+
+    setIsExecuting(true);
+    let result: BulkActionResult | null = null;
+
+    try {
+      result = await onAssignRole(selectedRole);
+    } catch {
+      result = { total: selectedCount, succeeded: 0, failed: selectedCount, failures: [] };
+    }
+
+    setIsExecuting(false);
     setRoleDialogOpen(false);
+
+    if (result) {
+      setLastResult(result);
+      setSummaryDialogOpen(true);
+    }
+  }, [onAssignRole, selectedRole, selectedCount]);
+
+  // Close summary and clear selection
+  const handleSummaryClose = useCallback(() => {
+    setSummaryDialogOpen(false);
+    setLastResult(null);
+    setPendingAction(null);
+    onClearSelection();
+  }, [onClearSelection]);
+
+  // Get summary description text
+  const getSummaryDescription = (): string => {
+    if (!lastResult) return '';
+    if (lastResult.failed === 0) {
+      return t('resultSuccess', { succeeded: lastResult.succeeded, total: lastResult.total });
+    }
+    return t('resultPartialFailure', { succeeded: lastResult.succeeded, failed: lastResult.failed });
   };
 
-  const handleChangeVisibility = (visible: boolean) => {
-    if (onChangeVisibility) {
-      onChangeVisibility(visible);
-    }
-    setVisibilityDialogOpen(false);
-  };
+  // Don't render toolbar when nothing is selected
+  if (selectedCount === 0) return null;
 
   return (
     <>
@@ -59,11 +186,12 @@ export function BulkActionsToolbar({
         </span>
 
         <div className="flex items-center gap-2 ml-auto">
+          {/* Role assignment action (users) */}
           {showRoleAction && onAssignRole && (
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setRoleDialogOpen(true)}
+              onClick={() => openConfirmation('assignRole')}
               aria-label={t('assignRole')}
             >
               <UserCog className="h-4 w-4 mr-1" />
@@ -71,18 +199,33 @@ export function BulkActionsToolbar({
             </Button>
           )}
 
-          {showVisibilityAction && onChangeVisibility && (
+          {/* Publish action (events) */}
+          {showPublishAction && onPublish && (
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setVisibilityDialogOpen(true)}
-              aria-label={t('changeVisibility')}
+              onClick={() => openConfirmation('publish')}
+              aria-label={t('publishSelected')}
             >
-              <Eye className="h-4 w-4 mr-1" />
-              {t('changeVisibility')}
+              <Globe className="h-4 w-4 mr-1" />
+              {t('publishSelected')}
             </Button>
           )}
 
+          {/* Archive action (events) */}
+          {showArchiveAction && onArchive && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openConfirmation('archive')}
+              aria-label={t('archiveSelected')}
+            >
+              <Archive className="h-4 w-4 mr-1" />
+              {t('archiveSelected')}
+            </Button>
+          )}
+
+          {/* Export CSV action */}
           {onExportCsv && (
             <Button
               size="sm"
@@ -95,6 +238,7 @@ export function BulkActionsToolbar({
             </Button>
           )}
 
+          {/* Clear selection */}
           <Button
             size="sm"
             variant="outline"
@@ -106,8 +250,8 @@ export function BulkActionsToolbar({
         </div>
       </div>
 
-      {/* Role Assignment Dialog */}
-      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+      {/* Role Assignment Dialog with confirmation */}
+      <Dialog open={roleDialogOpen} onOpenChange={isExecuting ? undefined : setRoleDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('assignRoleTitle')}</DialogTitle>
@@ -124,6 +268,7 @@ export function BulkActionsToolbar({
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              disabled={isExecuting}
             >
               {availableRoles.map((role) => (
                 <option key={role} value={role}>
@@ -133,44 +278,57 @@ export function BulkActionsToolbar({
             </select>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setRoleDialogOpen(false)} disabled={isExecuting}>
               {t('cancel')}
             </Button>
-            <Button onClick={handleAssignRole}>
-              {t('confirm')}
+            <Button onClick={handleAssignRole} disabled={isExecuting || !selectedRole}>
+              {isExecuting ? t('processing') : t('confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Visibility Dialog */}
-      <Dialog open={visibilityDialogOpen} onOpenChange={setVisibilityDialogOpen}>
+      {/* Confirmation Dialog for publish/archive */}
+      <Dialog open={confirmDialogOpen} onOpenChange={isExecuting ? undefined : setConfirmDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('changeVisibilityTitle')}</DialogTitle>
+            <DialogTitle>{t('confirmBulkTitle')}</DialogTitle>
             <DialogDescription>
-              {t('changeVisibilityDescription', { count: selectedCount })}
+              {t('confirmBulkDescription', { count: selectedCount })}
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4 flex gap-3">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => handleChangeVisibility(true)}
-            >
-              {t('makeVisible')}
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => handleChangeVisibility(false)}
-            >
-              {t('makeHidden')}
-            </Button>
-          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setVisibilityDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setConfirmDialogOpen(false)} disabled={isExecuting}>
               {t('cancel')}
+            </Button>
+            <Button onClick={handleConfirmAction} disabled={isExecuting}>
+              {isExecuting ? t('processing') : t('confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Summary Dialog after completion */}
+      <Dialog open={summaryDialogOpen} onOpenChange={handleSummaryClose}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('confirmBulkTitle')}</DialogTitle>
+            <DialogDescription>
+              {getSummaryDescription()}
+            </DialogDescription>
+          </DialogHeader>
+          {lastResult && lastResult.failures.length > 0 && (
+            <div className="py-2">
+              <p className="text-sm text-destructive">
+                {t('failedItems', {
+                  items: lastResult.failures.map((f) => f.identifier).join(', '),
+                })}
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={handleSummaryClose}>
+              {t('confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

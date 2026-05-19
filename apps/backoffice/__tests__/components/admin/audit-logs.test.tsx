@@ -7,6 +7,52 @@ import AuditLogsPage from '@/app/(admin)/audit-logs/page';
 // ---------------------------------------------------------------------------
 
 const mockUseQuery = jest.fn();
+const mockRefetch = jest.fn();
+
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, params?: Record<string, unknown>) => {
+    const map: Record<string, string> = {
+      title: 'Audit Logs',
+      subtitle: 'Immutable record of all administrative and user actions',
+      filters: 'Filters',
+      userId: 'User ID',
+      userIdPlaceholder: 'Filter by user ID...',
+      action: 'Action',
+      from: 'From',
+      to: 'To',
+      allActions: 'All actions',
+      invalidDateRange: 'Start date cannot be after end date',
+      'columns.timestamp': 'Timestamp',
+      'columns.user': 'User',
+      'columns.action': 'Action',
+      'columns.resource': 'Resource',
+      'columns.resourceId': 'Resource ID',
+      'columns.details': 'Details',
+      'columns.metadata': 'Metadata',
+      system: 'System',
+      show: 'Show',
+      hide: 'Hide',
+      noLogsFound: 'No audit logs found',
+      totalEntries: `${Number(params?.count ?? 0)} entries`,
+      expandEntry: 'Expand entry',
+      collapseEntry: 'Collapse entry',
+      // common keys
+      resetFilters: 'Reset Filters',
+      loading: 'Loading...',
+      retry: 'Retry',
+      page: 'Page',
+      of: 'of',
+      previous: 'Previous',
+      next: 'Next',
+    };
+    return map[key] ?? key;
+  },
+}));
+
+jest.mock('lucide-react', () => ({
+  ChevronDown: () => <span data-testid="chevron-down" />,
+  ChevronRight: () => <span data-testid="chevron-right" />,
+}));
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
@@ -21,12 +67,50 @@ jest.mock('@zeny/api-client', () => ({
 }));
 
 jest.mock('next/link', () => {
-  const MockLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
+  const MockLink = ({ href, children, onClick }: { href: string; children: React.ReactNode; onClick?: (e: React.MouseEvent) => void }) => (
+    <a href={href} onClick={onClick}>{children}</a>
   );
   MockLink.displayName = 'MockLink';
   return MockLink;
 });
+
+jest.mock('@/components/admin/error-display', () => ({
+  ErrorDisplay: ({ error, onRetry }: { error: { message: string }; onRetry?: () => void }) => (
+    <div data-testid="error-display">
+      <p>{error.message}</p>
+      {onRetry && <button onClick={onRetry}>Retry</button>}
+    </div>
+  ),
+}));
+
+jest.mock('@/components/admin/table-skeleton', () => ({
+  TableSkeleton: () => <div data-testid="table-skeleton">Loading...</div>,
+}));
+
+jest.mock('@zeny/ui', () => ({
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }) => {
+    const { ...rest } = props;
+    // Remove non-DOM props
+    const domProps = Object.fromEntries(
+      Object.entries(rest).filter(([k]) => !['variant', 'size'].includes(k))
+    );
+    return <button {...domProps}>{children}</button>;
+  },
+  Card: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <div className={className}>{children}</div>
+  ),
+}));
+
+jest.mock('@/lib/validation/schemas', () => ({
+  auditLogFilterSchema: {
+    safeParse: (data: { from?: string; to?: string }) => {
+      if (data.from && data.to && new Date(data.from) > new Date(data.to)) {
+        return { success: false, error: { issues: [{ message: 'Start date cannot be after end date' }] } };
+      }
+      return { success: true, data };
+    },
+  },
+}));
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -64,12 +148,12 @@ const systemLog = {
 
 type LogFixture = typeof logWithMetadata | typeof logWithoutMetadata | typeof systemLog;
 
-function makeData(logs: LogFixture[], hasNextPage = false) {
+function makeData(logs: LogFixture[], total?: number) {
   return {
     auditLogs: {
       entries: logs,
-      total: logs.length,
-      hasNextPage,
+      total: total ?? logs.length,
+      hasNextPage: (total ?? logs.length) > 50,
     },
   };
 }
@@ -85,6 +169,7 @@ describe('AuditLogsPage', () => {
       data: makeData([logWithMetadata, logWithoutMetadata, systemLog]),
       loading: false,
       error: null,
+      refetch: mockRefetch,
     });
   });
 
@@ -93,36 +178,51 @@ describe('AuditLogsPage', () => {
     expect(screen.getByRole('heading', { name: /audit logs/i })).toBeInTheDocument();
   });
 
-  it('renders filter inputs', () => {
+  it('renders filter inputs (user, action, date range)', () => {
     render(<AuditLogsPage />);
     expect(screen.getByLabelText(/user id/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/resource type/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^action$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^from$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^to$/i)).toBeInTheDocument();
   });
 
-  it('renders loading state', () => {
-    mockUseQuery.mockReturnValue({ data: undefined, loading: true, error: null });
+  it('renders loading state with skeleton', () => {
+    mockUseQuery.mockReturnValue({ data: undefined, loading: true, error: null, refetch: mockRefetch });
     render(<AuditLogsPage />);
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByTestId('table-skeleton')).toBeInTheDocument();
   });
 
-  it('renders error state', () => {
+  it('renders error state with retry', () => {
     mockUseQuery.mockReturnValue({
       data: undefined,
       loading: false,
       error: { message: 'Unauthorized' },
+      refetch: mockRefetch,
     });
     render(<AuditLogsPage />);
+    expect(screen.getByTestId('error-display')).toBeInTheDocument();
     expect(screen.getByText(/unauthorized/i)).toBeInTheDocument();
   });
 
-  it('renders empty state', () => {
+  it('calls refetch when retry is clicked on error', async () => {
+    const user = userEvent.setup();
+    mockUseQuery.mockReturnValue({
+      data: undefined,
+      loading: false,
+      error: { message: 'Server error' },
+      refetch: mockRefetch,
+    });
+    render(<AuditLogsPage />);
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+    expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('renders empty state when no entries match', () => {
     mockUseQuery.mockReturnValue({
       data: makeData([]),
       loading: false,
       error: null,
+      refetch: mockRefetch,
     });
     render(<AuditLogsPage />);
     expect(screen.getByText(/no audit logs found/i)).toBeInTheDocument();
@@ -145,29 +245,36 @@ describe('AuditLogsPage', () => {
     expect(screen.getByText('System')).toBeInTheDocument();
   });
 
-  it('shows "Show" button for logs with metadata', () => {
+  it('displays metadata field count for logs with metadata', () => {
     render(<AuditLogsPage />);
-    expect(screen.getByRole('button', { name: /show/i })).toBeInTheDocument();
+    expect(screen.getByText('2 fields')).toBeInTheDocument();
   });
 
-  it('expands metadata row on Show click', async () => {
+  it('expands metadata row on expand button click showing formatted JSON', async () => {
     const user = userEvent.setup();
     render(<AuditLogsPage />);
 
-    await user.click(screen.getByRole('button', { name: /show/i }));
+    const expandButtons = screen.getAllByRole('button', { name: /expand entry/i });
+    await user.click(expandButtons[0]);
 
     await waitFor(() => {
       expect(screen.getByText(/"from": "USER"/)).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /hide/i })).toBeInTheDocument();
   });
 
-  it('collapses metadata row on Hide click', async () => {
+  it('collapses metadata row on second click', async () => {
     const user = userEvent.setup();
     render(<AuditLogsPage />);
 
-    await user.click(screen.getByRole('button', { name: /show/i }));
-    await user.click(screen.getByRole('button', { name: /hide/i }));
+    const expandButtons = screen.getAllByRole('button', { name: /expand entry/i });
+    await user.click(expandButtons[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/"from": "USER"/)).toBeInTheDocument();
+    });
+
+    const collapseButton = screen.getByRole('button', { name: /collapse entry/i });
+    await user.click(collapseButton);
 
     await waitFor(() => {
       expect(screen.queryByText(/"from": "USER"/)).not.toBeInTheDocument();
@@ -186,13 +293,62 @@ describe('AuditLogsPage', () => {
     expect(userIdInput).toHaveValue('');
   });
 
-  it('shows Load more button when hasNextPage is true', () => {
+  it('displays total count', () => {
+    render(<AuditLogsPage />);
+    expect(screen.getByText(/3 entries/i)).toBeInTheDocument();
+  });
+
+  it('shows pagination controls when total exceeds page size', () => {
     mockUseQuery.mockReturnValue({
-      data: makeData([logWithMetadata], true),
+      data: makeData([logWithMetadata], 100),
       loading: false,
       error: null,
+      refetch: mockRefetch,
     });
     render(<AuditLogsPage />);
-    expect(screen.getByRole('button', { name: /load more/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /previous/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
+  });
+
+  it('disables Previous button on first page', () => {
+    mockUseQuery.mockReturnValue({
+      data: makeData([logWithMetadata], 100),
+      loading: false,
+      error: null,
+      refetch: mockRefetch,
+    });
+    render(<AuditLogsPage />);
+    expect(screen.getByRole('button', { name: /previous/i })).toBeDisabled();
+  });
+
+  it('does not show pagination when total fits in one page', () => {
+    render(<AuditLogsPage />);
+    expect(screen.queryByRole('button', { name: /previous/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
+  });
+
+  it('passes page size 50 to the query', () => {
+    render(<AuditLogsPage />);
+    expect(mockUseQuery).toHaveBeenCalledWith(
+      'AUDIT_LOGS_QUERY',
+      expect.objectContaining({
+        variables: expect.objectContaining({ limit: 50, offset: 0 }),
+      }),
+    );
+  });
+
+  it('filters by action type when selected', async () => {
+    const user = userEvent.setup();
+    render(<AuditLogsPage />);
+
+    const actionSelect = screen.getByLabelText(/^action$/i);
+    await user.selectOptions(actionSelect, 'user_created');
+
+    expect(mockUseQuery).toHaveBeenLastCalledWith(
+      'AUDIT_LOGS_QUERY',
+      expect.objectContaining({
+        variables: expect.objectContaining({ action: 'user_created' }),
+      }),
+    );
   });
 });

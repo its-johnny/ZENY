@@ -3,15 +3,23 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Activity, Users, Building2, ScrollText, LayoutDashboard, LogOut } from 'lucide-react';
+import {
+  Users,
+  Building2,
+  ScrollText,
+  LayoutDashboard,
+  LogOut,
+  CalendarDays,
+} from 'lucide-react';
 import { useAuthStore } from '@/lib/auth/token-store';
 import { useAuth } from '@/lib/auth/use-auth';
 import { LanguageSwitcher } from '@/components/language-switcher';
 
 const navItems = [
-  { href: '/dashboard', labelKey: 'systemHealth' as const, icon: Activity },
+  { href: '/dashboard', labelKey: 'dashboard' as const, icon: LayoutDashboard },
   { href: '/users', labelKey: 'users' as const, icon: Users },
   { href: '/companies', labelKey: 'companies' as const, icon: Building2 },
+  { href: '/events', labelKey: 'events' as const, icon: CalendarDays },
   { href: '/audit-logs', labelKey: 'auditLogs' as const, icon: ScrollText },
 ];
 

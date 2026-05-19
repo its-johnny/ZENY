@@ -1,10 +1,20 @@
 'use client';
 
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { AUDIT_LOGS_QUERY } from '@zeny/api-client';
+import { Button, Card } from '@zeny/ui';
+import { ErrorDisplay } from '@/components/admin/error-display';
+import { TableSkeleton } from '@/components/admin/table-skeleton';
+import { useLoadingTimeout } from '@/lib/hooks/use-loading-timeout';
+import { auditLogFilterSchema } from '@/lib/validation/schemas';
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 
 interface AuditLogUser {
   id: string;
@@ -30,18 +40,36 @@ interface AuditLogsData {
   };
 }
 
-const RESOURCE_TYPES = [
-  '', 'USER', 'COMPANY', 'EVENT', 'TICKET', 'SESSION', 'INVITATION',
-];
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
 
-const ACTIONS = [
-  '', 'CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'REGISTER',
-  'PASSWORD_RESET', 'ROLE_CHANGE', 'PUBLISH', 'ARCHIVE',
-];
+const PAGE_SIZE = 50;
+
+const ACTION_TYPES = [
+  'user_created',
+  'role_changed',
+  'company_created',
+  'event_published',
+  'account_deleted',
+  'CREATE',
+  'UPDATE',
+  'DELETE',
+  'LOGIN',
+  'LOGOUT',
+  'REGISTER',
+  'PASSWORD_RESET',
+  'ROLE_CHANGE',
+  'PUBLISH',
+  'ARCHIVE',
+] as const;
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
 
 export default function AuditLogsPage() {
   const [userId, setUserId] = useState('');
-  const [resourceType, setResourceType] = useState('');
   const [action, setAction] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -50,24 +78,44 @@ export default function AuditLogsPage() {
   const t = useTranslations('auditLogs');
   const tc = useTranslations('common');
 
-  const { data, loading, error } = useQuery<AuditLogsData>(AUDIT_LOGS_QUERY, {
+  // Date range validation
+  const dateRangeError = useMemo(() => {
+    if (!from || !to) return null;
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+    // Validate using the schema logic: start date cannot be after end date
+    const result = auditLogFilterSchema.safeParse({
+      from: fromDate.toISOString(),
+      to: toDate.toISOString(),
+    });
+    if (!result.success) {
+      return t('invalidDateRange');
+    }
+    return null;
+  }, [from, to, t]);
+
+  const { data, loading, error, refetch } = useQuery<AuditLogsData>(AUDIT_LOGS_QUERY, {
     variables: {
       userId: userId || undefined,
-      resourceType: resourceType || undefined,
       action: action || undefined,
-      from: from || undefined,
-      to: to || undefined,
-      limit: 25,
-      offset: page * 25,
+      from: from ? new Date(from).toISOString() : undefined,
+      to: to ? new Date(to).toISOString() : undefined,
+      limit: PAGE_SIZE,
+      offset: page * PAGE_SIZE,
     },
+    // Skip query if date range is invalid
+    skip: !!dateRangeError,
   });
 
+  // Loading timeout detection (30s)
+  const timedOut = useLoadingTimeout(loading);
+
   const logs = data?.auditLogs?.entries ?? [];
-  const hasNextPage = data?.auditLogs?.hasNextPage ?? false;
+  const total = data?.auditLogs?.total ?? 0;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
 
   const handleReset = () => {
     setUserId('');
-    setResourceType('');
     setAction('');
     setFrom('');
     setTo('');
@@ -79,17 +127,36 @@ export default function AuditLogsPage() {
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
+  const handlePreviousPage = () => {
+    setPage((p) => Math.max(0, p - 1));
+    setExpandedId(null);
+  };
+
+  const handleNextPage = () => {
+    setPage((p) => p + 1);
+    setExpandedId(null);
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
-        <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
+        </div>
+        {!loading && !error && (
+          <p className="text-sm text-foreground-secondary">
+            {t('totalEntries', { count: total })}
+          </p>
+        )}
       </div>
 
       {/* Filters */}
-      <div className="rounded-lg border border-border bg-background-card p-4 space-y-3">
+      <Card className="p-4 space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t('filters')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* User filter */}
           <div>
             <label htmlFor="filter-user-id" className="block text-xs text-foreground-secondary mb-1">
               {t('userId')}
@@ -103,21 +170,8 @@ export default function AuditLogsPage() {
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
-          <div>
-            <label htmlFor="filter-resource-type" className="block text-xs text-foreground-secondary mb-1">
-              {t('resourceType')}
-            </label>
-            <select
-              id="filter-resource-type"
-              value={resourceType}
-              onChange={(e) => { setResourceType(e.target.value); setPage(0); }}
-              className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              {RESOURCE_TYPES.map((rt) => (
-                <option key={rt} value={rt}>{rt || t('allTypes')}</option>
-              ))}
-            </select>
-          </div>
+
+          {/* Action type filter */}
           <div>
             <label htmlFor="filter-action" className="block text-xs text-foreground-secondary mb-1">
               {t('action')}
@@ -127,12 +181,18 @@ export default function AuditLogsPage() {
               value={action}
               onChange={(e) => { setAction(e.target.value); setPage(0); }}
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              aria-label={t('action')}
             >
-              {ACTIONS.map((a) => (
-                <option key={a} value={a}>{a || t('allActions')}</option>
+              <option value="">{t('allActions')}</option>
+              {ACTION_TYPES.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
               ))}
             </select>
           </div>
+
+          {/* Date range - From */}
           <div>
             <label htmlFor="filter-from" className="block text-xs text-foreground-secondary mb-1">
               {t('from')}
@@ -145,6 +205,8 @@ export default function AuditLogsPage() {
               className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
+
+          {/* Date range - To */}
           <div>
             <label htmlFor="filter-to" className="block text-xs text-foreground-secondary mb-1">
               {t('to')}
@@ -154,125 +216,201 @@ export default function AuditLogsPage() {
               type="datetime-local"
               value={to}
               onChange={(e) => { setTo(e.target.value); setPage(0); }}
-              className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className={`w-full rounded-md border px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring ${
+                dateRangeError
+                  ? 'border-destructive bg-destructive/5'
+                  : 'border-border bg-input'
+              }`}
+              aria-invalid={!!dateRangeError}
+              aria-describedby={dateRangeError ? 'date-range-error' : undefined}
             />
-          </div>
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
-            >
-              {tc('resetFilters')}
-            </button>
+            {dateRangeError && (
+              <p id="date-range-error" className="mt-1 text-xs text-destructive" role="alert">
+                {dateRangeError}
+              </p>
+            )}
           </div>
         </div>
-      </div>
 
-      {error && (
-        <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
-          <p className="text-destructive text-sm">{error.message}</p>
+        {/* Reset button */}
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleReset}
+          >
+            {tc('resetFilters')}
+          </Button>
         </div>
+      </Card>
+
+      {/* Error state */}
+      {(error || timedOut) && (
+        <ErrorDisplay
+          error={timedOut ? { message: tc('timeoutError') } : error!}
+          onRetry={() => refetch()}
+          isNetworkError={!timedOut && !!error && 'networkError' in error && !!error.networkError}
+        />
       )}
 
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-background-surface">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.timestamp')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.user')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.action')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.resource')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.resourceId')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.details')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {loading && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
-                  {tc('loading')}
-                </td>
-              </tr>
-            )}
-            {!loading && logs.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-foreground-secondary">
+      {/* Loading state */}
+      {loading && !error && !timedOut && (
+        <TableSkeleton rows={8} columns={6} />
+      )}
+
+      {/* Table */}
+      {!loading && !error && !timedOut && (
+        <>
+          {logs.length === 0 ? (
+            /* Empty state */
+            <Card className="p-8">
+              <div className="text-center">
+                <p className="text-foreground-secondary text-sm">
                   {t('noLogsFound')}
-                </td>
-              </tr>
-            )}
-            {logs.map((log: AuditLog) => (
-              <Fragment key={log.id}>
-                <tr className="hover:bg-background-surface/50 transition-colors">
-                  <td className="px-4 py-3 text-foreground-secondary text-xs whitespace-nowrap">
-                    {new Date(log.createdAt).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    {log.user ? (
-                      <div>
-                        <Link
-                          href={`/users/${log.user.id}`}
-                          className="text-primary hover:underline text-xs font-medium"
-                        >
-                          {log.user.username}
-                        </Link>
-                        <p className="text-foreground-secondary text-xs">{log.user.email}</p>
-                      </div>
-                    ) : (
-                      <span className="text-foreground-secondary text-xs">{t('system')}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-background-surface border border-border text-foreground">
-                      {log.action}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-foreground-secondary text-xs">{log.resourceType}</td>
-                  <td className="px-4 py-3 text-foreground-secondary font-mono text-xs">
-                    {log.resourceId ?? '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    {log.metadata && Object.keys(log.metadata).length > 0 ? (
-                      <button
-                        type="button"
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <div className="rounded-lg border border-border overflow-hidden">
+              <table className="w-full text-sm" role="table">
+                <thead className="bg-background-surface">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary w-8">
+                      <span className="sr-only">{t('columns.details')}</span>
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.timestamp')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.user')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.action')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.resource')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.resourceId')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
+                      {t('columns.metadata')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {logs.map((log: AuditLog) => (
+                    <Fragment key={log.id}>
+                      <tr
+                        className="hover:bg-background-surface/50 transition-colors cursor-pointer"
                         onClick={() => toggleExpand(log.id)}
                         aria-expanded={expandedId === log.id}
                         aria-controls={`metadata-${log.id}`}
-                        className="text-primary hover:underline text-xs"
+                        role="row"
                       >
-                        {expandedId === log.id ? t('hide') : t('show')}
-                      </button>
-                    ) : (
-                      <span className="text-foreground-secondary text-xs">—</span>
-                    )}
-                  </td>
-                </tr>
-                {expandedId === log.id && log.metadata && (
-                  <tr key={`${log.id}-meta`} id={`metadata-${log.id}`}>
-                    <td colSpan={6} className="px-4 py-3 bg-background-surface/30">
-                      <pre className="text-xs text-foreground font-mono whitespace-pre-wrap break-all">
-                        {JSON.stringify(log.metadata, null, 2)}
-                      </pre>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); toggleExpand(log.id); }}
+                            aria-expanded={expandedId === log.id}
+                            aria-controls={`metadata-${log.id}`}
+                            aria-label={expandedId === log.id ? t('collapseEntry') : t('expandEntry')}
+                            className="text-foreground-secondary hover:text-foreground transition-colors"
+                          >
+                            {expandedId === log.id ? (
+                              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-foreground-secondary text-xs whitespace-nowrap">
+                          {new Date(log.createdAt).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3">
+                          {log.user ? (
+                            <div>
+                              <Link
+                                href={`/users/${log.user.id}`}
+                                className="text-primary hover:underline text-xs font-medium"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {log.user.username}
+                              </Link>
+                              <p className="text-foreground-secondary text-xs">{log.user.email}</p>
+                            </div>
+                          ) : (
+                            <span className="text-foreground-secondary text-xs">{t('system')}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-background-surface border border-border text-foreground">
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-foreground-secondary text-xs">
+                          {log.resourceType}
+                        </td>
+                        <td className="px-4 py-3 text-foreground-secondary font-mono text-xs">
+                          {log.resourceId ?? '—'}
+                        </td>
+                        <td className="px-4 py-3 text-foreground-secondary text-xs">
+                          {log.metadata && Object.keys(log.metadata).length > 0
+                            ? `${Object.keys(log.metadata).length} fields`
+                            : '—'}
+                        </td>
+                      </tr>
+                      {expandedId === log.id && (
+                        <tr id={`metadata-${log.id}`} role="row">
+                          <td colSpan={7} className="px-4 py-3 bg-background-surface/30">
+                            {log.metadata && Object.keys(log.metadata).length > 0 ? (
+                              <pre className="text-xs text-foreground font-mono whitespace-pre-wrap break-all p-3 rounded-md bg-background-surface border border-border">
+                                {JSON.stringify(log.metadata, null, 2)}
+                              </pre>
+                            ) : (
+                              <p className="text-xs text-foreground-secondary italic">
+                                {t('noLogsFound')}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      {hasNextPage && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setPage((p) => p + 1)}
-            className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
-          >
-            {tc('loadMore')}
-          </button>
-        </div>
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-foreground-secondary">
+                {tc('page')} {page + 1} {tc('of')} {totalPages}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePreviousPage}
+                  disabled={page === 0}
+                  aria-label={tc('previous')}
+                >
+                  {tc('previous')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleNextPage}
+                  disabled={page >= totalPages - 1}
+                  aria-label={tc('next')}
+                >
+                  {tc('next')}
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
