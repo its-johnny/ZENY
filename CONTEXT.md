@@ -264,7 +264,7 @@ Both apps are being rewritten on Expo SDK 55 / React Native 0.83 / Expo Router v
 - Property tests: registration schema (Property 11), translation completeness (Property 13), i18n fallback (Property 14)
 - Auth Store unit tests (11 tests passing)
 
-**In progress:** Auth screens (login, register, OAuth), event browsing, purchase flow, scanner UI
+**In progress:** Event browsing, purchase flow, QR display, scanner UI, property tests
 
 **Still missing:** Auth screens wiring, Stripe purchase flow, QR dynamic display, scanner activation/validation, Phoenix Channel integration, push notifications, animations, accessibility pass, integration tests
 
