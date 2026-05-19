@@ -354,3 +354,4 @@ packages/**/tsconfig.tsbuildinfo
 # SWC
 .swc/
 .claude/scheduled_tasks.lock
+*.apk
