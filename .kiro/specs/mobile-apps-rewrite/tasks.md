@@ -145,9 +145,9 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Test guard de navegación con diferentes estados de auth
     - _Requisitos: 1.1, 1.2, 1.3, 2.1, 2.2_
 
-- [ ] 6. mobile-user — Exploración de eventos y navegación principal
+- [x] 6. mobile-user — Exploración de eventos y navegación principal
 
-  - [ ] 6.1 Implementar pantalla Home con eventos destacados
+  - [x] 6.1 Implementar pantalla Home con eventos destacados
     - Crear `app/(tabs)/index.tsx` con query de eventos destacados y próximos
     - Implementar lista con relay-style pagination (cursor-based infinite scroll)
     - Crear componente `EventCard` con imagen, título, fecha, venue, precio desde
@@ -155,20 +155,20 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Skeleton loading con shimmer durante carga
     - _Requisitos: 18.1, 16.3_
 
-  - [ ] 6.2 Implementar pantalla de búsqueda de eventos
+  - [x] 6.2 Implementar pantalla de búsqueda de eventos
     - Crear `app/(tabs)/search.tsx` con input de búsqueda
     - Integrar búsqueda contra GraphQL (query `events` con filtro `search`)
     - Implementar debounce de 300ms en el input
     - Mostrar resultados con `EventCard` reutilizable
     - _Requisitos: 18.1_
 
-  - [ ] 6.3 Implementar pantalla de detalle de evento
+  - [x] 6.3 Implementar pantalla de detalle de evento
     - Crear `app/event/[id]/index.tsx` con query completa del evento
     - Mostrar: imagen hero, título, descripción, fecha/hora, venue, artistas, tipos de entrada disponibles
     - Botón "Comprar entradas" que navega a `event/[id]/purchase`
     - _Requisitos: 4.1, 18.1_
 
-  - [ ] 6.4 Implementar pantalla de perfil y ajustes
+  - [x] 6.4 Implementar pantalla de perfil y ajustes
     - Crear `app/(tabs)/profile.tsx` con datos del usuario actual
     - Implementar selector de idioma (ES/EN) conectado a UI Store
     - Implementar toggle de tema (light/dark/system)
@@ -260,13 +260,13 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 
 - [ ] 10. mobile-manager — Activación del escáner y caché cifrada
 
-  - [ ] 10.1 Implementar Scanner Store (Zustand) con estado completo
+  - [x] 10.1 Implementar Scanner Store (Zustand) con estado completo
     - Crear `lib/stores/scanner.ts` con interfaz `ScannerState` del diseño
     - Implementar acciones: `activate`, `deactivate`, `scan`, `syncPending`, `refreshCacheNow`, `setConnectivity`, `clearLastResult`
     - Integrar con `@zeny/totp` para `computeTicketHash`, `lookupHash`, `isAlreadyScannedLocally`
     - _Requisitos: 6.1, 7.1, 8.1, 15.1_
 
-  - [ ] 10.2 Implementar descifrado de caché AES-256-GCM con HKDF
+  - [x] 10.2 Implementar descifrado de caché AES-256-GCM con HKDF
     - Crear `lib/scanner/crypto.ts` con `decryptCache(envelopeJson, rawToken, masterKey)`
     - Implementar derivación de clave: HKDF-SHA256(masterKey, salt, token_upper, 32 bytes) usando `@noble/hashes`
     - Implementar descifrado AES-256-GCM con AAD "zeny-scanner-cache-v1" usando `@noble/ciphers`
@@ -419,21 +419,21 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 - [ ] 15. Checkpoint — Verificar flujos mobile-manager completos
   - Asegurar que todas las pruebas pasan, preguntar al usuario si surgen dudas.
 
-- [ ] 16. mobile-manager — Dashboard y gestión de eventos
+- [x] 16. mobile-manager — Dashboard y gestión de eventos
 
-  - [ ] 16.1 Implementar pantalla de dashboard con eventos del manager
+  - [x] 16.1 Implementar pantalla de dashboard con eventos del manager
     - Crear `app/(tabs)/index.tsx` con query de eventos de la empresa (relay pagination)
     - Mostrar stats rápidos: total eventos, entradas vendidas, próximo evento
     - Crear componente `ManagerEventCard` con estado, fecha, venue, % vendido
     - _Requisitos: 18.2_
 
-  - [ ] 16.2 Implementar pantalla de detalle/edición de evento
+  - [x] 16.2 Implementar pantalla de detalle/edición de evento
     - Crear `app/event/[id]/index.tsx` con datos completos del evento
     - Implementar edición inline de campos básicos (título, descripción, visibilidad)
     - Crear sub-pantallas: `tickets.tsx` (gestión tipos entrada), `scanners.tsx` (tokens escáner), `stats.tsx`
     - _Requisitos: 18.2_
 
-  - [ ] 16.3 Implementar pantalla de empresa y managers
+  - [x] 16.3 Implementar pantalla de empresa y managers
     - Crear `app/(tabs)/company.tsx` con datos de la empresa del usuario
     - Mostrar lista de managers con roles
     - _Requisitos: 18.2_
