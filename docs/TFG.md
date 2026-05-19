@@ -7,11 +7,11 @@
 | | |
 |---|---|
 | **Título** | ZENY: Plataforma SaaS de Ticketing para Eventos en Vivo con Validación Resistente al Fraude |
-| **Autor** | [Nombre del Autor] |
-| **Universidad** | CES Lope de Vega |
-| **Titulación** | Grado en Ingeniería Informática |
-| **Tutor** | [Nombre del Tutor] |
-| **Fecha** | Junio 2025 |
+| **Autor** | Jonathan Martínez Pullana & Manuel Cerezo Galisteo |
+| **Instituto** | CES Lope de Vega |
+| **Titulación** | Desarrollo de aplicaciones multiplataforma |
+| **Tutor** | Jose Antonio Agredano Parra |
+| **Fecha** | Junio 2026 |
 
 ---
 
