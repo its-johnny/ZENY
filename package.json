@@ -39,6 +39,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.59.1",
+    "eas-cli": "^18.13.0",
     "eslint": "^9.39.4",
     "globals": "^17.6.0",
     "nx": "22.7.1",
@@ -49,6 +50,9 @@
   "pnpm": {
     "overrides": {
       "@expo/metro-runtime": "55.0.11"
-    }
+    },
+    "onlyBuiltDependencies": [
+      "dtrace-provider"
+    ]
   }
 }
