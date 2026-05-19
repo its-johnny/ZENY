@@ -15,6 +15,9 @@ const config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
+  transformIgnorePatterns: [
+    'node_modules/(?!(next-intl|use-intl|intl-messageformat|@formatjs)/)',
+  ],
 };
 
 module.exports = createJestConfig(config);

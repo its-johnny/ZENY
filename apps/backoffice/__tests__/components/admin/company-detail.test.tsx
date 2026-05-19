@@ -6,9 +6,11 @@ import CompanyDetailPage from '@/app/(admin)/companies/[id]/page';
 // ---------------------------------------------------------------------------
 
 const mockUseQuery = jest.fn();
+const mockUseMutation = jest.fn();
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
+  useMutation: (...args: unknown[]) => mockUseMutation(...args),
 }));
 
 jest.mock('@apollo/client', () => ({
@@ -17,6 +19,13 @@ jest.mock('@apollo/client', () => ({
 
 jest.mock('@zeny/api-client', () => ({
   ADMIN_COMPANY_QUERY: 'ADMIN_COMPANY_QUERY',
+  UPDATE_COMPANY_MUTATION: 'UPDATE_COMPANY_MUTATION',
+  ADMIN_EVENTS_QUERY: 'ADMIN_EVENTS_QUERY',
+  INVITE_MANAGER_MUTATION: 'INVITE_MANAGER_MUTATION',
+  REMOVE_MANAGER_MUTATION: 'REMOVE_MANAGER_MUTATION',
+  VENUES_QUERY: 'VENUES_QUERY',
+  CREATE_VENUE_MUTATION: 'CREATE_VENUE_MUTATION',
+  UPDATE_VENUE_MUTATION: 'UPDATE_VENUE_MUTATION',
 }));
 
 jest.mock('next/navigation', () => ({
@@ -38,6 +47,54 @@ jest.mock('next/image', () => {
   MockImage.displayName = 'MockImage';
   return MockImage;
 });
+
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, params?: Record<string, unknown>) => {
+    const translations: Record<string, string> = {
+      'details': 'Details',
+      'contactEmail': 'Contact email',
+      'website': 'Website',
+      'settings': 'Settings',
+      'created': 'Created',
+      'lastUpdated': 'Last updated',
+      'notFound': 'Company not found',
+      'editCompany': 'Edit Company',
+      'updateSuccess': 'Company updated successfully',
+      'managersCount': `Managers (${params?.count ?? 0})`,
+      'noManagers': 'No managers assigned',
+      'viewUser': 'View user',
+      'removeManager': 'Remove',
+      'removeManagerTitle': 'Remove Manager',
+      'removeManagerDescription': `Remove ${params?.username ?? ''} from ${params?.company ?? ''}?`,
+      'removeSuccess': 'Manager removed successfully',
+      'inviteManager': 'Invite Manager',
+      'inviteEmailLabel': 'Email',
+      'inviteEmailPlaceholder': 'manager@example.com',
+      'inviteRoleLabel': 'Role',
+      'inviteSubmit': 'Send Invitation',
+      'inviteSuccess': `Invitation sent to ${params?.email ?? ''}`,
+      'venues': 'Venues',
+      'noVenues': 'No venues found',
+      'createVenue': 'Create Venue',
+      'editVenue': 'Edit Venue',
+      'venueSuccess': 'Venue saved successfully',
+      'events': 'Events',
+      'noEvents': 'No events found',
+      'recentEvents': `Recent Events (${params?.count ?? 0})`,
+    };
+    return translations[key] ?? key;
+  },
+}));
+
+jest.mock('@/lib/stores/toast-store', () => ({
+  useToastStore: (selector: (s: { addToast: () => void }) => unknown) =>
+    selector({ addToast: jest.fn() }),
+}));
+
+jest.mock('@/lib/auth/token-store', () => ({
+  useAuthStore: (selector: (s: { user: { id: string; globalRole: string } }) => unknown) =>
+    selector({ user: { id: 'admin-1', globalRole: 'SUPERADMIN' } }),
+}));
 
 // ---------------------------------------------------------------------------
 // Fixture
@@ -71,34 +128,76 @@ const baseCompany = {
 describe('CompanyDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseQuery.mockReturnValue({ data: { company: baseCompany }, loading: false, error: null });
+    // Default: company query returns data, events query returns empty
+    mockUseQuery.mockImplementation((query: string) => {
+      if (query === 'ADMIN_COMPANY_QUERY') {
+        return { data: { company: baseCompany }, loading: false, error: null, refetch: jest.fn() };
+      }
+      if (query === 'ADMIN_EVENTS_QUERY') {
+        return { data: { events: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }, loading: false, error: null };
+      }
+      if (query === 'VENUES_QUERY') {
+        return { data: { venues: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }, loading: false, error: null, fetchMore: jest.fn(), refetch: jest.fn() };
+      }
+      return { data: undefined, loading: false, error: null };
+    });
+    mockUseMutation.mockReturnValue([jest.fn(), { loading: false }]);
   });
 
   it('renders loading state', () => {
-    mockUseQuery.mockReturnValue({ data: undefined, loading: true, error: null });
+    mockUseQuery.mockImplementation((query: string) => {
+      if (query === 'ADMIN_COMPANY_QUERY') {
+        return { data: undefined, loading: true, error: null, refetch: jest.fn() };
+      }
+      if (query === 'ADMIN_EVENTS_QUERY') {
+        return { data: undefined, loading: false, error: null };
+      }
+      if (query === 'VENUES_QUERY') {
+        return { data: undefined, loading: false, error: null, fetchMore: jest.fn(), refetch: jest.fn() };
+      }
+      return { data: undefined, loading: false, error: null };
+    });
     render(<CompanyDetailPage />);
-    expect(screen.getByText(/loading company/i)).toBeInTheDocument();
+    expect(screen.getByText(/loading page content/i)).toBeInTheDocument();
   });
 
   it('renders error state', () => {
-    mockUseQuery.mockReturnValue({
-      data: undefined,
-      loading: false,
-      error: { message: 'Not found' },
+    mockUseQuery.mockImplementation((query: string) => {
+      if (query === 'ADMIN_COMPANY_QUERY') {
+        return { data: undefined, loading: false, error: { message: 'Not found' }, refetch: jest.fn() };
+      }
+      if (query === 'ADMIN_EVENTS_QUERY') {
+        return { data: undefined, loading: false, error: null };
+      }
+      if (query === 'VENUES_QUERY') {
+        return { data: undefined, loading: false, error: null, fetchMore: jest.fn(), refetch: jest.fn() };
+      }
+      return { data: undefined, loading: false, error: null };
     });
     render(<CompanyDetailPage />);
     expect(screen.getByText(/not found/i)).toBeInTheDocument();
   });
 
   it('renders company not found', () => {
-    mockUseQuery.mockReturnValue({ data: { company: null }, loading: false, error: null });
+    mockUseQuery.mockImplementation((query: string) => {
+      if (query === 'ADMIN_COMPANY_QUERY') {
+        return { data: { company: null }, loading: false, error: null, refetch: jest.fn() };
+      }
+      if (query === 'ADMIN_EVENTS_QUERY') {
+        return { data: { events: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }, loading: false, error: null };
+      }
+      if (query === 'VENUES_QUERY') {
+        return { data: undefined, loading: false, error: null, fetchMore: jest.fn(), refetch: jest.fn() };
+      }
+      return { data: undefined, loading: false, error: null };
+    });
     render(<CompanyDetailPage />);
     expect(screen.getByText(/company not found/i)).toBeInTheDocument();
   });
 
   it('renders company name and description', () => {
     render(<CompanyDetailPage />);
-    expect(screen.getByRole('heading', { name: 'Acme Events' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Acme Events' })).toBeInTheDocument();
     expect(screen.getByText('The best events company')).toBeInTheDocument();
   });
 
@@ -123,25 +222,31 @@ describe('CompanyDetailPage', () => {
 
   it('renders "view user" link for each manager', () => {
     render(<CompanyDetailPage />);
-    expect(screen.getByRole('link', { name: /view user/i })).toHaveAttribute(
-      'href',
-      '/users/user-1',
-    );
+    const links = screen.getAllByRole('link', { name: /view user/i });
+    const managerLink = links.find((l) => l.getAttribute('href') === '/users/user-1');
+    expect(managerLink).toBeDefined();
   });
 
   it('shows "no managers" when list is empty', () => {
-    mockUseQuery.mockReturnValue({
-      data: { company: { ...baseCompany, managers: [] } },
-      loading: false,
-      error: null,
+    mockUseQuery.mockImplementation((query: string) => {
+      if (query === 'ADMIN_COMPANY_QUERY') {
+        return { data: { company: { ...baseCompany, managers: [] } }, loading: false, error: null, refetch: jest.fn() };
+      }
+      if (query === 'ADMIN_EVENTS_QUERY') {
+        return { data: { events: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }, loading: false, error: null };
+      }
+      if (query === 'VENUES_QUERY') {
+        return { data: { venues: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }, loading: false, error: null, fetchMore: jest.fn(), refetch: jest.fn() };
+      }
+      return { data: undefined, loading: false, error: null };
     });
     render(<CompanyDetailPage />);
     expect(screen.getByText(/no managers assigned/i)).toBeInTheDocument();
   });
 
-  it('renders back to companies link', () => {
+  it('renders breadcrumb with companies link', () => {
     render(<CompanyDetailPage />);
-    expect(screen.getByRole('link', { name: /back to companies/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /companies/i })).toHaveAttribute(
       'href',
       '/companies',
     );
@@ -155,5 +260,30 @@ describe('CompanyDetailPage', () => {
   it('renders logo placeholder when no logoUrl', () => {
     render(<CompanyDetailPage />);
     expect(screen.getByText('A')).toBeInTheDocument();
+  });
+
+  it('renders venues section', () => {
+    render(<CompanyDetailPage />);
+    expect(screen.getByText('Venues')).toBeInTheDocument();
+  });
+
+  it('renders recent events section', () => {
+    render(<CompanyDetailPage />);
+    expect(screen.getByText(/recent events/i)).toBeInTheDocument();
+  });
+
+  it('shows "no events" when company has no events', () => {
+    render(<CompanyDetailPage />);
+    expect(screen.getByText(/no events found/i)).toBeInTheDocument();
+  });
+
+  it('renders edit button for SUPERADMIN', () => {
+    render(<CompanyDetailPage />);
+    expect(screen.getByRole('button', { name: /edit company/i })).toBeInTheDocument();
+  });
+
+  it('renders invite manager button for SUPERADMIN', () => {
+    render(<CompanyDetailPage />);
+    expect(screen.getByRole('button', { name: /invite manager/i })).toBeInTheDocument();
   });
 });

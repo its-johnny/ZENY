@@ -29,6 +29,9 @@
     --input: 240 10% 10%;
     --ring: 270 60% 47%;
     --radius: 0.5rem;
+    --focus-ring-color: #7B2FBE;
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
   }
 }
 
@@ -38,5 +41,36 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Consistent focus indicators — 2px ring with 3:1 contrast ratio (WCAG 2.4.7) */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius);
+  }
+
+  /* Remove default outline for mouse users — focus-visible handles keyboard */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Respect prefers-reduced-motion — disable animations and transitions (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Prevent horizontal scroll on desktop screens (WCAG 1.4.10) */
+@media (min-width: 1024px) {
+  body {
+    overflow-x: hidden;
   }
 }

@@ -9,6 +9,23 @@ import { LoginForm } from '@/components/auth/login-form';
 const mockLogin = jest.fn();
 const mockReplace = jest.fn();
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => {
+    const map: Record<string, string> = {
+      title: 'Sign In',
+      subtitle: 'Enter your credentials',
+      email: 'Email',
+      password: 'Password',
+      signIn: 'Sign In',
+      signingIn: 'Signing In...',
+      loginFailed: 'Login failed',
+      'errors.invalidEmail': 'Please enter a valid email',
+      'errors.passwordRequired': 'Password is required',
+    };
+    return map[key] ?? key;
+  },
+}));
+
 jest.mock('@/lib/auth/use-auth', () => ({
   useAuth: () => ({ login: mockLogin }),
 }));

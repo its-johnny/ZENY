@@ -1,11 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState, useMemo, useCallback } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { ADMIN_COMPANIES_QUERY } from '@zeny/api-client';
+import { DataTable, ColumnDef } from '@/components/admin/data-table';
+import { BulkActionsToolbar } from '@/components/admin/bulk-actions';
+import { useDebounce } from '@/lib/hooks/use-debounce';
+import { useLoadingTimeout } from '@/lib/hooks/use-loading-timeout';
+import { useAuthStore } from '@/lib/auth/token-store';
+import { generateCsvExport, downloadCsv, isExportDisabled, COMPANY_CSV_COLUMNS } from '@/lib/csv-export';
 
 interface Company {
   id: string;
@@ -14,6 +20,7 @@ interface Company {
   website: string | null;
   logoUrl: string | null;
   createdAt: string;
+  managers: { id: string }[];
 }
 
 interface CompaniesData {
@@ -25,16 +32,150 @@ interface CompaniesData {
 
 export default function CompaniesPage() {
   const [search, setSearch] = useState('');
-  const [after, setAfter] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const debouncedSearch = useDebounce(search, 300);
   const t = useTranslations('companies');
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const isSuperAdmin = user?.globalRole === 'SUPERADMIN';
+
+  const { data, loading, error, fetchMore, refetch } = useQuery<CompaniesData>(
+    ADMIN_COMPANIES_QUERY,
+    {
+      variables: { search: debouncedSearch || undefined, first: 20 },
+    },
+  );
+
+  // Loading timeout detection (30s)
+  const timedOut = useLoadingTimeout(loading);
   const tc = useTranslations('common');
 
-  const { data, loading, error } = useQuery<CompaniesData>(ADMIN_COMPANIES_QUERY, {
-    variables: { search: search || undefined, first: 20, after },
-  });
-
-  const companies = data?.companies?.edges?.map((e: { node: Company }) => e.node) ?? [];
+  const companies = useMemo(
+    () => data?.companies?.edges?.map((e) => e.node) ?? [],
+    [data],
+  );
   const pageInfo = data?.companies?.pageInfo;
+
+  const handleLoadMore = useCallback(() => {
+    if (!pageInfo?.endCursor) return;
+    fetchMore({
+      variables: { after: pageInfo.endCursor },
+      updateQuery: (prev, { fetchMoreResult }) => {
+        if (!fetchMoreResult) return prev;
+        return {
+          companies: {
+            ...fetchMoreResult.companies,
+            edges: [...prev.companies.edges, ...fetchMoreResult.companies.edges],
+          },
+        };
+      },
+    });
+  }, [fetchMore, pageInfo?.endCursor]);
+
+  const handleRowClick = useCallback(
+    (company: Company) => {
+      router.push(`/companies/${company.id}`);
+    },
+    [router],
+  );
+
+  const handleExportCsv = useCallback(() => {
+    if (isExportDisabled(companies.length)) return;
+    // Flatten nested fields for CSV export
+    const exportData = companies.map((c) => ({
+      ...c,
+      memberCount: c.managers?.length ?? 0,
+    }));
+    const { content, filename, truncated } = generateCsvExport(
+      exportData as unknown as Record<string, unknown>[],
+      COMPANY_CSV_COLUMNS,
+      'companies',
+      selectedIds,
+      (item) => String(item.id),
+    );
+    if (truncated) {
+      // eslint-disable-next-line no-console
+      console.warn('CSV export truncated to 10,000 rows');
+    }
+    downloadCsv(content, filename);
+    setSelectedIds(new Set());
+  }, [companies, selectedIds]);
+
+  const columns: ColumnDef<Company>[] = useMemo(
+    () => [
+      {
+        key: 'name',
+        header: t('columns.company'),
+        render: (company) => (
+          <button
+            type="button"
+            className="flex items-center gap-3 text-left w-full hover:underline"
+            onClick={() => handleRowClick(company)}
+          >
+            {company.logoUrl ? (
+              <Image
+                src={company.logoUrl}
+                alt={company.name}
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded object-cover border border-border"
+                unoptimized
+              />
+            ) : (
+              <div className="h-8 w-8 rounded bg-background-surface border border-border flex items-center justify-center text-xs font-bold text-foreground-secondary">
+                {company.name[0]?.toUpperCase()}
+              </div>
+            )}
+            <span className="font-medium text-foreground">{company.name}</span>
+          </button>
+        ),
+      },
+      {
+        key: 'contactEmail',
+        header: t('columns.contactEmail'),
+        render: (company) => (
+          <span className="text-foreground-secondary">{company.contactEmail}</span>
+        ),
+      },
+      {
+        key: 'website',
+        header: t('columns.website'),
+        render: (company) =>
+          company.website ? (
+            <a
+              href={company.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline text-xs"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {company.website}
+            </a>
+          ) : (
+            <span className="text-foreground-secondary">—</span>
+          ),
+      },
+      {
+        key: 'members',
+        header: t('columns.members'),
+        render: (company) => (
+          <span className="text-foreground-secondary">
+            {company.managers?.length ?? 0}
+          </span>
+        ),
+      },
+      {
+        key: 'createdAt',
+        header: t('columns.created'),
+        render: (company) => (
+          <span className="text-foreground-secondary">
+            {new Date(company.createdAt).toLocaleDateString()}
+          </span>
+        ),
+      },
+    ],
+    [t, handleRowClick],
+  );
 
   return (
     <div className="space-y-6">
@@ -43,111 +184,32 @@ export default function CompaniesPage() {
         <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
       </div>
 
-      <div className="flex gap-3">
-        <input
-          type="search"
-          placeholder={t('searchPlaceholder')}
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setAfter(null); }}
-          className="flex-1 max-w-sm rounded-md border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring"
+      {/* Bulk Actions Toolbar (only for SUPERADMIN) */}
+      {isSuperAdmin && (
+        <BulkActionsToolbar
+          selectedCount={selectedIds.size}
+          onClearSelection={() => setSelectedIds(new Set())}
+          onExportCsv={handleExportCsv}
         />
-      </div>
-
-      {error && (
-        <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
-          <p className="text-destructive text-sm">{error.message}</p>
-        </div>
       )}
 
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-background-surface">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.company')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.contactEmail')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.website')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.created')}</th>
-              <th className="px-4 py-3 text-left font-medium text-foreground-secondary">{t('columns.actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {loading && (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  {tc('loading')}
-                </td>
-              </tr>
-            )}
-            {!loading && companies.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-foreground-secondary">
-                  {t('noCompaniesFound')}
-                </td>
-              </tr>
-            )}
-            {companies.map((company: Company) => (
-              <tr key={company.id} className="hover:bg-background-surface/50 transition-colors">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    {company.logoUrl ? (
-                      <Image
-                        src={company.logoUrl}
-                        alt={company.name}
-                        width={32}
-                        height={32}
-                        className="h-8 w-8 rounded object-cover border border-border"
-                        unoptimized
-                      />
-                    ) : (
-                      <div className="h-8 w-8 rounded bg-background-surface border border-border flex items-center justify-center text-xs font-bold text-foreground-secondary">
-                        {company.name[0]?.toUpperCase()}
-                      </div>
-                    )}
-                    <span className="font-medium text-foreground">{company.name}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-foreground-secondary">{company.contactEmail}</td>
-                <td className="px-4 py-3">
-                  {company.website ? (
-                    <a
-                      href={company.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline text-xs"
-                    >
-                      {company.website}
-                    </a>
-                  ) : (
-                    <span className="text-foreground-secondary">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-foreground-secondary">
-                  {new Date(company.createdAt).toLocaleDateString()}
-                </td>
-                <td className="px-4 py-3">
-                  <Link
-                    href={`/companies/${company.id}`}
-                    className="text-primary hover:underline text-xs"
-                  >
-                    {tc('view')}
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {pageInfo?.hasNextPage && (
-        <div className="flex justify-center">
-          <button
-            onClick={() => setAfter(pageInfo.endCursor)}
-            className="px-4 py-2 text-sm bg-background-surface border border-border rounded-md text-foreground hover:bg-background-card transition-colors"
-          >
-            {tc('loadMore')}
-          </button>
-        </div>
-      )}
+      <DataTable<Company>
+        data={companies}
+        loading={loading}
+        error={timedOut ? { message: tc('timeoutError') } : (error ?? null)}
+        columns={columns}
+        hasNextPage={pageInfo?.hasNextPage ?? false}
+        onLoadMore={handleLoadMore}
+        selectable={isSuperAdmin}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        getId={(company) => company.id}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t('searchPlaceholder')}
+        emptyMessage={t('noCompaniesFound')}
+        onRetry={() => refetch()}
+      />
     </div>
   );
 }

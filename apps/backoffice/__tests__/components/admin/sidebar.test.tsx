@@ -8,8 +8,27 @@ import { Sidebar } from '@/components/admin/sidebar';
 
 const mockLogout = jest.fn();
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => {
+    const map: Record<string, string> = {
+      backofficeTitle: 'ZENY Backoffice',
+      dashboard: 'System Health',
+      users: 'Users',
+      companies: 'Companies',
+      events: 'Events',
+      auditLogs: 'Audit Logs',
+      signOut: 'Sign Out',
+      mainNavigation: 'Main Navigation',
+      language: 'Language',
+    };
+    return map[key] ?? key;
+  },
+  useLocale: () => 'en',
+}));
+
 jest.mock('next/navigation', () => ({
   usePathname: () => '/dashboard',
+  useRouter: () => ({ refresh: jest.fn() }),
 }));
 
 jest.mock('@/lib/auth/use-auth', () => ({
@@ -19,6 +38,10 @@ jest.mock('@/lib/auth/use-auth', () => ({
 jest.mock('@/lib/auth/token-store', () => ({
   useAuthStore: (selector: (s: { user: null }) => unknown) =>
     selector({ user: null }),
+}));
+
+jest.mock('js-cookie', () => ({
+  set: jest.fn(),
 }));
 
 // ---------------------------------------------------------------------------

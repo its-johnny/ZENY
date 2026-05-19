@@ -3,8 +3,41 @@ import userEvent from '@testing-library/user-event';
 import { HealthDashboard } from '@/components/admin/health-dashboard';
 
 // ---------------------------------------------------------------------------
-// Mock global fetch
+// Mocks
 // ---------------------------------------------------------------------------
+
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const map: Record<string, string> = {
+      title: 'System Health',
+      subtitle: 'Monitor platform services',
+      refresh: 'Refresh',
+      refreshLabel: 'Refresh health status',
+      ok: 'OK',
+      degraded: 'DEGRADED',
+      unreachable: 'UNREACHABLE',
+      error: 'ERROR',
+      na: 'N/A',
+      overallStatus: 'Overall Status',
+      platformSummary: 'Platform summary',
+      unreachableMessage: 'Unable to reach the API health endpoint',
+      database: 'Database',
+      redis: 'Redis',
+      meilisearch: 'Meilisearch',
+      api: 'API',
+      lastChecked: 'Last checked',
+      apiReportedAt: 'API reported at',
+    };
+    if (values) {
+      let result = map[key] ?? key;
+      Object.entries(values).forEach(([k, v]) => {
+        result = result.replace(`{${k}}`, String(v));
+      });
+      return result;
+    }
+    return map[key] ?? key;
+  },
+}));
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
