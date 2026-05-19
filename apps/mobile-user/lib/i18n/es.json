@@ -101,7 +101,8 @@
     "qrWillAppear": "El código QR aparecerá aquí",
     "statusValid": "Válido",
     "statusUsed": "Usado",
-    "statusCancelled": "Cancelado"
+    "statusCancelled": "Cancelado",
+    "qrRotating": "El código se actualiza cada 30 segundos"
   },
   "profile": {
     "title": "Perfil",

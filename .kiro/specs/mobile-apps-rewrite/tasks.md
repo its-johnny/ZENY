@@ -6,15 +6,15 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 
 ## Tasks
 
-- [ ] 1. Scaffolding y estructura de proyecto
-  - [ ] 1.1 Configurar estructura de navegación Expo Router v4 en mobile-user
+- [x] 1. Scaffolding y estructura de proyecto
+  - [x] 1.1 Configurar estructura de navegación Expo Router v4 en mobile-user
     - Crear estructura de carpetas `app/` según diseño: `(tabs)/`, `auth/`, `onboarding/`, `event/[id]/`, `purchase/[orderId]/`, `ticket/[id]/`, `marketplace/`, `artist/[id]/`
     - Implementar `_layout.tsx` raíz con providers placeholder (Apollo, Stripe, Auth, i18n)
     - Implementar `(tabs)/_layout.tsx` con 4 tabs: Inicio, Buscar, Entradas, Perfil
     - Crear pantallas placeholder con texto identificativo para cada ruta
     - _Requisitos: 18.1, 18.4_
 
-  - [ ] 1.2 Configurar estructura de navegación Expo Router v4 en mobile-manager
+  - [x] 1.2 Configurar estructura de navegación Expo Router v4 en mobile-manager
     - Crear estructura de carpetas `app/` según diseño: `(tabs)/`, `auth/`, `event/`, `(scanner)/`, `(manager)/`
     - Implementar `_layout.tsx` raíz con providers placeholder (Apollo, Auth, i18n)
     - Implementar `(tabs)/_layout.tsx` con 4 tabs: Eventos, Empresa, Escáner, Perfil
@@ -22,7 +22,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Crear pantallas placeholder para cada ruta
     - _Requisitos: 18.2, 18.3_
 
-  - [ ] 1.3 Instalar y configurar dependencias faltantes en ambas apps
+  - [x] 1.3 Instalar y configurar dependencias faltantes en ambas apps
     - mobile-user: añadir `react-native-reanimated`, `react-native-qrcode-svg`, `expo-haptics` al package.json
     - mobile-manager: añadir `react-native-reanimated` al package.json
     - Verificar que `fast-check` está disponible como devDependency en ambas apps para property tests
@@ -30,13 +30,13 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Ejecutar `pnpm install` y verificar resolución de dependencias
     - _Requisitos: 13.5, 16.3_
 
-  - [ ] 1.4 Configurar esquemas de validación Zod compartidos
+  - [x] 1.4 Configurar esquemas de validación Zod compartidos
     - Crear `lib/validation/schemas.ts` en cada app con los schemas: `loginSchema`, `registerSchema`, `purchaseSchema`, `scannerTokenSchema`, `createEventSchema`
     - Implementar refinements para contraseñas (≥8 chars, mayúscula, número, coincidencia)
     - _Requisitos: 3.2, 4.1_
 
 - [ ] 2. Infraestructura compartida — Apollo Client y Auth Store
-  - [ ] 2.1 Implementar Apollo Client con auth link y refresh link en mobile-user
+  - [x] 2.1 Implementar Apollo Client con auth link y refresh link en mobile-user
     - Crear `lib/apollo/client.ts` con `createApolloClient()` según diseño
     - Implementar `authLink` que lee access token de SecureStore y lo inyecta como Bearer header
     - Implementar `refreshLink` con `onError` que intercepta UNAUTHENTICATED, ejecuta refresh y reintenta
@@ -44,13 +44,13 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Crear `ApolloProvider` wrapper en `lib/apollo/provider.tsx`
     - _Requisitos: 1.3, 1.4_
 
-  - [ ] 2.2 Implementar Apollo Client con auth link y refresh link en mobile-manager
+  - [x] 2.2 Implementar Apollo Client con auth link y refresh link en mobile-manager
     - Crear `lib/apollo/client.ts` con configuración análoga a mobile-user
     - Configurar `typePolicies` para `myCompanyEvents` con relay pagination
     - Crear `ApolloProvider` wrapper en `lib/apollo/provider.tsx`
     - _Requisitos: 1.3, 1.4_
 
-  - [ ] 2.3 Implementar Auth Store (Zustand) compartido
+  - [x] 2.3 Implementar Auth Store (Zustand) compartido
     - Crear `lib/stores/auth.ts` en ambas apps con la interfaz `AuthStore` del diseño
     - Implementar `hydrate()`: lee tokens de SecureStore, verifica con `currentUser` query
     - Implementar `login()`: mutation `login`, almacena tokens en SecureStore
@@ -60,7 +60,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Implementar `refreshTokens()`: mutation `refreshToken`, actualiza SecureStore
     - _Requisitos: 1.1, 1.2, 1.3, 1.4, 1.5, 2.3, 14.1_
 
-  - [ ]* 2.4 Escribir property test para validación de registro (Property 11)
+  - [ ] 2.4 Escribir property test para validación de registro (Property 11)
     - **Property 11: Validación del esquema de registro**
     - Generar combinaciones arbitrarias de email, password, confirmPassword con fast-check
     - Verificar que solo se aceptan inputs donde: email válido, password ≥8 con mayúscula+número, confirmación coincide
@@ -73,16 +73,16 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Mock de SecureStore y Apollo mutations
     - _Requisitos: 1.1, 1.3, 1.4, 1.5_
 
-- [ ] 3. Internacionalización (i18n)
+- [x] 3. Internacionalización (i18n)
 
-  - [ ] 3.1 Configurar i18next en ambas apps
+  - [x] 3.1 Configurar i18next en ambas apps
     - Crear `lib/i18n/index.ts` con configuración según diseño (i18next + react-i18next + expo-localization)
     - Crear archivos `lib/i18n/es.json` y `lib/i18n/en.json` con estructura completa de traducciones
     - Implementar detección de idioma del dispositivo con fallback a español
     - Integrar provider en `_layout.tsx` raíz de ambas apps
     - _Requisitos: 12.1, 12.4_
 
-  - [ ] 3.2 Implementar UI Store con preferencias de idioma y tema
+  - [x] 3.2 Implementar UI Store con preferencias de idioma y tema
     - Crear `lib/stores/ui.ts` en ambas apps con interfaz `UIStore` del diseño
     - Implementar persistencia de preferencias (locale, theme, haptic, sound) en AsyncStorage
     - Implementar `setLocale()` que cambia `i18n.changeLanguage()` sin reiniciar la app
@@ -237,7 +237,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Mostrar datos del ticket: evento, tipo, venue, fecha, titular
     - _Requisitos: 5.1, 5.2, 5.3_
 
-  - [ ]* 8.4 Escribir property test para determinismo TOTP (Property 6)
+  - [ ] 8.4 Escribir property test para determinismo TOTP (Property 6)
     - **Property 6: Determinismo TOTP**
     - Generar secretos TOTP arbitrarios y timestamps fijos dentro de la misma ventana
     - Verificar que múltiples llamadas a `generateDynamicQR` producen el mismo payload

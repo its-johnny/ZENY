@@ -100,7 +100,7 @@ Status: checkpoint complete, product apps not final
 
 ## Current Focus
 
-Status: product completion — Phase 13 (i18n) in progress, Phases 12/14/15/16 completed
+Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) in progress, Phases 12/14/15/16 completed
 
 - All 11 foundation phases are implemented.
 - Phase 12 (tech debt), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner) are completed.
@@ -259,7 +259,28 @@ Status: completed
 - [x] Scanner UI (camera QR reader, result overlay, offline indicator)
 - [x] Real-time ticket revocation (Phoenix Channels)
 
-### Phase 17 — Demo Polish & TFG Presentation (Week 26)
+### Phase 17 — Mobile Apps Rewrite (In Progress)
+
+Status: in progress (Wave 0 complete — scaffolding verified)
+
+- [x] Expo Router v4 navigation structure (mobile-user: 4 tabs + all routes)
+- [x] Expo Router v4 navigation structure (mobile-manager: 4 tabs + scanner/manager groups)
+- [x] Dependencies installed (Reanimated, QR, haptics, fast-check, noble crypto, vision-camera, SQLite)
+- [ ] Zod validation schemas
+- [ ] Apollo Client with auth/refresh links
+- [ ] Auth Store (Zustand)
+- [ ] i18n setup (i18next)
+- [ ] Auth screens (login, register, OAuth)
+- [ ] Event browsing and purchase flow (Stripe)
+- [ ] Dynamic QR with TOTP rotation
+- [ ] Scanner activation and validation (online/offline)
+- [ ] Phoenix Channels real-time
+- [ ] Push notifications
+- [ ] Animations and haptic feedback
+- [ ] Accessibility
+- [ ] Integration tests
+
+### Phase 18 — Demo Polish & TFG Presentation (Week 26)
 
 Status: pending
 
