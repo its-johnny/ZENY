@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION, UPLOAD_AVATAR_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { useUIStore } from '@/lib/stores/ui';
 
 interface CurrentUserData {
   currentUser: {
@@ -29,6 +30,7 @@ interface CurrentUserData {
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const { clearTokens } = useAuthStore();
+  const { locale, setLocale, theme, setTheme, hapticEnabled, toggleHaptic } = useUIStore();
   const { data, loading, refetch } = useQuery<CurrentUserData>(CURRENT_USER_QUERY);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE_MUTATION);
   const [uploadAvatar, { loading: uploading }] = useMutation(UPLOAD_AVATAR_MUTATION);
@@ -160,6 +162,62 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{t('profile.preferences')}</Text>
+
+        {/* Language selector */}
+        <View style={styles.fieldRow}>
+          <Text style={styles.fieldValue}>{t('profile.language')}</Text>
+          <View style={styles.segmentRow}>
+            <Pressable
+              style={[styles.segmentBtn, locale === 'es' && styles.segmentBtnActive]}
+              onPress={() => setLocale('es')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: locale === 'es' }}
+              accessibilityLabel={t('profile.spanish')}
+            >
+              <Text style={[styles.segmentText, locale === 'es' && styles.segmentTextActive]}>ES</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.segmentBtn, locale === 'en' && styles.segmentBtnActive]}
+              onPress={() => setLocale('en')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: locale === 'en' }}
+              accessibilityLabel={t('profile.english')}
+            >
+              <Text style={[styles.segmentText, locale === 'en' && styles.segmentTextActive]}>EN</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Theme selector */}
+        <View style={styles.fieldRow}>
+          <Text style={styles.fieldValue}>{t('profile.theme')}</Text>
+          <View style={styles.segmentRow}>
+            {(['light', 'dark', 'system'] as const).map((t_) => (
+              <Pressable
+                key={t_}
+                style={[styles.segmentBtn, theme === t_ && styles.segmentBtnActive]}
+                onPress={() => setTheme(t_)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: theme === t_ }}
+                accessibilityLabel={t_}
+              >
+                <Text style={[styles.segmentText, theme === t_ && styles.segmentTextActive]}>
+                  {t_ === 'light' ? '☀️' : t_ === 'dark' ? '🌙' : '⚙️'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* Haptic toggle */}
+        <Pressable style={styles.fieldRow} onPress={toggleHaptic} accessibilityRole="switch" accessibilityState={{ checked: hapticEnabled }}>
+          <Text style={styles.fieldValue}>{t('profile.hapticFeedback')}</Text>
+          <Text style={styles.fieldEdit}>{hapticEnabled ? '✓' : '✗'}</Text>
+        </Pressable>
+      </View>
+
       <Pressable style={styles.logoutBtn} onPress={handleLogout}>
         <Text style={styles.logoutText}>{t('auth.logout')}</Text>
       </Pressable>
@@ -191,4 +249,9 @@ const styles = StyleSheet.create({
   saveBtnText: { color: '#fff', fontWeight: '600' },
   logoutBtn: { margin: 24, borderWidth: 1, borderColor: '#ef4444', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   logoutText: { color: '#ef4444', fontWeight: '600', fontSize: 16 },
+  segmentRow: { flexDirection: 'row', gap: 4 },
+  segmentBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#f3f4f6' },
+  segmentBtnActive: { backgroundColor: '#6366f1' },
+  segmentText: { fontSize: 13, fontWeight: '600', color: '#6b7280' },
+  segmentTextActive: { color: '#fff' },
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -36,16 +36,20 @@ export default function SearchScreen() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [search, { data, loading }] = useLazyQuery<SearchEventsData>(SEARCH_EVENTS_QUERY);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const results: SearchResult[] =
     data?.searchEvents?.edges?.map((edge: SearchEdge) => edge.node) ?? [];
 
-  const handleSearch = (text: string) => {
+  const handleSearch = useCallback((text: string) => {
     setQuery(text);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     if (text.trim().length >= 2) {
-      search({ variables: { search: text.trim(), first: 20 } });
+      debounceRef.current = setTimeout(() => {
+        search({ variables: { search: text.trim(), first: 20 } });
+      }, 300);
     }
-  };
+  }, [search]);
 
   return (
     <View style={styles.container}>
