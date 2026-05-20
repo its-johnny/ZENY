@@ -241,6 +241,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 14: Deployment & Infrastructure | completed |
 | Phase 15: Complete Frontend Applications | completed |
 | Phase 16: Ticket System & Scanner | completed (105–109 ✅, backend + web/mobile UI + scanner mode) |
+| Phase 17: Mobile Apps Rewrite | in progress (~85% — animations, accessibility, ESM fix pending) |
 
 ---
 
@@ -250,34 +251,41 @@ Spec: `.kiro/specs/mobile-apps-rewrite/` (design.md, requirements.md, tasks.md)
 
 Both apps are being rewritten on Expo SDK 55 / React Native 0.83 / Expo Router v4 to align with the completed backend (Phase 16). The rewrite covers: Stripe Payment Sheet, dynamic QR with TOTP rotation, offline scanner with AES-256-GCM cache, Phoenix Channels, OAuth2, push notifications, i18n, and professional UX.
 
-**Completed scaffolding (Wave 0):**
-- Navigation structure for both apps already existed and is complete (Expo Router v4 file-based routing)
-- Dependencies already in place: react-native-reanimated, react-native-qrcode-svg, expo-haptics, fast-check, @noble/ciphers, @noble/hashes, phoenix, react-native-vision-camera, expo-sqlite, etc.
-- Babel configs already have Reanimated plugin
+**Implementation status: ~85% complete**
 
-**Completed infrastructure (Wave 1):**
-- Zod validation schemas (loginSchema, registerSchema, purchaseSchema, scannerTokenSchema, createEventSchema) at lib/validation/schemas.ts
-- Apollo Client with auth + refresh links (both apps)
-- Auth Store (Zustand) with hydrate, login, logout, refreshTokens, setTokens, clearTokens
-- i18n setup (i18next + es/en translations, expo-localization detection, fallback to Spanish)
-- UI Store with locale/theme/haptic preferences
-- Property tests: registration schema (Property 11), translation completeness (Property 13), i18n fallback (Property 14)
-- Auth Store unit tests (11 tests passing)
+All core functionality is implemented. Both apps typecheck clean and tests pass (81 + 22 = 103 tests).
 
-**In progress:** Event browsing, purchase flow, QR display, scanner UI, property tests
+**Completed:**
+- Navigation (Expo Router v4, all routes, both apps)
+- Dependencies (Reanimated, QR, haptics, fast-check, noble crypto, vision-camera, SQLite, phoenix)
+- Infrastructure (Apollo Client + auth/refresh links, Auth Store, i18n, UI Store, Zod schemas)
+- Auth (login, register, OAuth Google+Apple, guard, token refresh)
+- mobile-user: Home, search, event detail, profile, purchase flow (store + screens), tickets list, ticket detail with rotating QR, push notifications
+- mobile-manager: Dashboard, event management, company screens, scanner activation, online/offline validation, SQLite local log, Phoenix Channel, sync queue, connectivity management
+- QR generation (TOTP RFC 6238, HMAC-SHA1, 30s rotation)
+- Scanner crypto (AES-256-GCM decryption with HKDF key derivation)
+- Property tests passing: P6 (TOTP determinism), P7 (TOTP rotation), P8 (QR payload), P11 (registration schema), P12 (polling termination), P13 (translation completeness), P14 (i18n fallback)
+- Scanner property tests written but blocked by ESM issue: P1, P2, P3, P4, P5, P9, P10, P16
 
-**Still missing:** Auth screens wiring, Stripe purchase flow, QR dynamic display, scanner activation/validation, Phoenix Channel integration, push notifications, animations, accessibility pass, integration tests
+**Remaining work:**
+- Fix `@noble/ciphers` ESM issue in Jest `transformIgnorePatterns` (8 scanner property tests will pass after fix)
+- Write Property 15 (push notification routing test)
+- Animations with Reanimated (scanner result overlays, QR rotation crossfade)
+- Centralized haptic feedback module
+- Accessibility pass (labels, announcements, contrast, touch targets)
+- Integration tests (21.6)
+
+**Known issue:** `@noble/ciphers` and `@noble/hashes` are ESM-only packages. Jest in mobile-manager needs `transformIgnorePatterns` updated to include `@noble`. See CEREZO.md for details.
 
 ---
 
 ## Next Up
 
-1. **Phase 17: Demo Polish & TFG Presentation** — seed demo data, create walkthrough script, QoL improvements
-2. **Phase 18: TFG Academic Documentation** — TFG.md, Manual_Tecnico.md, Manual_Usuario.md
-3. **Provision AWS infrastructure** — run `terraform apply` with production.tfvars
-4. **First production deploy** — trigger deploy workflow, verify smoke tests
-5. **Run load tests** — execute k6 mixed-workload against staging, establish baselines
-6. **Close API coverage gap** — add tests to reach 80% target
+1. **Fix ESM issue** — update Jest config, get 8 scanner property tests green
+2. **Animations + haptics** — Reanimated worklets for scanner results, QR crossfade
+3. **Accessibility** — labels, announcements, touch targets
+4. **Phase 18: Demo Polish & TFG Presentation** — seed demo data, create walkthrough script
+5. **Phase 19: TFG Academic Documentation** — TFG.md, Manual_Tecnico.md, Manual_Usuario.md
 
 ### mobile-user fixes before production (not blocking)
 - Add `expo-auth-session` for Google/Apple OAuth

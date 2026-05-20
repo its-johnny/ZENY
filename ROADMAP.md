@@ -261,7 +261,7 @@ Status: completed
 
 ### Phase 17 — Mobile Apps Rewrite (In Progress)
 
-Status: in progress (Wave 0 complete — scaffolding verified)
+Status: in progress (Phases 1–6, 10.1–10.2, 16 complete — property tests + animations pending)
 
 - [x] Expo Router v4 navigation structure (mobile-user: 4 tabs + all routes)
 - [x] Expo Router v4 navigation structure (mobile-manager: 4 tabs + scanner/manager groups)
@@ -270,17 +270,32 @@ Status: in progress (Wave 0 complete — scaffolding verified)
 - [x] Apollo Client with auth/refresh links
 - [x] Auth Store (Zustand)
 - [x] i18n setup (i18next)
-- [x] Property tests: registration, translations, i18n fallback
-- [x] Auth Store unit tests
-- [x] Auth screens (login, register, OAuth)
-- [ ] Event browsing and purchase flow (Stripe)
-- [ ] Dynamic QR with TOTP rotation
-- [ ] Scanner activation and validation (online/offline)
-- [ ] Phoenix Channels real-time
-- [ ] Push notifications
-- [ ] Animations and haptic feedback
-- [ ] Accessibility
-- [ ] Integration tests
+- [x] Auth screens (login, register, OAuth, guard)
+- [x] Event browsing screens (home, search, detail, profile)
+- [x] Purchase Store (Zustand) with polling logic
+- [x] Purchase screens (selection, confirmation)
+- [x] QR generation module (lib/qr/generate.ts — TOTP RFC 6238)
+- [x] Tickets Store + ticket detail with rotating QR
+- [x] Scanner Store (Zustand) — full state machine
+- [x] Scanner crypto (AES-256-GCM + HKDF decryption)
+- [x] Scanner screens (activate, scan with camera)
+- [x] Scanner offline validation (SQLite local-log)
+- [x] Scanner online validation (REST API client)
+- [x] Phoenix Channel integration (lib/scanner/channel.ts)
+- [x] Sync queue with retry (syncPending in store)
+- [x] Connectivity management (setConnectivity in store)
+- [x] Push notifications (lib/notifications/ + hooks/useNotifications.ts)
+- [x] Manager dashboard + event management + company screens
+- [x] Property tests: P6, P7, P8, P11, P12, P13, P14 (7/16 passing)
+- [x] Auth Store unit tests (11 tests)
+- [x] Purchase Store unit tests (14 tests)
+- [x] Scanner property tests written: P1, P2, P3, P4, P5, P9, P10, P16 (8 tests — ESM fix pending)
+- [ ] Fix @noble/ciphers ESM issue in Jest (transformIgnorePatterns)
+- [ ] Property 15: Push notification routing test
+- [ ] Animations with Reanimated (scanner results, QR rotation)
+- [ ] Haptic feedback module (centralized)
+- [ ] Accessibility pass (labels, announcements, contrast, touch targets)
+- [ ] Integration tests (21.6)
 
 ### Phase 18 — Demo Polish & TFG Presentation (Week 26)
 
