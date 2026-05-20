@@ -120,7 +120,12 @@
     "uploadError": "Could not upload photo. Try again.",
     "logoutConfirmTitle": "Log out",
     "logoutConfirmMessage": "Are you sure you want to log out?",
-    "logoutConfirmBtn": "Log out"
+    "logoutConfirmBtn": "Log out",
+    "preferences": "Preferences",
+    "theme": "Theme",
+    "hapticFeedback": "Haptic feedback",
+    "spanish": "Spanish",
+    "english": "English"
   },
   "search": {
     "placeholder": "Search events, artists, venues...",

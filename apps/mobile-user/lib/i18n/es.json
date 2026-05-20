@@ -120,7 +120,12 @@
     "uploadError": "No se pudo subir la foto. Inténtalo de nuevo.",
     "logoutConfirmTitle": "Cerrar sesión",
     "logoutConfirmMessage": "¿Seguro que quieres salir?",
-    "logoutConfirmBtn": "Salir"
+    "logoutConfirmBtn": "Salir",
+    "preferences": "Preferencias",
+    "theme": "Tema",
+    "hapticFeedback": "Vibración",
+    "spanish": "Español",
+    "english": "Inglés"
   },
   "search": {
     "placeholder": "Busca eventos, artistas, venues...",
