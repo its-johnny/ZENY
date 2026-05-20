@@ -200,7 +200,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 
 - **`MY_COMPANY_EVENTS_QUERY`**: Backed by the `myCompanyEvents` resolver (Task 90 ✅). Returns events across all companies the authenticated user manages with cursor pagination.
 - **`MY_COMPANY_QUERY`**: Backed by the `myCompany` resolver (Task 90 ✅). Returns the user's primary company with the nested `managers` list.
-- **QR scanner UI**: Scanner backend (REST + Channel + crypto) is complete. Mobile UI screen with `react-native-vision-camera` + offline cache decryption is pending — see Phase 16 task 107.4.
+- **QR scanner UI**: Scanner backend (REST + Channel + crypto) is complete. Mobile UI screen with `react-native-vision-camera` + offline cache decryption is implemented. Animations (`lib/animations/scanner.ts`), centralized haptics (`lib/haptics/feedback.ts`), and accessibility (announcements, 44x44 touch targets) are wired in `scan.tsx`.
 - **venueId field in create form**: Create event screen uses a raw UUID input for venueId — needs a venue picker (dropdown/search) once venue listing is wired.
 - **Environment config**: Apollo client URL falls back to `localhost:4000`. Set `EXPO_PUBLIC_API_URL` in `.env`.
 
@@ -241,7 +241,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 | Phase 14: Deployment & Infrastructure | completed |
 | Phase 15: Complete Frontend Applications | completed |
 | Phase 16: Ticket System & Scanner | completed (105–109 ✅, backend + web/mobile UI + scanner mode) |
-| Phase 17: Mobile Apps Rewrite | in progress (~85% — animations, accessibility, ESM fix pending) |
+| Phase 17: Mobile Apps Rewrite | in progress (~95% — integration tests pending) |
 
 ---
 
