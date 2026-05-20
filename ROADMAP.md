@@ -100,7 +100,7 @@ Status: checkpoint complete, product apps not final
 
 ## Current Focus
 
-Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) in progress, Phases 12/14/15/16 completed
+Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) ~95% complete, Phases 12/14/15/16 completed
 
 - All 11 foundation phases are implemented.
 - Phase 12 (tech debt), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner) are completed.
@@ -261,7 +261,7 @@ Status: completed
 
 ### Phase 17 — Mobile Apps Rewrite (In Progress)
 
-Status: in progress (Phases 1–6, 10.1–10.2, 16 complete — property tests + animations pending)
+Status: in progress (~95% — integration tests pending)
 
 - [x] Expo Router v4 navigation structure (mobile-user: 4 tabs + all routes)
 - [x] Expo Router v4 navigation structure (mobile-manager: 4 tabs + scanner/manager groups)
@@ -285,16 +285,17 @@ Status: in progress (Phases 1–6, 10.1–10.2, 16 complete — property tests +
 - [x] Sync queue with retry (syncPending in store)
 - [x] Connectivity management (setConnectivity in store)
 - [x] Push notifications (lib/notifications/ + hooks/useNotifications.ts)
+- [x] Notification routing (lib/notifications/router.ts + useNotifications integration)
 - [x] Manager dashboard + event management + company screens
 - [x] Property tests: P6, P7, P8, P11, P12, P13, P14 (7/16 passing)
 - [x] Auth Store unit tests (11 tests)
 - [x] Purchase Store unit tests (14 tests)
-- [x] Scanner property tests written: P1, P2, P3, P4, P5, P9, P10, P16 (8 tests — ESM fix pending)
-- [ ] Fix @noble/ciphers ESM issue in Jest (transformIgnorePatterns)
-- [ ] Property 15: Push notification routing test
-- [ ] Animations with Reanimated (scanner results, QR rotation)
-- [ ] Haptic feedback module (centralized)
-- [ ] Accessibility pass (labels, announcements, contrast, touch targets)
+- [x] Fix @noble/ciphers ESM issue in Jest (transformIgnorePatterns + testPathIgnorePatterns)
+- [x] Scanner property tests: P1, P2, P3, P4, P5, P9, P10, P16 (8/8 passing)
+- [x] Property 15: Push notification routing test (6 tests passing)
+- [x] Animations with Reanimated (scanner results, QR rotation crossfade, useReducedMotion)
+- [x] Haptic feedback module (centralized — both apps)
+- [x] Accessibility pass (labels, announcements, touch targets 44x44, accessibilityState)
 - [ ] Integration tests (21.6)
 
 ### Phase 18 — Demo Polish & TFG Presentation (Week 26)
@@ -342,6 +343,7 @@ Status: pending (only if Phase 19 features are implemented)
 
 ## Changelog
 
+- **2026-05-20**: Phase 17 mobile rewrite — fixed @noble/ciphers ESM issue (8 scanner property tests now pass), created P15 notification routing test, added Reanimated animations (scanner + QR rotation), centralized haptic feedback modules, accessibility pass (announcements, labels, 44x44 touch targets). All 16 property tests passing. mobile-manager: 11 suites/41 tests ✅. mobile-user: 16 suites/87 tests ✅. Both typecheck clean.
 - **2026-05-10**: Backend dependency migration — Phoenix 1.8.7, Absinthe 1.10.2, Oban 2.22.1, Bandit 1.11, Swoosh 1.25.1, Image 0.67. Oban v14 migration applied. Credo --strict clean (3 pre-existing issues fixed). All gates green: compile, credo, 1203 tests/0 failures.
 - **2026-05-10**: Major dependency migration completed — ESLint 9 (flat config), Apollo Client 4 (new import paths), Next.js 16 (async cookies), React Native 0.85 (@react-native/jest-preset), Expo SDK 55 (expo-file-system fixes). All typecheck (7/7), lint (5/5), and tests (158/158) passing. Commit `7715e1a`.
 - **2026-05-10**: Phase 11 (Production Readiness) completed — Terraform IaC, K8s manifests, CI/CD pipeline, security audit, load testing, graceful degradation, idempotency, timezone handling, DR plan, backup automation.
