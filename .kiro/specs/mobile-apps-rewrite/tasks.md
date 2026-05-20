@@ -176,15 +176,15 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Botón de cerrar sesión conectado a Auth Store `logout()`
     - _Requisitos: 12.2, 13.1_
 
-- [ ] 7. mobile-user — Compra de entradas con Stripe
+- [x] 7. mobile-user — Compra de entradas con Stripe
 
-  - [-] 7.1 Implementar Purchase Store (Zustand)
+  - [x] 7.1 Implementar Purchase Store (Zustand)
     - Crear `lib/stores/purchase.ts` con interfaz `PurchaseStore` del diseño
     - Implementar `setQuantity()`, `initiatePurchase()`, `confirmPayment()`, `pollStatus()`, `reset()`
     - Implementar `pollOrderStatus()` con máximo 30 intentos × 2s = 60s timeout
     - _Requisitos: 4.1, 4.3, 4.7_
 
-  - [ ] 7.2 Implementar pantalla de selección de entradas y pago
+  - [x] 7.2 Implementar pantalla de selección de entradas y pago
     - Crear `app/event/[id]/purchase.tsx` con lista de tipos de entrada y selectores de cantidad
     - Validar selección con `purchaseSchema` de Zod (mínimo 1 item)
     - Mostrar total calculado en tiempo real
@@ -192,7 +192,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Configurar Stripe Provider en `_layout.tsx` raíz con `publishableKey`
     - _Requisitos: 4.1, 4.2, 4.5_
 
-  - [ ] 7.3 Implementar pantalla de confirmación de compra
+  - [x] 7.3 Implementar pantalla de confirmación de compra
     - Crear `app/purchase/[orderId]/confirmation.tsx`
     - Mostrar estado de polling con indicador de progreso
     - Al recibir COMPLETED: mostrar entradas generadas con animación de éxito
@@ -200,29 +200,29 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Al timeout: informar y sugerir verificar en "Mis Entradas"
     - _Requisitos: 4.3, 4.4, 4.6, 4.7_
 
-  - [ ]* 7.4 Escribir property test para terminación del polling (Property 12)
+  - [x]* 7.4 Escribir property test para terminación del polling (Property 12)
     - **Property 12: Terminación del polling de orden**
     - Generar secuencias arbitrarias de respuestas (PENDING, PROCESSING, COMPLETED, FAILED)
     - Verificar que polling termina en COMPLETED/FAILED o tras 30 intentos, nunca continúa indefinidamente
     - **Valida: Requisitos 4.3**
 
-  - [ ]* 7.5 Escribir tests unitarios para flujo de compra
+  - [x]* 7.5 Escribir tests unitarios para flujo de compra
     - Test Purchase Store: selección → mutation → polling → confirmación
     - Test timeout de polling (30 intentos)
     - Test cancelación de Payment Sheet
     - Test error de pago con retry
     - _Requisitos: 4.1, 4.3, 4.5, 4.6_
 
-- [ ] 8. mobile-user — QR dinámico con TOTP
+- [x] 8. mobile-user — QR dinámico con TOTP
 
-  - [ ] 8.1 Implementar Tickets Store y pantalla de mis entradas
+  - [x] 8.1 Implementar Tickets Store y pantalla de mis entradas
     - Crear `lib/stores/tickets.ts` con interfaz `TicketsStore` del diseño
     - Crear `app/(tabs)/tickets.tsx` con lista de entradas del usuario (relay pagination)
     - Mostrar estado visual por ticket (ACTIVE verde, USED gris, CANCELLED rojo)
     - Implementar `refreshAfterPurchase()` para actualizar tras compra exitosa
     - _Requisitos: 5.1, 18.1_
 
-  - [ ] 8.2 Implementar generación de QR dinámico con TOTP
+  - [x] 8.2 Implementar generación de QR dinámico con TOTP
     - Crear `lib/qr/generate.ts` con `generateDynamicQR(ticket)` según diseño (RFC 6238, ventanas 30s)
     - Reutilizar `generateTOTP` y `base32Decode` de `@zeny/totp` si aplica, o implementar versión cliente
     - Crear hook `useRotatingQR(ticket)` que retorna `{ qrData, secondsLeft }`
@@ -237,19 +237,19 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Mostrar datos del ticket: evento, tipo, venue, fecha, titular
     - _Requisitos: 5.1, 5.2, 5.3_
 
-  - [ ] 8.4 Escribir property test para determinismo TOTP (Property 6)
+  - [x] 8.4 Escribir property test para determinismo TOTP (Property 6)
     - **Property 6: Determinismo TOTP**
     - Generar secretos TOTP arbitrarios y timestamps fijos dentro de la misma ventana
     - Verificar que múltiples llamadas a `generateDynamicQR` producen el mismo payload
     - **Valida: Requisitos 5.4**
 
-  - [ ]* 8.5 Escribir property test para rotación TOTP entre ventanas (Property 7)
+  - [x]* 8.5 Escribir property test para rotación TOTP entre ventanas (Property 7)
     - **Property 7: Rotación TOTP entre ventanas**
     - Generar pares de timestamps donde ⌊t₁/30000⌋ ≠ ⌊t₂/30000⌋
     - Verificar que los códigos TOTP generados son diferentes
     - **Valida: Requisitos 5.2, 5.5**
 
-  - [ ]* 8.6 Escribir property test para estructura del payload QR (Property 8)
+  - [x]* 8.6 Escribir property test para estructura del payload QR (Property 8)
     - **Property 8: Estructura del payload QR**
     - Generar tickets arbitrarios con secretos TOTP válidos
     - Verificar que el payload es JSON válido con campos {ticketId, eventId, totp} y totp es string de 6 dígitos
@@ -258,7 +258,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
 - [ ] 9. Checkpoint — Verificar flujos mobile-user completos
   - Asegurar que todas las pruebas pasan, preguntar al usuario si surgen dudas.
 
-- [ ] 10. mobile-manager — Activación del escáner y caché cifrada
+- [x] 10. mobile-manager — Activación del escáner y caché cifrada
 
   - [x] 10.1 Implementar Scanner Store (Zustand) con estado completo
     - Crear `lib/stores/scanner.ts` con interfaz `ScannerState` del diseño
@@ -273,7 +273,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Generar y persistir master key (32 bytes aleatorios) en SecureStore si no existe
     - _Requisitos: 6.2, 6.5, 14.2, 14.3_
 
-  - [ ] 10.3 Implementar pantalla de activación del escáner
+  - [x] 10.3 Implementar pantalla de activación del escáner
     - Crear `app/(scanner)/activate.tsx` con formulario de token (1-8 chars alfanuméricos)
     - Validar con `scannerTokenSchema` de Zod
     - Al enviar: POST /api/scanner/activate → recibir caché cifrada + channelToken + meta
@@ -293,9 +293,9 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Verificar que lanza error de autenticación GCM, nunca retorna datos parciales
     - **Valida: Requisitos 6.5**
 
-- [ ] 11. mobile-manager — Validación online de entradas
+- [x] 11. mobile-manager — Validación online de entradas
 
-  - [ ] 11.1 Implementar lógica de validación online
+  - [x] 11.1 Implementar lógica de validación online
     - Crear `lib/scanner/online.ts` con `onlineValidation(parsed, rawQr)`
     - POST /api/scanner/verify con X-Scanner-Token header
     - Manejar respuestas: valid → registrar localmente, already_used → mostrar hora, invalid → mostrar razón
@@ -303,7 +303,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Manejar 401 como token revocado → deactivate()
     - _Requisitos: 7.1, 7.2, 7.3, 7.4, 7.5, 15.2_
 
-  - [ ] 11.2 Implementar pantalla de escaneo con cámara
+  - [x] 11.2 Implementar pantalla de escaneo con cámara
     - Crear `app/(scanner)/scan.tsx` con react-native-vision-camera y code scanner
     - Implementar `onCodeScanned` que invoca `scan()` del Scanner Store
     - Crear componente `ScannerHeader` con indicador de conectividad, contador de escaneos y pendientes
@@ -318,15 +318,15 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Verificar que retorna `{kind: 'invalid', reason: 'wrong_event'}` sin petición de red
     - **Valida: Requisitos 7.5**
 
-- [ ] 12. mobile-manager — Validación offline y SQLite
+- [x] 12. mobile-manager — Validación offline y SQLite
 
-  - [ ] 12.1 Implementar esquema SQLite para escaneos offline
+  - [x] 12.1 Implementar esquema SQLite para escaneos offline
     - Crear `lib/scanner/database.ts` con inicialización de tablas `used_tickets` y `pending_scans`
     - Implementar funciones: `recordUsed()`, `findUsed()`, `enqueueScan()`, `getUnsyncedScans()`, `markSynced()`
     - Crear índice `idx_pending_unsynced` para queries eficientes
     - _Requisitos: 8.1, 8.2, 8.3, 9.1_
 
-  - [ ] 12.2 Implementar lógica de validación offline
+  - [x] 12.2 Implementar lógica de validación offline
     - Crear `lib/scanner/offline.ts` con `offlineValidation(parsed)`
     - Computar hash: SHA-256(ticketId + eventId + pepper) usando `@noble/hashes` o `@zeny/totp.computeTicketHash`
     - Buscar hash en DecryptedCache (array.find en memoria para <50ms)
@@ -334,7 +334,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Si válido: registrar en used_tickets + encolar en pending_scans
     - _Requisitos: 8.1, 8.2, 8.3, 8.4, 8.5, 16.2_
 
-  - [ ] 12.3 Implementar función principal `scan()` con árbol de decisión
+  - [x] 12.3 Implementar función principal `scan()` con árbol de decisión
     - Crear `lib/scanner/scan.ts` con función `scan(qrPayload)` según diseño
     - Parsear QR → validar eventId → decidir ruta (online vs offline) según connectivity
     - Integrar con Scanner Store para actualizar `lastResult`, `scannedCount`, `pendingCount`
@@ -358,15 +358,15 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Verificar: hash en caché + no usado → valid; hash en caché + usado → already_used; hash no en caché → not_in_cache
     - **Valida: Requisitos 8.2, 8.3, 8.4**
 
-- [ ] 13. mobile-manager — Sincronización y conectividad
+- [x] 13. mobile-manager — Sincronización y conectividad
 
-  - [ ] 13.1 Implementar sync queue con retry exponencial
+  - [x] 13.1 Implementar sync queue con retry exponencial
     - Crear `lib/scanner/sync.ts` con `syncPending()` que envía pending_scans a /api/scanner/sync
     - Implementar retry con backoff exponencial: [1s, 2s, 5s, 10s, 30s] máximo 5 intentos
     - Marcar registros como synced=1 tras éxito
     - _Requisitos: 9.1, 9.2, 9.3_
 
-  - [ ] 13.2 Implementar gestión de conectividad con NetInfo
+  - [x] 13.2 Implementar gestión de conectividad con NetInfo
     - Crear `lib/scanner/connectivity.ts` con hook `useConnectivity()`
     - Suscribirse a NetInfo para detectar desconexión → estado "offline"
     - Detectar timeout/5xx en fetch → estado "degraded"
@@ -374,22 +374,22 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Al cambiar a online: disparar `syncPending()` automáticamente
     - _Requisitos: 15.1, 15.2, 15.3, 9.1_
 
-  - [ ] 13.3 Implementar indicador visual de conectividad
+  - [x] 13.3 Implementar indicador visual de conectividad
     - Actualizar `ScannerHeader` con indicador de estado: 🟢 online, 🟡 degraded, 🔴 offline
     - Mostrar contador de escaneos pendientes de sincronizar
     - Anunciar cambios de estado via AccessibilityInfo
     - _Requisitos: 15.4, 17.4_
 
-- [ ] 14. mobile-manager — Phoenix Channels en tiempo real
+- [x] 14. mobile-manager — Phoenix Channels en tiempo real
 
-  - [ ] 14.1 Implementar conexión a Phoenix Channel
+  - [x] 14.1 Implementar conexión a Phoenix Channel
     - Crear `lib/scanner/channel.ts` con `connectScannerChannel(channelToken, eventId, handlers)`
     - Configurar Phoenix Socket con reconnect backoff exponencial [1s, 2s, 5s, 10s]
     - Unirse a canal `scanner:{eventId}` con token de autenticación
     - Registrar handlers tipados para todos los eventos del canal
     - _Requisitos: 10.5, 6.3_
 
-  - [ ] 14.2 Implementar handlers de eventos del canal
+  - [x] 14.2 Implementar handlers de eventos del canal
     - Handler `ticket:invalidated`: eliminar entrada de DecryptedCache por hash
     - Handler `ticket:added`: añadir nueva entrada a DecryptedCache
     - Handler `token:revoked`: ejecutar deactivate() completo → navegar a menú
@@ -404,7 +404,7 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Verificar que tras aplicar eventos, escaneos posteriores reflejan el estado actualizado
     - **Valida: Requisitos 10.1, 10.2**
 
-  - [ ] 14.4 Implementar limpieza completa al desactivar escáner
+  - [x] 14.4 Implementar limpieza completa al desactivar escáner
     - En `deactivate()`: limpiar DecryptedCache de memoria (null), eliminar datos de SecureStore, vaciar tablas SQLite
     - Desconectar Phoenix Channel
     - Resetear Scanner Store a estado inicial
@@ -438,16 +438,16 @@ Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mob
     - Mostrar lista de managers con roles
     - _Requisitos: 18.2_
 
-- [ ] 17. Notificaciones push (mobile-user)
+- [x] 17. Notificaciones push (mobile-user)
 
-  - [ ] 17.1 Implementar registro de push notifications
+  - [x] 17.1 Implementar registro de push notifications
     - Crear `lib/push/register.ts` con `registerForPushNotifications()`
     - Solicitar permisos con `Notifications.requestPermissionsAsync()`
     - Obtener Expo Push Token y registrar en backend (mutation `registerPushToken`)
     - Manejar caso de permisos denegados (continuar sin push, no volver a pedir)
     - _Requisitos: 11.1, 11.4_
 
-  - [ ] 17.2 Implementar handler de notificaciones y deep linking
+  - [x] 17.2 Implementar handler de notificaciones y deep linking
     - Crear `lib/push/handler.ts` con `useNotificationHandler()` hook
     - Implementar enrutamiento por tipo: purchase_confirmed → /ticket/{id}, event_reminder → /event/{id}
     - Integrar en `_layout.tsx` raíz
