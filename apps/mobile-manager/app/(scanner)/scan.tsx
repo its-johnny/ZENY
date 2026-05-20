@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Pressable,
   StyleSheet,
@@ -29,11 +30,11 @@ import {
   useCameraPermission,
   useCodeScanner,
 } from 'react-native-vision-camera';
-import * as Haptics from 'expo-haptics';
 import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useScanner, type ScanResult } from '@/lib/scanner/store';
+import { hapticCodeDetected, hapticScanResult, hapticButtonPress, hapticCriticalAction } from '@/lib/haptics/feedback';
 
 const RESULT_DISMISS_MS = 2000;
 const RESCAN_DEBOUNCE_MS = 1500;
@@ -102,10 +103,15 @@ export default function ScanScreen() {
   }, [meta]);
 
   const handleScan = useCallback(async (data: string) => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void hapticCodeDetected();
     const result = await scan(data);
-    void Haptics.notificationAsync(mapHaptic(result));
-  }, [scan]);
+    void hapticScanResult(result);
+    // Announce result for screen reader users
+    const announcement = getAccessibilityAnnouncement(result, t);
+    if (announcement) {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+  }, [scan, t]);
 
   // Built-in code scanner — no frame processor or worklets needed
   const codeScanner = useCodeScanner({
@@ -127,7 +133,7 @@ export default function ScanScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.permissionText}>{t('scanner.cameraPermission')}</Text>
-        <Pressable style={styles.button} onPress={requestPermission}>
+        <Pressable style={styles.button} onPress={requestPermission} accessibilityRole="button" accessibilityLabel={t('scanner.grantPermission')}>
           <Text style={styles.buttonText}>{t('scanner.grantPermission')}</Text>
         </Pressable>
       </View>
@@ -180,9 +186,10 @@ export default function ScanScreen() {
         </View>
         <Pressable
           style={[styles.iconBtn, torch === 'on' && styles.iconBtnActive]}
-          onPress={() => setTorch((prev) => (prev === 'off' ? 'on' : 'off'))}
+          onPress={() => { void hapticButtonPress(); setTorch((prev) => (prev === 'off' ? 'on' : 'off')); }}
           accessibilityRole="button"
           accessibilityLabel={t('scanner.torchToggle')}
+          accessibilityState={{ checked: torch === 'on' }}
         >
           <Ionicons
             name={torch === 'on' ? 'flashlight' : 'flashlight-outline'}
@@ -203,8 +210,9 @@ export default function ScanScreen() {
         {pendingCount > 0 && connectivity === 'online' && (
           <Pressable
             style={styles.syncBtn}
-            onPress={() => syncPending()}
+            onPress={() => { void hapticButtonPress(); syncPending(); }}
             accessibilityRole="button"
+            accessibilityLabel={t('scanner.syncNow', { count: pendingCount })}
           >
             <Text style={styles.syncBtnText}>
               {t('scanner.syncNow', { count: pendingCount })}
@@ -213,8 +221,9 @@ export default function ScanScreen() {
         )}
         <Pressable
           style={styles.exitBtn}
-          onPress={() => deactivate()}
+          onPress={() => { void hapticCriticalAction(); deactivate(); }}
           accessibilityRole="button"
+          accessibilityLabel={t('scanner.exit')}
         >
           <Text style={styles.exitBtnText}>{t('scanner.exit')}</Text>
         </Pressable>
@@ -291,15 +300,21 @@ function ResultOverlay({
   );
 }
 
-function mapHaptic(result: ScanResult): Haptics.NotificationFeedbackType {
+function getAccessibilityAnnouncement(
+  result: ScanResult,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): string | null {
   switch (result.kind) {
     case 'valid':
-      return Haptics.NotificationFeedbackType.Success;
+      return t('scanner.resultValid') + (result.offline ? ` (${t('scanner.offlineSyncPending')})` : '');
     case 'already_used':
+      return t('scanner.resultAlreadyUsed');
     case 'not_in_cache':
-      return Haptics.NotificationFeedbackType.Warning;
+      return t('scanner.resultNotInCache');
+    case 'invalid':
+      return t('scanner.resultInvalid');
     default:
-      return Haptics.NotificationFeedbackType.Error;
+      return null;
   }
 }
 
@@ -335,11 +350,11 @@ const styles = StyleSheet.create({
   eventLabel: { color: '#cbd5e1', fontSize: 13, marginTop: 2 },
   statsLabel: { color: '#94a3b8', fontSize: 12, marginTop: 6 },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 20,
+    borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
   iconBtnActive: {
@@ -378,22 +393,27 @@ const styles = StyleSheet.create({
   syncBtn: {
     backgroundColor: '#6366f1',
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   syncBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   exitBtn: {
     backgroundColor: 'rgba(0,0,0,0.55)',
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   exitBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
   button: {
     backgroundColor: '#6366f1',
     borderRadius: 12,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    minHeight: 44,
     marginTop: 12,
   },
   buttonText: { color: '#fff', fontWeight: '700' },

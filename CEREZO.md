@@ -47,21 +47,21 @@ El tasks.md muestra 35/95 completadas, pero en realidad hay más implementadas q
 
 ### ❌ Falta por hacer
 
-#### Property tests pendientes (9 tests — CÓDIGO EXISTE pero no pasan por ESM issue)
+#### Property tests ✅ (9/9 — TODOS PASAN)
 
-Los 8 property tests del scanner ya están escritos en `apps/mobile-manager/__tests__/properties/` pero **fallan por el ESM issue de @noble/ciphers**. Hay que arreglar el `transformIgnorePatterns` de Jest o mockear los módulos crypto.
+Fix aplicado: `@noble/.*` añadido a `transformIgnorePatterns` en `apps/mobile-manager/package.json`. P15 creado nuevo.
 
 | Task | Property | Archivo | Estado |
 |------|----------|---------|--------|
-| 10.4 | P4: Crypto round-trip | `cache-crypto-roundtrip.property.test.ts` | ❌ ESM error |
-| 10.5 | P5: Rechazo clave incorrecta | `cache-crypto-wrong-key.property.test.ts` | ❌ ESM error |
-| 11.3 | P9: Rechazo evento incorrecto | `wrong-event-rejection.property.test.ts` | ❌ ESM error |
-| 12.4 | P1: Idempotencia escaneo | `scan-idempotency.property.test.ts` | ❌ ESM error |
-| 12.5 | P2: Determinismo hash | `ticket-hash-determinism.property.test.ts` | ❌ ESM error |
-| 12.6 | P3: Árbol decisión offline | `offline-decision-tree.property.test.ts` | ❌ ESM error |
-| 14.3 | P10: Consistencia caché canal | `cache-consistency-channel.property.test.ts` | ❌ ESM error |
-| 14.5 | P16: Limpieza al desactivar | `deactivate-cleanup.property.test.ts` | ❌ ESM error |
-| 17.3 | P15: Enrutamiento notificaciones | **NO EXISTE — hay que crear** | ❌ no creado |
+| 10.4 | P4: Crypto round-trip | `cache-crypto-roundtrip.property.test.ts` | ✅ |
+| 10.5 | P5: Rechazo clave incorrecta | `cache-crypto-wrong-key.property.test.ts` | ✅ |
+| 11.3 | P9: Rechazo evento incorrecto | `wrong-event-rejection.property.test.ts` | ✅ |
+| 12.4 | P1: Idempotencia escaneo | `scan-idempotency.property.test.ts` | ✅ |
+| 12.5 | P2: Determinismo hash | `ticket-hash-determinism.property.test.ts` | ✅ |
+| 12.6 | P3: Árbol decisión offline | `offline-decision-tree.property.test.ts` | ✅ |
+| 14.3 | P10: Consistencia caché canal | `cache-consistency-channel.property.test.ts` | ✅ |
+| 14.5 | P16: Limpieza al desactivar | `deactivate-cleanup.property.test.ts` | ✅ |
+| 17.3 | P15: Enrutamiento notificaciones | `notification-routing.property.test.ts` | ✅ |
 
 #### Implementación pendiente
 
@@ -85,32 +85,35 @@ Los 8 property tests del scanner ya están escritos en `apps/mobile-manager/__te
 | 14.4 | Limpieza al desactivar | `lib/scanner/store.ts` → `deactivate()` YA EXISTE |
 | 17.1 | Push notifications | `lib/notifications/index.ts` YA EXISTE |
 | 17.2 | Handler notificaciones | `hooks/useNotifications.ts` YA EXISTE |
-| **18.1** | **Animaciones escáner (Reanimated)** | **NO EXISTE — hay que crear** |
-| **18.2** | **Feedback háptico** | **PARCIAL — falta módulo centralizado** |
-| **18.3** | **Animación rotación QR** | **NO EXISTE — hay que crear** |
-| **19.1** | **Accesibilidad pantallas** | **PARCIAL — algunos labels existen** |
-| **19.2** | **Anuncios accesibilidad escáner** | **NO EXISTE** |
+| **18.1** | **Animaciones escáner (Reanimated)** | ✅ `lib/animations/scanner.ts` creado |
+| **18.2** | **Feedback háptico** | ✅ `lib/haptics/feedback.ts` creado (ambas apps) |
+| **18.3** | **Animación rotación QR** | ✅ `lib/animations/qr-rotation.ts` creado |
+| **19.1** | **Accesibilidad pantallas** | ✅ labels + touch targets 44x44 en scan.tsx |
+| **19.2** | **Anuncios accesibilidad escáner** | ✅ `AccessibilityInfo.announceForAccessibility()` |
 | 21.1–21.6 | Integración final | Providers ya están wired, falta verificación E2E |
 
 ---
 
 ## Trabajo real pendiente (priorizado)
 
-### Prioridad 1: Property tests (9 tests)
-La implementación subyacente ya existe. Solo hay que escribir los tests con fast-check. Usar como referencia los tests ya hechos en `apps/mobile-user/__tests__/properties/`.
+### ~~Prioridad 1: Property tests (9 tests)~~ ✅ COMPLETADO
+Fix: añadido `@noble/.*` a `transformIgnorePatterns` + `testPathIgnorePatterns: ["__helpers__"]`. P15 creado en `mobile-user/__tests__/properties/notification-routing.property.test.ts` con módulo `lib/notifications/router.ts`.
 
-### Prioridad 2: Animaciones (18.1–18.3)
-- Crear `apps/mobile-manager/lib/animations/scanner.ts` con shared values Reanimated
-- Crear `apps/mobile-user/lib/animations/qr-rotation.ts` con crossfade
-- Crear `apps/mobile-user/lib/haptics/feedback.ts` y `apps/mobile-manager/lib/haptics/feedback.ts`
-- Respetar `useReducedMotion()`
+### ~~Prioridad 2: Animaciones (18.1–18.3)~~ ✅ COMPLETADO
+- `apps/mobile-manager/lib/animations/scanner.ts` — hook `useScannerAnimations()` con Reanimated
+- `apps/mobile-user/lib/animations/qr-rotation.ts` — hook `useQRRotationAnimation(qrData)` con crossfade
+- `apps/mobile-manager/lib/haptics/feedback.ts` — módulo centralizado scanner
+- `apps/mobile-user/lib/haptics/feedback.ts` — módulo centralizado user
+- Todos respetan `useReducedMotion()`
 
-### Prioridad 3: Accesibilidad (19.1–19.2)
-- Añadir `accessibilityLabel` a todos los elementos interactivos
+### ~~Prioridad 3: Accesibilidad (19.1–19.2)~~ ✅ COMPLETADO
+- `accessibilityLabel` en todos los botones interactivos de scan.tsx
 - `AccessibilityInfo.announceForAccessibility()` en resultados del escáner
-- Touch targets mínimos 44x44
+- Touch targets mínimos 44x44 en torch, sync, exit, grant permission
+- `accessibilityState` en toggle de linterna
+- Haptics centralizados integrados en scan.tsx
 
-### Prioridad 4: Integración (21.x)
+### Prioridad 4: Integración (21.x) — PENDIENTE
 - Verificar que providers están en orden correcto en ambos `_layout.tsx`
 - Verificar que GraphQL operations están en `@zeny/api-client`
 - Tests de integración (21.6)
@@ -126,13 +129,7 @@ La implementación subyacente ya existe. Solo hay que escribir los tests con fas
 - **Scanner crypto**: `lib/scanner/cache.ts` usa `@noble/ciphers` (gcm) y `@noble/hashes` (hkdf, sha256). Para tests de crypto, se puede importar directamente sin mocks.
 - **Scanner store**: Es un Zustand store completo con state machine. Para tests, usar `useScanner.getState()` y `useScanner.setState()`.
 - **SQLite en tests**: `expo-sqlite` necesita mock. El store usa `openDatabaseAsync` → mock con objetos que implementen `runAsync`, `getFirstAsync`, `getAllAsync`, `execAsync`.
-- **⚠️ @noble/ciphers ESM issue**: Los property tests del scanner (P1–P5, P9, P10, P16) FALLAN porque `@noble/ciphers` y `@noble/hashes` son ESM-only y Jest no los transforma. **FIX NECESARIO**: añadir `@noble` al `transformIgnorePatterns` en `apps/mobile-manager/package.json`:
-  ```json
-  "transformIgnorePatterns": [
-    "node_modules/(?!(.pnpm|((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@noble/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg))"
-  ]
-  ```
-  Alternativamente, mockear `@noble/ciphers` y `@noble/hashes` en los tests y testear solo la lógica de decisión (no la crypto real).
+- **✅ @noble/ciphers ESM issue RESUELTO**: Se añadió `@noble/.*` al `transformIgnorePatterns` en `apps/mobile-manager/package.json`. Los 8 property tests del scanner ahora pasan correctamente. También se añadió `testPathIgnorePatterns: ["__helpers__"]` para evitar que Jest intente ejecutar el helper como suite.
 
 ---
 
@@ -166,8 +163,10 @@ apps/mobile-user/
 ├── lib/stores/purchase.ts      # Purchase flow (Property 12)
 ├── lib/auth/token-store.ts     # Auth store (Zustand)
 ├── lib/validation/schemas.ts   # Zod schemas (Property 11)
-├── lib/notifications/          # Push notification handlers
-├── __tests__/properties/       # 7 property tests ya hechos
+├── lib/notifications/          # Push notification handlers + router
+├── lib/animations/qr-rotation.ts  # QR crossfade animation (Reanimated)
+├── lib/haptics/feedback.ts     # Centralized haptic feedback
+├── __tests__/properties/       # 8 property tests (incluye P15)
 └── __tests__/stores/           # Purchase store unit tests
 
 apps/mobile-manager/
@@ -177,5 +176,7 @@ apps/mobile-manager/
 ├── lib/scanner/local-log.ts    # SQLite offline log (Property 2)
 ├── lib/scanner/api.ts          # Scanner REST API client
 ├── lib/scanner/master-key.ts   # Master key management
-└── __tests__/                  # Solo auth + i18n tests por ahora
+├── lib/animations/scanner.ts   # Scanner animations (Reanimated)
+├── lib/haptics/feedback.ts     # Centralized haptic feedback
+└── __tests__/properties/       # 8 property tests (P1–P5, P9, P10, P16)
 ```

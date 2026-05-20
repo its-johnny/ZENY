@@ -8,6 +8,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { router } from 'expo-router';
+import { routeNotification, type NotificationData } from '@/lib/notifications/router';
 
 export interface UseNotificationsResult {
   /** The Expo push token, or null if not yet registered */
@@ -71,8 +73,16 @@ export function useNotifications(): UseNotificationsResult {
 
           responseListener.current =
             Notifications.addNotificationResponseReceivedListener((response) => {
-              const data = response.notification.request.content.data;
-              console.log('[Notifications] User tapped notification:', data);
+              const data = response.notification.request.content.data as NotificationData | undefined;
+              if (data?.type) {
+                const route = routeNotification(data);
+                if (route) {
+                  const path = route.screen
+                    .replace('[orderId]', route.params.orderId ?? '')
+                    .replace('[id]', route.params.id ?? '');
+                  router.push(path as never);
+                }
+              }
             });
         } catch (error) {
           console.warn('[Notifications] listener setup failed:', error);

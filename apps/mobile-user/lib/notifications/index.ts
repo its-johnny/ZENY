@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 
 export { schedulePurchaseConfirmationNotification } from './purchase-confirmation';
 export { scheduleEventReminderNotification, cancelEventReminder } from './event-reminder';
+export { routeNotification, type NotificationData, type RouteResult } from './router';
 
 /**
  * Whether we're running inside Expo Go. Remote push (getExpoPushTokenAsync,
