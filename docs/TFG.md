@@ -1,17 +1,82 @@
+---
+title: "ZENY: Plataforma SaaS de Ticketing para Eventos en Vivo con Validación Resistente al Fraude"
+author:
+  - "Jonathan Martínez Pullana"
+  - "Manuel Cerezo Galisteo"
+institute: "CES Lope de Vega"
+degree: "Desarrollo de Aplicaciones Multiplataforma"
+tutor: "Jose Antonio Agredano Parra"
+date: "Junio de 2026"
+lang: "es-ES"
+papersize: "a4"
+fontsize: "11pt"
+linestretch: 1.5
+geometry:
+  - top=2.5cm
+  - bottom=2.5cm
+  - right=2.5cm
+  - left=3cm
+toc: true
+numbersections: false
+---
+
 # ZENY: Plataforma SaaS de Ticketing para Eventos en Vivo con Validación Resistente al Fraude
 
 ---
 
 ## Portada
 
-| | |
+| Campo | Información |
 |---|---|
 | **Título** | ZENY: Plataforma SaaS de Ticketing para Eventos en Vivo con Validación Resistente al Fraude |
-| **Autor** | Jonathan Martínez Pullana & Manuel Cerezo Galisteo |
-| **Instituto** | CES Lope de Vega |
-| **Titulación** | Desarrollo de aplicaciones multiplataforma |
+| **Autoría** | Jonathan Martínez Pullana y Manuel Cerezo Galisteo |
+| **Centro** | CES Lope de Vega |
+| **Titulación** | Desarrollo de Aplicaciones Multiplataforma |
 | **Tutor** | Jose Antonio Agredano Parra |
-| **Fecha** | Junio 2026 |
+| **Curso académico** | 2025/2026 |
+| **Fecha de entrega** | Mayo de 2026 |
+| **Fecha de defensa** | 1 y 2 de junio de 2026 |
+
+<div class="page-break"></div>
+
+## Resumen
+
+ZENY es una plataforma SaaS de ticketing para eventos en vivo diseñada para resolver tres problemas habituales del sector: fraude por duplicación de entradas, dependencia de conectividad en el acceso a recintos y herramientas de gestión poco adaptadas a organizadores pequeños y medianos. El proyecto integra una aplicación web pública, un panel de administración, una aplicación móvil para asistentes, una aplicación móvil para gestores y escáneres, y un backend central desarrollado con Elixir/Phoenix.
+
+La principal aportación técnica es un sistema de tickets dinámicos basado en TOTP, en el que cada entrada genera un código QR que rota temporalmente y puede validarse incluso sin conexión mediante una caché cifrada con AES-256-GCM. Este diseño reduce el riesgo de reventa fraudulenta, permite operar en recintos con baja cobertura y mantiene una trazabilidad completa de cada intento de escaneo.
+
+El desarrollo se ha organizado mediante una metodología spec-driven, con requisitos, diseño, tareas y verificación documentados antes de la implementación. La arquitectura incluye PostgreSQL, Redis, Meilisearch, Phoenix Channels, GraphQL, Next.js, Expo/React Native, Docker, Kubernetes y Terraform. La memoria recoge el análisis del mercado, los objetivos, la metodología, el diseño de datos, la seguridad, las pruebas, los resultados, las limitaciones y el cumplimiento de los criterios del Proyecto Transversal Integrador.
+
+**Palabras clave:** ticketing, TOTP, validación offline, SaaS, ciberseguridad, Elixir, React Native, GraphQL.
+
+## Abstract
+
+ZENY is a SaaS ticketing platform for live events designed to address ticket duplication fraud, unreliable connectivity at venue entrances, and fragmented management tools for small and medium-sized organizers. The system includes a public web application, an administrative backoffice, a mobile application for attendees, a mobile application for managers and scanners, and a central backend built with Elixir/Phoenix.
+
+The main technical contribution is a dynamic ticket system based on TOTP, where each ticket generates a time-rotating QR code that can also be validated offline through an AES-256-GCM encrypted cache. This approach reduces fraudulent resale, supports venue access in low-connectivity environments, and preserves a complete audit trail for every scan attempt.
+
+The project follows a spec-driven methodology in which requirements, design, implementation tasks, and verification criteria are documented before coding. The architecture uses PostgreSQL, Redis, Meilisearch, Phoenix Channels, GraphQL, Next.js, Expo/React Native, Docker, Kubernetes, and Terraform. This report presents the market analysis, objectives, methodology, data model, security strategy, testing evidence, results, limitations, sustainability considerations, employability outcomes, and cross-curricular assessment mapping.
+
+**Keywords:** ticketing, TOTP, offline validation, SaaS, cybersecurity, Elixir, React Native, GraphQL.
+
+## Glosario
+
+| Término | Equivalente en inglés | Definición |
+|---|---|---|
+| SaaS | Software as a Service | Modelo de distribución en el que una aplicación se ofrece como servicio accesible por red. |
+| TOTP | Time-based One-Time Password | Algoritmo de contraseñas de un solo uso basadas en tiempo definido en RFC 6238. |
+| HOTP | HMAC-based One-Time Password | Algoritmo base de generación de códigos de un solo uso definido en RFC 4226. |
+| HMAC | Hash-based Message Authentication Code | Mecanismo criptográfico que combina una clave secreta y una función hash para verificar autenticidad. |
+| AES-256-GCM | AES-256-GCM | Algoritmo de cifrado autenticado utilizado para proteger la caché offline del escáner. |
+| JWT | JSON Web Token | Formato de token usado para transmitir credenciales y claims entre cliente y servidor. |
+| RBAC | Role-Based Access Control | Modelo de autorización basado en roles y permisos. |
+| Multi-tenant | Multi-tenant | Arquitectura en la que una misma instancia sirve a varias organizaciones con aislamiento de datos. |
+| GraphQL | GraphQL | Lenguaje de consulta para APIs que permite solicitar exactamente los datos necesarios. |
+| WebSocket | WebSocket | Protocolo de comunicación bidireccional usado para revocación de tickets en tiempo real. |
+| ORM | Object-Relational Mapping | Técnica que permite mapear entidades de negocio a tablas de base de datos. |
+| CI/CD | Continuous Integration / Continuous Deployment | Automatización de integración, pruebas y despliegue continuo. |
+| IaC | Infrastructure as Code | Gestión de infraestructura mediante código declarativo. |
+| E2E | End-to-End | Pruebas que verifican flujos completos desde la interfaz hasta la persistencia. |
 
 ---
 
@@ -19,6 +84,9 @@
 
 - [ZENY: Plataforma SaaS de Ticketing para Eventos en Vivo con Validación Resistente al Fraude](#zeny-plataforma-saas-de-ticketing-para-eventos-en-vivo-con-validación-resistente-al-fraude)
   - [Portada](#portada)
+  - [Resumen](#resumen)
+  - [Abstract](#abstract)
+  - [Glosario](#glosario)
   - [Índice](#índice)
   - [1. Introducción y Motivación](#1-introducción-y-motivación)
     - [1.1 Contexto del Proyecto](#11-contexto-del-proyecto)
@@ -44,6 +112,8 @@
     - [3.1 Objetivos Generales](#31-objetivos-generales)
     - [3.2 Objetivos Específicos](#32-objetivos-específicos)
     - [3.3 Correspondencia entre Objetivos y Funcionalidades Implementadas](#33-correspondencia-entre-objetivos-y-funcionalidades-implementadas)
+    - [3.4 Planificación temporal y evaluación de coste](#34-planificación-temporal-y-evaluación-de-coste)
+    - [3.5 Análisis de requisitos](#35-análisis-de-requisitos)
   - [4. Metodología](#4-metodología)
     - [4.1 Metodología ágil adaptada (Spec-Driven Development)](#41-metodología-ágil-adaptada-spec-driven-development)
     - [4.2 Enfoque por fases](#42-enfoque-por-fases)
@@ -191,10 +261,13 @@
     - [10.4 Limitaciones](#104-limitaciones)
     - [10.5 Trabajo Futuro](#105-trabajo-futuro)
     - [10.6 Conclusiones Personales](#106-conclusiones-personales)
-  - [11. Bibliografía](#11-bibliografía)
-    - [11.1 Referencias Académicas](#111-referencias-académicas)
-    - [11.2 Documentación Técnica](#112-documentación-técnica)
-    - [11.3 Referencias Web](#113-referencias-web)
+  - [11. Cumplimiento académico y criterios transversales](#11-cumplimiento-académico-y-criterios-transversales)
+    - [11.1 Correspondencia con la estructura exigida en las bases](#111-correspondencia-con-la-estructura-exigida-en-las-bases)
+    - [11.2 Correspondencia con el Proyecto Transversal Integrador](#112-correspondencia-con-el-proyecto-transversal-integrador)
+    - [11.3 Sostenibilidad y empleabilidad](#113-sostenibilidad-y-empleabilidad)
+    - [11.4 Preparación de la defensa](#114-preparación-de-la-defensa)
+  - [12. Referencias](#12-referencias)
+  - [Anexos](#anexos)
 
 ---
 
@@ -453,6 +526,46 @@ La siguiente tabla establece la trazabilidad entre cada objetivo y las fases, co
 | **OE6** | 8, 10, 12 | 1.235 tests backend (ExUnit + StreamData), 70 property tests, Playwright E2E 27/27, ExCoveralls, GitHub Actions CI con gates de calidad | ✅ Completo |
 | **OE7** | 9, 11, 14 | Absinthe GraphQL con Dataloader, HPA (3–20 pods), k6 load tests (50k VUs, p99 < 300ms), Prometheus alertas de latencia, rate limiting (Hammer + Redis) | ✅ Completo |
 | **OE8** | 5 | `Zeny.Search` (Meilisearch client), `SearchIndexWorker` + `SearchSyncWorker` (Oban), GraphQL `search` parameter, DB fallback vía `GracefulDegradation` | ✅ Completo |
+
+### 3.4 Planificación temporal y evaluación de coste
+
+La planificación del proyecto se ha organizado por fases funcionales, de forma que cada bloque produzca entregables verificables antes de avanzar al siguiente. Esta planificación responde a las bases del Proyecto Intermodular, que recomiendan documentar la ejecución, el seguimiento y los recursos utilizados.
+
+| Bloque | Fases | Entregables principales |
+|---|---|---|
+| Infraestructura base | 1 | Monorepo Nx, Docker Compose, Phoenix API, PostgreSQL, Redis y CI inicial |
+| Identidad y negocio | 2–5 | Autenticación, RBAC, usuarios, empresas, venues, eventos y búsqueda |
+| Clientes | 6 | Web pública, dashboard, backoffice y aplicaciones móviles iniciales |
+| Plataforma operativa | 7–11 | Jobs, notificaciones, seguridad, observabilidad, testing y producción |
+| Hardening y despliegue | 12–14 | Deuda técnica, i18n, Docker/NAS/AWS y scripts de demo |
+| Producto final | 15–16 | Compra de tickets, QR dinámico, scanner online/offline y revocación |
+| Defensa académica | 17–18 | Demo, memoria, manuales, presentación, vídeo y criterios transversales |
+
+| Recurso | Coste estimado | Justificación |
+|---|---:|---|
+| Desarrollo local | 0 EUR | Uso de equipo propio y herramientas open-source |
+| Servicios locales Docker | 0 EUR | PostgreSQL, Redis, Meilisearch, Mailhog y Jaeger sin licencias |
+| NAS doméstico para demo | 26–52 EUR/año | Hardware reutilizado, consumo aproximado de 15–30 W |
+| EC2 demo opcional | ~66 USD/mes | Alternativa cloud económica para demo pública |
+| AWS producción teórica | ~2.152 USD/mes | Arquitectura completa con EKS, RDS, ElastiCache, S3 y observabilidad |
+
+Para la defensa se prioriza el despliegue local o NAS, porque permite demostrar el sistema completo sin asumir costes cloud permanentes. AWS queda documentado como opción de producción, no como requisito para aprobar la demo.
+
+### 3.5 Análisis de requisitos
+
+Los requisitos funcionales y no funcionales se han definido antes de implementar, siguiendo el enfoque spec-driven. La versión detallada se encuentra en `.kiro/specs/core-platform-foundation/requirements.md`; la siguiente tabla resume los requisitos que sustentan la memoria:
+
+| Tipo | Requisito | Evidencia |
+|---|---|---|
+| Funcional | Registro, login, refresh, 2FA y OAuth2 | Contextos de cuentas, auth resolvers y pruebas de integración |
+| Funcional | Gestión de empresas, managers, venues y eventos | GraphQL CRUD, RBAC y dashboard de organizador |
+| Funcional | Compra de entradas y generación de tickets | Órdenes, ticket types, Stripe PaymentIntent y tickets TOTP |
+| Funcional | Validación online/offline | REST scanner API, Phoenix Channels, caché cifrada y sync queue |
+| Funcional | Backoffice administrativo | Usuarios, empresas, auditoría, salud del sistema y bulk actions |
+| No funcional | Seguridad por defecto | JWT RS256, bcrypt, rate limiting, sanitización, CSP y auditoría |
+| No funcional | Rendimiento | Objetivos API <300ms p99, scanner online <100ms y offline <50ms |
+| No funcional | Mantenibilidad | Monorepo, paquetes compartidos, CI, tests y documentación |
+| No funcional | Accesibilidad | Labels, contraste, tamaños táctiles y flujos E2E |
 
 ---
 
@@ -2729,39 +2842,133 @@ El desarrollo de ZENY como Trabajo de Fin de Grado ha sido un ejercicio de ingen
 
 ---
 
-## 11. Bibliografía
+## 11. Cumplimiento académico y criterios transversales
 
-### 11.1 Referencias Académicas
+### 11.1 Correspondencia con la estructura exigida en las bases
 
-- M'Raihi, D., Bellare, M., Hoornaert, F., Naccache, D., & Ranen, O. (2005). HOTP: An HMAC-Based One-Time Password Algorithm. RFC 4226. IETF.
-- M'Raihi, D., Machani, S., Pei, M., & Rydell, J. (2011). TOTP: Time-Based One-Time Password Algorithm. RFC 6238. IETF.
-- Brown, S. (2018). *The C4 Model for Visualising Software Architecture*. Leanpub.
-- Fielding, R. T. (2000). *Architectural Styles and the Design of Network-Based Software Architectures*. Doctoral dissertation, University of California, Irvine.
-- Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
-- Martin, R. C. (2017). *Clean Architecture: A Craftsman's Guide to Software Structure and Design*. Prentice Hall.
-- OWASP Foundation. (2021). OWASP Top Ten 2021. https://owasp.org/Top10/
+La memoria se ha reorganizado para cubrir los apartados indicados en `.tfg/bases/Estructura y bases del proyecto.md`. La tabla siguiente relaciona cada punto solicitado con su ubicación dentro del documento:
 
-### 11.2 Documentación Técnica
+| Apartado solicitado | Ubicación en la memoria |
+|---|---|
+| Portada | Portada inicial |
+| Índice | Generación automática al exportar a PDF |
+| Resumen de 200–300 palabras | Resumen |
+| Glosario ES/EN | Glosario |
+| Planteamiento del problema y justificación | 1. Introducción y Motivación |
+| Fundamentación teórica y estado del arte | 2. Análisis del Mercado y Estado del Arte |
+| Objetivos | 3. Objetivos |
+| Planificación temporal y coste | 3.4 Planificación temporal y evaluación de coste |
+| Análisis de requisitos | 3.5 Análisis de requisitos |
+| Metodología | 4. Metodología |
+| Diseño arquitectónico, datos e interacción | 5, 6, 7 y 10 |
+| Implementación y retos | 9. Implementación y Retos |
+| Seguridad y protección de la información | 8. Seguridad y 7.5 Seguridad del Sistema |
+| Pruebas | 9.4 Estrategia de Testing y 10.2 Métricas de Calidad |
+| Resultados y conclusiones | 10. Resultados y Conclusiones |
+| Bibliografía en formato APA | 12. Referencias |
+| Anexos | Anexos finales y documentación complementaria |
 
-- Phoenix Framework. (2024). Phoenix Framework Documentation. https://hexdocs.pm/phoenix/
-- Ecto. (2024). Ecto Documentation. https://hexdocs.pm/ecto/
-- Absinthe. (2024). Absinthe GraphQL Documentation. https://hexdocs.pm/absinthe/
-- Oban. (2024). Oban Documentation. https://hexdocs.pm/oban/
-- Next.js. (2024). Next.js Documentation. https://nextjs.org/docs
-- Expo. (2024). Expo Documentation. https://docs.expo.dev/
-- React Native. (2024). React Native Documentation. https://reactnative.dev/docs/
-- PostgreSQL. (2024). PostgreSQL 16 Documentation. https://www.postgresql.org/docs/16/
-- Redis. (2024). Redis Documentation. https://redis.io/docs/
-- Meilisearch. (2024). Meilisearch Documentation. https://www.meilisearch.com/docs
-- Stripe. (2024). Stripe API Documentation. https://stripe.com/docs/api
-- Terraform. (2024). Terraform Documentation. https://developer.hashicorp.com/terraform/docs
-- Kubernetes. (2024). Kubernetes Documentation. https://kubernetes.io/docs/
-- Nx. (2024). Nx Documentation. https://nx.dev/getting-started/intro
+### 11.2 Correspondencia con el Proyecto Transversal Integrador
 
-### 11.3 Referencias Web
+| Módulo | RA/CE relevante | Evidencia en ZENY |
+|---|---|---|
+| Lenguajes de marcas y sistemas de gestión de información | RA1, CE1.e, CE1.f | Uso de JSON/YAML para configuración, Docker Compose, GitHub Actions, OpenAPI, GraphQL SDL y contratos de datos. |
+| Sistemas Informáticos | RA2, CE2.e | Entorno Windows/WSL/Linux, Docker, NAS, scripts de arranque y documentación de despliegue. |
+| Bases de Datos | RA2, CE2.b, CE2.c, CE2.d | Modelo relacional PostgreSQL, tablas, claves primarias, claves foráneas, índices y migraciones Ecto. |
+| Programación | RA4, CE4.b-g | Contextos Elixir, schemas, módulos de dominio, stores móviles, componentes React y lógica de negocio. |
+| Entornos de Desarrollo | RA4, CE4.f | Git, GitHub, Conventional Commits, ramas, CI/CD, Nx y quality gates. |
+| Digitalización aplicada a sectores productivos | RA2, CE2.a/c/d | Roadmap, documentación digital, repositorio estructurado, automatización y trazabilidad de tareas. |
+| Sostenibilidad aplicada al sistema productivo | RA2, CE2.a-d | Comparativa NAS/cloud, contenedores, reutilización hardware, eficiencia energética y modo offline. |
+| Itinerario Personal de Empleabilidad I | RA2, CE2.a/c/d | Competencias técnicas documentadas, actualización de perfil profesional y evidencias de empleabilidad. |
+| Programación multimedia y dispositivos móviles | RA2, CE4.a/b | Apps Expo/React Native, navegación móvil, pantallas, cámara, QR dinámico y scanner. |
+| Inglés Profesional | RA4, CE4.a/c/d | Abstract, keywords, glosario técnico ES/EN y etiquetas técnicas en diagramas. |
+| Acceso a Datos | RA4, CE4.e/f | ORM Ecto, repositorios, consultas, cambios persistentes, GraphQL resolvers y consultas avanzadas. |
+| Sistemas de Gestión y Procesos | RA3, CE3.e/f | Backoffice, audit logs, dashboards, métricas, workers Oban e informes operativos. |
+| Desarrollo de Interfaces | RA4, CE4.c/d/e | Web pública, dashboard, backoffice y apps móviles con menús, formularios y controles coherentes. |
+| Programación de Servicios y Procesos | RA3, CE4.i/f | API Phoenix, WebSockets, Phoenix Channels, Oban, concurrencia BEAM y servidor en red. |
+| Proyecto Intermodular | RA5, CE5.a-d | Memoria estructurada, defensa oral, documentación de equipo, glosario y comunicación técnica. |
+| Itinerario Personal para la Empleabilidad II | RA5, CE5.a/g | Análisis de viabilidad, innovación tecnológica, mercado, costes y futuras líneas de producto. |
 
-- Armstrong, J. (2003). *Making reliable distributed systems in the presence of software errors*. Doctoral dissertation, Royal Institute of Technology, Stockholm.
-- Valim, J. (2024). Elixir Programming Language. https://elixir-lang.org/
-- GraphQL Foundation. (2024). GraphQL Specification. https://spec.graphql.org/
-- Conventional Commits. (2024). Conventional Commits Specification. https://www.conventionalcommits.org/
-- NIST. (2020). Digital Identity Guidelines. NIST SP 800-63B.
+### 11.3 Sostenibilidad y empleabilidad
+
+El proyecto incluye documentación específica de sostenibilidad (`docs/Sostenibilidad.md`) y empleabilidad (`docs/Empleabilidad.md`). La memoria integra sus conclusiones principales: despliegue local/NAS como alternativa eficiente para la demo, uso de contenedores frente a máquinas virtuales completas, reutilización de hardware, optimización mediante caché y adquisición de competencias transferibles a perfiles de backend, mobile, DevOps, seguridad y arquitectura.
+
+### 11.4 Preparación de la defensa
+
+La defensa se ajusta al máximo de 20 minutos indicado en `.tfg/bases/Defensa 2025-2026.md`. El hilo conductor recomendado es:
+
+| Bloque | Tiempo | Contenido |
+|---|---:|---|
+| Presentación y problema | 2 min | Qué es ZENY y qué necesidad del sector resuelve |
+| Mercado y objetivos | 3 min | Competidores, propuesta diferencial y objetivos |
+| Arquitectura | 4 min | Backend, apps, datos, seguridad e infraestructura |
+| Demo | 7 min | Compra, QR dinámico, escaneo online/offline y backoffice |
+| Resultados | 2 min | Testing, rendimiento, sostenibilidad y criterios transversales |
+| Conclusiones | 2 min | Aprendizajes, limitaciones y trabajo futuro |
+
+La exposición no debe leer la memoria literalmente. Debe justificar decisiones, enseñar el valor diferencial del scanner offline y cerrar con conclusiones propias.
+
+---
+
+## 12. Referencias
+
+- Armstrong, J. (2003). *Making reliable distributed systems in the presence of software errors*. Royal Institute of Technology.
+- Brown, S. (2018). *The C4 model for visualising software architecture*. Leanpub.
+- Conventional Commits. (2024). *Conventional Commits specification*. https://www.conventionalcommits.org/
+- Ecto. (2024). *Ecto documentation*. https://hexdocs.pm/ecto/
+- Expo. (2024). *Expo documentation*. https://docs.expo.dev/
+- Fielding, R. T. (2000). *Architectural styles and the design of network-based software architectures*. University of California, Irvine.
+- Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design patterns: Elements of reusable object-oriented software*. Addison-Wesley.
+- GraphQL Foundation. (2024). *GraphQL specification*. https://spec.graphql.org/
+- Kubernetes. (2024). *Kubernetes documentation*. https://kubernetes.io/docs/
+- Martin, R. C. (2017). *Clean architecture: A craftsman's guide to software structure and design*. Prentice Hall.
+- Meilisearch. (2024). *Meilisearch documentation*. https://www.meilisearch.com/docs
+- M'Raihi, D., Bellare, M., Hoornaert, F., Naccache, D., & Ranen, O. (2005). *HOTP: An HMAC-based one-time password algorithm* (RFC 4226). Internet Engineering Task Force. https://www.rfc-editor.org/rfc/rfc4226
+- M'Raihi, D., Machani, S., Pei, M., & Rydell, J. (2011). *TOTP: Time-based one-time password algorithm* (RFC 6238). Internet Engineering Task Force. https://www.rfc-editor.org/rfc/rfc6238
+- Next.js. (2024). *Next.js documentation*. https://nextjs.org/docs
+- NIST. (2020). *Digital identity guidelines: Authentication and lifecycle management* (SP 800-63B). National Institute of Standards and Technology. https://pages.nist.gov/800-63-3/sp800-63b.html
+- Nx. (2024). *Nx documentation*. https://nx.dev/getting-started/intro
+- Oban. (2024). *Oban documentation*. https://hexdocs.pm/oban/
+- OWASP Foundation. (2021). *OWASP Top Ten 2021*. https://owasp.org/Top10/
+- Phoenix Framework. (2024). *Phoenix framework documentation*. https://hexdocs.pm/phoenix/
+- PostgreSQL Global Development Group. (2024). *PostgreSQL 16 documentation*. https://www.postgresql.org/docs/16/
+- React Native. (2024). *React Native documentation*. https://reactnative.dev/docs/
+- Redis. (2024). *Redis documentation*. https://redis.io/docs/
+- Stripe. (2024). *Stripe API documentation*. https://stripe.com/docs/api
+- Terraform. (2024). *Terraform documentation*. https://developer.hashicorp.com/terraform/docs
+- Valim, J. (2024). *Elixir programming language*. https://elixir-lang.org/
+
+---
+
+## Anexos
+
+### Anexo A. Entregables principales
+
+| Entregable | Ruta |
+|---|---|
+| Memoria del proyecto | `docs/TFG.md` |
+| Manual técnico | `docs/Manual_Tecnico.md` |
+| Manual de usuario | `docs/Manual_Usuario.md` |
+| Sostenibilidad | `docs/Sostenibilidad.md` |
+| Empleabilidad | `docs/Empleabilidad.md` |
+| Resumen ejecutivo en inglés | `docs/Executive_Summary_EN.md` |
+| Presentación | `docs/PRESENTATION.md` |
+| Guion de demo | `docs/DEMO_SCRIPT.md` |
+| Guion de vídeo | `docs/DEMO_VIDEO_SCRIPT.md` |
+| Criterios transversales | `.tfg/bases/Criterios Proyecto Transversal Integrador.md` |
+| Bases del proyecto | `.tfg/bases/Estructura y bases del proyecto.md` |
+| Información de defensa | `.tfg/bases/Defensa 2025-2026.md` |
+
+### Anexo B. Exportación a PDF
+
+Para generar el PDF con el formato académico configurado:
+
+```bash
+md-to-pdf docs/TFG.md --dest docs/pdf/TFG.pdf --config-file docs/.md-to-pdf.config.js
+```
+
+Alternativa con Pandoc, generando índice automáticamente:
+
+```bash
+pandoc docs/TFG.md -o docs/pdf/TFG.pdf --toc -V geometry:top=2.5cm -V geometry:bottom=2.5cm -V geometry:right=2.5cm -V geometry:left=3cm -V linestretch=1.5
+```

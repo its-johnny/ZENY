@@ -7,25 +7,25 @@ module.exports = {
       top: '2.5cm',
       right: '2.5cm',
       bottom: '2.5cm',
-      left: '2.5cm',
+      left: '3cm',
     },
     displayHeaderFooter: true,
     headerTemplate: `
       <style>
-        .header { font-size: 9px; color: #666; width: 100%; padding: 0 2.5cm; font-family: system-ui, -apple-system, sans-serif; }
+        .header { font-size: 8pt; color: #666; width: 100%; padding: 0 2.5cm 0 3cm; font-family: Arial, Helvetica, sans-serif; }
         .title { text-align: center; }
       </style>
       <div class="header">
-        <div class="title">ZENY — Plataforma de Ticketing</div>
+        <div class="title">ZENY - Trabajo de Fin de Grado</div>
       </div>
     `,
     footerTemplate: `
       <style>
-        .footer { font-size: 9px; color: #666; width: 100%; padding: 0 2.5cm; font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: space-between; }
+        .footer { font-size: 8pt; color: #666; width: 100%; padding: 0 2.5cm 0 3cm; font-family: Arial, Helvetica, sans-serif; display: flex; justify-content: space-between; }
       </style>
       <div class="footer">
-        <span>TFG — Juan Sellmayer</span>
-        <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
+        <span>CES Lope de Vega - DAM</span>
+        <span><span class="pageNumber"></span></span>
       </div>
     `,
     printBackground: true,
@@ -36,34 +36,44 @@ module.exports = {
   body_class: [],
   css: `
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: Arial, Helvetica, sans-serif;
       font-size: 11pt;
-      line-height: 1.6;
+      line-height: 1.5;
       color: #1a1a1a;
+      text-align: justify;
+    }
+
+    .page-break {
+      page-break-after: always;
+      break-after: page;
     }
 
     h1 {
-      font-size: 24pt;
+      font-size: 18pt;
       margin-top: 2em;
       padding-bottom: 0.3em;
       border-bottom: 2px solid #333;
+      text-align: left;
     }
 
     h2 {
-      font-size: 18pt;
+      font-size: 15pt;
       margin-top: 1.5em;
       padding-bottom: 0.2em;
       border-bottom: 1px solid #ccc;
+      text-align: left;
     }
 
     h3 {
-      font-size: 14pt;
+      font-size: 12.5pt;
       margin-top: 1.2em;
+      text-align: left;
     }
 
     h4 {
       font-size: 12pt;
       margin-top: 1em;
+      text-align: left;
     }
 
     code {
@@ -94,7 +104,9 @@ module.exports = {
       border-collapse: collapse;
       width: 100%;
       margin: 1em 0;
-      font-size: 10pt;
+      font-size: 9.5pt;
+      text-align: left;
+      page-break-inside: avoid;
     }
 
     th, td {
@@ -124,6 +136,17 @@ module.exports = {
     a {
       color: #0066cc;
       text-decoration: none;
+    }
+
+    #12-referencias + ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    #12-referencias + ul li {
+      padding-left: 1.25cm;
+      text-indent: -1.25cm;
+      margin-bottom: 0.55rem;
     }
   `,
 
