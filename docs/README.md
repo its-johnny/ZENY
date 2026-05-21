@@ -71,7 +71,7 @@ PDF versions of the academic documents can be generated using `pandoc` or `md-to
 npm install -g md-to-pdf
 
 # Generate PDFs
-md-to-pdf docs/TFG.md --dest docs/pdf/TFG.pdf
+md-to-pdf docs/TFG.md --dest docs/pdf/TFG.pdf --config-file docs/.md-to-pdf.config.js
 md-to-pdf docs/Manual_Tecnico.md --dest docs/pdf/Manual_Tecnico.pdf
 md-to-pdf docs/Manual_Usuario.md --dest docs/pdf/Manual_Usuario.pdf
 ```
@@ -82,7 +82,7 @@ md-to-pdf docs/Manual_Usuario.md --dest docs/pdf/Manual_Usuario.pdf
 # Install pandoc (https://pandoc.org/installing.html)
 
 # Generate PDFs with TOC and page numbers
-pandoc docs/TFG.md -o docs/pdf/TFG.pdf --toc --number-sections -V geometry:margin=2.5cm
+pandoc docs/TFG.md -o docs/pdf/TFG.pdf --toc -V geometry:top=2.5cm -V geometry:bottom=2.5cm -V geometry:right=2.5cm -V geometry:left=3cm -V linestretch=1.5
 pandoc docs/Manual_Tecnico.md -o docs/pdf/Manual_Tecnico.pdf --toc --number-sections -V geometry:margin=2.5cm
 pandoc docs/Manual_Usuario.md -o docs/pdf/Manual_Usuario.pdf --toc --number-sections -V geometry:margin=2.5cm
 ```
