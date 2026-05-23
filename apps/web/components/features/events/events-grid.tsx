@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { EVENTS_QUERY } from '@zeny/api-client';
@@ -44,6 +44,16 @@ export function EventsGrid({ searchParams }: EventsGridProps) {
   const tCommon = useTranslations('common');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
+
+  // Reset pagination cursor stack when filters change.
+  const prevFilterKey = useRef<string>('');
+  const filterKey = JSON.stringify(searchParams);
+  useEffect(() => {
+    if (prevFilterKey.current && prevFilterKey.current !== filterKey) {
+      setCursorStack([]);
+    }
+    prevFilterKey.current = filterKey;
+  }, [filterKey]);
 
   const filter: Record<string, unknown> = { visibility: 'PUBLISHED' };
   if (searchParams.search) filter['search'] = searchParams.search;
