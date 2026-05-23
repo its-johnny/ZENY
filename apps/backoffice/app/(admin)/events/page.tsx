@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { ADMIN_EVENTS_QUERY, PUBLISH_EVENT_MUTATION, ARCHIVE_EVENT_MUTATION } from '@zeny/api-client';
@@ -99,6 +100,18 @@ export default function EventsPage() {
     if (!pageInfo?.endCursor) return;
     fetchMore({
       variables: { after: pageInfo.endCursor },
+      updateQuery: (prev, { fetchMoreResult }) => {
+        if (!fetchMoreResult) return prev;
+        return {
+          events: {
+            ...fetchMoreResult.events,
+            edges: [
+              ...(prev.events?.edges ?? []),
+              ...(fetchMoreResult.events?.edges ?? []),
+            ],
+          },
+        };
+      },
     });
   }, [pageInfo, fetchMore]);
 
@@ -247,7 +260,7 @@ export default function EventsPage() {
           <p className="text-foreground-secondary mt-1">{t('subtitle')}</p>
         </div>
         <Button asChild>
-          <a href="/events/create">{t('newEvent')}</a>
+          <Link href="/events/create">{t('newEvent')}</Link>
         </Button>
       </div>
 
