@@ -25,7 +25,8 @@ interface EventDetailProps {
 /* ─── Helpers ─── */
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+  return new Date(dateStr).toLocaleDateString(locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -36,7 +37,8 @@ function formatDate(dateStr: string): string {
 }
 
 function formatShortDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+  return new Date(dateStr).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
   });
@@ -193,7 +195,7 @@ function RelatedEvents({
 
   const { data } = useQuery(EVENTS_QUERY, {
     variables: {
-      filter: { category },
+      filter: { category, visibility: 'PUBLISHED' },
       first: 4,
     },
   });

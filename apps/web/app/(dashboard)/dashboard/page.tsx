@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY } from '@zeny/api-client';
+import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY, MY_TICKETS_QUERY } from '@zeny/api-client';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@zeny/ui';
 import {
   CalendarPlus,
@@ -60,9 +60,23 @@ export default function DashboardPage() {
     skip: !userData?.currentUser?.companyRoles?.length,
   });
 
+  interface TicketNode {
+    id: string;
+    status: string;
+    event: { id: string; title: string; startDate: string };
+    ticketType: { name: string };
+  }
+
+  const { data: ticketsData, loading: ticketsLoading } = useQuery<{
+    myTickets: TicketNode[];
+  }>(MY_TICKETS_QUERY, {
+    variables: { limit: 5 },
+  });
+
   const user = userData?.currentUser;
   const companies = user?.companyRoles ?? [];
   const events = eventsData?.myCompanyEvents?.edges ?? [];
+  const myTickets = ticketsData?.myTickets ?? [];
 
   if (userLoading) {
     return (
@@ -186,7 +200,7 @@ export default function DashboardPage() {
                     {events.map(({ node: event }: EventEdge) => (
                       <li key={event.id}>
                         <Link
-                          href={`/events/${event.id}`}
+                          href={`/manage/events/${event.id}`}
                           className="flex items-center justify-between rounded-lg border border-border bg-background-surface p-3 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <div className="min-w-0">
@@ -223,13 +237,44 @@ export default function DashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col items-center py-6 text-center">
-                  <Ticket className="h-10 w-10 text-muted-foreground/50" />
-                  <p className="mt-3 text-sm text-foreground-secondary">{t('noTickets')}</p>
-                  <Button asChild variant="outline" className="mt-4" size="sm">
-                    <Link href="/events">{t('browseEvents')}</Link>
-                  </Button>
-                </div>
+                {ticketsLoading ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+                    ))}
+                  </div>
+                ) : myTickets.length === 0 ? (
+                  <div className="flex flex-col items-center py-6 text-center">
+                    <Ticket className="h-10 w-10 text-muted-foreground/50" />
+                    <p className="mt-3 text-sm text-foreground-secondary">{t('noTickets')}</p>
+                    <Button asChild variant="outline" className="mt-4" size="sm">
+                      <Link href="/events">{t('browseEvents')}</Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <ul className="space-y-2" role="list">
+                    {myTickets.map((ticket) => (
+                      <li key={ticket.id}>
+                        <Link
+                          href={`/tickets/${ticket.id}`}
+                          className="flex items-center justify-between rounded-lg border border-border bg-background-surface p-3 transition-colors hover:border-primary/50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-foreground">{ticket.event.title}</p>
+                            <p className="text-xs text-foreground-secondary">{ticket.ticketType.name}</p>
+                          </div>
+                          <span className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            ticket.status === 'VALID' || ticket.status === 'ACTIVE'
+                              ? 'bg-emerald-500/10 text-emerald-600'
+                              : ticket.status === 'USED'
+                              ? 'bg-muted text-muted-foreground'
+                              : 'bg-destructive/10 text-destructive'
+                          }`}>{ticket.status}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           </section>
