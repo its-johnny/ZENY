@@ -70,66 +70,18 @@ export async function requestNotificationPermissions(): Promise<boolean> {
  * Register for push notifications and retrieve the Expo push token.
  * This token is used by the backend to send targeted push notifications.
  *
- * Returns null when running inside Expo Go (remote push removed in SDK 53)
- * or when permission is denied.
+ * DISABLED: Push notifications require Firebase configuration (google-services.json).
+ * Re-enable once FCM credentials are set up following:
+ * https://docs.expo.dev/push-notifications/fcm-credentials/
  *
- * @returns The Expo push token string, or null if registration fails
+ * @returns null (push notifications disabled)
  */
 export async function registerForPushNotifications(): Promise<string | null> {
-  if (IS_EXPO_GO) {
-    console.info(
-      '[Notifications] Skipping remote push registration: running in Expo Go. ' +
-        'Use a development build to enable Expo push tokens.',
-    );
-    return null;
-  }
-
-  const permissionGranted = await requestNotificationPermissions();
-
-  if (!permissionGranted) {
-    return null;
-  }
-
-  // Set up Android notification channel
-  if (Platform.OS === 'android') {
-    try {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Default',
-        importance: Notifications.AndroidImportance.HIGH,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#7B2FBE',
-      });
-
-      await Notifications.setNotificationChannelAsync('purchases', {
-        name: 'Purchases',
-        description: 'Ticket purchase confirmations',
-        importance: Notifications.AndroidImportance.HIGH,
-      });
-
-      await Notifications.setNotificationChannelAsync('reminders', {
-        name: 'Event Reminders',
-        description: 'Reminders before events start',
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    } catch (error) {
-      console.warn('[Notifications] Failed to set Android channels:', error);
-    }
-  }
-
-  try {
-    const projectId =
-      Constants.expoConfig?.extra?.eas?.projectId ??
-      Constants.easConfig?.projectId;
-
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      projectId: projectId ?? undefined,
-    });
-
-    return tokenData.data;
-  } catch (error) {
-    console.error('[Notifications] Failed to get push token:', error);
-    return null;
-  }
+  console.info(
+    '[Notifications] Remote push notifications are disabled. ' +
+      'Configure Firebase (google-services.json) to enable them.',
+  );
+  return null;
 }
 
 /**

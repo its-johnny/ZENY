@@ -5,12 +5,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
@@ -101,12 +102,22 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.inner}>
-        <Text style={styles.title}>ZENY</Text>
-        <Text style={styles.subtitle}>{t('auth.accessAccount')}</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logoContainer}>
+            <Text style={styles.logo}>Z</Text>
+          </View>
+          <Text style={styles.title}>ZENY</Text>
+          <Text style={styles.subtitle}>{t('auth.accessAccount')}</Text>
+        </View>
 
-        {/* OAuth Buttons */}
-        <View style={styles.oauthSection}>
+        {/* Form Card */}
+        <View style={styles.card}>
+          {/* OAuth Buttons */}
           <Pressable
             style={styles.oauthButton}
             onPress={() => promptGoogle()}
@@ -120,125 +131,184 @@ export default function LoginScreen() {
 
           {Platform.OS === 'ios' && (
             <Pressable
-              style={styles.oauthButton}
+              style={[styles.oauthButton, styles.appleButton]}
               onPress={() => promptApple()}
               disabled={isLoading}
               accessibilityRole="button"
               accessibilityLabel={t('auth.continueWithApple')}
             >
-              <Ionicons name="logo-apple" size={20} color="#000" />
-              <Text style={styles.oauthButtonText}>{t('auth.continueWithApple')}</Text>
+              <Ionicons name="logo-apple" size={20} color="#fff" />
+              <Text style={[styles.oauthButtonText, styles.appleButtonText]}>
+                {t('auth.continueWithApple')}
+              </Text>
             </Pressable>
           )}
+
+          {/* Divider */}
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>{t('auth.orEmail')}</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Email Field */}
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>{t('auth.email')}</Text>
+                <View style={[styles.inputContainer, errors.email && styles.inputContainerError]}>
+                  <Ionicons name="mail-outline" size={18} color="#9ca3af" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="tu@email.com"
+                    placeholderTextColor="#9ca3af"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    value={value}
+                  />
+                </View>
+                {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+              </View>
+            )}
+          />
+
+          {/* Password Field */}
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>{t('auth.password')}</Text>
+                <View style={[styles.inputContainer, errors.password && styles.inputContainerError]}>
+                  <Ionicons name="lock-closed-outline" size={18} color="#9ca3af" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="••••••••"
+                    placeholderTextColor="#9ca3af"
+                    secureTextEntry
+                    autoComplete="password"
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    value={value}
+                  />
+                </View>
+                {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
+              </View>
+            )}
+          />
+
+          {/* Login Button */}
+          <Pressable
+            style={[styles.button, isLoading && styles.buttonDisabled]}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>{t('auth.login')}</Text>
+            )}
+          </Pressable>
         </View>
 
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>{t('auth.orEmail')}</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <View style={styles.fieldGroup}>
-              <TextInput
-                style={[styles.input, errors.email && styles.inputError]}
-                placeholder={t('auth.email')}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-              />
-              {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
-            </View>
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <View style={styles.fieldGroup}>
-              <TextInput
-                style={[styles.input, errors.password && styles.inputError]}
-                placeholder={t('auth.password')}
-                secureTextEntry
-                autoComplete="password"
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-              />
-              {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
-            </View>
-          )}
-        />
-
-        <Pressable
-          style={[styles.button, isLoading && styles.buttonDisabled]}
-          onPress={handleSubmit(onSubmit)}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>{t('auth.login')}</Text>
-          )}
-        </Pressable>
-
+        {/* Footer Link */}
         <Pressable style={styles.link} onPress={() => router.push('/auth/register')}>
-          <Text style={styles.linkText}>{t('auth.noAccount')}</Text>
+          <Text style={styles.linkText}>
+            {t('auth.noAccount')}{' '}
+            <Text style={styles.linkTextBold}>{t('auth.createAccountBtn')}</Text>
+          </Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  inner: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
-  title: { fontSize: 36, fontWeight: '800', color: '#6366f1', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#6b7280', textAlign: 'center', marginBottom: 24 },
-  oauthSection: { gap: 12, marginBottom: 20 },
+  container: { flex: 1, backgroundColor: '#0f0a1e' },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 40 },
+  header: { alignItems: 'center', marginBottom: 32 },
+  logoContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: '#7B2FBE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#7B2FBE',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  logo: { fontSize: 32, fontWeight: '900', color: '#fff' },
+  title: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 4 },
+  subtitle: { fontSize: 15, color: '#a78bfa', opacity: 0.8 },
+  card: {
+    backgroundColor: '#1a1230',
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(123, 47, 190, 0.2)',
+  },
   oauthButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: 'rgba(255,255,255,0.15)',
     borderRadius: 12,
     paddingVertical: 14,
-    backgroundColor: '#fff',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    marginBottom: 12,
   },
-  oauthButtonText: { fontSize: 15, fontWeight: '600', color: '#374151' },
-  divider: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#e5e7eb' },
-  dividerText: { marginHorizontal: 12, color: '#9ca3af', fontSize: 13 },
-  fieldGroup: { marginBottom: 16 },
-  input: {
+  appleButton: { backgroundColor: '#000', borderColor: '#333' },
+  oauthButtonText: { fontSize: 15, fontWeight: '600', color: '#e5e7eb' },
+  appleButtonText: { color: '#fff' },
+  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  dividerText: { marginHorizontal: 12, color: '#6b7280', fontSize: 13 },
+  fieldGroup: { marginBottom: 18 },
+  label: { fontSize: 13, fontWeight: '600', color: '#c4b5fd', marginBottom: 6, marginLeft: 2 },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: 'rgba(255,255,255,0.12)',
     borderRadius: 12,
-    paddingHorizontal: 16,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 14,
+  },
+  inputContainerError: { borderColor: '#ef4444' },
+  inputIcon: { marginRight: 10 },
+  input: {
+    flex: 1,
     paddingVertical: 14,
     fontSize: 16,
-    backgroundColor: '#f9fafb',
+    color: '#f3f4f6',
   },
-  inputError: { borderColor: '#ef4444' },
-  error: { color: '#ef4444', fontSize: 12, marginTop: 4, marginLeft: 4 },
+  error: { color: '#f87171', fontSize: 12, marginTop: 4, marginLeft: 4 },
   button: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#7B2FBE',
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,
+    shadowColor: '#7B2FBE',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   link: { marginTop: 24, alignSelf: 'center' },
-  linkText: { color: '#6366f1', fontSize: 14 },
+  linkText: { color: '#9ca3af', fontSize: 14 },
+  linkTextBold: { color: '#a78bfa', fontWeight: '600' },
 });
