@@ -9,7 +9,7 @@
 1. [Guía del Usuario Consumidor](#1-guía-del-usuario-consumidor)
 2. [Guía del Gestor de Eventos (Manager)](#2-guía-del-gestor-de-eventos-manager)
 3. [Guía del Administrador (Backoffice)](#3-guía-del-administrador-backoffice)
-4. [Capturas de Pantalla y Guías Visuales](#4-capturas-de-pantalla-y-guías-visuales)
+4. [Checklist de Capturas y Guías Visuales](#4-checklist-de-capturas-y-guías-visuales)
 
 ---
 
@@ -693,7 +693,7 @@ Cada registro de auditoría muestra:
 | Campo | Descripción | Ejemplo |
 | ----- | ----------- | ------- |
 | **Fecha y hora** | Momento exacto de la acción (UTC) | 2025-01-15 14:32:07 |
-| **Usuario** | Nombre de usuario que realizó la acción | admin@zeny.es (SuperAdmin) |
+| **Usuario** | Nombre de usuario que realizó la acción | admin@zeny.app (SuperAdmin demo) |
 | **Acción** | Tipo de operación realizada | user.locked, role.changed, event.published |
 | **Recurso** | Tipo y ID del recurso afectado | User #42, Event #128 |
 | **Metadatos** | Información adicional contextual | { "old_role": "USER", "new_role": "SUPPORT" } |
@@ -706,7 +706,7 @@ Puedes refinar los logs de auditoría usando los siguientes filtros:
 
 | Filtro | Descripción | Ejemplo |
 | ------ | ----------- | ------- |
-| **Usuario** | Filtrar por el usuario que ejecutó la acción | admin@zeny.es |
+| **Usuario** | Filtrar por el usuario que ejecutó la acción | admin@zeny.app |
 | **Tipo de acción** | Categoría de la operación | user.locked, event.published |
 | **Tipo de recurso** | Tipo de entidad afectada | User, Event, Company |
 | **Rango de fechas** | Período temporal | Desde 01/01/2025 hasta 31/01/2025 |
@@ -769,14 +769,14 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 ---
 
-## 4. Capturas de Pantalla y Guías Visuales
+## 4. Checklist de Capturas y Guías Visuales
 
 > **Nota sobre capturas de pantalla:**
-> Las capturas de pantalla incluidas en esta sección deben obtenerse del entorno de demostración en ejecución (`demo seed` + servicios locales o EC2 demo). Antes de la entrega final del TFG, se deben capturar todas las pantallas listadas a continuación desde la aplicación real.
+> Las capturas de pantalla listadas en esta sección deben obtenerse del entorno de demostración en ejecución (`demo seed` + servicios locales o EC2 demo). Antes de la entrega final del TFG, se deben capturar todas las pantallas listadas a continuación desde la aplicación real.
 >
 > Se recomienda incluir versiones en **español (ES)** e **inglés (EN)** donde la interfaz soporte ambos idiomas, especialmente para la plataforma web y el backoffice.
 >
-> Los placeholders `![Descripción](screenshots/filename.png)` indican dónde insertar cada captura una vez obtenida.
+> Esta sección queda como checklist textual para que el PDF final no intente renderizar imágenes inexistentes. Cuando las capturas reales existan en `docs/screenshots/`, se pueden incrustar en una versión final del manual o mover a un anexo visual.
 
 ---
 
@@ -784,7 +784,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.1 Landing Page / Home (Listado de Eventos)
 
-![Página principal con listado de eventos publicados](screenshots/web-home-events.png)
+**Captura pendiente:** Página principal con listado de eventos publicados (`docs/screenshots/web-home-events.png`).
 
 **Anotaciones:**
 
@@ -798,7 +798,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.2 Página de Detalle de Evento
 
-![Detalle de un evento con información completa](screenshots/web-event-detail.png)
+**Captura pendiente:** Detalle de un evento con información completa (`docs/screenshots/web-event-detail.png`).
 
 **Anotaciones:**
 
@@ -814,7 +814,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.3 Formularios de Login y Registro
 
-![Formulario de inicio de sesión](screenshots/web-login-form.png)
+**Captura pendiente:** Formulario de inicio de sesión (`docs/screenshots/web-login-form.png`).
 
 **Anotaciones:**
 
@@ -824,7 +824,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 4. Enlace "¿Olvidaste tu contraseña?" para recuperación.
 5. Enlace "Crear cuenta" para redirigir al registro.
 
-![Formulario de registro de nueva cuenta](screenshots/web-register-form.png)
+**Captura pendiente:** Formulario de registro de nueva cuenta (`docs/screenshots/web-register-form.png`).
 
 **Anotaciones:**
 
@@ -838,7 +838,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.4 Dashboard del Usuario
 
-![Panel de usuario con resumen de actividad](screenshots/web-user-dashboard.png)
+**Captura pendiente:** Panel de usuario con resumen de actividad (`docs/screenshots/web-user-dashboard.png`).
 
 **Anotaciones:**
 
@@ -852,7 +852,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.5 Gestión de Empresa
 
-![Página de detalle de empresa con equipo de gestores](screenshots/web-company-management.png)
+**Captura pendiente:** Página de detalle de empresa con equipo de gestores (`docs/screenshots/web-company-management.png`).
 
 **Anotaciones:**
 
@@ -866,7 +866,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.6 Formulario de Creación de Evento
 
-![Formulario para crear un nuevo evento](screenshots/web-event-create-form.png)
+**Captura pendiente:** Formulario para crear un nuevo evento (`docs/screenshots/web-event-create-form.png`).
 
 **Anotaciones:**
 
@@ -881,7 +881,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.1.7 Flujo de Compra (Selección → Pago → Confirmación)
 
-![Paso 1: Selección de entradas](screenshots/web-purchase-selection.png)
+**Captura pendiente:** Paso 1, selección de entradas (`docs/screenshots/web-purchase-selection.png`).
 
 **Anotaciones:**
 
@@ -891,7 +891,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 4. Temporizador de reserva de 15 minutos visible.
 5. Botón "Continuar al pago".
 
-![Paso 2: Formulario de pago con Stripe](screenshots/web-purchase-payment.png)
+**Captura pendiente:** Paso 2, formulario de pago con Stripe (`docs/screenshots/web-purchase-payment.png`).
 
 **Anotaciones:**
 
@@ -901,7 +901,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 4. Botón "Pagar" con indicador de procesamiento.
 5. Indicadores de seguridad (SSL, Stripe badge).
 
-![Paso 3: Confirmación de compra exitosa](screenshots/web-purchase-confirmation.png)
+**Captura pendiente:** Paso 3, confirmación de compra exitosa (`docs/screenshots/web-purchase-confirmation.png`).
 
 **Anotaciones:**
 
@@ -917,7 +917,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.1 Home (Feed de Eventos con Scroll Infinito)
 
-![Pantalla principal con feed de eventos](screenshots/mobile-user-home.png)
+**Captura pendiente:** Pantalla principal con feed de eventos (`docs/screenshots/mobile-user-home.png`).
 
 **Anotaciones:**
 
@@ -931,7 +931,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.2 Búsqueda con Filtros
 
-![Pantalla de búsqueda con filtros activos](screenshots/mobile-user-search.png)
+**Captura pendiente:** Pantalla de búsqueda con filtros activos (`docs/screenshots/mobile-user-search.png`).
 
 **Anotaciones:**
 
@@ -945,7 +945,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.3 Detalle de Evento
 
-![Detalle de evento en la app móvil](screenshots/mobile-user-event-detail.png)
+**Captura pendiente:** Detalle de evento en la app móvil (`docs/screenshots/mobile-user-event-detail.png`).
 
 **Anotaciones:**
 
@@ -959,7 +959,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.4 Flujo de Compra
 
-![Flujo de compra en la app móvil](screenshots/mobile-user-purchase-flow.png)
+**Captura pendiente:** Flujo de compra en la app móvil (`docs/screenshots/mobile-user-purchase-flow.png`).
 
 **Anotaciones:**
 
@@ -973,7 +973,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.5 Mis Entradas (con Código QR TOTP)
 
-![Lista de entradas compradas](screenshots/mobile-user-tickets-list.png)
+**Captura pendiente:** Lista de entradas compradas (`docs/screenshots/mobile-user-tickets-list.png`).
 
 **Anotaciones:**
 
@@ -981,7 +981,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 2. Cada tarjeta muestra: evento, fecha, tipo de entrada, estado.
 3. Indicador visual de entradas próximas vs. pasadas.
 
-![Detalle de entrada con código QR dinámico](screenshots/mobile-user-ticket-qr.png)
+**Captura pendiente:** Detalle de entrada con código QR dinámico (`docs/screenshots/mobile-user-ticket-qr.png`).
 
 **Anotaciones:**
 
@@ -995,7 +995,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.2.6 Perfil
 
-![Pantalla de perfil del usuario](screenshots/mobile-user-profile.png)
+**Captura pendiente:** Pantalla de perfil del usuario (`docs/screenshots/mobile-user-profile.png`).
 
 **Anotaciones:**
 
@@ -1012,7 +1012,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.3.1 Lista de Eventos (con Acciones Publicar/Archivar)
 
-![Lista de eventos de la empresa con acciones](screenshots/mobile-manager-events-list.png)
+**Captura pendiente:** Lista de eventos de la empresa con acciones (`docs/screenshots/mobile-manager-events-list.png`).
 
 **Anotaciones:**
 
@@ -1026,7 +1026,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.3.2 Formulario de Creación de Evento
 
-![Formulario de creación de evento en la app manager](screenshots/mobile-manager-event-create.png)
+**Captura pendiente:** Formulario de creación de evento en la app manager (`docs/screenshots/mobile-manager-event-create.png`).
 
 **Anotaciones:**
 
@@ -1040,7 +1040,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.3.3 Detalle de Empresa con Lista de Gestores
 
-![Detalle de empresa con equipo de gestores](screenshots/mobile-manager-company-detail.png)
+**Captura pendiente:** Detalle de empresa con equipo de gestores (`docs/screenshots/mobile-manager-company-detail.png`).
 
 **Anotaciones:**
 
@@ -1053,7 +1053,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.3.4 Activación del Escáner
 
-![Pantalla de activación del escáner con token](screenshots/mobile-manager-scanner-activate.png)
+**Captura pendiente:** Pantalla de activación del escáner con token (`docs/screenshots/mobile-manager-scanner-activate.png`).
 
 **Anotaciones:**
 
@@ -1067,7 +1067,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.3.5 Modo Escáner (Cámara + Overlay de Resultado)
 
-![Modo escáner con cámara activa y resultado](screenshots/mobile-manager-scanner-mode.png)
+**Captura pendiente:** Modo escáner con cámara activa y resultado (`docs/screenshots/mobile-manager-scanner-mode.png`).
 
 **Anotaciones:**
 
@@ -1086,7 +1086,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.4.1 Dashboard
 
-![Dashboard principal del backoffice](screenshots/backoffice-dashboard.png)
+**Captura pendiente:** Dashboard principal del backoffice (`docs/screenshots/backoffice-dashboard.png`).
 
 **Anotaciones:**
 
@@ -1100,7 +1100,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.4.2 Gestión de Usuarios (Lista + Detalle)
 
-![Lista de usuarios con búsqueda y filtros](screenshots/backoffice-users-list.png)
+**Captura pendiente:** Lista de usuarios con búsqueda y filtros (`docs/screenshots/backoffice-users-list.png`).
 
 **Anotaciones:**
 
@@ -1110,7 +1110,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 4. Paginación por cursor (botones Siguiente / Anterior).
 5. Clic en fila para acceder al detalle del usuario.
 
-![Detalle de un usuario con acciones administrativas](screenshots/backoffice-user-detail.png)
+**Captura pendiente:** Detalle de un usuario con acciones administrativas (`docs/screenshots/backoffice-user-detail.png`).
 
 **Anotaciones:**
 
@@ -1124,7 +1124,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.4.3 Gestión de Empresas
 
-![Lista de empresas registradas en la plataforma](screenshots/backoffice-companies-list.png)
+**Captura pendiente:** Lista de empresas registradas en la plataforma (`docs/screenshots/backoffice-companies-list.png`).
 
 **Anotaciones:**
 
@@ -1138,7 +1138,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.4.4 Logs de Auditoría
 
-![Visor de logs de auditoría con filtros](screenshots/backoffice-audit-logs.png)
+**Captura pendiente:** Visor de logs de auditoría con filtros (`docs/screenshots/backoffice-audit-logs.png`).
 
 **Anotaciones:**
 
@@ -1152,7 +1152,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 #### 4.4.5 Salud del Sistema
 
-![Panel de monitorización de salud del sistema](screenshots/backoffice-system-health.png)
+**Captura pendiente:** Panel de monitorización de salud del sistema (`docs/screenshots/backoffice-system-health.png`).
 
 **Anotaciones:**
 
@@ -1170,10 +1170,10 @@ Antes de la entrega final del TFG, se deben completar los siguientes pasos:
 
 1. **Levantar el entorno de demostración** con el seed de datos (`bash run_in_api.sh mix seed.demo`).
 2. **Capturar cada pantalla** listada en las secciones 4.1–4.4 desde la aplicación en ejecución.
-3. **Guardar las capturas** en el directorio `docs/screenshots/` con los nombres de archivo indicados en cada placeholder.
+3. **Guardar las capturas** en el directorio `docs/screenshots/` con los nombres de archivo indicados en cada referencia.
 4. **Incluir versiones bilingües** (ES/EN) para las pantallas de la web y el backoffice donde la interfaz soporte ambos idiomas.
 5. **Anotar las capturas** con números o flechas si es necesario para mayor claridad visual.
-6. **Verificar** que todas las imágenes se renderizan correctamente en el documento Markdown final.
+6. **Verificar** que las imágenes se renderizan correctamente solo en la versión final donde se incrusten capturas reales.
 
 > **Herramientas recomendadas para capturas:**
 > - Web/Backoffice: extensión de navegador (Full Page Screen Capture) o DevTools (Ctrl+Shift+P → "Capture full size screenshot").

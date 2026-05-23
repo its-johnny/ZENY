@@ -153,7 +153,7 @@ The `e2e/fixtures.ts` module provides:
 ## Known Issues and Notes
 
 - **Full stack required:** Tests cannot run without Docker services (PostgreSQL, Redis), the API, and both frontend apps. CI must provision all services.
-- **Seed data dependency:** Backoffice tests rely on `admin@zeny.es` / `Admin1234!` existing in the database (created by `mix ecto.setup` seeds).
+- **Seed data dependency:** Backoffice tests rely on the seeded SUPERADMIN account. For the current demo seed, use `admin@zeny.app` / `Admin123!`; older local databases may need a reset before running the suite.
 - **Conditional assertions:** Some tests use `if (await element.isVisible())` patterns for elements that depend on seed data state (e.g., publish/archive buttons). These tests pass gracefully when the expected data isn't present but don't fully validate the flow.
 - **No flaky tests identified:** All 27 tests pass consistently in the last verified run.
 - **Windows/WSL:** The `webServer` command for the API uses `bash run_in_api.sh mix phx.server`, which requires WSL on Windows.

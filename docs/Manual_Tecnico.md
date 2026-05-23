@@ -144,7 +144,7 @@ Los siguientes servicios son **opcionales** durante el desarrollo local. ZENY pr
 
 1. Crear cuenta en [stripe.com](https://stripe.com)
 2. Obtener claves de test (`pk_test_...`, `sk_test_...`)
-3. Configurar webhook endpoint con `stripe listen --forward-to localhost:4000/api/webhooks/stripe`
+3. Configurar webhook endpoint con `stripe listen --forward-to http://localhost:4000/api/v1/webhooks/stripe`
 4. Añadir claves a `.env`:
    ```env
    STRIPE_SECRET_KEY=sk_test_...
@@ -193,7 +193,8 @@ Instrucciones completas para levantar el entorno de desarrollo en una máquina W
 #### Paso 1: Clonar el repositorio
 
 ```bash
-git clone https://github.com/your-org/ZENY.git
+# Entrega local o repositorio privado final:
+# git clone <URL_DEL_REPOSITORIO_PRIVADO_ZENY>
 cd ZENY
 ```
 
@@ -316,7 +317,7 @@ docker compose version    # Docker Compose v2.20+
 
 ```bash
 # Opción A: Clonar repositorio completo
-git clone https://github.com/your-org/ZENY.git
+# git clone <URL_DEL_REPOSITORIO_PRIVADO_ZENY>
 cd ZENY
 
 # Opción B: Copiar solo los archivos necesarios
@@ -572,11 +573,11 @@ Referencia completa de todas las variables de entorno utilizadas por la platafor
 
 | Variable | Descripción | Requerida | Valor por defecto | Ejemplo |
 |----------|-------------|-----------|-------------------|---------|
-| `NEXT_PUBLIC_API_URL` | URL del endpoint GraphQL (web) | Sí | `http://localhost:4000/graphql` | `https://api.zeny.es/graphql` |
+| `NEXT_PUBLIC_API_URL` | URL base de la API (web; el cliente añade la ruta GraphQL) | Sí | `http://localhost:4000` | `https://api.zeny.es` |
 | `NEXT_PUBLIC_WS_URL` | URL del WebSocket (web) | No | `ws://localhost:4000/socket` | `wss://api.zeny.es/socket` |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Clave pública Stripe (web) | No | — | `pk_test_...` |
-| `EXPO_PUBLIC_API_URL` | URL del endpoint GraphQL (mobile) | Sí | `http://localhost:4000/graphql` | `https://api.zeny.es/graphql` |
-| `EXPO_PUBLIC_WS_URL` | URL del WebSocket (mobile) | No | `ws://localhost:4000/socket` | `wss://api.zeny.es/socket` |
+| `EXPO_PUBLIC_API_URL` | URL base de la API (mobile; el cliente añade la ruta GraphQL) | Sí | `http://localhost:4000` | `https://api.zeny.es` |
+| `EXPO_PUBLIC_WS_URL` | URL base WebSocket (mobile; scanner añade su ruta de socket) | No | `ws://localhost:4000` | `wss://api.zeny.es` |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Clave pública Stripe (mobile) | No | — | `pk_test_...` |
 
 #### Búsqueda (Meilisearch)
@@ -616,6 +617,8 @@ Referencia completa de todas las variables de entorno utilizadas por la platafor
 | `SCANNER_PEPPER` | Pepper para hash-cache del scanner | Sí (prod) | — | String aleatorio largo |
 | `SCANNER_TOKEN_SALT` | Salt para hashear tokens de scanner en DB | Sí (prod) | — | String aleatorio largo |
 | `SCANNER_CACHE_MASTER_KEY` | Clave maestra AES-256-GCM para caché offline (32 bytes, base64) | Sí (prod) | — | `openssl rand -base64 32` |
+
+> **Demo:** `SCANNER_TOKEN_SALT` debe estar fijado antes de ejecutar el seed y antes de arrancar la API. Si cambia después de crear `FEST01`, el token no podrá activarse. `SCANNER_PEPPER` protege la caché offline; no debe compartirse con clientes ni capturas.
 
 #### Feature Flags
 
@@ -899,7 +902,7 @@ La cuenta SUPERADMIN se crea mediante el seed de producción, configurado con va
 
 ```bash
 # Configurar en .env o .env.nas
-SUPERADMIN_EMAIL=admin@zeny.es
+SUPERADMIN_EMAIL=admin@tu-dominio.com
 SUPERADMIN_PASSWORD=ContraseñaSegura123!
 
 # Ejecutar seed de producción
@@ -1494,9 +1497,14 @@ Además del endpoint GraphQL, ZENY expone endpoints REST para integraciones exte
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| `POST` | `/api/webhooks/stripe` | Recepción de eventos de Stripe |
+| `POST` | `/api/v1/webhooks/stripe` | Recepción de eventos de Stripe |
+| `POST` | `/api/v1/webhooks/redsys` | Recepción de eventos de Redsys |
+| `POST` | `/api/v1/webhooks/paypal` | Recepción de eventos de PayPal |
+| `POST` | `/api/v1/webhooks/revolut` | Recepción de eventos de Revolut |
+| `POST` | `/api/v1/webhooks/google-pay` | Recepción de eventos de Google Pay |
+| `POST` | `/api/v1/webhooks/apple-pay` | Recepción de eventos de Apple Pay |
 
-**Verificación de firma:** Cada webhook incluye el header `Stripe-Signature`. El servidor verifica la firma HMAC usando `STRIPE_WEBHOOK_SECRET` antes de procesar el evento. Los webhooks con firma inválida reciben HTTP 401.
+**Verificación de firma:** Cada proveedor usa su propio esquema de firma. Stripe envía `Stripe-Signature` y se valida con `STRIPE_WEBHOOK_SECRET`; Redsys, PayPal, Revolut, Google Pay y Apple Pay se validan mediante su adaptador y secreto/header específico configurado para ese proveedor. Los webhooks con firma inválida reciben HTTP 401.
 
 **Procesamiento:** Los eventos se encolan como jobs de Oban para procesamiento asíncrono con reintentos exponenciales. Eventos soportados: `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`.
 
@@ -1509,7 +1517,6 @@ Además del endpoint GraphQL, ZENY expone endpoints REST para integraciones exte
 **Headers requeridos:**
 
 ```
-Authorization: Bearer <scanner_token>
 Content-Type: application/json
 ```
 
@@ -1517,8 +1524,8 @@ Content-Type: application/json
 
 ```json
 {
-  "eventId": "uuid-del-evento",
-  "deviceInfo": { "model": "iPhone 15", "os": "iOS 17.2" }
+  "token": "FEST01",
+  "deviceId": "demo-device-001"
 }
 ```
 
@@ -1526,14 +1533,18 @@ Content-Type: application/json
 
 ```json
 {
-  "activated": true,
-  "cache": "<blob_cifrado_AES-256-GCM_base64>",
-  "cacheVersion": 42,
-  "expiresAt": "2025-01-16T03:00:00Z"
+  "encryptedCache": "<envelope_cifrado_AES-256-GCM>",
+  "channelToken": "<phoenix_channel_token>",
+  "eventMeta": {
+    "eventId": "uuid-del-evento",
+    "eventName": "Noches de Verano Festival 2025",
+    "tokenLabel": "Festival - Puerta Principal",
+    "entranceZone": "main"
+  }
 }
 ```
 
-El campo `cache` contiene el hash-cache de tickets válidos cifrado con AES-256-GCM. El dispositivo lo descifra localmente para validación offline.
+El campo `encryptedCache` contiene el hash-cache de tickets válidos cifrado con AES-256-GCM. El dispositivo lo descifra localmente para validación offline.
 
 #### Scanner — Verificación online
 
@@ -1541,27 +1552,37 @@ El campo `cache` contiene el hash-cache de tickets válidos cifrado con AES-256-
 |--------|------|-------------|
 | `POST` | `/api/scanner/verify` | Verificar un ticket en modo online |
 
+**Headers requeridos:**
+
+```
+X-Scanner-Token: <raw_scanner_token>
+Content-Type: application/json
+```
+
 **Body:**
 
 ```json
 {
-  "ticketHash": "hash_del_qr_escaneado",
-  "eventId": "uuid-del-evento",
-  "timestamp": "2025-01-15T20:30:00Z"
+  "qrPayload": "{\"ticketId\":\"uuid-del-ticket\",\"eventId\":\"uuid-del-evento\",\"totp\":\"123456\"}"
 }
 ```
+
+El campo `totp` debe venir del QR dinámico mostrado en ese instante por la entrada. Si se omite, o si pertenece a una ventana TOTP caducada, la validación online devuelve `invalid`. La validación offline no llama a este endpoint: compara el ticket contra el hash-cache cifrado y el log local de usos.
 
 **Respuesta exitosa (200):**
 
 ```json
 {
-  "valid": true,
-  "ticketId": "uuid-del-ticket",
-  "attendeeName": "Juan García",
-  "ticketType": "VIP",
-  "alreadyScanned": false
+  "result": "valid",
+  "ticket": {
+    "id": "uuid-del-ticket",
+    "status": "used",
+    "validatedAt": "2026-06-01T21:30:00Z"
+  }
 }
 ```
+
+Respuestas alternativas: `{ "result": "already_used" }` o `{ "result": "invalid" }`.
 
 #### Scanner — Sincronización offline
 
@@ -1569,21 +1590,32 @@ El campo `cache` contiene el hash-cache de tickets válidos cifrado con AES-256-
 |--------|------|-------------|
 | `POST` | `/api/scanner/sync` | Sincronizar escaneos realizados en modo offline |
 
+**Headers requeridos:**
+
+```
+X-Scanner-Token: <raw_scanner_token>
+Content-Type: application/json
+```
+
 **Body:**
 
 ```json
 {
   "scans": [
     {
-      "ticketHash": "hash_1",
+      "id": "local-1",
+      "ticketId": "uuid-del-ticket",
       "eventId": "uuid-del-evento",
-      "timestamp": "2025-01-15T20:31:00Z",
+      "deviceId": "demo-device-001",
+      "scannedAt": "2026-06-01T21:31:00Z",
       "result": "valid"
     },
     {
-      "ticketHash": "hash_2",
+      "id": "local-2",
+      "ticketId": "uuid-del-ticket-2",
       "eventId": "uuid-del-evento",
-      "timestamp": "2025-01-15T20:31:05Z",
+      "deviceId": "demo-device-001",
+      "scannedAt": "2026-06-01T21:31:05Z",
       "result": "already_used"
     }
   ]
@@ -1594,8 +1626,13 @@ El campo `cache` contiene el hash-cache de tickets válidos cifrado con AES-256-
 
 ```json
 {
-  "synced": 2,
-  "conflicts": []
+  "results": [
+    { "id": "local-1", "result": "valid" },
+    { "id": "local-2", "result": "conflict" }
+  ],
+  "conflicts": [
+    { "id": "local-2", "result": "conflict" }
+  ]
 }
 ```
 
@@ -1607,18 +1644,17 @@ Los conflictos se resuelven con la regla "primer timestamp gana" en el servidor.
 |--------|------|-------------|
 | `GET` | `/api/scanner/cache/refresh` | Obtener actualizaciones incrementales del caché |
 
-**Query params:**
+**Headers requeridos:**
 
-- `eventId` — UUID del evento
-- `since` — versión del caché actual (número entero)
+```
+X-Scanner-Token: <raw_scanner_token>
+```
 
 **Respuesta (200):**
 
 ```json
 {
-  "delta": "<blob_cifrado_delta_base64>",
-  "newVersion": 45,
-  "revoked": ["ticket_hash_1", "ticket_hash_2"]
+  "encryptedCache": "<envelope_cifrado_AES-256-GCM>"
 }
 ```
 

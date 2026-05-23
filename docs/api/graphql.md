@@ -1,23 +1,52 @@
 # GraphQL API
 
-> **Status**: stub — to be written as the schema stabilises (Phase 4+).
+GraphQL is the primary application API for web, backoffice, and mobile clients.
 
-## Playground
+## Development URLs
 
-GraphiQL is available at http://localhost:4000/graphiql in development.
+| Resource | URL |
+|----------|-----|
+| Endpoint | `http://localhost:4000/graphql` |
+| GraphiQL | `http://localhost:4000/graphiql` |
+| SDL | `http://localhost:4000/docs/graphql.sdl` |
+| Introspection JSON | `http://localhost:4000/docs/graphql.json` |
 
-## Planned content
+The `/docs/*` endpoints are available in `dev` and `test`; production disables runtime documentation and GraphQL introspection.
 
-- Authentication: `Authorization: Bearer <access_token>` header required on all mutations except `register` and `login`
-- Pagination: cursor-based only (`Connection` / `Edge` / `PageInfo` pattern)
-- Error format: structured errors with `code`, `field`, and `message`
-- Type naming conventions: PascalCase types, camelCase fields, SCREAMING_SNAKE_CASE enums
-- Generated types: see `packages/api-client/` for TypeScript client and generated types
-- Rate limits: auth endpoints 5 req/15min per IP, password reset 3 req/hour per email
-- Query depth limit: 10
+## Auth
 
-## Schema reference
+Protected operations use:
 
-Schema types: `apps/api/lib/zeny_web/schema/types/`
-Resolvers: `apps/api/lib/zeny_web/resolvers/`
-Conventions: `.kiro/steering/graphql-schema-rules.md`
+```http
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+Anonymous operations include registration, login, public event browsing, and password reset request flows. Privileged operations enforce global roles (`SUPERADMIN`, `SUPPORT`) or company roles (`COMPANY_ADMIN`, `MANAGER`) in Absinthe middleware/resolvers.
+
+## Main Surfaces
+
+| Domain | Examples |
+|--------|----------|
+| Auth | `register`, `login`, `refreshToken`, `logout`, password reset, 2FA, OAuth login |
+| Users | `currentUser`, profile update, sessions, notification preferences |
+| Companies | create/update company, manager invitations, `myCompany` |
+| Events/Venues | public event listing, manager event CRUD, publish/archive, venue CRUD |
+| Tickets | `eventTicketTypes`, `purchaseTickets`, `confirmPayment`, `myTickets`, `ticket` |
+| Scanner Admin | `createScannerToken`, `scannerTokens`, `revokeScannerToken`, `scanLogs` |
+| Backoffice | users, companies, audit logs, platform stats |
+
+## Operational Rules
+
+- Pagination uses cursor connections where available; legacy offset pages are documented as exceptions in the technical report.
+- Query depth is limited to 10.
+- Query complexity is limited by the API pipeline.
+- Production introspection is disabled.
+- TypeScript client operations live in `packages/api-client`; app components should not inline new GraphQL documents.
+
+## References
+
+- Schema types: `apps/api/lib/zeny_web/schema/types/`
+- Queries/mutations: `apps/api/lib/zeny_web/schema/queries/`, `apps/api/lib/zeny_web/schema/mutations/`
+- Resolvers: `apps/api/lib/zeny_web/resolvers/`
+- Rules: `.kiro/steering/graphql-schema-rules.md`

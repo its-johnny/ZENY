@@ -1,45 +1,45 @@
 # Authentication
 
-> **Status**: stub — to be expanded after Phase 2 GraphQL schema is documented.
+ZENY has separate authentication lanes for users and scanner devices. Never reuse one lane for the other.
 
-## Auth lanes
+## User JWT Lane
 
-ZENY has two completely separate authentication lanes. Never mix them.
+| Property | Value |
+|----------|-------|
+| Header | `Authorization: Bearer <access_token>` |
+| Algorithm | RS256 |
+| Access token TTL | 15 minutes |
+| Refresh token TTL | 7 days |
+| Refresh storage | Hash in database |
+| Applies to | GraphQL protected queries/mutations |
 
-### 1. User JWT (access + refresh)
+Supported login methods:
 
-- **Algorithm**: RS256 (asymmetric — never HS256)
-- **Access token TTL**: 15 minutes
-- **Refresh token TTL**: 7 days (stored as hash in DB)
-- **Header**: `Authorization: Bearer <access_token>`
-- **Applies to**: all GraphQL mutations and queries except `register` and `login`
+- Email/password with bcrypt cost >= 12.
+- Google and Apple OAuth where client credentials are configured.
+- TOTP 2FA and backup codes for accounts with 2FA enabled.
+- Refresh-token rotation via the GraphQL refresh flow.
 
-### 2. Scanner token
+## Scanner Token Lane
 
-- **Format**: short alphanumeric, max 8 chars (e.g. `DOOR1`)
-- **Scope**: single event + time window
-- **Storage**: hashed (SHA-256) in DB — never plaintext
-- **Header**: `X-Scanner-Token: <token>`
-- **Applies to**: `/api/scanner/*` REST endpoints only
-- **Cannot access**: any user account endpoint
+| Property | Value |
+|----------|-------|
+| Activation | `POST /api/scanner/activate` body: `{ "token": "...", "deviceId": "..." }` |
+| Scanner REST header | `X-Scanner-Token: <raw_token>` |
+| Scope | One event and validity window |
+| Storage | SHA-256 hash using `SCANNER_TOKEN_SALT` |
+| Applies to | `/api/scanner/*` only |
 
-## Supported methods
+Scanner tokens cannot access user GraphQL operations. The activation response returns an encrypted offline cache and a Phoenix channel token for `scanner:<event_id>` realtime updates.
 
-- Email + password (bcrypt cost ≥ 12)
-- Google OAuth2
-- Apple Sign In
-- SMS OTP (phone verification)
-- TOTP 2FA
+## Demo Notes
 
-## Planned content
+- Seeded scanner token: `FEST01`.
+- Set `SCANNER_TOKEN_SALT` before seeding and keep the same value at API runtime.
+- Set `SCANNER_PEPPER` for the scanner hash cache. Do not expose it in logs, screenshots, or submitted docs.
 
-- Full OAuth2 flow diagrams
-- Token refresh flow
-- 2FA setup and verification flow
-- Session management and revocation
-- Scanner token lifecycle (issue → activate → revoke)
+## References
 
-## Reference
-
-Auth conventions: `.kiro/steering/security-rules.md`
-Scanner behaviour: `SCANNER_BEHAVIOUR.md`
+- Security rules: `.kiro/steering/security-rules.md`
+- Scanner rules: `.kiro/steering/scanner-context.md`
+- Runtime API docs: `http://localhost:4000/docs/graphql.sdl` and `http://localhost:4000/docs/openapi.json` in dev/test

@@ -1,35 +1,62 @@
-# DEMO_PLAN.md — TFG Presentation Demo
+# DEMO_PLAN.md — TFG Demo And Presentation Runbook
 
-This document contains everything needed to verify, prepare, and execute the ZENY TFG demo. It is designed so that any LLM or developer can pick it up and ensure the demo works end-to-end.
+This document is the single operational checklist for getting ZENY ready for the live TFG demo and defense. It cross-references the real seed, scripts, academic documents, and contingency material committed in this repository.
+
+**Demo truth:** the defense must show a demo-quality system, not claim production rollout. The happy path is: seeded event -> seeded/purchased ticket -> rotating QR -> scanner token -> online validation -> duplicate rejection -> offline story/backup evidence.
+
+**Source material checked:** `CONTEXT.md`, `ROADMAP.md`, `.kiro/specs/core-platform-foundation/{requirements,design,tasks}.md`, `.kiro/steering/*`, `docs/DEMO_SCRIPT.md`, `docs/DEMO_VIDEO_SCRIPT.md`, `docs/PRESENTATION.md`, `scripts/demo-reset.ps1`, and `apps/api/priv/repo/seeds/demo.exs`.
 
 ---
 
 ## Demo Scenario
 
 **Participants:**
-- **Johnny** (project author) — acts as a consumer buying tickets on ZENY app
-- **Companion** (classmate) — acts as door staff scanning tickets on ZENY Manager app
+- **Johnny** (project author) — presenter and consumer user
+- **Companion** (classmate) — door staff using ZENY Manager scanner mode
 
 **Flow:**
-1. Johnny opens ZENY consumer app → logs in → browses events → buys a ticket with Stripe
-2. Johnny sees the ticket with a QR code in "My Tickets"
-3. Companion opens ZENY Manager app → logs in → activates scanner with token → scans Johnny's QR
-4. Scanner shows ✅ VALID — ticket is marked as used
-5. If Johnny tries to show the same QR again → scanner shows ⚠️ ALREADY USED
+1. Johnny opens ZENY or the web app -> logs in -> browses published events.
+2. Johnny opens a seeded active ticket or buys a ticket with Stripe test mode.
+3. Johnny shows the rotating TOTP QR from "Mis Entradas" / "My Tickets".
+4. Companion opens ZENY Manager -> activates scanner mode with `FEST01`.
+5. Scanner shows `VALID` and the ticket is marked as used.
+6. Re-scanning the same QR shows `ALREADY_USED`.
+7. Offline validation is demonstrated live only if the cache was verified before the defense; otherwise use the recorded backup and explain the architecture.
 
 ---
 
 ## Credentials
 
+These match `apps/api/priv/repo/seeds/demo.exs` and `scripts/demo-reset.ps1`.
+
 | Role | App | Email | Password |
 |------|-----|-------|----------|
-| Consumer (Johnny) | ZENY | `demo@zeny.es` | `Demo1234!` |
-| Door Staff (Companion) | ZENY Manager | `portero@zeny.es` | `Demo1234!` |
-| Admin (backup) | Backoffice | `admin@zeny.es` | `Password1!` |
+| Consumer (Johnny) | ZENY / Web | `javier.moreno@gmail.com` | `User1234!` |
+| Door Staff (Companion) | ZENY Manager | `pablo.ruiz@nochesdeverano.es` | `Admin123!` |
+| Company Admin | ZENY Manager / Web | `carlos.garcia@nochesdeverano.es` | `Admin123!` |
+| Admin (backup) | Backoffice | `admin@zeny.app` | `Admin123!` |
 
-**Scanner Token:** `PUERTA1` (companion enters this in Manager app to activate scanner mode)
+**Scanner Token:** `FEST01` (companion enters this in Manager app to activate scanner mode)
 
 **Stripe Test Card:** `4242 4242 4242 4242` / any future expiry / any 3-digit CVC
+
+**Main Demo Event:** `Noches de Verano Festival 2025`
+
+---
+
+## Readiness Status
+
+| Area | Status | Evidence / Action |
+|------|--------|-------------------|
+| Demo seed | Ready | `apps/api/priv/repo/seeds/demo.exs` creates 10 users, 4 companies, 7 venues, 19 events, 22 ticket types, 8 paid orders, 10 active tickets, and 5 scanner tokens. |
+| Reset script | Ready | `scripts/demo-reset.ps1` resets Docker volumes, migrates, seeds, and reindexes Meilisearch. |
+| Startup script | Ready | `scripts/start-local.ps1` starts Docker, API, web, and backoffice. Mobile dev servers still need separate startup if using devices live. |
+| Live script | Ready | `docs/DEMO_SCRIPT.md` contains the 5-minute live sequence. |
+| Backup video script | Ready to record | `docs/DEMO_VIDEO_SCRIPT.md` exists; the actual MP4 must be recorded manually before defense. |
+| Presentation deck source | Ready draft | `docs/PRESENTATION.md` exists; verify final author/tutor/date in the pre-demo checklist and export to PDF. |
+| Academic docs | Ready draft | `docs/TFG.md`, `docs/Manual_Tecnico.md`, `docs/Manual_Usuario.md`, `docs/Executive_Summary_EN.md`, `docs/Sostenibilidad.md`. |
+| Final green verification | Pending | Requirement 90.6 says the full E2E suite must be green against the demo environment before presentation. Run this manually before the defense. |
+| APK freshness | Must verify | EAS APKs exist by config, but installed devices must be rebuilt/reinstalled if `.env`, auth UI, or scanner code changed after the last build. |
 
 ---
 
@@ -44,13 +71,13 @@ All services must be running on Johnny's laptop:
 | Redis | (via Docker) | — | 6379 |
 | Meilisearch | (via Docker) | http://localhost:7700 | 7700 |
 | Mailhog | (via Docker) | http://localhost:8025 | 8025 |
-| API (Phoenix) | `bash run_in_api.sh mix phx.server` | http://localhost:4000 | 4000 |
-| Web | `npx next dev --port 3000` (in apps/web) | http://localhost:3000 | 3000 |
-| Backoffice | `npx next dev --port 3001` (in apps/backoffice) | http://localhost:3001 | 3001 |
-| Expo (consumer) | `npx expo start --port 8081 --dev-client` (in apps/mobile-user) | http://localhost:8081 | 8081 |
-| Expo (manager) | `npx expo start --port 8082 --dev-client` (in apps/mobile-manager) | http://localhost:8082 | 8082 |
+| API (Phoenix) | `bash run_in_api.sh mix phx.server` or `.\scripts\start-local.ps1` | http://localhost:4000 | 4000 |
+| Web | `pnpm exec nx run web:dev` or `.\scripts\start-local.ps1` | http://localhost:3000 | 3000 |
+| Backoffice | `pnpm exec nx run backoffice:dev` or `.\scripts\start-local.ps1` | http://localhost:3001 | 3001 |
+| Expo (consumer) | `pnpm --dir apps/mobile-user exec expo start --port 8081 --dev-client` | http://localhost:8081 | 8081 |
+| Expo (manager) | `pnpm --dir apps/mobile-manager exec expo start --port 8082 --dev-client` | http://localhost:8082 | 8082 |
 
-**Network requirement:** Johnny's phone and companion's phone must be on the same WiFi as the laptop. The Expo dev servers broadcast on the LAN IP (currently `192.168.0.42`).
+**Network requirement:** Johnny's phone and companion's phone must be on the same WiFi as the laptop. Do not hardcode the LAN IP in this document; get it on demo day with `Get-NetIPAddress -AddressFamily IPv4`.
 
 ---
 
@@ -58,33 +85,37 @@ All services must be running on Johnny's laptop:
 
 ### 1. Database & Seed Data
 
-- [ ] Docker services running (`docker compose up -d`)
+- [ ] Docker services running: `docker compose -f infrastructure/docker/docker-compose.yml up -d`
 - [ ] Database exists and is migrated: `bash run_in_api.sh mix ecto.setup`
-- [ ] Demo seed executed: `bash run_in_api.sh mix run priv/repo/seeds/demo.exs`
-- [ ] Verify users exist: query `users` table for `demo@zeny.es` and `portero@zeny.es`
-- [ ] Verify event exists: query `events` table for "Noche ZENY - Demo TFG" with `visibility = 'published'`
-- [ ] Verify ticket types exist: query `ticket_types` for the event (should have "Entrada General" 1500 cents and "VIP" 3500 cents)
-- [ ] Verify scanner token exists: query `scanner_tokens` for the event (label "Puerta Principal")
-- [ ] Verify event has a venue assigned (venue_id is NOT NULL) — **KNOWN ISSUE: venue_id may be null, needs fix**
+- [ ] Demo seed executed: `bash run_in_api.sh mix seed.demo`
+- [ ] Prefer full reset when preparing the machine: `.\scripts\demo-reset.ps1`
+- [ ] Verify users exist: `javier.moreno@gmail.com`, `pablo.ruiz@nochesdeverano.es`, `admin@zeny.app`
+- [ ] Verify event exists: `Noches de Verano Festival 2025` with published visibility
+- [ ] Verify ticket types exist for the festival
+- [ ] Verify active tickets exist for Javier
+- [ ] Verify scanner token `FEST01` exists for the festival
+- [ ] Verify the event has a venue assigned and address renders in the UI
 
 ### 2. Environment Variables
 
-- [ ] `.env` file has real Stripe test keys (not placeholders):
-  - `STRIPE_SECRET_KEY=sk_test_51TB3FrF4vCe19whN...`
-  - `STRIPE_PUBLISHABLE_KEY=pk_test_51TB3FrF4vCe19whN...`
-  - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_51TB3FrF4vCe19whN...`
+- [ ] `.env` file has Stripe test keys locally. Do not commit real secrets:
+  - `STRIPE_SECRET_KEY=sk_test_...`
+  - `STRIPE_PUBLISHABLE_KEY=pk_test_...`
+  - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...`
   - `STRIPE_MOCK_MODE=false`
-- [ ] `EXPO_PUBLIC_API_URL=http://<LAN_IP>:4000/graphql` (replace with actual LAN IP)
-- [ ] `EXPO_PUBLIC_WS_URL=ws://<LAN_IP>:4000/socket`
+- [ ] `EXPO_PUBLIC_API_URL=http://<LAN_IP>:4000` (base API URL only; the mobile clients append the GraphQL path internally)
+- [ ] `EXPO_PUBLIC_WS_URL=ws://<LAN_IP>:4000` (base WebSocket URL only; scanner code appends its channel path internally)
+- [ ] `SCANNER_TOKEN_SALT` and `SCANNER_PEPPER` are set before API startup. For the seeded token `FEST01`, the seed and runtime must use the same `SCANNER_TOKEN_SALT`.
 
 ### 3. API Server
 
 - [ ] API starts without errors: `bash run_in_api.sh mix phx.server`
 - [ ] GraphiQL accessible: http://localhost:4000/graphiql
+- [ ] Runtime docs accessible in dev/test: `http://localhost:4000/docs/graphql.sdl`, `http://localhost:4000/docs/graphql.json`, and `http://localhost:4000/docs/openapi.json`
 - [ ] Login works via GraphQL:
   ```graphql
   mutation {
-    login(input: { email: "demo@zeny.es", password: "Demo1234!" }) {
+    login(input: { email: "javier.moreno@gmail.com", password: "User1234!" }) {
       accessToken
       refreshToken
     }
@@ -120,13 +151,13 @@ All services must be running on Johnny's laptop:
 
 ### 6. End-to-End Flow Verification
 
-- [ ] **Login (consumer):** Open ZENY app → login with `demo@zeny.es` / `Demo1234!` → lands on home
-- [ ] **Event visible:** Home screen shows "Noche ZENY - Demo TFG"
+- [ ] **Login (consumer):** Open ZENY app -> login with `javier.moreno@gmail.com` / `User1234!` -> lands on home
+- [ ] **Event visible:** Home screen shows `Noches de Verano Festival 2025`
 - [ ] **Purchase flow:** Tap event → tap "Comprar" → select ticket type → enter Stripe test card → confirm
 - [ ] **Ticket appears:** Navigate to "Mis Tickets" tab → ticket shows with status VALID
 - [ ] **QR displays:** Tap ticket → QR code is visible
-- [ ] **Login (manager):** Open ZENY Manager → login with `portero@zeny.es` / `Demo1234!`
-- [ ] **Activate scanner:** Navigate to Scanner tab → enter `PUERTA1` → camera opens
+- [ ] **Login (manager):** Open ZENY Manager -> login with `pablo.ruiz@nochesdeverano.es` / `Admin123!`
+- [ ] **Activate scanner:** Navigate to Scanner tab -> enter `FEST01` -> camera opens
 - [ ] **Scan QR:** Point camera at Johnny's QR → green overlay "VÁLIDO" appears
 - [ ] **Re-scan rejected:** Scan same QR again → yellow overlay "YA USADO"
 
@@ -134,12 +165,9 @@ All services must be running on Johnny's laptop:
 
 ## Known Issues & Workarounds
 
-### Issue 1: Event has no venue_id
-**Problem:** The demo seed creates the event without assigning a venue. The event detail screen may show empty venue info.
-**Fix:** Run this in GraphiQL or psql:
-```sql
-UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT company_id FROM events WHERE title = 'Noche ZENY - Demo TFG') LIMIT 1) WHERE title = 'Noche ZENY - Demo TFG';
-```
+### Issue 1: Event venue does not render
+**Problem:** If the event detail does not show venue information, either the seed did not run cleanly or the UI query is not requesting/rendering the venue.
+**Fix:** Re-run `.\scripts\demo-reset.ps1`, then verify `Noches de Verano Festival 2025` has a venue in GraphiQL before changing data manually.
 
 ### Issue 2: APKs don't have latest .env
 **Problem:** EAS Build bakes environment variables at build time. If you changed `EXPO_PUBLIC_API_URL` after building, the app still points to the old URL.
@@ -151,7 +179,7 @@ UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT c
 
 ### Issue 4: Stripe webhook not configured for local
 **Problem:** Stripe webhooks won't fire to localhost. Payment confirmation relies on polling.
-**Workaround:** The purchase flow uses client-side polling (`confirmPayment` mutation checks PaymentIntent status). This works without webhooks for the demo. If needed, use `stripe listen --forward-to localhost:4000/webhooks/stripe`.
+**Workaround:** The purchase flow uses client-side polling (`confirmPayment` mutation checks PaymentIntent status). This works without webhooks for the demo. If needed, use `stripe listen --forward-to http://localhost:4000/api/v1/webhooks/stripe`.
 
 ### Issue 5: Push notifications disabled
 **Problem:** FCM is not configured (no google-services.json). The app logs a warning but doesn't crash.
@@ -163,7 +191,11 @@ UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT c
 
 ### Issue 7: Scanner token salt
 **Problem:** The scanner token hash in the DB uses `SCANNER_TOKEN_SALT` env var. If the API doesn't have this set, token activation will fail.
-**Fix:** Ensure the API has `SCANNER_TOKEN_SALT` set (the demo seed uses `"demo_salt_not_for_production"` as fallback, but the API must use the same value).
+**Fix:** Set `SCANNER_TOKEN_SALT` before running the seed and before starting the API. In dev, the app has a fallback salt, but relying on implicit fallback is risky for the defense because changing it after seeding invalidates `FEST01`.
+
+### Issue 8: Seeded data and legacy docs disagree
+**Problem:** Older notes mention `demo@zeny.es`, `portero@zeny.es`, `PUERTA1`, or `Noche ZENY - Demo TFG`.
+**Fix:** Use the current seed values in this runbook: `javier.moreno@gmail.com`, `pablo.ruiz@nochesdeverano.es`, `FEST01`, and `Noches de Verano Festival 2025`.
 
 ---
 
@@ -171,19 +203,19 @@ UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT c
 
 ### Setup (5 min before)
 
-1. Start Docker: `docker compose -f infrastructure/docker/docker-compose.yml up -d`
-2. Start API: `bash run_in_api.sh mix phx.server`
-3. Start Expo servers:
-   - `cd apps/mobile-user && npx expo start --port 8081 --dev-client`
-   - `cd apps/mobile-manager && npx expo start --port 8082 --dev-client`
-4. Open both apps on phones, verify they connect
+1. Reset only if you need a clean slate: `.\scripts\demo-reset.ps1`
+2. Start local platform: `.\scripts\start-local.ps1`
+3. If using phones live, start Expo servers:
+   - `pnpm --dir apps/mobile-user exec expo start --port 8081 --dev-client`
+   - `pnpm --dir apps/mobile-manager exec expo start --port 8082 --dev-client`
+4. Open both apps on phones and verify they connect
 
 ### Act 1: Consumer Experience (Johnny)
 
 1. Open ZENY app → show the login screen (dark theme, ZENY branding)
-2. Login with `demo@zeny.es` / `Demo1234!`
+2. Login with `javier.moreno@gmail.com` / `User1234!`
 3. Show home screen with events
-4. Tap "Noche ZENY - Demo TFG"
+4. Tap `Noches de Verano Festival 2025`
 5. Show event details (date, venue, description)
 6. Tap "Comprar Entradas"
 7. Select "Entrada General" (15€)
@@ -196,9 +228,9 @@ UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT c
 ### Act 2: Manager Experience (Companion)
 
 1. Open ZENY Manager → show login screen
-2. Login with `portero@zeny.es` / `Demo1234!`
+2. Login with `pablo.ruiz@nochesdeverano.es` / `Admin123!`
 3. Navigate to Scanner tab
-4. Enter token `PUERTA1` → camera activates
+4. Enter token `FEST01` -> camera activates
 5. Show the scanner UI (header with event name, connectivity indicator, reticle)
 6. Scan Johnny's QR code
 7. **Result: ✅ VÁLIDO** (green overlay with holder name)
@@ -221,7 +253,7 @@ UPDATE events SET venue_id = (SELECT id FROM venues WHERE company_id = (SELECT c
 bash run_in_api.sh mix ecto.reset
 
 # Re-run demo seed
-bash run_in_api.sh mix run priv/repo/seeds/demo.exs
+bash run_in_api.sh mix seed.demo
 
 # Check API health
 curl http://localhost:4000/health
@@ -229,8 +261,8 @@ curl http://localhost:4000/health
 # Check what's running
 docker compose -f infrastructure/docker/docker-compose.yml ps
 
-# Find LAN IP (Windows)
-ipconfig | findstr "IPv4"
+# Find LAN IP (PowerShell)
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "169.254*" }
 
 # Install APK via ADB
 C:\platform-tools\adb.exe install -r <path-to-apk>
@@ -246,6 +278,15 @@ taskkill /F /IM node.exe /FI "WINDOWTITLE eq *expo*"
 | File | Purpose |
 |------|---------|
 | `apps/api/priv/repo/seeds/demo.exs` | Creates all demo data |
+| `scripts/demo-reset.ps1` | Clean demo environment reset for Windows |
+| `scripts/start-local.ps1` | Starts Docker, API, web, and backoffice |
+| `docs/DEMO_SCRIPT.md` | 5-minute live demo script |
+| `docs/DEMO_VIDEO_SCRIPT.md` | Backup video recording script |
+| `docs/PRESENTATION.md` | Marp slide deck source |
+| `docs/TFG.md` | Main academic report |
+| `docs/Manual_Tecnico.md` | Technical manual |
+| `docs/Manual_Usuario.md` | User manual |
+| `docs/demo-qr-codes/` | Static QR backup assets for explanation/fallback |
 | `.env` | Environment variables (Stripe keys, API URLs) |
 | `apps/mobile-user/app/auth/login.tsx` | Consumer login screen (redesigned) |
 | `apps/mobile-user/app/auth/register.tsx` | Consumer register screen (redesigned) |
@@ -274,3 +315,89 @@ The demo is successful if:
 6. ✅ Manager can scan QR and get VALID result
 7. ✅ Re-scanning same QR shows ALREADY USED
 8. ✅ No crashes or unhandled errors during the flow
+
+---
+
+## Final Demo Gate
+
+Do not present live until every critical item is checked.
+
+### Critical — blocks live demo
+
+- [ ] `.\scripts\demo-reset.ps1` completes without seed errors.
+- [ ] `.\scripts\start-local.ps1` brings up API, web, and backoffice.
+- [ ] GraphiQL login works for `javier.moreno@gmail.com` / `User1234!`.
+- [ ] Published event `Noches de Verano Festival 2025` appears in the app or web.
+- [ ] At least one active ticket for Javier displays a rotating QR.
+- [ ] ZENY Manager activates scanner mode with `FEST01`.
+- [ ] First scan returns `VALID`.
+- [ ] Second scan of the same ticket returns `ALREADY_USED`.
+- [ ] If using physical APKs, both installed apps were rebuilt after the latest `.env` and UI changes.
+- [ ] Backup video is recorded and accessible offline.
+- [ ] `docs/PRESENTATION.md` author/tutor/date are verified against the final academic metadata and exported to PDF.
+
+### Important — should complete before defense
+
+- [ ] Full E2E suite is green against the demo environment, per Requirement 90.6.
+- [ ] One dry run completed with the companion using the same phones, WiFi, and projector setup.
+- [ ] Stripe test payment has been exercised at least once on the final environment.
+- [ ] Offline cache flow has been verified live or explicitly moved to backup video/architecture explanation.
+- [ ] Screenshots of the key screens are saved in case the projector or phones fail.
+- [ ] Browser zoom, terminal font, and mobile brightness are adjusted for classroom visibility.
+- [ ] Notifications are disabled on laptop and phones.
+
+### Nice to have
+
+- [ ] Onboarding can be skipped quickly if it appears on first launch.
+- [ ] A short Spanish narration is rehearsed from `docs/DEMO_SCRIPT.md`.
+- [ ] `docs/demo-qr-codes/` QR assets are opened in a tab as backup visual evidence.
+- [ ] Mailhog is ready to show email delivery if there is spare time.
+- [ ] Grafana/Jaeger tabs are ready only if the examiner asks about observability.
+
+## Presentation Package
+
+Before defense, put these in one local folder and one USB/cloud backup:
+
+- `docs/PRESENTATION.md` exported to `ZENY_TFG_Presentation.pdf`.
+- `ZENY_Demo_Video.mp4` recorded from `docs/DEMO_VIDEO_SCRIPT.md`.
+- `docs/TFG.md` exported to PDF if required by the center.
+- `docs/Manual_Tecnico.md` exported to PDF.
+- `docs/Manual_Usuario.md` exported to PDF.
+- Screenshots of login, event list, ticket QR, scanner valid, scanner already-used, and backoffice audit logs.
+- A text file with the credentials from this runbook.
+
+## 20-Minute Defense Structure
+
+| Time | Segment | Goal |
+|------|---------|------|
+| 0:00-1:30 | Problem and motivation | Fraud with static QR, bad connectivity at venues, need for multi-tenant ticketing. |
+| 1:30-3:30 | Solution overview | ZENY: SaaS ticketing, TOTP QR, offline scanner, RBAC, auditability. |
+| 3:30-6:00 | Architecture | Phoenix API, GraphQL, REST scanner endpoints, PostgreSQL, Redis, Meilisearch, Expo apps. |
+| 6:00-11:00 | Live demo | Login -> event -> ticket QR -> scanner valid -> duplicate rejection. |
+| 11:00-13:00 | Offline/scanner deep dive | Explain AES-256-GCM cache, TOTP drift, sync queue, first timestamp wins. |
+| 13:00-15:00 | Testing and quality | Unit, property, integration, E2E, security checks, known remaining risks. |
+| 15:00-17:00 | Deployment | Local/NAS/AWS options, why local/NAS is enough for TFG. |
+| 17:00-19:00 | Results and limitations | Honest demo-quality scope, pending production deploy/load baseline. |
+| 19:00-20:00 | Conclusions | What was learned and why ZENY is technically differentiated. |
+
+## Examiner Q&A Cheat Sheet
+
+| Question | Strong answer |
+|----------|---------------|
+| Why Elixir/Phoenix? | BEAM concurrency, fault isolation, Phoenix Channels for scanner revocation, good fit for traffic spikes. |
+| Why GraphQL plus REST? | GraphQL for app data contracts; REST for scanner and webhooks where external systems expect simple HTTP endpoints. |
+| Why is the QR safer? | It is not a static QR. It carries/derives a time-windowed TOTP value; screenshots expire quickly. |
+| How does offline validation work? | The scanner downloads an encrypted hash/cache bundle before the event, validates locally, stores scan logs, then syncs. |
+| What happens with double scans? | First timestamp wins. Later attempts return already-used and are logged. |
+| Is this production deployed? | The infrastructure is documented and scripted, but the TFG target is a reproducible local/NAS demo. Production deploy is future work. |
+| Are real secrets committed? | No. Real Stripe/API secrets stay in local `.env` or environment secret stores. |
+| What is the biggest limitation? | Final live environment verification and production baselines are operational work, not architectural blockers. |
+
+## Final Notes
+
+- Keep the live demo focused. Do not click around randomly.
+- If a phone or APK fails, switch to web + backup video immediately.
+- If payment fails, use seeded tickets and explain Stripe PaymentIntent flow from the architecture slide.
+- If offline scan fails live, show the recorded video and explain the cache/sync design with `SCANNER_BEHAVIOUR.md`.
+- Do not claim AWS production is running unless it has actually been deployed.
+- Do not expose real `.env` secrets on the projector.

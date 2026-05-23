@@ -15,7 +15,8 @@
 1. Abrir terminal → mostrar `docker compose ps` con todos los servicios healthy
 2. Abrir navegador → `http://localhost:4000/health` → JSON con status OK
 3. Abrir `http://localhost:4000/graphiql` → mostrar la interfaz GraphiQL con el schema cargado
-4. Comentar brevemente: "API Phoenix con GraphQL, PostgreSQL, Redis, Meilisearch — todo levantado"
+4. Abrir, si el tribunal pide contratos, `http://localhost:4000/docs/graphql.sdl` o `http://localhost:4000/docs/openapi.json` (solo disponibles en dev/test)
+5. Comentar brevemente: "API Phoenix con GraphQL, PostgreSQL, Redis, Meilisearch — todo levantado"
 
 **Narración sugerida:**
 > "Aquí tenemos el sistema completo corriendo en local con Docker. La API responde correctamente y podemos explorar el schema GraphQL con más de 50 tipos y 30 queries/mutations."
@@ -64,7 +65,7 @@
 6. Mencionar: "Se ha generado un registro en el audit log automáticamente"
 
 **Narración sugerida:**
-> "El escáner verifica el código TOTP contra el secreto almacenado en servidor. Validación online en menos de 100ms. Cada escaneo queda registrado en el audit log inmutable."
+> "El escáner verifica el ámbito del evento, el código TOTP y el estado del ticket. Validación online en menos de 100ms. Cada escaneo queda registrado en el audit log inmutable."
 
 ---
 
@@ -117,27 +118,33 @@
 | **Web no carga** | Usar GraphiQL directamente para ejecutar queries y mutations |
 | **Escáner falla** | Demostrar con comandos `curl` contra la API REST del escáner |
 | **Desconexión de red no funciona** | Explicar el flujo verbalmente con los diagramas de la presentación |
-| **Todo falla** | Reproducir vídeo de backup + mostrar código fuente + mostrar resultados de tests (1.235 tests, 0 failures) |
+| **Todo falla** | Reproducir vídeo de backup + mostrar código fuente + mostrar los últimos resultados documentados de tests, aclarando que la verificación final del entorno demo sigue pendiente hasta el dry run |
 
 ### Comandos curl de respaldo (escáner)
+
+> Para `/api/scanner/verify`, copia el `totp` del QR que se esté mostrando en ese momento. Si se omite o está caducado, el servidor devolverá `invalid` porque la validación online comprueba ámbito del evento + TOTP + estado de uso.
 
 ```bash
 # Activar escáner
 curl -X POST http://localhost:4000/api/scanner/activate \
   -H "Content-Type: application/json" \
-  -d '{"token": "FEST01"}'
+  -d '{"token": "FEST01", "deviceId": "demo-device-001"}'
 
 # Verificar ticket
 curl -X POST http://localhost:4000/api/scanner/verify \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <scanner_jwt>" \
-  -d '{"ticket_id": "<TICKET_ID>", "code": "<TOTP_CODE>"}'
+  -H "X-Scanner-Token: FEST01" \
+  -d '{"qrPayload": "{\"ticketId\":\"<TICKET_ID>\",\"eventId\":\"<EVENT_ID>\",\"totp\":\"<TOTP_ACTUAL_DEL_QR>\"}"}'
 
 # Sincronizar escaneos offline
 curl -X POST http://localhost:4000/api/scanner/sync \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <scanner_jwt>" \
-  -d '{"scans": [...]}'
+  -H "X-Scanner-Token: FEST01" \
+  -d '{"scans":[{"id":"local-1","ticketId":"<TICKET_ID>","eventId":"<EVENT_ID>","deviceId":"demo-device-001","scannedAt":"2026-06-01T21:30:00Z","result":"valid"}]}'
+
+# Refrescar caché cifrada
+curl -X GET http://localhost:4000/api/scanner/cache/refresh \
+  -H "X-Scanner-Token: FEST01"
 ```
 
 ### Vídeo de backup
@@ -209,6 +216,7 @@ Completar **al menos 1 hora antes** de la defensa:
 - [ ] API arrancada: `bash run_in_api.sh mix phx.server`
 - [ ] Health check OK: `curl http://localhost:4000/health`
 - [ ] GraphiQL accesible: `http://localhost:4000/graphiql`
+- [ ] Docs runtime accesibles en dev/test: `http://localhost:4000/docs/graphql.sdl` y `http://localhost:4000/docs/openapi.json`
 
 ### Frontend
 
@@ -226,7 +234,7 @@ Completar **al menos 1 hora antes** de la defensa:
 ### Validación offline
 
 - [ ] Método de desconexión de red probado (WiFi toggle o cable)
-- [ ] Caché del escáner descargada previamente (sync endpoint)
+- [ ] Caché del escáner descargada previamente (`POST /api/scanner/activate` o `GET /api/scanner/cache/refresh`)
 - [ ] Escaneo offline funciona tras desconectar
 - [ ] Reconexión y sincronización verificadas
 
