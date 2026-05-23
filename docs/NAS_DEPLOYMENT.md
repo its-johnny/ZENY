@@ -8,7 +8,8 @@ Deploy ZENY on a home NAS for development demos, TFG presentations, or small-sca
 
 ```bash
 # 1. Clone and configure
-git clone https://github.com/your-org/ZENY.git
+# Clone the private final repository or copy the delivered project folder
+# git clone <ZENY_PRIVATE_REPOSITORY_URL>
 cd ZENY/infrastructure/docker
 cp .env.nas.example .env.nas
 # Edit .env.nas — set domains, passwords, and keys
@@ -336,7 +337,8 @@ cd /volume1/docker  # Synology
 # or
 cd /opt             # Generic Linux
 
-git clone https://github.com/your-org/ZENY.git
+# Clone the private final repository or copy the delivered project folder
+# git clone <ZENY_PRIVATE_REPOSITORY_URL>
 cd ZENY
 ```
 

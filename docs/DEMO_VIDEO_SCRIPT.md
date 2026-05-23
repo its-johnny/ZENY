@@ -168,7 +168,7 @@ bash run_in_api.sh mix phx.server
 - [ ] Backoffice carga correctamente en `http://localhost:3001`
 - [ ] Mailhog accesible en `http://localhost:8025`
 - [ ] Meilisearch indexado (eventos visibles en búsqueda)
-- [ ] Stripe CLI configurado (si se usa webhook local): `stripe listen --forward-to localhost:4000/api/webhooks/stripe`
+- [ ] Stripe CLI configurado (si se usa webhook local): `stripe listen --forward-to http://localhost:4000/api/v1/webhooks/stripe`
 - [ ] Micrófono probado y funcionando
 - [ ] Resolución de pantalla configurada a 1920×1080
 

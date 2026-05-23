@@ -46,10 +46,10 @@ style: |
 
 ## Plataforma SaaS de Ticketing con Validación Resistente al Fraude
 
-**Autor:** [Nombre del Autor]
-**Universidad:** CES Lope de Vega — Grado en Ingeniería Informática
-**Tutor:** [Nombre del Tutor]
-**Fecha:** Junio 2025
+**Autoría:** Jonathan Martínez Pullana y Manuel Cerezo Galisteo
+**Centro:** CES Lope de Vega — Desarrollo de Aplicaciones Multiplataforma
+**Tutor:** Jose Antonio Agredano Parra
+**Fecha:** Junio 2026
 
 ---
 
@@ -152,7 +152,7 @@ style: |
 | OE3 | Apps móviles multiplataforma | iOS + Android desde un codebase |
 | OE4 | Revocación en tiempo real | Propagación <1s vía Phoenix Channels |
 | OE5 | IaC multi-entorno | Local, NAS, AWS (Terraform + K8s) |
-| OE6 | Cobertura >80% | 1.235 tests, 70 property-based, 27 E2E |
+| OE6 | Cobertura objetivo >80% | Última medición: API 68.8%; web/backoffice/mobile con mediciones documentadas; dry run final pendiente |
 | OE7 | API p99 <300ms, 50k usuarios | k6 scripts + HPA 3-20 pods |
 | OE8 | Búsqueda <100ms | Meilisearch + fallback graceful |
 
@@ -235,20 +235,20 @@ style: |
 ### ¿Cómo funciona?
 
 1. Al comprar → se genera un **secreto TOTP único** (RFC 6238)
-2. El secreto se almacena en **SecureStore** del dispositivo
-3. Cada 30 segundos → se genera un nuevo código QR (HMAC-SHA1)
-4. El escáner verifica el código contra el secreto esperado
+2. El secreto TOTP se guarda en el backend para generar y verificar códigos temporales durante la demo
+3. Cada 30 segundos → el ticket muestra un QR con `{ ticketId, eventId, totp }`
+4. En modo online, el servidor valida el TOTP recibido y el estado de uso del ticket
 
 ### ¿Por qué es imposible duplicar?
 
 - Una captura de pantalla **caduca en <30 segundos**
-- El secreto **nunca sale del dispositivo** del comprador
-- No existe un código estático que compartir o revender
+- El secreto no se expone en el QR: solo viaja el código TOTP temporal
+- No existe un código estático estable que compartir o revender
 - Ventana de tolerancia configurable (±1 paso) para desincronización de relojes
 
-### Diferencia con Ticketmaster SafeTix
+### Modo offline
 
-SafeTix requiere conexión permanente. **ZENY funciona offline.**
+El QR dinámico protege especialmente la validación online. Cuando no hay red, ZENY usa una caché cifrada de hashes descargada antes del evento, más un log local de usos y sincronización posterior.
 
 ---
 
@@ -260,16 +260,16 @@ SafeTix requiere conexión permanente. **ZENY funciona offline.**
 Servidor ──[hash cache cifrado AES-256-GCM]──▶ Escáner
 ```
 
-- Descarga de secretos TOTP de todas las entradas válidas
+- Descarga de hash-cache de entradas válidas para el evento/zona
 - Cifrado en almacenamiento seguro (Keychain / Keystore)
 
 ### Durante el evento: Validación local
 
 ```
-QR presentado ──▶ Extraer ticket_id + código TOTP
-                  ──▶ Buscar secreto en caché local
-                  ──▶ Generar código esperado (HMAC-SHA1)
-                  ──▶ Comparar → ✅ VÁLIDO / ❌ INVÁLIDO
+QR presentado ──▶ Extraer ticket_id + event_id
+                  ──▶ Calcular hash con el material de la caché cifrada
+                  ──▶ Comprobar caché + log local de usos
+                  ──▶ Decidir → ✅ VÁLIDO / YA USADO / NO EN CACHÉ
 ```
 
 **Decisión en <50ms** — sin red, sin latencia
@@ -305,14 +305,14 @@ QR presentado ──▶ Extraer ticket_id + código TOTP
 
 | Métrica | Valor |
 |---------|-------|
-| Tests backend (ExUnit) | **1.235** |
-| Property-based tests (StreamData) | **70** |
-| Tests E2E (Playwright) | **27/27** ✅ |
-| Cobertura backend | **>80%** |
-| Cobertura web | **80%** |
-| Cobertura backoffice | **94.3%** |
-| Cobertura mobile-user | **95.6%** |
-| Cobertura mobile-manager | **100%** |
+| Tests backend (ExUnit) | **1.235** últimos documentados |
+| Property-based tests (StreamData) | **70** últimos documentados |
+| Tests E2E (Playwright) | **27/27** en checkpoint previo; dry run final pendiente |
+| Cobertura backend | **68.8%** última medición; objetivo 80% |
+| Cobertura web | **80.0%** última medición |
+| Cobertura backoffice | **94.3%** última medición |
+| Cobertura mobile-user | **95.6%** última medición |
+| Cobertura mobile-manager | **100%** última medición |
 
 ### Estrategia de testing
 
@@ -374,8 +374,8 @@ QR presentado ──▶ Extraer ticket_id + código TOTP
 | API p99 | <300ms | Configurado (HPA + k6) | ✅ |
 | Validación offline | <50ms | Diseño verificado | ✅ |
 | Usuarios concurrentes | 50.000 | k6 scripts listos | ✅ |
-| Tests backend | >80% cobertura | 1.235 tests, 0 failures | ✅ |
-| E2E | Suite verde | 27/27 passing | ✅ |
+| Tests backend | >80% cobertura objetivo | 1.235 tests últimos documentados; cobertura API 68.8% última medición | Pendiente cierre/final dry run |
+| E2E | Suite verde en demo | 27/27 en checkpoint previo; repetir contra entorno final | Pendiente |
 | Búsqueda | <100ms | Meilisearch integrado | ✅ |
 | Revocación | <1s | Phoenix Channels | ✅ |
 | Multi-entorno | 3 entornos | Local + NAS + AWS | ✅ |
@@ -393,7 +393,7 @@ QR presentado ──▶ Extraer ticket_id + código TOTP
 - **Terraform no aplicado** — IaC existe pero AWS no provisionado
 - **Primer deploy a producción** pendiente — CI/CD configurado, no ejecutado
 - **Stripe end-to-end** — verificado con fake intents, falta test-mode real
-- **Lambda de rotación de secretos** — placeholder, no implementada
+- **Lambda de rotación de secretos** — deshabilitada en demo; la rotación gestionada queda fuera del alcance del TFG
 - **Cobertura API** — 68.8% medido (target 80%), tests adicionales añadidos
 
 ### Mitigaciones
@@ -435,7 +435,7 @@ QR presentado ──▶ Extraer ticket_id + código TOTP
 - Una plataforma **completa y funcional** de ticketing con 17 fases implementadas
 - Un sistema de validación **criptográficamente seguro** y **offline-capable**
 - Arquitectura **production-ready** con IaC, monitoring y CI/CD
-- **1.235 tests** que verifican el comportamiento del sistema
+- **1.235 tests documentados** como última referencia, pendientes de repetir en el dry run final del entorno demo
 
 ### Lo que se ha demostrado
 
@@ -456,11 +456,11 @@ ZENY resuelve un problema real que **ninguna plataforma existente** aborda compl
 
 ## Gracias por su atención
 
-**Repositorio:** github.com/[usuario]/zeny
+**Repositorio:** entrega local / repositorio privado
 **Stack:** Elixir · Phoenix · Next.js · Expo · PostgreSQL · Redis
-**Tests:** 1.235 backend + 27 E2E + 70 property-based
+**Tests:** última referencia: 1.235 backend + 27 E2E + 70 property-based; verificación final pendiente
 
 ---
 
 *ZENY — Plataforma SaaS de Ticketing con Validación Resistente al Fraude*
-*CES Lope de Vega — Grado en Ingeniería Informática — Junio 2025*
+*CES Lope de Vega — Desarrollo de Aplicaciones Multiplataforma — Junio 2026*

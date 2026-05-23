@@ -768,7 +768,7 @@ curl -X POST http://localhost:4000/api/scanner/verify \
   -H "Content-Type: application/json" \
   -H "X-Scanner-Token: <raw_token>" \
   -d '{
-    "qrPayload": "{\"ticketId\": \"<ticket_id>\", \"eventId\": \"<event_id>\"}"
+    "qrPayload": "{\"ticketId\": \"<ticket_id>\", \"eventId\": \"<event_id>\", \"totp\": \"<totp_actual_del_qr>\"}"
   }'
 ```
 
