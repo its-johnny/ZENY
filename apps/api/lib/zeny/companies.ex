@@ -83,7 +83,7 @@ defmodule Zeny.Companies do
 
     query =
       from c in Company,
-        order_by: [asc: c.name, asc: c.id]
+        order_by: [asc: c.id]
 
     query =
       if search do

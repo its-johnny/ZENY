@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { setBackofficeAccessToken } from '@/lib/apollo/client';
 import { useAuthStore } from './token-store';
@@ -25,6 +25,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const router = useRouter();
   const pathname = usePathname();
   const refreshingRef = useRef(false);
+  const [isInitialized, setIsInitialized] = useState(!!accessToken);
 
   useEffect(() => {
     const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
         router.replace('/unauthorized');
       }
       setBackofficeAccessToken(accessToken);
+      setIsInitialized(true);
       return;
     }
 
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
         }
         setAuth(data.accessToken, data.user);
         setBackofficeAccessToken(data.accessToken);
+        setIsInitialized(true);
       })
       .catch(() => {
         // All retries exhausted — clear state and redirect (Requirement 18.5)
@@ -61,12 +64,25 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
         setBackofficeAccessToken(null);
         if (!isPublic) {
           router.replace('/login');
+        } else {
+          setIsInitialized(true);
         }
       })
       .finally(() => {
         refreshingRef.current = false;
       });
   }, [accessToken, user, pathname, setAuth, clearAuth, router]);
+
+  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  const shouldRender = isPublic || isInitialized;
+
+  if (!shouldRender) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

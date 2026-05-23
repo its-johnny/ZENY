@@ -125,6 +125,14 @@ defmodule ZenyWeb.Schema.Types.TicketTypes do
     end
 
     field :user_id, non_null(:id)
+
+    field :user, :user do
+      resolve fn order, _, _ ->
+        order = Zeny.Repo.preload(order, :user)
+        {:ok, order.user}
+      end
+    end
+
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
   end

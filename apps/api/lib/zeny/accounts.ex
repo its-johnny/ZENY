@@ -62,7 +62,7 @@ defmodule Zeny.Accounts do
 
     query =
       from u in User,
-        order_by: [asc: u.inserted_at, asc: u.id]
+        order_by: [asc: u.id]
 
     query =
       if search do

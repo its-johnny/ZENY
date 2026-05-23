@@ -53,12 +53,15 @@ export function HealthDashboard() {
   const fetchHealth = useCallback(async () => {
     setLoading(true);
     setFetchError(false);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
       let apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
       if (apiUrl.endsWith('/graphql')) {
         apiUrl = apiUrl.replace(/\/graphql$/, '');
       }
-      const res = await fetch(`${apiUrl}/health`);
+      const res = await fetch(`${apiUrl}/health`, { signal: controller.signal });
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as HealthData;
       setHealth(data);
@@ -67,6 +70,7 @@ export function HealthDashboard() {
       setHealth(null);
       setFetchError(true);
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, []);

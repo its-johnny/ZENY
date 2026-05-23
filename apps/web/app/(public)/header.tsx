@@ -5,10 +5,12 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@zeny/ui';
 import { Ticket } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { useAuthStore } from '@/lib/auth/token-store';
 
 export function PublicHeader() {
   const tNav = useTranslations('nav');
   const tAuth = useTranslations('auth');
+  const user = useAuthStore((s) => s.user);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-md">
@@ -34,9 +36,20 @@ export function PublicHeader() {
             {tNav('events')}
           </Link>
           <ThemeToggle />
-          <Button asChild size="sm">
-            <Link href="/login">{tAuth('signIn')}</Link>
-          </Button>
+          {user ? (
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-foreground-secondary hidden sm:inline">
+                {user.username}
+              </span>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/dashboard">Dashboard</Link>
+              </Button>
+            </div>
+          ) : (
+            <Button asChild size="sm">
+              <Link href="/login">{tAuth('signIn')}</Link>
+            </Button>
+          )}
         </nav>
       </div>
     </header>
