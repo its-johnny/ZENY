@@ -22,4 +22,11 @@ defmodule ZenyWeb.Schema.Types.AdminTypes do
     field :orders_expired, non_null(:integer)
     field :total_revenue, non_null(:integer)
   end
+
+  object :platform_stats_trend do
+    field :users_change, non_null(:float)
+    field :companies_change, non_null(:float)
+    field :events_change, non_null(:float)
+    field :tickets_change, non_null(:float)
+  end
 end

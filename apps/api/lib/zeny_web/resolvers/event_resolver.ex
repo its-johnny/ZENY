@@ -125,7 +125,7 @@ defmodule ZenyWeb.Resolvers.EventResolver do
   """
   def list_events(_parent, args, ctx) do
     filter = Map.get(args, :filter, %{})
-    search_query = Map.get(args, :search)
+    search_query = Map.get(args, :search) || Map.get(filter, :search)
     first = min(Map.get(args, :first, 20), 100)
     after_cursor = Map.get(args, :after)
 

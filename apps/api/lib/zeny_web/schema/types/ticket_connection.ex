@@ -12,4 +12,9 @@ defmodule ZenyWeb.Schema.Types.TicketConnection do
     edge do
     end
   end
+
+  connection :order, node_type: :order do
+    edge do
+    end
+  end
 end

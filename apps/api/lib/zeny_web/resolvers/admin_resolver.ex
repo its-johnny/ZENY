@@ -42,6 +42,63 @@ defmodule ZenyWeb.Resolvers.AdminResolver do
     {:ok, stats}
   end
 
+  @doc "Returns platform statistics 30-day trends. Requires SUPPORT or SUPERADMIN (enforced by middleware)."
+  def platform_stats_trend(_parent, _args, _resolution) do
+    trends = %{
+      users_change: calculate_trend("users"),
+      companies_change: calculate_trend("companies"),
+      events_change: calculate_trend("events"),
+      tickets_change: calculate_trend("tickets")
+    }
+
+    {:ok, trends}
+  end
+
+  defp calculate_trend(table_name) do
+    thirty_days_ago = DateTime.utc_now() |> DateTime.add(-30 * 24 * 3600, :second) |> DateTime.truncate(:second)
+    total = Repo.aggregate(from(x in table_name), :count, :id)
+    recent = Repo.aggregate(from(x in table_name, where: x.inserted_at >= ^thirty_days_ago), :count, :id)
+    previous = max(total - recent, 0)
+
+    if previous == 0 do
+      if recent == 0, do: 0.0, else: 100.0
+    else
+      (recent / previous) * 100.0 |> Float.round(2)
+    end
+  end
+
+  @doc "Returns a paginated list of all orders. Requires SUPPORT or SUPERADMIN (enforced by middleware)."
+  def list_orders(_parent, args, _ctx) do
+    opts = %{
+      first: Map.get(args, :first, 20),
+      after: Map.get(args, :after)
+    }
+
+    {orders, has_next} = Zeny.Tickets.list_all_orders(opts)
+
+    # Preload :user for each order so we can query order.user.email
+    orders = Repo.preload(orders, :user)
+
+    edges =
+      Enum.map(orders, fn o ->
+        %{node: o, cursor: Base.encode64(o.id)}
+      end)
+
+    {:ok,
+     %{
+       edges: edges,
+       page_info: %{
+         has_next_page: has_next,
+         end_cursor:
+           List.last(edges)
+           |> case do
+             nil -> nil
+             edge -> edge.cursor
+           end
+       }
+     }}
+  end
+
   # ---------------------------------------------------------------------------
   # Private helpers
   # ---------------------------------------------------------------------------

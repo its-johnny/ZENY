@@ -113,6 +113,13 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
         end
       end
     end
+
+    @desc "List of ticket types for this event"
+    field :ticket_types, non_null(list_of(non_null(:ticket_type))) do
+      resolve fn event, _, _ ->
+        {:ok, Zeny.Tickets.list_ticket_types(event.id)}
+      end
+    end
   end
 
   @desc "A ticket for an event"
@@ -175,6 +182,7 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
     field :company_id, :id
     field :category, :string
     field :visibility, :event_visibility
+    field :search, :string
     field :from_date, :datetime
     field :to_date, :datetime
     field :sort, :event_sort
