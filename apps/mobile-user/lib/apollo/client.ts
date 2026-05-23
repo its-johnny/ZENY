@@ -28,22 +28,24 @@ const httpLink = new HttpLink({
   uri: graphqlUrl,
 });
 
+/** Attach Bearer token to every request. */
 const authLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
-    SecureStore.getItemAsync(ACCESS_TOKEN_KEY).then((token) => {
-      operation.setContext(({ headers = {} }) => ({
-        headers: {
-          ...headers,
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        },
-      }));
-
-      forward(operation).subscribe({
-        next: observer.next.bind(observer),
-        error: observer.error.bind(observer),
-        complete: observer.complete.bind(observer),
-      });
-    });
+    SecureStore.getItemAsync(ACCESS_TOKEN_KEY)
+      .then((token) => {
+        operation.setContext(({ headers = {} }) => ({
+          headers: {
+            ...headers,
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+          },
+        }));
+        forward(operation).subscribe({
+          next: observer.next.bind(observer),
+          error: observer.error.bind(observer),
+          complete: observer.complete.bind(observer),
+        });
+      })
+      .catch((e) => observer.error(e));
   });
 });
 
@@ -51,10 +53,15 @@ const authLink = new ApolloLink((operation, forward) => {
  * Refresh link — intercepts UNAUTHENTICATED errors, attempts token refresh
  * via a direct fetch (avoids circular Apollo dependency), updates SecureStore,
  * then retries the original operation with the new access token.
- * On refresh failure, clears both tokens so root layout redirects to login.
+ *
+ * Uses an `active` flag to prevent calling a torn-down observer after the
+ * component unmounts, which was causing AbortError: signal is aborted without reason.
  */
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
+    let active = true;
+    let retrySub: { unsubscribe: () => void } | null = null;
+
     const sub = forward(operation).subscribe({
       next: async (response: AnyResponse) => {
         const isUnauthenticated = response.errors?.some(
@@ -62,7 +69,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
         );
 
         if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
-          observer.next(response);
+          if (active) { observer.next(response); observer.complete(); }
           return;
         }
 
@@ -70,7 +77,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
           const storedRefreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
           if (!storedRefreshToken) {
             await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
-            observer.next(response);
+            if (active) { observer.next(response); observer.complete(); }
             return;
           }
 
@@ -94,7 +101,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
           if (!newTokens?.accessToken) {
             await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
             await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-            observer.next(response);
+            if (active) { observer.next(response); observer.complete(); }
             return;
           }
 
@@ -108,20 +115,25 @@ const refreshLink = new ApolloLink((operation, forward) => {
             },
           }));
 
-          forward(operation).subscribe({
-            next: observer.next.bind(observer),
-            error: observer.error.bind(observer),
-            complete: observer.complete.bind(observer),
+          if (!active) return;
+          retrySub = forward(operation).subscribe({
+            next: (r) => { if (active) observer.next(r); },
+            error: (e) => { if (active) observer.error(e); },
+            complete: () => { if (active) observer.complete(); },
           });
         } catch {
-          observer.next(response);
+          if (active) { observer.next(response); observer.complete(); }
         }
       },
-      error: observer.error.bind(observer),
-      complete: observer.complete.bind(observer),
+      error: (e) => { if (active) observer.error(e); },
+      complete: () => { /* next already calls complete for non-auth responses */ },
     });
 
-    return () => sub.unsubscribe();
+    return () => {
+      active = false;
+      sub.unsubscribe();
+      retrySub?.unsubscribe();
+    };
   });
 });
 
