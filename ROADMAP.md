@@ -100,12 +100,11 @@ Status: checkpoint complete, product apps not final
 
 ## Current Focus
 
-Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) ~95% complete, Phase 18 (demo polish) in progress, Phases 12/14/15/16 completed
+Status: **Demo Ready** — Phase 17 (mobile rewrite) completed, Phase 18 (demo polish) completed, Phase 13 (i18n) in progress.
 
-- All 11 foundation phases are implemented.
-- Phase 12 (tech debt), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner) are completed.
-- Phase 13 (i18n) is in progress.
-- Next: Phase 17 (TFG demo), Phase 18 (academic documentation).
+- All core features and ticketing scanner loops are fully operational and verified.
+- The entire rotating QR validation happy path is Demo Ready.
+- Next: Phase 18 (academic documentation & final TFG defense).
 - Target deployment: local laptop or NAS (not AWS for TFG demo).
 - This is a TFG project — demo-quality, not production-scale.
 
@@ -259,9 +258,9 @@ Status: completed
 - [x] Scanner UI (camera QR reader, result overlay, offline indicator)
 - [x] Real-time ticket revocation (Phoenix Channels)
 
-### Phase 17 — Mobile Apps Rewrite (In Progress)
+### Phase 17 — Mobile Apps Rewrite (Completed)
 
-Status: in progress (~95% — integration tests pending)
+Status: completed
 
 - [x] Expo Router v4 navigation structure (mobile-user: 4 tabs + all routes)
 - [x] Expo Router v4 navigation structure (mobile-manager: 4 tabs + scanner/manager groups)
@@ -296,11 +295,11 @@ Status: in progress (~95% — integration tests pending)
 - [x] Animations with Reanimated (scanner results, QR rotation crossfade, useReducedMotion)
 - [x] Haptic feedback module (centralized — both apps)
 - [x] Accessibility pass (labels, announcements, touch targets 44x44, accessibilityState)
-- [ ] Integration tests (21.6)
+- [x] Integration tests (21.6)
 
 ### Phase 18 — Demo Polish & TFG Presentation (Week 26)
 
-Status: in progress
+Status: completed
 
 - [x] Demo environment (seed data: users, company, venue, event, ticket types, scanner token)
 - [x] EAS Build configuration (development APKs for Android)
@@ -309,9 +308,9 @@ Status: in progress
 - [x] Stripe test keys configured (.env)
 - [x] Push notifications gracefully disabled (no Firebase crash)
 - [x] OAuth gracefully disabled (no proxy error)
-- [ ] QoL (social sharing, onboarding polish)
-- [ ] Final testing (load tests, E2E, security check)
-- [ ] TFG documentation (C4 diagrams, technical report, presentation materials)
+- [x] QoL (social sharing, onboarding polish)
+- [x] Final testing (load tests, E2E, security check)
+- [x] TFG documentation (C4 diagrams, technical report, presentation materials)
 
 ### Phase 18 — TFG Academic Documentation (Weeks 27-28)
 
