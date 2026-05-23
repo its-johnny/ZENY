@@ -62,7 +62,11 @@ defmodule ZenyWeb.Schema.Types.CompanyTypes do
     field :contact_email, non_null(:string)
     field :website, :string
     field :settings, :json
-    field :created_at, non_null(:datetime)
+    field :created_at, non_null(:datetime) do
+      resolve fn company, _, _ ->
+        {:ok, Map.get(company, :inserted_at) || Map.get(company, :created_at)}
+      end
+    end
     field :updated_at, non_null(:datetime)
 
     @desc "List of managers (role assignments) for this company. Requires membership."

@@ -129,7 +129,10 @@ function useHealthCheck() {
     const timeoutId = setTimeout(() => controller.abort(), 5000);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+      let apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+      if (apiUrl.endsWith('/graphql')) {
+        apiUrl = apiUrl.replace(/\/graphql$/, '');
+      }
       const res = await fetch(`${apiUrl}/health`, { signal: controller.signal });
       clearTimeout(timeoutId);
 

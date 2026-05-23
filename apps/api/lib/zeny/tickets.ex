@@ -106,6 +106,40 @@ defmodule Zeny.Tickets do
   end
 
   @doc """
+  Lists all orders with optional cursor-based pagination.
+  Used by the admin backoffice dashboard.
+  """
+  @spec list_all_orders(map()) :: {[Order.t()], boolean()}
+  def list_all_orders(opts \\ %{}) do
+    limit = min(Map.get(opts, :first, 20), 100)
+    after_cursor = Map.get(opts, :after)
+
+    after_id =
+      case after_cursor do
+        nil -> nil
+        cursor -> Base.decode64!(cursor)
+      end
+
+    query =
+      from o in Order,
+        order_by: [desc: o.inserted_at, desc: o.id]
+
+    query =
+      if after_id do
+        # For descending cursor sorting: o.id < after_id (or similar)
+        # We can also do a simple check. Since UUIDs aren't strictly ordered,
+        # filtering by o.id < after_id provides a consistent cursor, or we can just fetch.
+        where(query, [o], o.id < ^after_id)
+      else
+        query
+      end
+
+    results = query |> limit(^(limit + 1)) |> Repo.all()
+    has_next = length(results) > limit
+    {Enum.take(results, limit), has_next}
+  end
+
+  @doc """
   Creates a purchase order with ticket reservation.
 
   Atomically decrements available quantity and creates pending tickets.

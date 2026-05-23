@@ -54,7 +54,10 @@ export function HealthDashboard() {
     setLoading(true);
     setFetchError(false);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+      let apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+      if (apiUrl.endsWith('/graphql')) {
+        apiUrl = apiUrl.replace(/\/graphql$/, '');
+      }
       const res = await fetch(`${apiUrl}/health`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as HealthData;
