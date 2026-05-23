@@ -1,14 +1,16 @@
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
+import QRCode from 'react-native-qrcode-svg';
 import { TICKET_QUERY } from '@zeny/api-client';
 
 function useStatusConfig(status: string): { label: string; color: string; bg: string } {
   const { t } = useTranslation();
   switch (status) {
     case 'VALID': return { label: t('tickets.statusValid'), color: '#10b981', bg: '#d1fae5' };
+    case 'ACTIVE': return { label: t('tickets.statusValid'), color: '#10b981', bg: '#d1fae5' };
     case 'USED': return { label: t('tickets.statusUsed'), color: '#9ca3af', bg: '#f3f4f6' };
     case 'CANCELLED': return { label: t('tickets.statusCancelled'), color: '#ef4444', bg: '#fee2e2' };
     default: return { label: status, color: '#6b7280', bg: '#f9fafb' };
@@ -19,7 +21,10 @@ interface TicketData {
   ticket: {
     id: string;
     status: string;
-    qrCode?: string;
+    currentQrPayload?: {
+      payload: string;
+      expiresAt: string;
+    } | null;
     ticketType: { name: string };
     event: {
       title: string;
@@ -32,7 +37,29 @@ interface TicketData {
 export default function TicketDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading } = useQuery<TicketData>(TICKET_QUERY, { variables: { id } });
+  const { data, loading, refetch } = useQuery<TicketData>(TICKET_QUERY, { variables: { id } });
+  const ticket = data?.ticket;
+  const { label, color, bg } = useStatusConfig(ticket?.status ?? '');
+  const expiresAt = ticket?.currentQrPayload?.expiresAt;
+  const [now, setNow] = useState(() => Date.now());
+
+  const secondsLeft = useMemo(() => {
+    if (!expiresAt) return 0;
+    return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000));
+  }, [expiresAt, now]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextNow = Date.now();
+      setNow(nextNow);
+
+      if (expiresAt && new Date(expiresAt).getTime() <= nextNow) {
+        void refetch();
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [expiresAt, refetch]);
 
   if (loading) {
     return (
@@ -42,8 +69,6 @@ export default function TicketDetailScreen() {
     );
   }
 
-  const ticket = data?.ticket;
-
   if (!ticket) {
     return (
       <View style={styles.center}>
@@ -52,7 +77,6 @@ export default function TicketDetailScreen() {
     );
   }
 
-  const { label, color, bg } = useStatusConfig(ticket.status);
   const eventDate = new Date(ticket.event.startDate).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -91,15 +115,20 @@ export default function TicketDetailScreen() {
 
         <View style={styles.divider} />
 
-        {ticket.qrCode ? (
-          <View style={styles.qrContainer}>
-            <Image
-              source={{ uri: `data:image/png;base64,${ticket.qrCode}` }}
-              style={styles.qrImage}
-              accessibilityLabel={t('tickets.qrLabel')}
-              contentFit="contain"
+        {ticket.currentQrPayload?.payload ? (
+          <View
+            style={styles.qrContainer}
+            accessible
+            accessibilityLabel={t('tickets.qrLabel')}
+          >
+            <QRCode
+              value={ticket.currentQrPayload.payload}
+              size={200}
+              backgroundColor="#f9fafb"
+              color="#111827"
             />
             <Text style={styles.qrSub}>{t('tickets.showQrAtEntry')}</Text>
+            <Text style={styles.qrCountdown}>{t('tickets.qrRotating')} · {secondsLeft}s</Text>
           </View>
         ) : (
           <View style={styles.qrContainer}>
@@ -135,7 +164,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, color: '#9ca3af' },
   value: { fontSize: 14, color: '#111827', fontWeight: '500', flex: 1, textAlign: 'right' },
   qrContainer: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#f9fafb', borderRadius: 12 },
-  qrImage: { width: 200, height: 200, borderRadius: 8 },
   qrText: { fontSize: 48, color: '#e5e7eb' },
   qrSub: { fontSize: 13, color: '#9ca3af', marginTop: 8 },
+  qrCountdown: { fontSize: 12, color: '#6b7280', marginTop: 6, fontWeight: '600' },
 });

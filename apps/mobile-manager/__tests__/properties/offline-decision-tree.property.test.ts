@@ -154,7 +154,7 @@ describe('Property 3: Árbol de decisión offline', () => {
         const cache = buildCache(eventId, [{ ticketId, tierName: 'GA', holderName: 'Anon' }]);
         useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-        const qr = JSON.stringify({ ticketId, eventId });
+        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('valid');
@@ -176,7 +176,7 @@ describe('Property 3: Árbol de decisión offline', () => {
 
         useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-        const qr = JSON.stringify({ ticketId, eventId });
+        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('already_used');
@@ -197,7 +197,7 @@ describe('Property 3: Árbol de decisión offline', () => {
           const cache = buildCache(eventId, [{ ticketId: ticketIdInCache, tierName: 'GA', holderName: 'Anon' }]);
           useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-          const qr = JSON.stringify({ ticketId: ticketIdNotInCache, eventId });
+          const qr = JSON.stringify({ ticketId: ticketIdNotInCache, eventId, totp: '123456' });
           const result = await useScanner.getState().scan(qr);
 
           expect(result.kind).toBe('not_in_cache');
@@ -226,13 +226,29 @@ describe('Property 3: Árbol de decisión offline', () => {
 
           useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-          const qr = JSON.stringify({ ticketId: scannedTicketId, eventId });
+          const qr = JSON.stringify({ ticketId: scannedTicketId, eventId, totp: '123456' });
           const result = await useScanner.getState().scan(qr);
 
           expect(['valid', 'already_used', 'not_in_cache']).toContain(result.kind);
         },
       ),
       { numRuns: 30 },
+    );
+  });
+
+  it('legacy QR without TOTP is rejected before offline validation', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.uuid(), fc.uuid(), async (ticketId, eventId) => {
+        await clearAll();
+        const cache = buildCache(eventId, [{ ticketId, tierName: 'GA', holderName: 'Anon' }]);
+        useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
+
+        const qr = JSON.stringify({ ticketId, eventId });
+        const result = await useScanner.getState().scan(qr);
+
+        expect(result).toEqual({ kind: 'invalid', reason: 'malformed_qr' });
+      }),
+      { numRuns: 20 },
     );
   });
 });

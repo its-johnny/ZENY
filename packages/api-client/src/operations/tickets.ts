@@ -98,6 +98,10 @@ export const TICKET_QUERY = gql`
       id
       status
       qrCodeHash
+      currentQrPayload {
+        payload
+        expiresAt
+      }
       validatedAt
       ticketType {
         id

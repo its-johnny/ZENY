@@ -21,10 +21,19 @@ type AnyResponse = any;
 const ACCESS_TOKEN_KEY = 'zeny_manager_access_token';
 const REFRESH_TOKEN_KEY = 'zeny_manager_refresh_token';
 
+function normalizeGraphqlUrl(rawUrl?: string): string {
+  if (!rawUrl?.trim()) {
+    return 'http://localhost:4000/graphql';
+  }
+
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/graphql') ? trimmed : `${trimmed}/graphql`;
+}
+
+const graphqlUrl = normalizeGraphqlUrl(process.env.EXPO_PUBLIC_API_URL);
+
 const httpLink = new HttpLink({
-  uri: process.env.EXPO_PUBLIC_API_URL
-    ? `${process.env.EXPO_PUBLIC_API_URL}/graphql`
-    : 'http://localhost:4000/graphql',
+  uri: graphqlUrl,
 });
 
 /** Attach Bearer token to every request. */
@@ -75,11 +84,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
             return;
           }
 
-          const apiUrl = process.env.EXPO_PUBLIC_API_URL
-            ? `${process.env.EXPO_PUBLIC_API_URL}/graphql`
-            : 'http://localhost:4000/graphql';
-
-          const res = await fetch(apiUrl, {
+          const res = await fetch(graphqlUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
