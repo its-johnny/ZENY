@@ -60,10 +60,11 @@ const refreshLink = new ApolloLink((operation, forward) => {
         },
       }));
 
+      if (cancelled) return;
       retrySub = forward(operation).subscribe({
-        next: observer.next.bind(observer),
-        error: observer.error.bind(observer),
-        complete: observer.complete.bind(observer),
+        next: (r) => { if (!cancelled) observer.next(r); },
+        error: (e) => { if (!cancelled) observer.error(e); },
+        complete: () => { if (!cancelled) observer.complete(); },
       });
     };
 
