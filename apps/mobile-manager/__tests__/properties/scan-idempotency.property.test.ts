@@ -200,7 +200,7 @@ describe('Property 1: Idempotencia de escaneo (offline)', () => {
             pendingCount: 0,
           });
 
-          const qr = JSON.stringify({ ticketId, eventId });
+          const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
           const first = await useScanner.getState().scan(qr);
           const second = await useScanner.getState().scan(qr);
 

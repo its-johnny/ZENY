@@ -177,7 +177,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
         // Simulate Phoenix Channel event
         applyTicketInvalidated(hash);
 
-        const qr = JSON.stringify({ ticketId, eventId });
+        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('not_in_cache');
@@ -202,7 +202,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
           isTransferred: false,
         });
 
-        const qr = JSON.stringify({ ticketId, eventId });
+        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('valid');
@@ -260,7 +260,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
           // For each ticket, scanning should match expected membership.
           for (const ticketId of ticketIds) {
             const hash = computeTicketHash(ticketId, eventId, PEPPER);
-            const qr = JSON.stringify({ ticketId, eventId });
+            const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
             const result = await useScanner.getState().scan(qr);
 
             if (expectedHashes.has(hash)) {

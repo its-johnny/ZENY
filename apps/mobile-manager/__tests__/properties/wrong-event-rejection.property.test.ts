@@ -129,7 +129,7 @@ describe('Property 9: Rechazo de evento incorrecto', () => {
             connectivity: 'online',
           });
 
-          const qr = JSON.stringify({ ticketId, eventId: otherEventId });
+          const qr = JSON.stringify({ ticketId, eventId: otherEventId, totp: '123456' });
           const result = await useScanner.getState().scan(qr);
 
           expect(result).toEqual({ kind: 'invalid', reason: 'wrong_event' });
@@ -163,7 +163,7 @@ describe('Property 9: Rechazo de evento incorrecto', () => {
             connectivity: 'offline',
           });
 
-          const qr = JSON.stringify({ ticketId, eventId: otherEventId });
+          const qr = JSON.stringify({ ticketId, eventId: otherEventId, totp: '123456' });
           const result = await useScanner.getState().scan(qr);
 
           expect(result.kind).toBe('invalid');

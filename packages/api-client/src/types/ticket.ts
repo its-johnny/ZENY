@@ -11,6 +11,12 @@ export interface TicketNode {
   eventId: string;
   userId: string;
   status: string;
+  currentQrPayload?: TicketQrPayload | null;
+}
+
+export interface TicketQrPayload {
+  payload: string;
+  expiresAt: string;
 }
 
 export interface TicketEdge extends Edge<TicketNode> {}

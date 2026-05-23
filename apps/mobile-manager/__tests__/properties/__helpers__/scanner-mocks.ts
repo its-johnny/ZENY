@@ -44,5 +44,5 @@ export const qrPayloadArb = (eventId: string): fc.Arbitrary<{ ticketId: string; 
   fc.uuid().map((ticketId) => ({
     ticketId,
     eventId,
-    payload: JSON.stringify({ ticketId, eventId }),
+    payload: JSON.stringify({ ticketId, eventId, totp: '123456' }),
   }));
