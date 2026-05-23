@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,6 +30,7 @@ import { useAuthStore } from '@/lib/auth/token-store';
 export default function LoginPage() {
   const t = useTranslations('auth');
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setAuth } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -60,7 +61,8 @@ export default function LoginPage() {
         if (!res.ok) throw new Error('Failed to persist session');
         setAuth(accessToken, user);
         setAuthToken(accessToken);
-        router.push('/dashboard');
+        const next = searchParams.get('next');
+        router.push(next && next.startsWith('/') ? next : '/dashboard');
       } catch {
         setServerError(t('sessionSetupFailed'));
       }
