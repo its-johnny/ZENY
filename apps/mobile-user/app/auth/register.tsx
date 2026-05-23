@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -68,10 +69,10 @@ export default function RegisterScreen() {
   };
 
   const fields = [
-    { name: 'username' as const, placeholder: t('auth.username'), secure: false, keyboardType: 'default' as const },
-    { name: 'email' as const, placeholder: t('auth.email'), secure: false, keyboardType: 'email-address' as const },
-    { name: 'password' as const, placeholder: t('auth.password'), secure: true, keyboardType: 'default' as const },
-    { name: 'confirmPassword' as const, placeholder: t('auth.confirmPassword'), secure: true, keyboardType: 'default' as const },
+    { name: 'username' as const, label: t('auth.username'), placeholder: 'johndoe', icon: 'person-outline' as const, secure: false, keyboardType: 'default' as const },
+    { name: 'email' as const, label: t('auth.email'), placeholder: 'tu@email.com', icon: 'mail-outline' as const, secure: false, keyboardType: 'email-address' as const },
+    { name: 'password' as const, label: t('auth.password'), placeholder: '••••••••', icon: 'lock-closed-outline' as const, secure: true, keyboardType: 'default' as const },
+    { name: 'confirmPassword' as const, label: t('auth.confirmPassword'), placeholder: '••••••••', icon: 'shield-checkmark-outline' as const, secure: true, keyboardType: 'default' as const },
   ];
 
   return (
@@ -79,49 +80,71 @@ export default function RegisterScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>ZENY</Text>
-        <Text style={styles.subtitle}>{t('auth.createAccount')}</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logoContainer}>
+            <Text style={styles.logo}>Z</Text>
+          </View>
+          <Text style={styles.title}>ZENY</Text>
+          <Text style={styles.subtitle}>{t('auth.createAccount')}</Text>
+        </View>
 
-        {fields.map(({ name, placeholder, secure, keyboardType }) => (
-          <Controller
-            key={name}
-            control={control}
-            name={name}
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.fieldGroup}>
-                <TextInput
-                  style={[styles.input, errors[name] && styles.inputError]}
-                  placeholder={placeholder}
-                  secureTextEntry={secure}
-                  keyboardType={keyboardType}
-                  autoCapitalize="none"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-                {errors[name] && (
-                  <Text style={styles.error}>{errors[name]?.message}</Text>
-                )}
-              </View>
+        {/* Form Card */}
+        <View style={styles.card}>
+          {fields.map(({ name, label, placeholder, icon, secure, keyboardType }) => (
+            <Controller
+              key={name}
+              control={control}
+              name={name}
+              render={({ field: { onChange, onBlur, value } }) => (
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>{label}</Text>
+                  <View style={[styles.inputContainer, errors[name] && styles.inputContainerError]}>
+                    <Ionicons name={icon} size={18} color="#9ca3af" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder={placeholder}
+                      placeholderTextColor="#9ca3af"
+                      secureTextEntry={secure}
+                      keyboardType={keyboardType}
+                      autoCapitalize="none"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                    />
+                  </View>
+                  {errors[name] && (
+                    <Text style={styles.error}>{errors[name]?.message}</Text>
+                  )}
+                </View>
+              )}
+            />
+          ))}
+
+          {/* Register Button */}
+          <Pressable
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handleSubmit(onSubmit)}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>{t('auth.createAccountBtn')}</Text>
             )}
-          />
-        ))}
+          </Pressable>
+        </View>
 
-        <Pressable
-          style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleSubmit(onSubmit)}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>{t('auth.createAccountBtn')}</Text>
-          )}
-        </Pressable>
-
+        {/* Footer Link */}
         <Pressable style={styles.link} onPress={() => router.push('/auth/login')}>
-          <Text style={styles.linkText}>{t('auth.hasAccount')}</Text>
+          <Text style={styles.linkText}>
+            {t('auth.hasAccount')}{' '}
+            <Text style={styles.linkTextBold}>{t('auth.login')}</Text>
+          </Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -129,31 +152,68 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  inner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
-  title: { fontSize: 36, fontWeight: '800', color: '#6366f1', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#6b7280', textAlign: 'center', marginBottom: 32 },
-  fieldGroup: { marginBottom: 16 },
-  input: {
+  container: { flex: 1, backgroundColor: '#0f0a1e' },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 40 },
+  header: { alignItems: 'center', marginBottom: 32 },
+  logoContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: '#7B2FBE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#7B2FBE',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  logo: { fontSize: 32, fontWeight: '900', color: '#fff' },
+  title: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 4 },
+  subtitle: { fontSize: 15, color: '#a78bfa', opacity: 0.8 },
+  card: {
+    backgroundColor: '#1a1230',
+    borderRadius: 20,
+    padding: 24,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: 'rgba(123, 47, 190, 0.2)',
+  },
+  fieldGroup: { marginBottom: 18 },
+  label: { fontSize: 13, fontWeight: '600', color: '#c4b5fd', marginBottom: 6, marginLeft: 2 },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
     borderRadius: 12,
-    paddingHorizontal: 16,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 14,
+  },
+  inputContainerError: { borderColor: '#ef4444' },
+  inputIcon: { marginRight: 10 },
+  input: {
+    flex: 1,
     paddingVertical: 14,
     fontSize: 16,
-    backgroundColor: '#f9fafb',
+    color: '#f3f4f6',
   },
-  inputError: { borderColor: '#ef4444' },
-  error: { color: '#ef4444', fontSize: 12, marginTop: 4, marginLeft: 4 },
+  error: { color: '#f87171', fontSize: 12, marginTop: 4, marginLeft: 4 },
   button: {
-    backgroundColor: '#6366f1',
+    backgroundColor: '#7B2FBE',
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,
+    shadowColor: '#7B2FBE',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   link: { marginTop: 24, alignSelf: 'center' },
-  linkText: { color: '#6366f1', fontSize: 14 },
+  linkText: { color: '#9ca3af', fontSize: 14 },
+  linkTextBold: { color: '#a78bfa', fontWeight: '600' },
 });

@@ -7,8 +7,14 @@ WebBrowser.maybeCompleteAuthSession();
 const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const APPLE_CLIENT_ID = process.env.EXPO_PUBLIC_APPLE_CLIENT_ID ?? '';
 
+/**
+ * Build redirect URI using the app's native scheme (deep link).
+ * This avoids the deprecated auth.expo.io proxy.
+ * The scheme 'zeny' is defined in app.json.
+ */
 const redirectUri = AuthSession.makeRedirectUri({
   scheme: 'zeny',
+  path: 'auth/callback',
 });
 
 export const googleDiscovery: AuthSession.DiscoveryDocument = {

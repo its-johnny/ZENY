@@ -104,6 +104,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 
 ## What Is Missing / In Progress
 
+- **Phase 18 (Demo Polish — in progress)**: Auth UI redesigned with ZENY branding (#7B2FBE dark theme), Stripe test keys configured, push notifications gracefully disabled, OAuth gracefully disabled, demo seed created (users, event, ticket types, scanner token), EAS Build APKs generated and installed on device.
 - **Phase 6 (checkpoint complete, product incomplete)**: Frontend applications — all scaffolded and E2E-verified, but need product/UX pass for ticket purchase, scanner, and polished flows.
 - **Phase 16 (complete)**: Full ticket lifecycle in place. Backend (DB schemas, Tickets context, GraphQL, Stripe webhook, Phoenix Channel, AES-256-GCM cache encryption) plus frontends:
   - Web: `/events/[id]/purchase` with Stripe Elements + `/purchase/[orderId]/confirmation` polling.

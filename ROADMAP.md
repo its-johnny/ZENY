@@ -100,7 +100,7 @@ Status: checkpoint complete, product apps not final
 
 ## Current Focus
 
-Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) ~95% complete, Phases 12/14/15/16 completed
+Status: product completion — Phase 13 (i18n) in progress, Phase 17 (mobile rewrite) ~95% complete, Phase 18 (demo polish) in progress, Phases 12/14/15/16 completed
 
 - All 11 foundation phases are implemented.
 - Phase 12 (tech debt), Phase 14 (deployment), Phase 15 (app polish), Phase 16 (tickets/scanner) are completed.
@@ -300,10 +300,16 @@ Status: in progress (~95% — integration tests pending)
 
 ### Phase 18 — Demo Polish & TFG Presentation (Week 26)
 
-Status: pending
+Status: in progress
 
-- [ ] Demo environment (impressive seed data, walkthrough script)
-- [ ] QoL (push notifications, social sharing, onboarding)
+- [x] Demo environment (seed data: users, company, venue, event, ticket types, scanner token)
+- [x] EAS Build configuration (development APKs for Android)
+- [x] Fix react-native-reanimated/worklets version conflict (4.2.1 → 4.3.1)
+- [x] Auth UI redesign (ZENY branding #7B2FBE, dark theme, visible labels/placeholders)
+- [x] Stripe test keys configured (.env)
+- [x] Push notifications gracefully disabled (no Firebase crash)
+- [x] OAuth gracefully disabled (no proxy error)
+- [ ] QoL (social sharing, onboarding polish)
 - [ ] Final testing (load tests, E2E, security check)
 - [ ] TFG documentation (C4 diagrams, technical report, presentation materials)
 

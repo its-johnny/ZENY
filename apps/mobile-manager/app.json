@@ -43,7 +43,9 @@
           "cameraPermissionText": "ZENY Manager needs camera access to scan ticket QR codes at event entrances.",
           "enableCodeScanner": true
         }
-      ]
+      ],
+      "expo-image",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true
