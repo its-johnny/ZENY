@@ -73,9 +73,30 @@ function uuid(): string {
   return Crypto.randomUUID();
 }
 
-function deviceId(): string {
-  // Re-uses uuid for now; in production we'd persist a stable device id.
-  return uuid();
+/**
+ * Stable device identifier persisted in SecureStore.
+ * Generated once on first activation and reused across all offline scans.
+ * Cached in memory after first read so subsequent calls don't hit SecureStore.
+ */
+const DEVICE_ID_KEY = 'zeny_scanner_device_id';
+let _cachedDeviceId: string | null = null;
+
+async function getDeviceId(): Promise<string> {
+  if (_cachedDeviceId) return _cachedDeviceId;
+  let stored: string | null = null;
+  try {
+    const SecureStore = await import('expo-secure-store');
+    stored = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+    if (!stored) {
+      stored = uuid();
+      await SecureStore.setItemAsync(DEVICE_ID_KEY, stored);
+    }
+  } catch {
+    // SecureStore unavailable — fall back to session-scoped id
+    stored = stored ?? uuid();
+  }
+  _cachedDeviceId = stored;
+  return stored;
 }
 
 interface QrPayload {
@@ -142,7 +163,7 @@ export const useScanner = create<ScannerState>()((set, get) => ({
   },
 
   activate: async (rawToken: string) => {
-    const did = deviceId();
+    const did = await getDeviceId();
     const response = await activateScanner(rawToken, did);
 
     const meta: ScannerMeta = {
@@ -372,7 +393,7 @@ async function offlineScan(
     ticketId: payload.ticketId,
     eventId: payload.eventId,
     tokenId: meta?.tokenLabel ?? null,
-    deviceId: deviceId(),
+    deviceId: await getDeviceId(),
     scannedAt,
     result: 'valid',
     synced: false,
