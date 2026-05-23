@@ -17,6 +17,9 @@ defmodule Zeny.Tickets do
 
   require Logger
 
+  @totp_period_seconds 30
+  @totp_drift_steps -1..1
+
   # ===========================================================================
   # Ticket Types
   # ===========================================================================
@@ -196,7 +199,8 @@ defmodule Zeny.Tickets do
       total_amount: total_amount,
       currency: currency,
       payment_provider: if(total_amount == 0, do: "free", else: nil),
-      expires_at: DateTime.utc_now() |> DateTime.add(15 * 60, :second) |> DateTime.truncate(:second)
+      expires_at:
+        DateTime.utc_now() |> DateTime.add(15 * 60, :second) |> DateTime.truncate(:second)
     }
 
     %Order{}
@@ -207,13 +211,15 @@ defmodule Zeny.Tickets do
   defp create_ticket_records(tickets_attrs, order, user, event_id, total_amount) do
     Enum.map(tickets_attrs, fn ticket_attrs ->
       %Ticket{}
-      |> Ticket.creation_changeset(Map.merge(ticket_attrs, %{
-        order_id: order.id,
-        user_id: user.id,
-        status: if(total_amount == 0, do: "active", else: "pending"),
-        qr_code_hash: generate_qr_hash(ticket_attrs.ticket_type_id, event_id),
-        totp_secret_encrypted: generate_totp_secret()
-      }))
+      |> Ticket.creation_changeset(
+        Map.merge(ticket_attrs, %{
+          order_id: order.id,
+          user_id: user.id,
+          status: if(total_amount == 0, do: "active", else: "pending"),
+          qr_code_hash: generate_qr_hash(ticket_attrs.ticket_type_id, event_id),
+          totp_secret_encrypted: generate_totp_secret()
+        })
+      )
       |> Repo.insert!()
     end)
   end
@@ -273,7 +279,8 @@ defmodule Zeny.Tickets do
   Marks an order as failed (e.g. payment declined). Releases reserved stock
   by decrementing sold_count for every pending ticket belonging to the order.
   """
-  @spec fail_order(binary(), map()) :: {:ok, Order.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  @spec fail_order(binary(), map()) ::
+          {:ok, Order.t()} | {:error, :not_found | Ecto.Changeset.t()}
   def fail_order(order_id, attrs \\ %{}) do
     case get_order(order_id) do
       nil -> {:error, :not_found}
@@ -344,6 +351,47 @@ defmodule Zeny.Tickets do
   @spec get_ticket(binary()) :: Ticket.t() | nil
   def get_ticket(id), do: Repo.get(Ticket, id)
 
+  @doc """
+  Builds the current scanner-compatible QR payload for an active ticket.
+
+  The raw TOTP secret never leaves the server. Clients receive only the
+  short-lived JSON payload that scanners already validate:
+  `{"ticketId":"...","eventId":"...","totp":"123456"}`.
+  """
+  @spec current_qr_payload(Ticket.t()) ::
+          {:ok, map()} | {:error, :invalid_status | :missing_totp_secret}
+  def current_qr_payload(%Ticket{status: "active"} = ticket) do
+    ticket = Repo.preload(ticket, :ticket_type)
+    now = System.os_time(:second)
+    expires_at_unix = (div(now, @totp_period_seconds) + 1) * @totp_period_seconds
+
+    with event_id when is_binary(event_id) <- ticket.ticket_type && ticket.ticket_type.event_id,
+         secret when is_binary(secret) <- ticket.totp_secret_encrypted,
+         {:ok, decoded_secret} <- Base.decode32(secret, padding: false) do
+      totp =
+        NimbleTOTP.verification_code(
+          decoded_secret,
+          time: now,
+          period: @totp_period_seconds
+        )
+
+      payload = %{"ticketId" => ticket.id, "eventId" => event_id, "totp" => totp}
+
+      {:ok,
+       %{
+         payload: Jason.encode!(payload),
+         ticket_id: ticket.id,
+         event_id: event_id,
+         totp: totp,
+         expires_at: DateTime.from_unix!(expires_at_unix)
+       }}
+    else
+      _ -> {:error, :missing_totp_secret}
+    end
+  end
+
+  def current_qr_payload(%Ticket{}), do: {:error, :invalid_status}
+
   @doc "Lists tickets for a user."
   @spec list_user_tickets(binary(), keyword()) :: [Ticket.t()]
   def list_user_tickets(user_id, opts \\ []) do
@@ -382,24 +430,42 @@ defmodule Zeny.Tickets do
   @spec validate_ticket(binary(), binary()) ::
           {:ok, Ticket.t()} | {:error, :not_found | :already_used | :invalid_status}
   def validate_ticket(ticket_id, validated_by) do
-    case get_ticket(ticket_id) do
-      nil ->
-        {:error, :not_found}
+    with {:ok, _uuid} <- Ecto.UUID.cast(ticket_id) do
+      Repo.transaction(fn ->
+        ticket =
+          from(t in Ticket, where: t.id == ^ticket_id, lock: "FOR UPDATE")
+          |> Repo.one()
 
-      %{status: "used"} ->
-        {:error, :already_used}
+        case ticket do
+          nil ->
+            Repo.rollback(:not_found)
 
-      %{status: "active"} = ticket ->
-        ticket
-        |> Ticket.validate_changeset(%{
-          status: "used",
-          validated_at: DateTime.utc_now() |> DateTime.truncate(:second),
-          validated_by: validated_by
-        })
-        |> Repo.update()
+          %{status: "used"} ->
+            Repo.rollback(:already_used)
 
-      _ticket ->
-        {:error, :invalid_status}
+          %{status: "active"} = active_ticket ->
+            active_ticket
+            |> Ticket.validate_changeset(%{
+              status: "used",
+              validated_at: DateTime.utc_now() |> DateTime.truncate(:second),
+              validated_by: validated_by
+            })
+            |> Repo.update()
+            |> case do
+              {:ok, updated_ticket} -> updated_ticket
+              {:error, changeset} -> Repo.rollback(changeset)
+            end
+
+          _ticket ->
+            Repo.rollback(:invalid_status)
+        end
+      end)
+      |> case do
+        {:ok, %Ticket{} = ticket} -> {:ok, ticket}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      :error -> {:error, :not_found}
     end
   end
 
@@ -464,7 +530,8 @@ defmodule Zeny.Tickets do
   The raw token is returned only once — it is stored hashed.
   """
   @spec create_scanner_token(struct(), binary(), map()) ::
-          {:ok, ScannerToken.t(), String.t()} | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
+          {:ok, ScannerToken.t(), String.t()}
+          | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
   def create_scanner_token(user, event_id, attrs) do
     with {:ok, event} <- fetch_event(event_id),
          :ok <- authorize_manager(user, event.company_id) do
@@ -473,11 +540,13 @@ defmodule Zeny.Tickets do
 
       result =
         %ScannerToken{}
-        |> ScannerToken.creation_changeset(Map.merge(attrs, %{
-          event_id: event_id,
-          token_hash: token_hash,
-          created_by_id: user.id
-        }))
+        |> ScannerToken.creation_changeset(
+          Map.merge(attrs, %{
+            event_id: event_id,
+            token_hash: token_hash,
+            created_by_id: user.id
+          })
+        )
         |> Repo.insert()
 
       case result do
@@ -515,7 +584,7 @@ defmodule Zeny.Tickets do
   Returns the scanner token record if valid, or an error.
   """
   @spec activate_scanner(String.t()) ::
-          {:ok, ScannerToken.t()} | {:error, :invalid | :expired | :revoked}
+          {:ok, ScannerToken.t()} | {:error, :invalid | :expired | :not_yet_valid | :revoked}
   def activate_scanner(raw_token) do
     token_hash = hash_scanner_token(raw_token)
     now = DateTime.utc_now()
@@ -527,11 +596,16 @@ defmodule Zeny.Tickets do
       %{revoked_at: revoked_at} when not is_nil(revoked_at) ->
         {:error, :revoked}
 
-      %{valid_until: valid_until} = token ->
-        if DateTime.compare(now, valid_until) == :gt do
-          {:error, :expired}
-        else
-          {:ok, Repo.preload(token, :event)}
+      %{valid_from: valid_from, valid_until: valid_until} = token ->
+        cond do
+          DateTime.compare(now, valid_from) == :lt ->
+            {:error, :not_yet_valid}
+
+          DateTime.compare(now, valid_until) == :gt ->
+            {:error, :expired}
+
+          true ->
+            {:ok, Repo.preload(token, :event)}
         end
     end
   end
@@ -651,7 +725,8 @@ defmodule Zeny.Tickets do
       |> Map.put(:pepper, pepper)
       |> Jason.encode!()
 
-    key = Zeny.Tickets.CacheCrypto.derive_cache_key(raw_token, Zeny.Tickets.CacheCrypto.master_key())
+    key =
+      Zeny.Tickets.CacheCrypto.derive_cache_key(raw_token, Zeny.Tickets.CacheCrypto.master_key())
 
     Zeny.Tickets.CacheCrypto.encrypt(plaintext_payload, key)
   end
@@ -668,27 +743,44 @@ defmodule Zeny.Tickets do
   """
   @spec verify_scan(map(), ScannerToken.t()) ::
           {:ok, :valid, Ticket.t()} | {:ok, :already_used} | {:ok, :invalid}
-  def verify_scan(%{"ticketId" => ticket_id, "eventId" => event_id} = _payload, scanner_token) do
-    case get_ticket(ticket_id) do
-      nil ->
-        log_scan(nil, event_id, scanner_token, "invalid")
-        {:ok, :invalid}
+  def verify_scan(%{"ticketId" => ticket_id, "eventId" => event_id} = payload, scanner_token) do
+    with :ok <- validate_scan_uuid(ticket_id),
+         :ok <- validate_scan_uuid(event_id) do
+      case get_ticket(ticket_id) do
+        nil ->
+          log_scan(nil, event_id, scanner_token, "invalid")
+          {:ok, :invalid}
 
-      ticket ->
-        do_verify_ticket(ticket, event_id, scanner_token)
+        ticket ->
+          do_verify_ticket(ticket, event_id, payload, scanner_token)
+      end
+    else
+      {:error, :invalid_uuid} ->
+        log_invalid_scan_payload(event_id, scanner_token)
+        {:ok, :invalid}
     end
   end
 
   def verify_scan(_payload, _scanner_token), do: {:ok, :invalid}
 
-  defp do_verify_ticket(ticket, event_id, scanner_token) do
+  defp do_verify_ticket(ticket, event_id, payload, scanner_token) do
     ticket = Repo.preload(ticket, :ticket_type)
 
-    if ticket.ticket_type.event_id != event_id do
-      log_scan(ticket.id, event_id, scanner_token, "invalid")
-      {:ok, :invalid}
-    else
-      verify_ticket_status(ticket, event_id, scanner_token)
+    cond do
+      scanner_token.event_id != event_id ->
+        log_scan(ticket.id, event_id, scanner_token, "invalid")
+        {:ok, :invalid}
+
+      ticket.ticket_type.event_id != event_id ->
+        log_scan(ticket.id, event_id, scanner_token, "invalid")
+        {:ok, :invalid}
+
+      not valid_ticket_totp?(ticket, Map.get(payload, "totp")) ->
+        log_scan(ticket.id, event_id, scanner_token, "invalid")
+        {:ok, :invalid}
+
+      true ->
+        verify_ticket_status(ticket, event_id, scanner_token)
     end
   end
 
@@ -698,6 +790,10 @@ defmodule Zeny.Tickets do
         log_scan(ticket.id, event_id, scanner_token, "valid")
         increment_scanner_count(scanner_token)
         {:ok, :valid, updated_ticket}
+
+      {:error, :already_used} ->
+        log_scan(ticket.id, event_id, scanner_token, "already_used")
+        {:ok, :already_used}
 
       {:error, _} ->
         log_scan(ticket.id, event_id, scanner_token, "invalid")
@@ -760,7 +856,8 @@ defmodule Zeny.Tickets do
                                                      {:ok, total, _currency, attrs} ->
       case process_purchase_item(ticket_type_id, quantity, event_id) do
         {:ok, ticket_type, new_attrs} ->
-          {:cont, {:ok, total + ticket_type.price * quantity, ticket_type.currency, attrs ++ new_attrs}}
+          {:cont,
+           {:ok, total + ticket_type.price * quantity, ticket_type.currency, attrs ++ new_attrs}}
 
         {:error, _reason} = error ->
           {:halt, error}
@@ -824,6 +921,36 @@ defmodule Zeny.Tickets do
     :crypto.strong_rand_bytes(20) |> Base.encode32(padding: false)
   end
 
+  defp valid_ticket_totp?(%{totp_secret_encrypted: encoded_secret}, totp)
+       when is_binary(encoded_secret) and is_binary(totp) do
+    with {:ok, secret} <- Base.decode32(encoded_secret, padding: false) do
+      now = System.os_time(:second)
+      code = String.trim(totp)
+
+      Enum.any?(@totp_drift_steps, fn drift_step ->
+        NimbleTOTP.valid?(
+          secret,
+          code,
+          time: now + drift_step * @totp_period_seconds,
+          period: @totp_period_seconds
+        )
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  defp valid_ticket_totp?(_ticket, _totp), do: false
+
+  defp validate_scan_uuid(value) when is_binary(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, _uuid} -> :ok
+      :error -> {:error, :invalid_uuid}
+    end
+  end
+
+  defp validate_scan_uuid(_value), do: {:error, :invalid_uuid}
+
   defp generate_scanner_token_value do
     # Generate a short, human-readable token (6-8 chars, alphanumeric uppercase)
     :crypto.strong_rand_bytes(4)
@@ -844,7 +971,8 @@ defmodule Zeny.Tickets do
     :crypto.hash(:sha256, "#{ticket_id}#{event_id}#{pepper}") |> Base.encode16(case: :lower)
   end
 
-  defp truncate_name(%{username: username}) when is_binary(username) and byte_size(username) > 0 do
+  defp truncate_name(%{username: username})
+       when is_binary(username) and byte_size(username) > 0 do
     first = String.first(username) |> String.upcase()
     "#{first}. #{String.slice(username, 1, 5)}"
   end
@@ -861,6 +989,16 @@ defmodule Zeny.Tickets do
       method: "qr",
       scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
     })
+  end
+
+  defp log_invalid_scan_payload(event_id, scanner_token) do
+    log_event_id =
+      case Ecto.UUID.cast(event_id) do
+        {:ok, _uuid} -> event_id
+        :error -> scanner_token.event_id
+      end
+
+    log_scan(nil, log_event_id, scanner_token, "invalid")
   end
 
   defp increment_scanner_count(scanner_token) do
@@ -905,7 +1043,10 @@ defmodule Zeny.Tickets do
   end
 
   defp determine_offline_scan_result(nil, _device_id), do: "not_in_cache"
-  defp determine_offline_scan_result(%{status: "used", validated_by: vb}, device_id) when vb == device_id, do: "valid"
+
+  defp determine_offline_scan_result(%{status: "used", validated_by: vb}, device_id)
+       when vb == device_id, do: "valid"
+
   defp determine_offline_scan_result(%{status: "used"}, _device_id), do: "conflict"
 
   defp determine_offline_scan_result(%{status: "active"} = ticket, device_id) do

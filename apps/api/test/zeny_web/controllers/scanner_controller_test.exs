@@ -34,7 +34,11 @@ defmodule ZenyWeb.ScannerControllerTest do
   end
 
   describe "POST /api/scanner/activate" do
-    test "returns encrypted cache for a valid token", %{conn: conn, raw_token: raw_token, event: event} do
+    test "returns encrypted cache for a valid token", %{
+      conn: conn,
+      raw_token: raw_token,
+      event: event
+    } do
       conn = post(conn, ~p"/api/scanner/activate", %{token: raw_token, deviceId: "device-1"})
 
       assert %{
@@ -65,6 +69,23 @@ defmodule ZenyWeb.ScannerControllerTest do
       assert %{"error" => _} = json_response(conn, 401)
     end
 
+    test "rejects token before valid_from", %{conn: conn, user: user, event: event} do
+      future_from =
+        DateTime.utc_now() |> DateTime.add(3600, :second) |> DateTime.truncate(:second)
+
+      future_until =
+        DateTime.utc_now() |> DateTime.add(7200, :second) |> DateTime.truncate(:second)
+
+      {_token, raw_token} =
+        create_scanner_token(user, event.id, %{
+          valid_from: future_from,
+          valid_until: future_until
+        })
+
+      conn = post(conn, ~p"/api/scanner/activate", %{token: raw_token, deviceId: "d"})
+      assert %{"error" => "This token is not active yet"} = json_response(conn, 401)
+    end
+
     test "rejects requests missing required fields", %{conn: conn} do
       conn = post(conn, ~p"/api/scanner/activate", %{})
       assert json_response(conn, 400)
@@ -72,8 +93,13 @@ defmodule ZenyWeb.ScannerControllerTest do
   end
 
   describe "POST /api/scanner/verify" do
-    test "validates an active ticket", %{conn: conn, raw_token: raw_token, ticket: ticket, event: event} do
-      payload = Jason.encode!(%{ticketId: ticket.id, eventId: event.id, totp: "x"})
+    test "validates an active ticket", %{
+      conn: conn,
+      raw_token: raw_token,
+      ticket: ticket,
+      event: event
+    } do
+      payload = qr_payload(ticket, event)
 
       conn =
         conn
@@ -84,8 +110,13 @@ defmodule ZenyWeb.ScannerControllerTest do
       assert id == ticket.id
     end
 
-    test "second scan returns already_used", %{conn: conn, raw_token: raw_token, ticket: ticket, event: event} do
-      payload = Jason.encode!(%{ticketId: ticket.id, eventId: event.id, totp: "x"})
+    test "second scan returns already_used", %{
+      conn: conn,
+      raw_token: raw_token,
+      ticket: ticket,
+      event: event
+    } do
+      payload = qr_payload(ticket, event)
 
       _ =
         conn
@@ -100,8 +131,59 @@ defmodule ZenyWeb.ScannerControllerTest do
       assert %{"result" => "already_used"} = json_response(conn2, 200)
     end
 
+    test "wrong TOTP is rejected without consuming the ticket", %{
+      conn: conn,
+      raw_token: raw_token,
+      ticket: ticket,
+      event: event
+    } do
+      payload = Jason.encode!(%{ticketId: ticket.id, eventId: event.id, totp: "000000"})
+
+      conn =
+        conn
+        |> put_req_header("x-scanner-token", raw_token)
+        |> post(~p"/api/scanner/verify", %{qrPayload: payload})
+
+      assert %{"result" => "invalid"} = json_response(conn, 200)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
+    test "stale TOTP is rejected without consuming the ticket", %{
+      conn: conn,
+      raw_token: raw_token,
+      ticket: ticket,
+      event: event
+    } do
+      payload = qr_payload(ticket, event, time_offset_seconds: -90)
+
+      conn =
+        conn
+        |> put_req_header("x-scanner-token", raw_token)
+        |> post(~p"/api/scanner/verify", %{qrPayload: payload})
+
+      assert %{"result" => "invalid"} = json_response(conn, 200)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
+    test "missing TOTP is rejected without consuming the ticket", %{
+      conn: conn,
+      raw_token: raw_token,
+      ticket: ticket,
+      event: event
+    } do
+      payload = Jason.encode!(%{ticketId: ticket.id, eventId: event.id})
+
+      conn =
+        conn
+        |> put_req_header("x-scanner-token", raw_token)
+        |> post(~p"/api/scanner/verify", %{qrPayload: payload})
+
+      assert %{"result" => "invalid"} = json_response(conn, 200)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
     test "missing X-Scanner-Token header returns 401", %{conn: conn, ticket: ticket, event: event} do
-      payload = Jason.encode!(%{ticketId: ticket.id, eventId: event.id, totp: "x"})
+      payload = qr_payload(ticket, event)
       conn = post(conn, ~p"/api/scanner/verify", %{qrPayload: payload})
       assert json_response(conn, 401)
     end
@@ -113,6 +195,21 @@ defmodule ZenyWeb.ScannerControllerTest do
         |> post(~p"/api/scanner/verify", %{qrPayload: "not-json"})
 
       assert json_response(conn, 400)
+    end
+
+    test "malformed UUID payload returns 400 instead of crashing", %{
+      conn: conn,
+      raw_token: raw_token,
+      event: event
+    } do
+      payload = Jason.encode!(%{ticketId: "not-a-uuid", eventId: event.id, totp: "000000"})
+
+      conn =
+        conn
+        |> put_req_header("x-scanner-token", raw_token)
+        |> post(~p"/api/scanner/verify", %{qrPayload: payload})
+
+      assert %{"error" => "Invalid QR payload"} = json_response(conn, 400)
     end
   end
 
@@ -162,5 +259,13 @@ defmodule ZenyWeb.ScannerControllerTest do
       conn = get(conn, ~p"/api/scanner/cache/refresh")
       assert json_response(conn, 401)
     end
+  end
+
+  defp qr_payload(ticket, event, opts \\ []) do
+    time = System.os_time(:second) + Keyword.get(opts, :time_offset_seconds, 0)
+    secret = Base.decode32!(ticket.totp_secret_encrypted, padding: false)
+    totp = NimbleTOTP.verification_code(secret, time: time)
+
+    Jason.encode!(%{ticketId: ticket.id, eventId: event.id, totp: totp})
   end
 end

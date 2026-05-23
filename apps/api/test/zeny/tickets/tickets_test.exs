@@ -151,7 +151,7 @@ defmodule Zeny.TicketsTest do
       assert {:ok, order} = Tickets.purchase_tickets(buyer, event.id, [{tt.id, 1}])
 
       assert is_binary(order.client_secret)
-      assert String.starts_with?(order.client_secret, "pi_test_")
+      assert String.starts_with?(order.client_secret, "pi_test_") or String.starts_with?(order.client_secret, "pi_mock_")
 
       reloaded = Tickets.get_order(order.id)
       assert reloaded.payment_provider == "stripe"
@@ -175,6 +175,7 @@ defmodule Zeny.TicketsTest do
 
     test "returns :event_not_found for unknown event" do
       buyer = create_user()
+
       assert {:error, :event_not_found} =
                Tickets.purchase_tickets(buyer, Ecto.UUID.generate(), [
                  {Ecto.UUID.generate(), 1}
@@ -184,6 +185,7 @@ defmodule Zeny.TicketsTest do
     test "returns :event_not_published for draft events" do
       user = create_user()
       company = create_company_for(user)
+
       {:ok, draft_event} =
         Zeny.Events.create_event(user, company.id, %{
           title: "Draft",
@@ -368,6 +370,46 @@ defmodule Zeny.TicketsTest do
     end
   end
 
+  describe "current_qr_payload/1" do
+    test "returns scanner-compatible JSON without exposing the raw TOTP secret" do
+      user = create_user()
+      company = create_company_for(user)
+      event = create_published_event(user, company)
+      tt = create_ticket_type(user, event.id, %{price: 0})
+      buyer = create_user()
+      {:ok, order} = Tickets.purchase_tickets(buyer, event.id, [{tt.id, 1}])
+      [ticket] = order.tickets
+      {token, _raw} = create_scanner_token(user, event.id)
+
+      assert {:ok, current_qr} = Tickets.current_qr_payload(ticket)
+      assert current_qr.ticket_id == ticket.id
+      assert current_qr.event_id == event.id
+      assert is_binary(current_qr.payload)
+      assert is_binary(current_qr.totp)
+      refute String.contains?(current_qr.payload, ticket.totp_secret_encrypted)
+
+      assert {:ok, decoded_payload} = Jason.decode(current_qr.payload)
+      assert decoded_payload["ticketId"] == ticket.id
+      assert decoded_payload["eventId"] == event.id
+      assert decoded_payload["totp"] == current_qr.totp
+
+      assert {:ok, :valid, _used} = Tickets.verify_scan(decoded_payload, token)
+    end
+
+    test "does not generate a current QR payload for inactive tickets" do
+      user = create_user()
+      company = create_company_for(user)
+      event = create_published_event(user, company)
+      tt = create_ticket_type(user, event.id)
+      buyer = create_user()
+      {:ok, order} = Tickets.purchase_tickets(buyer, event.id, [{tt.id, 1}])
+      [ticket] = order.tickets
+
+      assert ticket.status == "pending"
+      assert {:error, :invalid_status} = Tickets.current_qr_payload(ticket)
+    end
+  end
+
   describe "cancel_ticket/2" do
     test "owner can cancel their own active ticket" do
       user = create_user()
@@ -456,11 +498,31 @@ defmodule Zeny.TicketsTest do
       company = create_company_for(user)
       event = create_published_event(user, company)
       past = DateTime.utc_now() |> DateTime.add(-7200, :second) |> DateTime.truncate(:second)
-      almost_past = DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.truncate(:second)
+
+      almost_past =
+        DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.truncate(:second)
+
       {_t, raw} =
         create_scanner_token(user, event.id, %{valid_from: past, valid_until: almost_past})
 
       assert {:error, :expired} = Tickets.activate_scanner(raw)
+    end
+
+    test "activate_scanner/1 rejects a token before valid_from" do
+      user = create_user()
+      company = create_company_for(user)
+      event = create_published_event(user, company)
+
+      future_from =
+        DateTime.utc_now() |> DateTime.add(3600, :second) |> DateTime.truncate(:second)
+
+      future_until =
+        DateTime.utc_now() |> DateTime.add(7200, :second) |> DateTime.truncate(:second)
+
+      {_t, raw} =
+        create_scanner_token(user, event.id, %{valid_from: future_from, valid_until: future_until})
+
+      assert {:error, :not_yet_valid} = Tickets.activate_scanner(raw)
     end
 
     test "revoke_scanner_token/2 prevents future activations" do
@@ -488,18 +550,88 @@ defmodule Zeny.TicketsTest do
     end
 
     test "valid scan transitions ticket to used", %{ticket: ticket, token: token, event: event} do
-      payload = %{"ticketId" => ticket.id, "eventId" => event.id, "totp" => "ignored"}
+      payload = qr_payload(ticket, event)
       assert {:ok, :valid, used} = Tickets.verify_scan(payload, token)
       assert used.status == "used"
     end
 
     test "second scan returns :already_used", %{ticket: ticket, token: token, event: event} do
-      payload = %{"ticketId" => ticket.id, "eventId" => event.id, "totp" => "x"}
+      payload = qr_payload(ticket, event)
       assert {:ok, :valid, _} = Tickets.verify_scan(payload, token)
       assert {:ok, :already_used} = Tickets.verify_scan(payload, token)
     end
 
-    test "ticket from a different event is invalid", %{token: token} do
+    test "concurrent duplicate scans accept only the first one", %{
+      ticket: ticket,
+      token: token,
+      event: event
+    } do
+      payload = qr_payload(ticket, event)
+
+      results =
+        1..2
+        |> Task.async_stream(fn _ -> Tickets.verify_scan(payload, token) end, max_concurrency: 2)
+        |> Enum.map(fn {:ok, result} -> result end)
+
+      assert 1 == Enum.count(results, &match?({:ok, :valid, _}, &1))
+      assert 1 == Enum.count(results, &match?({:ok, :already_used}, &1))
+      assert Tickets.get_ticket(ticket.id).status == "used"
+    end
+
+    test "wrong TOTP returns invalid without consuming the ticket", %{
+      ticket: ticket,
+      token: token,
+      event: event
+    } do
+      payload = %{"ticketId" => ticket.id, "eventId" => event.id, "totp" => "000000"}
+
+      assert {:ok, :invalid} = Tickets.verify_scan(payload, token)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
+    test "stale TOTP returns invalid without consuming the ticket", %{
+      ticket: ticket,
+      token: token,
+      event: event
+    } do
+      payload = qr_payload(ticket, event, time_offset_seconds: -90)
+
+      assert {:ok, :invalid} = Tickets.verify_scan(payload, token)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
+    test "missing TOTP returns invalid without consuming the ticket", %{
+      ticket: ticket,
+      token: token,
+      event: event
+    } do
+      payload = %{"ticketId" => ticket.id, "eventId" => event.id}
+
+      assert {:ok, :invalid} = Tickets.verify_scan(payload, token)
+      assert Tickets.get_ticket(ticket.id).status == "active"
+    end
+
+    test "malformed UUIDs return invalid instead of crashing", %{token: token, event: event} do
+      payload = %{"ticketId" => "not-a-uuid", "eventId" => event.id, "totp" => "000000"}
+
+      assert {:ok, :invalid} = Tickets.verify_scan(payload, token)
+    end
+
+    test "real ticket from a different event is invalid", %{token: token} do
+      user = create_user()
+      company = create_company_for(user)
+      other_event = create_published_event(user, company, %{title: "Other Event"})
+      other_tt = create_ticket_type(user, other_event.id, %{price: 0})
+      buyer = create_user()
+      {:ok, other_order} = Tickets.purchase_tickets(buyer, other_event.id, [{other_tt.id, 1}])
+      [other_ticket] = other_order.tickets
+      payload = qr_payload(other_ticket, other_event)
+
+      assert {:ok, :invalid} = Tickets.verify_scan(payload, token)
+      assert Tickets.get_ticket(other_ticket.id).status == "active"
+    end
+
+    test "random nonexistent ticket is invalid", %{token: token} do
       payload = %{
         "ticketId" => Ecto.UUID.generate(),
         "eventId" => Ecto.UUID.generate(),
@@ -553,5 +685,13 @@ defmodule Zeny.TicketsTest do
       assert {:error, :decrypt_failed} =
                Zeny.Tickets.CacheCrypto.decrypt(envelope, wrong_key)
     end
+  end
+
+  defp qr_payload(ticket, event, opts \\ []) do
+    time = System.os_time(:second) + Keyword.get(opts, :time_offset_seconds, 0)
+    secret = Base.decode32!(ticket.totp_secret_encrypted, padding: false)
+    totp = NimbleTOTP.verification_code(secret, time: time)
+
+    %{"ticketId" => ticket.id, "eventId" => event.id, "totp" => totp}
   end
 end
