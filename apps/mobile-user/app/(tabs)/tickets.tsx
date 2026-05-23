@@ -14,7 +14,8 @@ interface Ticket {
 function useStatusLabel(status: string): { text: string; color: string } {
   const { t } = useTranslation();
   switch (status) {
-    case 'VALID': return { text: t('tickets.statusValid'), color: '#10b981' };
+    case 'VALID':
+    case 'ACTIVE': return { text: t('tickets.statusValid'), color: '#10b981' };
     case 'USED': return { text: t('tickets.statusUsed'), color: '#9ca3af' };
     case 'CANCELLED': return { text: t('tickets.statusCancelled'), color: '#ef4444' };
     default: return { text: status, color: '#6b7280' };
@@ -49,7 +50,7 @@ interface MyTicketsData {
 export default function TicketsScreen() {
   const { t } = useTranslation();
   const { data, loading } = useQuery<MyTicketsData>(MY_TICKETS_QUERY, {
-    variables: { first: 50 },
+    variables: { limit: 50 },
   });
 
   const tickets: Ticket[] = data?.myTickets ?? [];
