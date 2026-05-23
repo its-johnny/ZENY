@@ -76,8 +76,18 @@ All 11 phases complete. The Elixir/Phoenix API has:
   - Pages: Dashboard, Users (cursor pagination with search + role filter), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), Events management smoke page, System Health (auto-refresh 30s)
   - Apollo client points to `http://localhost:4000/graphql` with Bearer token auth
   - Refresh token stored in httpOnly cookie (`zeny_backoffice_refresh_token`)
-  - `refresh_token_payload` now includes `user` field for silent refresh role check
-  - Accessibility: WCAG AA compliant (task 43 ✅)
+### Backoffice & Web Critical Bug Fixes (May 2026)
+
+We successfully diagnosed and resolved a suite of critical integration, authentication, and pagination issues:
+
+1. **Dashboard Authentication Guard**: Updated `apps/backoffice/lib/auth/auth-provider.tsx` to handle authentication securely and block unauthorized navigation via a clean initialization loader that redirects to `/login`.
+2. **CORS / Health Check Abort**:
+   - **API**: Updated `apps/api/lib/zeny_web/controllers/health_controller.ex` to explicitly output standard CORS response headers (Origin, Methods, Headers) to bypass cross-domain browser blocks.
+   - **Frontend**: Increased the request timeout in `dashboard/page.tsx` and `health-dashboard.tsx` from 5000ms to 15000ms to allow WSL2 networks to respond safely without timeouts.
+3. **GraphQL Recent Activity (Order.user)**: Added the `user` field to the GraphQL `:order` object schema in `apps/api/lib/zeny_web/schema/types/ticket_types.ex` and resolved it using Ecto preloading, solving the crash in the Recent Activity table.
+4. **Users / Companies "Cargar más" Cursor Pagination & Key Duplication**: Updated Ecto query sorting in `apps/api/lib/zeny/accounts.ex`, `apps/api/lib/zeny/companies.ex`, and `apps/api/lib/zeny/tickets.ex` to sort strictly by primary key `id` (ascending or descending). This guarantees perfect determinism for opaque cursor pagination filters and completely eliminates duplicate key React errors or skipped items.
+5. **Backoffice Company & User Creation**: Created stunning, premium glassmorphic slide-over modal dialogs with inline validation in `apps/backoffice/app/(admin)/companies/page.tsx` and `apps/backoffice/app/(admin)/users/page.tsx`. Superadmins can now seamlessly create companies (wired to `CREATE_COMPANY_MUTATION`) and users (wired to `REGISTER_MUTATION`) directly from the tables.
+6. **Next.js Web Navbar Session Reactivity**: Updated `apps/web/app/(public)/header.tsx` to read user states dynamically from the Zustand `useAuthStore` store. When logged in, the navbar now seamlessly replaces the static "Iniciar sesión" button with the user's username and a link to their custom ticket `/dashboard`.
 
 ### Infrastructure (`infrastructure/`)
 

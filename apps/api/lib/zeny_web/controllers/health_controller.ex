@@ -17,6 +17,20 @@ defmodule ZenyWeb.HealthController do
 
     status_code = if all_services_healthy?(health_status.services), do: 200, else: 503
 
+    origin = conn |> get_req_header("origin") |> List.first()
+    allowed_origins = ZenyWeb.Plugs.CORS.allowed_origins()
+
+    conn =
+      if origin in allowed_origins do
+        conn
+        |> put_resp_header("access-control-allow-origin", origin)
+        |> put_resp_header("access-control-allow-methods", "GET, OPTIONS")
+        |> put_resp_header("access-control-allow-headers", "Content-Type, Authorization, Accept")
+        |> put_resp_header("access-control-allow-credentials", "true")
+      else
+        conn
+      end
+
     conn
     |> put_status(status_code)
     |> json(health_status)

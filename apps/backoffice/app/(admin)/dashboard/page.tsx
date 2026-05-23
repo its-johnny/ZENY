@@ -126,7 +126,7 @@ function useHealthCheck() {
   const fetchHealth = useCallback(async () => {
     setLoading(true);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
       let apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';

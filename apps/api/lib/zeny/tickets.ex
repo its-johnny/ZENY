@@ -122,7 +122,7 @@ defmodule Zeny.Tickets do
 
     query =
       from o in Order,
-        order_by: [desc: o.inserted_at, desc: o.id]
+        order_by: [desc: o.id]
 
     query =
       if after_id do
