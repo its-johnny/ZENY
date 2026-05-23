@@ -28,6 +28,17 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
 
   def get_ticket(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
+  def current_qr_payload(%{user_id: user_id} = ticket, _args, %{
+        context: %{current_user: %{id: user_id}}
+      }) do
+    case Tickets.current_qr_payload(ticket) do
+      {:ok, payload} -> {:ok, payload}
+      {:error, _reason} -> {:ok, nil}
+    end
+  end
+
+  def current_qr_payload(_ticket, _args, _resolution), do: {:error, :unauthorized}
+
   def my_tickets(_parent, args, %{context: %{current_user: user}}) do
     opts = [
       limit: Map.get(args, :limit, 50),
@@ -92,7 +103,9 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
   # Mutations
   # ===========================================================================
 
-  def create_ticket_type(_parent, %{event_id: event_id, input: input}, %{context: %{current_user: user}}) do
+  def create_ticket_type(_parent, %{event_id: event_id, input: input}, %{
+        context: %{current_user: user}
+      }) do
     case Tickets.create_ticket_type(user, event_id, input) do
       {:ok, ticket_type} -> {:ok, ticket_type}
       {:error, :not_found} -> {:error, "Event not found"}
@@ -169,7 +182,9 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
 
   def cancel_ticket(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
-  def create_scanner_token(_parent, %{event_id: event_id, input: input}, %{context: %{current_user: user}}) do
+  def create_scanner_token(_parent, %{event_id: event_id, input: input}, %{
+        context: %{current_user: user}
+      }) do
     case Tickets.create_scanner_token(user, event_id, input) do
       {:ok, scanner_token, raw_token} ->
         {:ok, %{scanner_token: scanner_token, raw_token: raw_token}}

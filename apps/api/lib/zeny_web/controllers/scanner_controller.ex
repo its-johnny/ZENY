@@ -48,6 +48,9 @@ defmodule ZenyWeb.ScannerController do
       {:error, :expired} ->
         conn |> put_status(401) |> json(%{error: "This token has expired"})
 
+      {:error, :not_yet_valid} ->
+        conn |> put_status(401) |> json(%{error: "This token is not active yet"})
+
       {:error, :revoked} ->
         conn |> put_status(401) |> json(%{error: "This token has been revoked"})
     end
@@ -94,6 +97,9 @@ defmodule ZenyWeb.ScannerController do
 
       {:error, :expired} ->
         conn |> put_status(401) |> json(%{error: "Scanner token expired"})
+
+      {:error, :not_yet_valid} ->
+        conn |> put_status(401) |> json(%{error: "Scanner token not active yet"})
 
       {:error, :revoked} ->
         conn |> put_status(401) |> json(%{error: "Scanner token revoked"})
@@ -163,6 +169,9 @@ defmodule ZenyWeb.ScannerController do
       {:error, :expired} ->
         conn |> put_status(401) |> json(%{error: "Scanner token expired"})
 
+      {:error, :not_yet_valid} ->
+        conn |> put_status(401) |> json(%{error: "Scanner token not active yet"})
+
       {:error, :revoked} ->
         conn |> put_status(401) |> json(%{error: "Scanner token revoked"})
 
@@ -184,14 +193,34 @@ defmodule ZenyWeb.ScannerController do
 
   defp decode_qr_payload(raw) when is_binary(raw) do
     case Jason.decode(raw) do
-      {:ok, %{"ticketId" => _, "eventId" => _} = payload} -> {:ok, payload}
-      {:ok, _} -> {:error, :invalid_payload}
-      {:error, _} -> {:error, :invalid_payload}
+      {:ok, %{"ticketId" => ticket_id, "eventId" => event_id} = payload} ->
+        validate_qr_payload_ids(payload, ticket_id, event_id)
+
+      {:ok, _} ->
+        {:error, :invalid_payload}
+
+      {:error, _} ->
+        {:error, :invalid_payload}
     end
   end
 
-  defp decode_qr_payload(%{"ticketId" => _, "eventId" => _} = payload), do: {:ok, payload}
+  defp decode_qr_payload(%{"ticketId" => ticket_id, "eventId" => event_id} = payload) do
+    validate_qr_payload_ids(payload, ticket_id, event_id)
+  end
+
   defp decode_qr_payload(_), do: {:error, :invalid_payload}
+
+  defp validate_qr_payload_ids(payload, ticket_id, event_id)
+       when is_binary(ticket_id) and is_binary(event_id) do
+    with {:ok, _ticket_uuid} <- Ecto.UUID.cast(ticket_id),
+         {:ok, _event_uuid} <- Ecto.UUID.cast(event_id) do
+      {:ok, payload}
+    else
+      :error -> {:error, :invalid_payload}
+    end
+  end
+
+  defp validate_qr_payload_ids(_payload, _ticket_id, _event_id), do: {:error, :invalid_payload}
 
   defp generate_channel_token(scanner_token) do
     # Generate a Phoenix.Token for channel authentication
