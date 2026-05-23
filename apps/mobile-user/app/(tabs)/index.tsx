@@ -80,7 +80,7 @@ function LoadingSkeletons() {
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { data, loading, refetch, networkStatus, fetchMore } = useQuery<EventsData>(EVENTS_QUERY, {
-    variables: { first: 20 },
+    variables: { first: 20, filter: { visibility: 'PUBLISHED' } },
     notifyOnNetworkStatusChange: true,
   });
 
