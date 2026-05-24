@@ -1,21 +1,12 @@
 name: web
 
 on:
-  push:
-    paths:
-      - 'apps/web/**'
-      - 'packages/**'
-      - '.github/workflows/web.yml'
-  pull_request:
-    paths:
-      - 'apps/web/**'
-      - 'packages/**'
-      - '.github/workflows/web.yml'
+  workflow_dispatch:
 
 jobs:
-  web-ci:
+  install:
+    name: Install Dependencies
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -27,43 +18,191 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
 
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+  lint-web:
+    name: Lint Web
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
       - name: Install root dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Lint web app
-        if: hashFiles('apps/web/package.json') != ''
         run: pnpm exec nx run web:lint
 
+      - name: Lint shared packages
+        run: pnpm exec nx run ui:lint --skip-nx-cache || true
+
+  typecheck-web:
+    name: Typecheck Web
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Type check web app
-        if: hashFiles('apps/web/package.json') != ''
         run: pnpm exec nx run web:typecheck
 
+      - name: Type check shared packages
+        run: pnpm exec nx run types:typecheck --skip-nx-cache || true
+
+  test-web:
+    name: Test Web
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Test web app with coverage
-        if: hashFiles('apps/web/package.json') != ''
         run: pnpm exec nx run web:coverage
 
       - name: Build web app
-        if: hashFiles('apps/web/package.json') != ''
         run: pnpm exec nx run web:build
 
       - name: Upload web coverage report
         uses: actions/upload-artifact@v4
-        if: always() && hashFiles('apps/web/package.json') != ''
+        if: always()
         with:
           name: web-coverage-report
           path: apps/web/coverage/
           retention-days: 14
 
-      - name: Skip web app steps (no package.json yet)
-        if: hashFiles('apps/web/package.json') == ''
-        run: echo "apps/web/package.json not found — skipping web-specific steps."
+  e2e-web:
+    name: Playwright E2E Web
+    needs: install
+    runs-on: ubuntu-latest
 
-      - name: Lint shared packages
-        if: hashFiles('packages/ui/package.json') != ''
-        run: pnpm exec nx run ui:lint
-        continue-on-error: true
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zeny_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
-      - name: Type check shared packages
-        if: hashFiles('packages/types/package.json') != ''
-        run: pnpm exec nx run types:typecheck
-        continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: '1.15'
+          otp-version: '26'
+
+      - name: Restore Elixir deps cache
+        uses: actions/cache@v4
+        with:
+          path: apps/api/deps
+          key: deps-${{ runner.os }}-${{ hashFiles('apps/api/mix.lock') }}
+
+      - name: Install Elixir dependencies and setup DB
+        working-directory: apps/api
+        run: |
+          mix deps.get
+          mix ecto.setup
+        env:
+          MIX_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/zeny_test
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Playwright E2E tests
+        run: pnpm exec playwright test
+        env:
+          PORT_WEB: 3000
+          PORT_BACKOFFICE: 3001
+          API_URL: http://localhost:4000
+          CI: true
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

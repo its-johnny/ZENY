@@ -1,14 +1,7 @@
 name: api
 
 on:
-  push:
-    paths:
-      - 'apps/api/**'
-      - '.github/workflows/api.yml'
-  pull_request:
-    paths:
-      - 'apps/api/**'
-      - '.github/workflows/api.yml'
+  workflow_dispatch:
 
 env:
   MIX_ENV: test

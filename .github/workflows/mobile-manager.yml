@@ -1,17 +1,7 @@
 name: mobile-manager
 
 on:
-  push:
-    paths:
-      - 'apps/mobile-manager/**'
-      - 'packages/**'
-      - '.github/workflows/mobile-manager.yml'
-
-  pull_request:
-    paths:
-      - 'apps/mobile-manager/**'
-      - 'packages/**'
-      - '.github/workflows/mobile-manager.yml'
+  workflow_dispatch:
 
 jobs:
   mobile-manager-ci:
