@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { REGISTER_MUTATION, setAuthToken } from '@zeny/api-client';
+import { Role } from '@zeny/types';
 import {
   Button,
   Card,
@@ -52,7 +53,7 @@ export default function RegisterPage() {
   });
 
   const [register, { loading }] = useMutation(REGISTER_MUTATION, {
-    onCompleted: async (data: { register: { accessToken: string; refreshToken: string; user: { id: string; email: string; username: string; globalRole: string } } }) => {
+    onCompleted: async (data: any) => {
       try {
         const { accessToken, refreshToken, user } = data.register;
         // Use an absolute URL so the fetch resolves correctly regardless of
@@ -61,10 +62,16 @@ export default function RegisterPage() {
         const res = await fetch(`${origin}/api/auth/set-refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
+          body: JSON.stringify({ refreshToken, user }),
         });
         if (!res.ok) throw new Error('Failed to persist session');
-        setAuth(accessToken, user);
+
+        const mappedUser = {
+          ...user,
+          role: user.globalRole as Role,
+        };
+
+        setAuth(accessToken, mappedUser);
         setAuthToken(accessToken);
         router.push('/dashboard');
       } catch {

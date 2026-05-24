@@ -193,7 +193,7 @@ function RelatedEvents({
 }) {
   const t = useTranslations('events');
 
-  const { data } = useQuery(EVENTS_QUERY, {
+  const { data } = useQuery<any>(EVENTS_QUERY, {
     variables: {
       filter: { category, visibility: 'PUBLISHED' },
       first: 4,
@@ -261,7 +261,7 @@ function RelatedEvents({
 export function EventDetail({ id }: EventDetailProps) {
   const t = useTranslations('events');
 
-  const { data, loading, error } = useQuery(EVENT_QUERY, {
+  const { data, loading, error } = useQuery<any>(EVENT_QUERY, {
     variables: { id },
   });
 

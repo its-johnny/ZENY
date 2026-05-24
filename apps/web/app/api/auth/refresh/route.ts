@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apolloClient, REFRESH_TOKEN_MUTATION } from '@zeny/api-client';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/auth/cookies';
+import { REFRESH_TOKEN_COOKIE_OPTIONS } from '@/lib/security/csrf';
 
 type RefreshTokenPayload = {
   refreshToken?: {
     accessToken: string;
     refreshToken: string;
-    user: unknown;
+    user: {
+      id: string;
+      email: string;
+      username: string;
+      globalRole: string;
+      [key: string]: any;
+    };
   };
 };
 
@@ -28,18 +35,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Refresh failed' }, { status: 401 });
     }
 
+    const rawUser = payload.refreshToken.user;
+    const user = {
+      ...rawUser,
+      role: rawUser.globalRole,
+    };
+
     const response = NextResponse.json({
       accessToken: payload.refreshToken.accessToken,
-      user: payload.refreshToken.user,
+      user,
     });
 
-    response.cookies.set(REFRESH_TOKEN_COOKIE, payload.refreshToken.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7,
-      path: '/',
-    });
+    response.cookies.set(
+      REFRESH_TOKEN_COOKIE,
+      payload.refreshToken.refreshToken,
+      REFRESH_TOKEN_COOKIE_OPTIONS
+    );
 
     return response;
   } catch {

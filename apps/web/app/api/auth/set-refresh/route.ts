@@ -26,9 +26,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'refreshToken is required' }, { status: 400 });
   }
 
-  const { refreshToken } = body as { refreshToken: string };
+  const { refreshToken, user } = body as { refreshToken: string; user?: any };
 
-  const response = NextResponse.json({ success: true });
+  const response = NextResponse.json({
+    success: true,
+    ...(user ? { user: { ...user, role: user.globalRole } } : {}),
+  });
   response.cookies.set(REFRESH_TOKEN_COOKIE, refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS);
 
   return response;

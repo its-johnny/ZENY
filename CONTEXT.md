@@ -89,6 +89,17 @@ We successfully diagnosed and resolved a suite of critical integration, authenti
 5. **Backoffice Company & User Creation**: Created stunning, premium glassmorphic slide-over modal dialogs with inline validation in `apps/backoffice/app/(admin)/companies/page.tsx` and `apps/backoffice/app/(admin)/users/page.tsx`. Superadmins can now seamlessly create companies (wired to `CREATE_COMPANY_MUTATION`) and users (wired to `REGISTER_MUTATION`) directly from the tables.
 6. **Next.js Web Navbar Session Reactivity**: Updated `apps/web/app/(public)/header.tsx` to read user states dynamically from the Zustand `useAuthStore` store. When logged in, the navbar now seamlessly replaces the static "Iniciar sesión" button with the user's username and a link to their custom ticket `/dashboard`.
 
+### Phase E: Unified Auth & Session Flow (May 2026)
+
+We have fully implemented the unified session persistence, secure authentication cookies, and role-based client-side redirects:
+1. **Cookie Unification**: Standardized secure HttpOnly cookie persistence to strictly use `'zeny_refresh_token'` across the entire unified platform. Updated the `/api/auth/refresh` and `/api/auth/set-refresh` routes to enforce secure CSRF cookie options and enrich response payloads with unified user roles.
+2. **Refactored Web Apollo Client**: Streamlined `apps/web/lib/apollo/client.ts` to be a thin, highly maintainable wrapper around the `@zeny/api-client` factory, delegating complex fetch, active-flag abort guards, and refresh link structures to the shared package.
+3. **Role-Based Routing & Gates**:
+   - Integrated `@zeny/auth` helpers (`resolveSafePostLoginPath`, `getDefaultPostLoginPath`) inside the login submission flow to route users based on role permissions (admins to `/backoffice/dashboard`, general users to `/dashboard`).
+   - Created a reusable client-side `BackofficeAuthGate` component in `apps/web/components/backoffice/backoffice-auth-gate.tsx` that blocks unauthorized users from viewing backoffice layouts and dynamically handles redirection.
+   - Wrapped `/backoffice/*` route segment layout in `apps/web/app/(backoffice)/backoffice/layout.tsx` to enforce the administrative authorization gate at the route group boundary.
+4. **Clean Type Compilation**: Linked the workspace package dependencies and resolved all compilation and schema-compatibility type errors across the entire Next.js web application.
+
 ### Infrastructure (`infrastructure/`)
 
 - **Terraform** (`infrastructure/terraform/`): Full AWS IaC — VPC (3 AZs, public/private subnets), EKS (managed node groups, IRSA), RDS PostgreSQL 16 (Multi-AZ + 2 read replicas), ElastiCache Redis 7.1 (3 nodes, automatic failover), S3 + CloudFront CDN, Secrets Manager (KMS, rotation Lambda), Monitoring (CloudWatch, SNS), Backup (AWS Backup + S3 cross-region replication). Environments: `production.tfvars`, `staging.tfvars`, `dr.tfvars`.
