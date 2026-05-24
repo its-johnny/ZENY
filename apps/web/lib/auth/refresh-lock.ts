@@ -12,6 +12,8 @@
  * HTTP request.
  */
 
+import { Role } from '@zeny/types';
+
 interface RefreshResult {
   accessToken: string;
   user: {
@@ -19,6 +21,7 @@ interface RefreshResult {
     email: string;
     username: string;
     globalRole: string;
+    role: Role;
   };
 }
 

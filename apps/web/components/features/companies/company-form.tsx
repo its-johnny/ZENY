@@ -59,7 +59,7 @@ export function CompanyForm({ company, onSuccess }: CompanyFormProps) {
 
   const [createCompany, { loading: creating }] = useMutation(CREATE_COMPANY_MUTATION, {
     refetchQueries: [{ query: CURRENT_USER_QUERY }],
-    onCompleted: (data) => {
+    onCompleted: (data: any) => {
       setSaved(true);
       setServerError(null);
       onSuccess?.(data.createCompany.id);

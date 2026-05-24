@@ -17,6 +17,7 @@
     "@stripe/react-stripe-js": "^4.0.2",
     "@stripe/stripe-js": "^9.1.1",
     "@zeny/api-client": "workspace:*",
+    "@zeny/auth": "workspace:*",
     "@zeny/types": "workspace:*",
     "@zeny/ui": "workspace:*",
     "dompurify": "3.4.2",

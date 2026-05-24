@@ -10,7 +10,7 @@ This document outlines the step-by-step trackable tasks for the complete unifica
 - [ ] **Phase B**: Shared Package Boundaries <!-- id: phase-b -->
 - [ ] **Phase C**: Tailwind v4 And Liquid Glass Tokens <!-- id: phase-c -->
 - [ ] **Phase D**: Next Middleware To Proxy Migration <!-- id: phase-d -->
-- [ ] **Phase E**: Unified Auth And Session Flow <!-- id: phase-e -->
+- [x] **Phase E**: Unified Auth And Session Flow <!-- id: phase-e -->
 - [ ] **Phase F**: Shadow Backoffice Migration Into Web <!-- id: phase-f -->
 - [ ] **Phase G**: Web Liquid Glass Redesign <!-- id: phase-g -->
 - [ ] **Phase H**: Mobile Full Redesign <!-- id: phase-h -->
@@ -58,10 +58,10 @@ This document outlines the step-by-step trackable tasks for the complete unifica
 - [ ] Write integration regression tests verifying that unauthenticated redirects correctly preserve `?next=` query parameters
 
 ### Phase E: Unified Auth And Session Flow
-- [ ] Rework login and registration screens under `apps/web/app/(auth)/`
-- [ ] Consolidate token parsing to read only the unified `zeny_refresh_token` cookie
-- [ ] Implement conditional client redirection routes: admins go to `/backoffice/dashboard`, other users route to `/dashboard`
-- [ ] Build the `BackofficeAuthGate` guard wrapper component to prevent rendering of unauthorized dashboards
+- [x] Rework login and registration screens under `apps/web/app/(auth)/`
+- [x] Consolidate token parsing to read only the unified `zeny_refresh_token` cookie
+- [x] Implement conditional client redirection routes: admins go to `/backoffice/dashboard`, other users route to `/dashboard`
+- [x] Build the `BackofficeAuthGate` guard wrapper component to prevent rendering of unauthorized dashboards
 
 ### Phase F: Shadow Backoffice Migration Into Web
 - [ ] Create route files under `apps/web/app/(backoffice)/backoffice/` matching users, companies, events, and audit logs

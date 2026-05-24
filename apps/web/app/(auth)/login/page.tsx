@@ -10,6 +10,11 @@ import { useMutation } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { LOGIN_MUTATION, setAuthToken } from '@zeny/api-client';
 import {
+  resolveSafePostLoginPath,
+  getDefaultPostLoginPath,
+} from '@zeny/auth';
+import { Role } from '@zeny/types';
+import {
   Button,
   Card,
   CardContent,
@@ -47,7 +52,7 @@ export default function LoginPage() {
   });
 
   const [login, { loading }] = useMutation(LOGIN_MUTATION, {
-    onCompleted: async (data: { login: { accessToken: string; refreshToken: string; user: { id: string; email: string; username: string; globalRole: string } } }) => {
+    onCompleted: async (data: any) => {
       try {
         const { accessToken, refreshToken, user } = data.login;
         // Use an absolute URL so the fetch resolves correctly regardless of
@@ -56,13 +61,24 @@ export default function LoginPage() {
         const res = await fetch(`${origin}/api/auth/set-refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
+          body: JSON.stringify({ refreshToken, user }),
         });
         if (!res.ok) throw new Error('Failed to persist session');
-        setAuth(accessToken, user);
+
+        const mappedUser = {
+          ...user,
+          role: user.globalRole as Role,
+        };
+
+        setAuth(accessToken, mappedUser);
         setAuthToken(accessToken);
+
         const next = searchParams.get('next');
-        router.push(next && next.startsWith('/') ? next : '/dashboard');
+        const destination = next
+          ? resolveSafePostLoginPath(mappedUser, next)
+          : getDefaultPostLoginPath(mappedUser);
+
+        router.push(destination);
       } catch {
         setServerError(t('sessionSetupFailed'));
       }

@@ -91,7 +91,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
   });
 
   const [createEvent, { loading: creating }] = useMutation(CREATE_EVENT_MUTATION, {
-    onCompleted: (data) => {
+    onCompleted: (data: any) => {
       setSaved(true);
       setServerError(null);
       onSuccess?.(data.createEvent.id);
