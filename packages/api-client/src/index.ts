@@ -1,5 +1,7 @@
 // Apollo Client instance and auth helpers
 export { apolloClient, setAuthToken } from './client';
+export * from './create-zeny-apollo-client';
+export * from './cache-policies';
 
 // GraphQL operation documents
 export * from './operations/auth';

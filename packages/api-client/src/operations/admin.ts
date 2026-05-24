@@ -2,7 +2,7 @@ import { gql } from '@apollo/client';
 
 /**
  * Admin-only queries — require SUPERADMIN or SUPPORT global role.
- * Used exclusively by apps/backoffice.
+ * Used by the unified web backoffice under apps/web/app/(backoffice)/backoffice.
  */
 
 export const ADMIN_USERS_QUERY = gql`
