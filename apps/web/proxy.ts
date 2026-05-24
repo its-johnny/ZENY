@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/auth/cookies';
 
 /**
- * Middleware combining auth protection and locale detection.
+ * Proxy combining auth protection and locale detection.
  *
- * - Auth: Protect dashboard and account routes by checking for the httpOnly
- *   refresh-token cookie. If absent, redirect to /login with a `next` param.
+ * - Auth: Protect dashboard, backoffice, and account routes by checking for the httpOnly
+ *   refresh-token cookie. If absent or blank, redirect to /login with a `next` param.
  * - i18n: Detect browser language from Accept-Language header and set the
  *   NEXT_LOCALE cookie if not already present (Req 29.6).
  *
@@ -23,17 +23,18 @@ const PROTECTED_PREFIXES = [
   '/venues',
   '/manage',
   '/events/manage',
+  '/backoffice',
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   let response: NextResponse | undefined;
 
   // --- Auth protection ---
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   if (isProtected) {
-    const hasRefreshToken = request.cookies.has(REFRESH_TOKEN_COOKIE);
-    if (!hasRefreshToken) {
+    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+    if (!refreshToken || refreshToken.trim() === '') {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(loginUrl);
