@@ -27,7 +27,7 @@ const CROSSFADE_DURATION = 250;
 
 export interface QRRotationAnimation {
   /** Animated style to apply to the QR container */
-  qrAnimatedStyle: { opacity: number; transform: { scale: number }[] };
+  qrAnimatedStyle: any;
   /** Call when the QR data changes to trigger the crossfade */
   triggerRotation: () => void;
 }

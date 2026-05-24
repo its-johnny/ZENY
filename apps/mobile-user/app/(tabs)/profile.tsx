@@ -6,8 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -17,6 +15,7 @@ import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, UPDATE_PROFILE_MUTATION, UPLOAD_AVATAR_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 import { useUIStore } from '@/lib/stores/ui';
+import { Screen, Text, Button, Input, GlassSurface, TOKENS } from '@zeny/mobile-ui';
 
 interface CurrentUserData {
   currentUser: {
@@ -97,161 +96,303 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
-      </View>
+      <Screen style={styles.centerScreen}>
+        <ActivityIndicator size="large" color={TOKENS.colors.violet} />
+      </Screen>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.avatarSection}>
-        <Pressable onPress={handleAvatarUpload} style={styles.avatarWrapper} disabled={uploading}>
-          {uploading ? (
-            <View style={[styles.avatar, styles.avatarPlaceholder]}>
-              <ActivityIndicator color="#fff" />
-            </View>
-          ) : user?.avatarUrl ? (
-            <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarPlaceholder]}>
-              <Text style={styles.avatarInitial}>
-                {user?.username?.[0]?.toUpperCase() ?? '?'}
-              </Text>
-            </View>
-          )}
-          <View style={styles.avatarEdit}>
-            <Text style={styles.avatarEditText}>✎</Text>
-          </View>
-        </Pressable>
-        <Text style={styles.userName}>{user?.username}</Text>
-        <Text style={styles.userEmail}>{user?.email}</Text>
-      </View>
+    <Screen style={styles.screen}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text variant="title" weight="bold" color="white">
+            Profile
+          </Text>
+        </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('profile.user')}</Text>
-        {editing ? (
-          <View style={styles.editRow}>
-            <TextInput
-              style={styles.editInput}
-              value={username}
-              onChangeText={setUsername}
-              autoFocus
-              autoCapitalize="none"
-            />
-            <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
-              {saving ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={styles.saveBtnText}>{t('common.save')}</Text>
-              )}
-            </Pressable>
-          </View>
-        ) : (
-          <Pressable style={styles.fieldRow} onPress={handleEdit}>
-            <Text style={styles.fieldValue}>{user?.username}</Text>
-            <Text style={styles.fieldEdit}>{t('profile.edit')}</Text>
+        {/* Profile Info & Avatar */}
+        <GlassSurface style={styles.avatarCard}>
+          <Pressable onPress={handleAvatarUpload} style={styles.avatarWrapper} disabled={uploading}>
+            {uploading ? (
+              <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                <ActivityIndicator color={TOKENS.colors.white} />
+              </View>
+            ) : user?.avatarUrl ? (
+              <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                <Text variant="xxl" weight="bold" color="white">
+                  {user?.username?.[0]?.toUpperCase() ?? '?'}
+                </Text>
+              </View>
+            )}
+            <View style={styles.avatarEdit}>
+              <Text variant="xs" weight="bold" color="white">✎</Text>
+            </View>
           </Pressable>
-        )}
-      </View>
+          <Text variant="xl" weight="bold" color="white" style={styles.userName}>
+            {user?.username}
+          </Text>
+          <Text variant="sm" color="textSecondary" style={styles.userEmail}>
+            {user?.email}
+          </Text>
+        </GlassSurface>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('profile.email')}</Text>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldValue}>{user?.email}</Text>
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('profile.preferences')}</Text>
-
-        {/* Language selector */}
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldValue}>{t('profile.language')}</Text>
-          <View style={styles.segmentRow}>
-            <Pressable
-              style={[styles.segmentBtn, locale === 'es' && styles.segmentBtnActive]}
-              onPress={() => setLocale('es')}
-              accessibilityRole="button"
-              accessibilityState={{ selected: locale === 'es' }}
-              accessibilityLabel={t('profile.spanish')}
-            >
-              <Text style={[styles.segmentText, locale === 'es' && styles.segmentTextActive]}>ES</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.segmentBtn, locale === 'en' && styles.segmentBtnActive]}
-              onPress={() => setLocale('en')}
-              accessibilityRole="button"
-              accessibilityState={{ selected: locale === 'en' }}
-              accessibilityLabel={t('profile.english')}
-            >
-              <Text style={[styles.segmentText, locale === 'en' && styles.segmentTextActive]}>EN</Text>
-            </Pressable>
-          </View>
+        {/* Account Details Section */}
+        <View style={styles.sectionHeader}>
+          <Text variant="xs" color="textMuted" weight="bold" style={styles.sectionTitle}>
+            {t('profile.user').toUpperCase()}
+          </Text>
         </View>
 
-        {/* Theme selector */}
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldValue}>{t('profile.theme')}</Text>
-          <View style={styles.segmentRow}>
-            {(['light', 'dark', 'system'] as const).map((t_) => (
-              <Pressable
-                key={t_}
-                style={[styles.segmentBtn, theme === t_ && styles.segmentBtnActive]}
-                onPress={() => setTheme(t_)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: theme === t_ }}
-                accessibilityLabel={t_}
+        <GlassSurface style={styles.fieldGroup}>
+          {editing ? (
+            <View style={styles.editRow}>
+              <Input
+                value={username}
+                onChangeText={setUsername}
+                style={styles.editInput}
+              />
+              <Button
+                variant="neon"
+                onPress={handleSave}
+                loading={saving}
+                style={styles.saveBtn}
               >
-                <Text style={[styles.segmentText, theme === t_ && styles.segmentTextActive]}>
-                  {t_ === 'light' ? '☀️' : t_ === 'dark' ? '🌙' : '⚙️'}
+                {t('common.save')}
+              </Button>
+            </View>
+          ) : (
+            <Pressable style={styles.fieldRow} onPress={handleEdit}>
+              <View>
+                <Text variant="xs" color="textMuted">USERNAME</Text>
+                <Text variant="md" color="white" style={styles.fieldValue}>{user?.username}</Text>
+              </View>
+              <Text variant="sm" color="magenta" weight="semibold">{t('profile.edit')}</Text>
+            </Pressable>
+          )}
+
+          <View style={styles.separator} />
+
+          <View style={styles.fieldRow}>
+            <View>
+              <Text variant="xs" color="textMuted">{t('profile.email').toUpperCase()}</Text>
+              <Text variant="md" color="white" style={styles.fieldValue}>{user?.email}</Text>
+            </View>
+          </View>
+        </GlassSurface>
+
+        {/* Preferences Section */}
+        <View style={styles.sectionHeader}>
+          <Text variant="xs" color="textMuted" weight="bold" style={styles.sectionTitle}>
+            {t('profile.preferences').toUpperCase()}
+          </Text>
+        </View>
+
+        <GlassSurface style={styles.fieldGroup}>
+          {/* Language Selector */}
+          <View style={styles.fieldRow}>
+            <View>
+              <Text variant="md" color="white">Language</Text>
+              <Text variant="xs" color="textMuted">Choose app language</Text>
+            </View>
+            <View style={styles.segmentRow}>
+              <Pressable
+                style={[styles.segmentBtn, locale === 'es' && styles.segmentBtnActive]}
+                onPress={() => setLocale('es')}
+              >
+                <Text variant="xs" weight="bold" color={locale === 'es' ? 'white' : 'textSecondary'}>
+                  ES
                 </Text>
               </Pressable>
-            ))}
+              <Pressable
+                style={[styles.segmentBtn, locale === 'en' && styles.segmentBtnActive]}
+                onPress={() => setLocale('en')}
+              >
+                <Text variant="xs" weight="bold" color={locale === 'en' ? 'white' : 'textSecondary'}>
+                  EN
+                </Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        {/* Haptic toggle */}
-        <Pressable style={styles.fieldRow} onPress={toggleHaptic} accessibilityRole="switch" accessibilityState={{ checked: hapticEnabled }}>
-          <Text style={styles.fieldValue}>{t('profile.hapticFeedback')}</Text>
-          <Text style={styles.fieldEdit}>{hapticEnabled ? '✓' : '✗'}</Text>
-        </Pressable>
-      </View>
+          <View style={styles.separator} />
 
-      <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-        <Text style={styles.logoutText}>{t('auth.logout')}</Text>
-      </Pressable>
-    </ScrollView>
+          {/* Theme Selector */}
+          <View style={styles.fieldRow}>
+            <View>
+              <Text variant="md" color="white">App Theme</Text>
+              <Text variant="xs" color="textMuted">Visual mode preference</Text>
+            </View>
+            <View style={styles.segmentRow}>
+              {(['light', 'dark', 'system'] as const).map((t_) => (
+                <Pressable
+                  key={t_}
+                  style={[styles.segmentBtn, theme === t_ && styles.segmentBtnActive]}
+                  onPress={() => setTheme(t_)}
+                >
+                  <Text variant="xs" weight="bold">
+                    {t_ === 'light' ? '☀️' : t_ === 'dark' ? '🌙' : '⚙️'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.separator} />
+
+          {/* Haptic Switch */}
+          <Pressable style={styles.fieldRow} onPress={toggleHaptic}>
+            <View>
+              <Text variant="md" color="white">Haptic Feedback</Text>
+              <Text variant="xs" color="textMuted">Vibrate on interactions</Text>
+            </View>
+            <View style={[styles.toggleState, hapticEnabled && styles.toggleStateActive]}>
+              <Text variant="xs" weight="bold" color={hapticEnabled ? 'white' : 'textSecondary'}>
+                {hapticEnabled ? 'ON' : 'OFF'}
+              </Text>
+            </View>
+          </Pressable>
+        </GlassSurface>
+
+        <Button variant="danger" onPress={handleLogout} style={styles.logoutBtn}>
+          {t('auth.logout')}
+        </Button>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
-  content: { paddingBottom: 32 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  avatarSection: { alignItems: 'center', paddingVertical: 32, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
-  avatarWrapper: { position: 'relative', marginBottom: 12 },
-  avatar: { width: 96, height: 96, borderRadius: 48 },
-  avatarPlaceholder: { backgroundColor: '#6366f1', justifyContent: 'center', alignItems: 'center' },
-  avatarInitial: { fontSize: 36, fontWeight: '700', color: '#fff' },
-  avatarEdit: { position: 'absolute', bottom: 0, right: 0, backgroundColor: '#6366f1', borderRadius: 14, width: 28, height: 28, justifyContent: 'center', alignItems: 'center' },
-  avatarEditText: { color: '#fff', fontSize: 14 },
-  userName: { fontSize: 20, fontWeight: '700', color: '#111827' },
-  userEmail: { fontSize: 14, color: '#6b7280', marginTop: 4 },
-  section: { backgroundColor: '#fff', marginTop: 16, paddingHorizontal: 20, paddingVertical: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#f3f4f6' },
-  sectionTitle: { fontSize: 12, color: '#9ca3af', fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, paddingVertical: 12 },
-  fieldRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#f9fafb' },
-  fieldValue: { fontSize: 16, color: '#111827' },
-  fieldEdit: { fontSize: 14, color: '#6366f1' },
-  editRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#f9fafb', gap: 8 },
-  editInput: { flex: 1, borderWidth: 1, borderColor: '#6366f1', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16 },
-  saveBtn: { backgroundColor: '#6366f1', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10 },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  logoutBtn: { margin: 24, borderWidth: 1, borderColor: '#ef4444', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  logoutText: { color: '#ef4444', fontWeight: '600', fontSize: 16 },
-  segmentRow: { flexDirection: 'row', gap: 4 },
-  segmentBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#f3f4f6' },
-  segmentBtnActive: { backgroundColor: '#6366f1' },
-  segmentText: { fontSize: 13, fontWeight: '600', color: '#6b7280' },
-  segmentTextActive: { color: '#fff' },
+  screen: {
+    paddingHorizontal: 0,
+    paddingTop: TOKENS.spacing.lg,
+  },
+  container: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingBottom: TOKENS.spacing.xxl,
+  },
+  centerScreen: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    marginBottom: TOKENS.spacing.lg,
+  },
+  avatarCard: {
+    alignItems: 'center',
+    paddingVertical: TOKENS.spacing.xl,
+    marginBottom: TOKENS.spacing.lg,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  avatarWrapper: {
+    position: 'relative',
+    marginBottom: TOKENS.spacing.md,
+  },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+  },
+  avatarPlaceholder: {
+    backgroundColor: TOKENS.colors.violet,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarEdit: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: TOKENS.colors.magenta,
+    borderRadius: 14,
+    width: 28,
+    height: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: TOKENS.colors.background,
+  },
+  userName: {
+    marginBottom: 4,
+  },
+  userEmail: {
+    opacity: 0.8,
+  },
+  sectionHeader: {
+    paddingHorizontal: TOKENS.spacing.xs,
+    marginBottom: TOKENS.spacing.sm,
+  },
+  sectionTitle: {
+    letterSpacing: 1,
+  },
+  fieldGroup: {
+    padding: 0,
+    marginBottom: TOKENS.spacing.lg,
+    overflow: 'hidden',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  fieldRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: TOKENS.spacing.md,
+    paddingHorizontal: TOKENS.spacing.md,
+  },
+  fieldValue: {
+    marginTop: 4,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: TOKENS.colors.border,
+  },
+  editRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: TOKENS.spacing.md,
+    gap: TOKENS.spacing.sm,
+  },
+  editInput: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  saveBtn: {
+    height: 48,
+  },
+  logoutBtn: {
+    marginTop: TOKENS.spacing.md,
+  },
+  segmentRow: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    padding: 3,
+    borderRadius: TOKENS.radii.md,
+    borderWidth: 1,
+    borderColor: TOKENS.colors.border,
+  },
+  segmentBtn: {
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingVertical: 6,
+    borderRadius: TOKENS.radii.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  segmentBtnActive: {
+    backgroundColor: TOKENS.colors.violet,
+  },
+  toggleState: {
+    paddingHorizontal: TOKENS.spacing.sm,
+    paddingVertical: 4,
+    borderRadius: TOKENS.radii.sm,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  toggleStateActive: {
+    backgroundColor: TOKENS.colors.success + '20',
+    borderWidth: 1,
+    borderColor: TOKENS.colors.success + '40',
+  },
 });
+

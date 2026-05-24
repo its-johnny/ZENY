@@ -58,11 +58,11 @@ export interface ScannerAnimations {
   /** Trigger reticle pulse (called when camera detects a code) */
   animateReticlePulse: () => void;
   /** Animated style for the overlay */
-  overlayAnimatedStyle: { opacity: number };
+  overlayAnimatedStyle: any;
   /** Animated style for the result icon */
-  iconAnimatedStyle: { transform: { scale: number }[] };
+  iconAnimatedStyle: any;
   /** Animated style for the reticle */
-  reticleAnimatedStyle: { opacity: number };
+  reticleAnimatedStyle: any;
 }
 
 export function useScannerAnimations(): ScannerAnimations {

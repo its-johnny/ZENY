@@ -9,57 +9,63 @@ import {
   Platform,
   ViewStyle,
   TextStyle,
-  StyleProp,
   ActivityIndicator,
   Animated,
+  ViewProps,
+  TextProps as RNTextProps,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { TOKENS } from './tokens';
 
+export type StyleProp<T> = any;
+
+const BlurViewComponent = BlurView as any;
+
+
 // --- SCREEN ---
-export interface ScreenProps {
-  children: React.ReactNode;
+export interface ScreenProps extends Omit<ViewProps, 'style'> {
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Screen({ children, style }: ScreenProps) {
-  return <View style={[styles.screen, style]}>{children}</View>;
+export function Screen({ children, style, ...rest }: ScreenProps) {
+  return <View style={[styles.screen, style]} {...rest}>{children}</View>;
 }
 
 // --- SURFACE ---
-export interface SurfaceProps {
-  children: React.ReactNode;
+export interface SurfaceProps extends Omit<ViewProps, 'style'> {
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   opaque?: boolean;
 }
 
-export function Surface({ children, style, opaque = false }: SurfaceProps) {
+export function Surface({ children, style, opaque = false, ...rest }: SurfaceProps) {
   return (
-    <View style={[opaque ? styles.surfaceOpaque : styles.surface, style]}>
+    <View style={[opaque ? styles.surfaceOpaque : styles.surface, style]} {...rest}>
       {children}
     </View>
   );
 }
 
 // --- GLASS SURFACE ---
-export interface GlassSurfaceProps {
-  children: React.ReactNode;
+export interface GlassSurfaceProps extends Omit<ViewProps, 'style'> {
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   intensity?: number;
 }
 
-export function GlassSurface({ children, style, intensity = 25 }: GlassSurfaceProps) {
+export function GlassSurface({ children, style, intensity = 25, ...rest }: GlassSurfaceProps) {
   if (Platform.OS === 'ios') {
     return (
-      <BlurView intensity={intensity} tint="dark" style={[styles.glass, style]}>
+      <BlurViewComponent intensity={intensity} tint="dark" style={[styles.glass, style]} {...rest}>
         <View style={styles.glassHighlight} />
         {children}
-      </BlurView>
+      </BlurViewComponent>
     );
   }
   // Android & Web fallback: Semi-transparent solid background
   return (
-    <View style={[styles.glassFallback, style]}>
+    <View style={[styles.glassFallback, style]} {...rest}>
       <View style={styles.glassHighlight} />
       {children}
     </View>
@@ -67,12 +73,14 @@ export function GlassSurface({ children, style, intensity = 25 }: GlassSurfacePr
 }
 
 // --- TEXT ---
-export interface TextProps {
-  children: React.ReactNode;
+export interface TextProps extends Omit<RNTextProps, 'style'> {
+  children?: React.ReactNode;
   style?: StyleProp<TextStyle>;
   variant?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'title';
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   color?: keyof typeof TOKENS.colors;
+  numberOfLines?: number;
+  accessibilityRole?: any;
 }
 
 export function Text({
@@ -81,9 +89,14 @@ export function Text({
   variant = 'md',
   weight = 'regular',
   color = 'text',
+  numberOfLines,
+  accessibilityRole,
+  ...rest
 }: TextProps) {
   return (
     <RNText
+      numberOfLines={numberOfLines}
+      accessibilityRole={accessibilityRole}
       style={[
         {
           fontSize: TOKENS.typography.sizes[variant],
@@ -92,11 +105,13 @@ export function Text({
         },
         style,
       ]}
+      {...rest}
     >
       {children}
     </RNText>
   );
 }
+
 
 // --- BUTTON ---
 export interface ButtonProps {
@@ -143,7 +158,7 @@ export function Button({
         <Text
           weight="bold"
           style={[
-            variant === 'neon' ? { color: TOKENS.colors.white } : {},
+            (variant === 'neon' ? { color: TOKENS.colors.white } : {}) as any,
             textStyle,
           ]}
         >

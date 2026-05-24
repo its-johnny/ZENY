@@ -8,20 +8,11 @@
  */
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { Platform } from 'react-native';
+
 
 export { schedulePurchaseConfirmationNotification } from './purchase-confirmation';
 export { scheduleEventReminderNotification, cancelEventReminder } from './event-reminder';
 export { routeNotification, type NotificationData, type RouteResult } from './router';
-
-/**
- * Whether we're running inside Expo Go. Remote push (getExpoPushTokenAsync,
- * notification listeners) was removed from Expo Go in SDK 53 and throws on
- * Android, so we must skip those calls. Local notifications still work.
- */
-const IS_EXPO_GO =
-  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
  * Configure default notification behavior.
