@@ -1,8 +1,14 @@
 # Implementation Plan: Mobile Apps Rewrite
 
+> [!NOTE]
+> **UNIFIED BRANDING & DESIGN SYSTEM UPDATE**
+> This implementation task list has been updated to follow the **Liquid Glass Neon** visual identity guidelines and integrate the new shared React Native design library **`@zeny/mobile-ui`**, in accordance with [unified-web-platform-redesign/tasks.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/tasks.md).
+> Custom UI layout primitives and mobile design elements must be sourced directly from the `@zeny/mobile-ui` package dependencies.
+
 ## Overview
 
-Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mobile-manager** (ZENY Manager) sobre Expo SDK 55, React Native 0.83 y Expo Router v4. El plan se organiza en fases incrementales: scaffolding → infraestructura compartida → autenticación → flujos específicos por app → cross-cutting concerns → testing. Cada tarea construye sobre las anteriores y termina con integración funcional.
+Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mobile-manager** (ZENY Manager) sobre Expo SDK 55, React Native 0.83 y Expo Router v4, adoptando la nueva línea de diseño premium **Liquid Glass Neon** mediante la librería **`@zeny/mobile-ui`**. El plan se organiza en fases incrementales: scaffolding → infraestructura compartida → autenticación → flujos específicos por app → cross-cutting concerns → testing. Cada tarea construye sobre las anteriores y termina con integración funcional.
+
 
 ## Tasks
 
