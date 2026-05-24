@@ -48,7 +48,7 @@ export function fetchWithAbortGuard(
   });
 }
 
-export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloClient<any> {
+export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloClient {
   const normalizedUrl = normalizeGraphqlUrl(config.graphqlUrl);
 
   const httpLink = new HttpLink({
