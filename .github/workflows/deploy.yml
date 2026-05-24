@@ -2,14 +2,11 @@ name: deploy
 
 # Deployment pipeline for ZENY platform
 # Requirements:
-#   51.5 — Auto-deploy to staging when all checks pass on main
+#   51.5 — Auto-deploy to staging when all checks pass on main (disabled/manual only for now)
 #   51.6 — Manual approval for production deployment
 #   51.7 — Run database migrations before deploying new API versions
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       environment:
@@ -45,7 +42,6 @@ jobs:
     outputs:
       api_image: ${{ steps.build-api.outputs.image }}
       web_image: ${{ steps.build-web.outputs.image }}
-      backoffice_image: ${{ steps.build-backoffice.outputs.image }}
       sha_short: ${{ steps.vars.outputs.sha_short }}
 
     steps:
@@ -94,33 +90,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Build and push Backoffice image
-        id: build-backoffice
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: apps/backoffice/Dockerfile
-          push: true
-          tags: |
-            ${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ steps.vars.outputs.sha_short }}
-            ${{ env.ECR_REGISTRY }}/zeny-backoffice:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
       - name: Output image tags
         run: |
           echo "api_image=${{ env.ECR_REGISTRY }}/zeny-api:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
           echo "web_image=${{ env.ECR_REGISTRY }}/zeny-web:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
-          echo "backoffice_image=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
 
   # ---------------------------------------------------------------------------
-  # Deploy to Staging (automatic on merge to main)
+  # Deploy to Staging
   # Requirement 51.5
   # ---------------------------------------------------------------------------
   deploy-staging:
     needs: build
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event.inputs.environment == 'staging'
+    if: github.event.inputs.environment == 'staging'
     environment:
       name: staging
       url: https://staging.zeny.io
@@ -173,14 +155,6 @@ jobs:
           kubectl rollout status deployment/zeny-web \
             --namespace=${{ env.NAMESPACE }} --timeout=300s
 
-      - name: Deploy Backoffice to staging
-        run: |
-          kubectl set image deployment/zeny-backoffice \
-            backoffice=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ needs.build.outputs.sha_short }} \
-            --namespace=${{ env.NAMESPACE }}
-          kubectl rollout status deployment/zeny-backoffice \
-            --namespace=${{ env.NAMESPACE }} --timeout=300s
-
   # ---------------------------------------------------------------------------
   # Smoke tests after staging deployment
   # Requirement 51.5
@@ -197,7 +171,6 @@ jobs:
         env:
           SMOKE_TEST_URL: https://staging-api.zeny.io
           WEB_URL: https://staging.zeny.io
-          BACKOFFICE_URL: https://staging-backoffice.zeny.io
         run: |
           chmod +x infrastructure/scripts/smoke-test.sh
           bash infrastructure/scripts/smoke-test.sh
@@ -294,14 +267,6 @@ jobs:
           kubectl rollout status deployment/zeny-web \
             --namespace=${{ env.NAMESPACE }} --timeout=300s
 
-      - name: Deploy Backoffice to production
-        run: |
-          kubectl set image deployment/zeny-backoffice \
-            backoffice=${{ env.ECR_REGISTRY }}/zeny-backoffice:${{ needs.build.outputs.sha_short }} \
-            --namespace=${{ env.NAMESPACE }}
-          kubectl rollout status deployment/zeny-backoffice \
-            --namespace=${{ env.NAMESPACE }} --timeout=300s
-
       - name: Record deployment
         run: |
           echo "Deployed ${{ needs.build.outputs.sha_short }} to production at $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -327,7 +292,6 @@ jobs:
         env:
           SMOKE_TEST_URL: https://api.zeny.io
           WEB_URL: https://zeny.io
-          BACKOFFICE_URL: https://backoffice.zeny.io
         run: |
           chmod +x infrastructure/scripts/smoke-test.sh
           bash infrastructure/scripts/smoke-test.sh

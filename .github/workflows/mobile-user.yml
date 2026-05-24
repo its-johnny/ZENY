@@ -1,16 +1,7 @@
 name: mobile-user
 
 on:
-  push:
-    paths:
-      - 'apps/mobile-user/**'
-      - 'packages/**'
-      - '.github/workflows/mobile-user.yml'
-  pull_request:
-    paths:
-      - 'apps/mobile-user/**'
-      - 'packages/**'
-      - '.github/workflows/mobile-user.yml'
+  workflow_dispatch:
 
 jobs:
   mobile-user-ci:
