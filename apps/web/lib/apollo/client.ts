@@ -11,10 +11,41 @@ import { fetchRefresh } from '@/lib/auth/refresh-lock';
 
 type AnyResponse = any;
 
+/**
+ * Normalises the API URL so that the GraphQL endpoint is always correct
+ * regardless of whether NEXT_PUBLIC_API_URL already includes /graphql.
+ */
+function normalizeGraphqlUrl(rawUrl?: string): string {
+  if (!rawUrl?.trim()) return 'http://localhost:4000/graphql';
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/graphql') ? trimmed : `${trimmed}/graphql`;
+}
+
+const graphqlUrl = normalizeGraphqlUrl(process.env.NEXT_PUBLIC_API_URL);
+
+/**
+ * Custom fetch wrapper that prevents AbortError from becoming an unhandled
+ * promise rejection. When Apollo's HttpLink calls controller.abort() during
+ * observable cleanup (sub.unsubscribe()), the fetch Promise rejects with
+ * AbortError. Without this catch, Next.js reports it as an unhandled rejection.
+ * We return a never-resolving Promise for AbortErrors so Apollo can clean up
+ * silently — all other errors still propagate normally.
+ */
+function fetchWithAbortGuard(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(input, init).catch((err: unknown) => {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return new Promise<Response>(() => {}); // silent cleanup
+    }
+    throw err;
+  });
+}
+
 const httpLink = new HttpLink({
-  uri: process.env.NEXT_PUBLIC_API_URL
-    ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
-    : 'http://localhost:4000/graphql',
+  uri: graphqlUrl,
+  fetch: fetchWithAbortGuard,
 });
 
 // Auth link — reads token from module-level variable (set by AuthProvider)
