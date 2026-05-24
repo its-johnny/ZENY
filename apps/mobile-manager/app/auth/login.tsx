@@ -4,15 +4,11 @@
  * The backend enforces role checks — the app just authenticates and redirects.
  */
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +19,7 @@ import { z } from 'zod';
 import { useMutation } from '@apollo/client/react';
 import { LOGIN_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { Screen, Text, Button, Input, GlassSurface, Badge, TOKENS } from '@zeny/mobile-ui';
 
 type LoginForm = { email: string; password: string };
 
@@ -62,193 +59,178 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+    <Screen style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <Ionicons name="scan-outline" size={32} color="#fff" />
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.logoContainer}>
+              <Ionicons name="scan-outline" size={32} color={TOKENS.colors.white} />
+            </View>
+            <Text variant="xxl" weight="bold" color="white" style={styles.title}>
+              ZENY Manager
+            </Text>
+            <Text variant="sm" color="textSecondary" style={styles.subtitle}>
+              {t('auth.managementPanel')}
+            </Text>
           </View>
-          <Text style={styles.title}>ZENY Manager</Text>
-          <Text style={styles.subtitle}>{t('auth.managementPanel')}</Text>
-        </View>
 
-        {/* Form Card */}
-        <View style={styles.card}>
-          {/* Badge */}
-          <View style={styles.badge}>
-            <Ionicons name="shield-checkmark" size={14} color="#7B2FBE" />
-            <Text style={styles.badgeText}>Panel de gestión</Text>
-          </View>
+          {/* Form Card */}
+          <GlassSurface style={styles.card}>
+            {/* Badge */}
+            <Badge label="COMPANY CONTROL" type="neon" style={styles.badge} />
 
-          {/* Email Field */}
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>{t('auth.email')}</Text>
-                <View style={[styles.inputContainer, errors.email && styles.inputContainerError]}>
-                  <Ionicons name="mail-outline" size={18} color="#9ca3af" style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
+            {/* Email Field */}
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { onChange, value } }) => (
+                <View style={styles.fieldGroup}>
+                  <Text variant="xs" color="textSecondary" weight="semibold" style={styles.label}>
+                    {t('auth.email').toUpperCase()}
+                  </Text>
+                  <Input
                     placeholder="manager@empresa.com"
-                    placeholderTextColor="#9ca3af"
                     keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
-                    accessibilityLabel={t('auth.email')}
+                    style={errors.email ? styles.inputError : undefined}
                   />
+                  {errors.email && (
+                    <Text variant="xs" color="error" style={styles.error} accessibilityRole="alert">
+                      {errors.email.message}
+                    </Text>
+                  )}
                 </View>
-                {errors.email && (
-                  <Text style={styles.error} accessibilityRole="alert">
-                    {errors.email.message}
-                  </Text>
-                )}
-              </View>
-            )}
-          />
+              )}
+            />
 
-          {/* Password Field */}
-          <Controller
-            control={control}
-            name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>{t('auth.password')}</Text>
-                <View style={[styles.inputContainer, errors.password && styles.inputContainerError]}>
-                  <Ionicons name="lock-closed-outline" size={18} color="#9ca3af" style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
+            {/* Password Field */}
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, value } }) => (
+                <View style={styles.fieldGroup}>
+                  <Text variant="xs" color="textSecondary" weight="semibold" style={styles.label}>
+                    {t('auth.password').toUpperCase()}
+                  </Text>
+                  <Input
                     placeholder="••••••••"
-                    placeholderTextColor="#9ca3af"
                     secureTextEntry
-                    autoComplete="password"
-                    onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
-                    accessibilityLabel={t('auth.password')}
+                    style={errors.password ? styles.inputError : undefined}
                   />
+                  {errors.password && (
+                    <Text variant="xs" color="error" style={styles.error} accessibilityRole="alert">
+                      {errors.password.message}
+                    </Text>
+                  )}
                 </View>
-                {errors.password && (
-                  <Text style={styles.error} accessibilityRole="alert">
-                    {errors.password.message}
-                  </Text>
-                )}
-              </View>
-            )}
-          />
+              )}
+            />
 
-          {/* Login Button */}
-          <Pressable
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleSubmit(onSubmit)}
-            disabled={loading}
-            accessibilityRole="button"
-            accessibilityLabel={t('auth.enter')}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
+            {/* Login Button */}
+            <Button
+              variant="neon"
+              onPress={handleSubmit(onSubmit)}
+              loading={loading}
+              style={styles.button}
+            >
               <View style={styles.buttonContent}>
-                <Text style={styles.buttonText}>{t('auth.enter')}</Text>
-                <Ionicons name="arrow-forward" size={18} color="#fff" />
+                <Text variant="md" weight="bold" color="white">
+                  {t('auth.enter')}
+                </Text>
+                <Ionicons name="arrow-forward" size={18} color={TOKENS.colors.white} />
               </View>
-            )}
-          </Pressable>
-        </View>
+            </Button>
+          </GlassSurface>
 
-        {/* Footer */}
-        <Text style={styles.footerText}>
-          Acceso exclusivo para gestores de eventos
-        </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          {/* Footer */}
+          <Text variant="xs" color="textMuted" style={styles.footerText}>
+            Acceso exclusivo para gestores de eventos
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0e1a' },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 40 },
-  header: { alignItems: 'center', marginBottom: 32 },
+  screen: {
+    paddingHorizontal: 0,
+  },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingVertical: TOKENS.spacing.xl,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: TOKENS.spacing.xl,
+  },
   logoContainer: {
     width: 64,
     height: 64,
-    borderRadius: 16,
-    backgroundColor: '#7B2FBE',
+    borderRadius: TOKENS.radii.lg,
+    backgroundColor: TOKENS.colors.violet,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
-    shadowColor: '#7B2FBE',
+    marginBottom: TOKENS.spacing.md,
+    shadowColor: TOKENS.colors.violet,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 12,
     elevation: 8,
   },
-  title: { fontSize: 26, fontWeight: '800', color: '#fff', marginBottom: 4 },
-  subtitle: { fontSize: 15, color: '#a78bfa', opacity: 0.8 },
+  title: {
+    marginBottom: 4,
+  },
+  subtitle: {
+    opacity: 0.8,
+  },
   card: {
-    backgroundColor: '#141928',
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(123, 47, 190, 0.2)',
+    padding: TOKENS.spacing.lg,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    backgroundColor: 'rgba(123, 47, 190, 0.1)',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    marginBottom: 20,
+    marginBottom: TOKENS.spacing.lg,
   },
-  badgeText: { fontSize: 12, fontWeight: '600', color: '#a78bfa' },
-  fieldGroup: { marginBottom: 18 },
-  label: { fontSize: 13, fontWeight: '600', color: '#c4b5fd', marginBottom: 6, marginLeft: 2 },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    paddingHorizontal: 14,
+  fieldGroup: {
+    marginBottom: TOKENS.spacing.md,
   },
-  inputContainerError: { borderColor: '#ef4444' },
-  inputIcon: { marginRight: 10 },
-  input: {
-    flex: 1,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: '#f3f4f6',
+  label: {
+    marginBottom: TOKENS.spacing.xs,
+    marginLeft: 2,
   },
-  error: { color: '#f87171', fontSize: 12, marginTop: 4, marginLeft: 4 },
+  inputError: {
+    borderColor: TOKENS.colors.error,
+  },
+  error: {
+    marginTop: 4,
+    marginLeft: 4,
+  },
   button: {
-    backgroundColor: '#7B2FBE',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-    shadowColor: '#7B2FBE',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    marginTop: TOKENS.spacing.sm,
   },
-  buttonDisabled: { opacity: 0.6 },
-  buttonContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  footerText: { color: '#6b7280', fontSize: 12, textAlign: 'center', marginTop: 24 },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  footerText: {
+    textAlign: 'center',
+    marginTop: TOKENS.spacing.xl,
+  },
 });
+

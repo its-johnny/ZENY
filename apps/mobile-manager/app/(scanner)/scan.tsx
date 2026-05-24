@@ -20,7 +20,6 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
@@ -35,6 +34,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useScanner, type ScanResult } from '@/lib/scanner/store';
 import { hapticCodeDetected, hapticScanResult, hapticButtonPress, hapticCriticalAction } from '@/lib/haptics/feedback';
+import { Screen, Text, GlassSurface, Badge, Button, TOKENS } from '@zeny/mobile-ui';
 
 const RESULT_DISMISS_MS = 2000;
 const RESCAN_DEBOUNCE_MS = 1500;
@@ -131,29 +131,33 @@ export default function ScanScreen() {
 
   if (!hasPermission) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.permissionText}>{t('scanner.cameraPermission')}</Text>
-        <Pressable style={styles.button} onPress={requestPermission} accessibilityRole="button" accessibilityLabel={t('scanner.grantPermission')}>
-          <Text style={styles.buttonText}>{t('scanner.grantPermission')}</Text>
-        </Pressable>
-      </View>
+      <Screen style={styles.center}>
+        <Text variant="md" color="white" style={styles.permissionText}>
+          {t('scanner.cameraPermission')}
+        </Text>
+        <Button variant="neon" onPress={requestPermission} style={styles.permissionBtn}>
+          {t('scanner.grantPermission')}
+        </Button>
+      </Screen>
     );
   }
 
   if (!device) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#fff" size="large" />
-        <Text style={styles.permissionText}>{t('scanner.noCamera', { defaultValue: 'No camera device found' })}</Text>
-      </View>
+      <Screen style={styles.center}>
+        <ActivityIndicator color={TOKENS.colors.cyan} size="large" />
+        <Text variant="md" color="textMuted" style={[styles.permissionText, { marginTop: 16 }]}>
+          {t('scanner.noCamera', { defaultValue: 'No camera device found' })}
+        </Text>
+      </Screen>
     );
   }
 
   if (!meta || !cache) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#fff" size="large" />
-      </View>
+      <Screen style={styles.center}>
+        <ActivityIndicator color={TOKENS.colors.violet} size="large" />
+      </Screen>
     );
   }
 
@@ -171,15 +175,18 @@ export default function ScanScreen() {
       />
 
       {/* ─── Header ─── */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.tokenLabel}>
-            {meta.tokenLabel} {connectivityDot(connectivity)}
-          </Text>
-          <Text style={styles.eventLabel} numberOfLines={1}>
+      <GlassSurface style={styles.header}>
+        <View style={styles.headerInfo}>
+          <View style={styles.statusRow}>
+            <Text variant="lg" weight="bold" color="white" style={styles.tokenLabel}>
+              {meta.tokenLabel}
+            </Text>
+            {connectivityBadge(connectivity)}
+          </View>
+          <Text variant="xs" color="textSecondary" style={styles.eventLabel} numberOfLines={1}>
             {meta.eventName}
           </Text>
-          <Text style={styles.statsLabel}>
+          <Text variant="xs" color="cyan" weight="semibold" style={styles.statsLabel}>
             {t('scanner.scannedRemaining', { scanned: scannedCount, remaining })}
             {pendingCount > 0 ? ` · ${t('scanner.pendingSync', { count: pendingCount })}` : ''}
           </Text>
@@ -194,39 +201,49 @@ export default function ScanScreen() {
           <Ionicons
             name={torch === 'on' ? 'flashlight' : 'flashlight-outline'}
             size={22}
-            color="#fff"
+            color={torch === 'on' ? TOKENS.colors.violet : TOKENS.colors.white}
           />
         </Pressable>
-      </View>
+      </GlassSurface>
 
       {/* ─── Viewfinder reticle ─── */}
       <View pointerEvents="none" style={styles.reticleWrap}>
-        <View style={styles.reticle} />
-        <Text style={styles.reticleHint}>{t('scanner.aimHint')}</Text>
+        <View style={styles.reticleBracketWrap}>
+          <View style={[styles.bracket, styles.topLeftBracket]} />
+          <View style={[styles.bracket, styles.topRightBracket]} />
+          <View style={[styles.bracket, styles.bottomLeftBracket]} />
+          <View style={[styles.bracket, styles.bracketRight, styles.bottomRightBracket]} />
+        </View>
+        <Text variant="sm" color="white" weight="semibold" style={styles.reticleHint}>
+          {t('scanner.aimHint')}
+        </Text>
       </View>
 
       {/* ─── Footer ─── */}
       <View style={styles.footer}>
         {pendingCount > 0 && connectivity === 'online' && (
-          <Pressable
-            style={styles.syncBtn}
+          <Button
+            variant="neon"
             onPress={() => { void hapticButtonPress(); syncPending(); }}
-            accessibilityRole="button"
-            accessibilityLabel={t('scanner.syncNow', { count: pendingCount })}
+            style={styles.syncBtn}
           >
-            <Text style={styles.syncBtnText}>
-              {t('scanner.syncNow', { count: pendingCount })}
-            </Text>
-          </Pressable>
+            <View style={styles.syncBtnContent}>
+              <Ionicons name="sync-outline" size={18} color={TOKENS.colors.white} />
+              <Text variant="sm" weight="bold" color="white">
+                {t('scanner.syncNow', { count: pendingCount }).toUpperCase()}
+              </Text>
+            </View>
+          </Button>
         )}
-        <Pressable
-          style={styles.exitBtn}
+        <Button
+          variant="glass"
           onPress={() => { void hapticCriticalAction(); deactivate(); }}
-          accessibilityRole="button"
-          accessibilityLabel={t('scanner.exit')}
+          style={styles.exitBtn}
         >
-          <Text style={styles.exitBtnText}>{t('scanner.exit')}</Text>
-        </Pressable>
+          <Text variant="sm" weight="bold" color="white">
+            {t('scanner.exit').toUpperCase()}
+          </Text>
+        </Button>
       </View>
 
       {/* ─── Result overlay ─── */}
@@ -246,7 +263,8 @@ function ResultOverlay({
   const { t } = useTranslation();
   if (result.kind === 'idle') return null;
 
-  let bg = '#10b981';
+  let bg = 'rgba(16, 185, 129, 0.96)'; // Default solid glowing neon green
+  let glowColor = '#10B981';
   let icon: keyof typeof Ionicons.glyphMap = 'checkmark-circle';
   let title = t('scanner.resultValid');
   let subtitle: string | null = null;
@@ -256,24 +274,27 @@ function ResultOverlay({
     title = t('scanner.resultValid');
     subtitle = `${result.holderName} · ${result.tierName}`;
     if (result.offline) {
-      bg = '#10b981';
+      bg = 'rgba(16, 185, 129, 0.96)';
       banner = t('scanner.offlineSyncPending');
     }
   } else if (result.kind === 'already_used') {
-    bg = '#f59e0b';
-    icon = 'close-circle';
+    bg = 'rgba(245, 158, 11, 0.96)'; // Amber alert
+    glowColor = '#F59E0B';
+    icon = 'warning-outline';
     title = t('scanner.resultAlreadyUsed');
     subtitle = result.scannedAt
       ? t('scanner.checkedInAt', { time: new Date(result.scannedAt).toLocaleTimeString() })
       : null;
   } else if (result.kind === 'not_in_cache') {
-    bg = '#f59e0b';
-    icon = 'help-circle';
+    bg = 'rgba(245, 158, 11, 0.96)';
+    glowColor = '#F59E0B';
+    icon = 'help-circle-outline';
     title = t('scanner.resultNotInCache');
     subtitle = t('scanner.notInCacheHint');
   } else if (result.kind === 'invalid') {
-    bg = '#ef4444';
-    icon = 'close-circle';
+    bg = 'rgba(239, 68, 68, 0.96)'; // Red warning
+    glowColor = '#EF4444';
+    icon = 'close-circle-outline';
     title = t('scanner.resultInvalid');
     subtitle = t(`scanner.invalidReason.${result.reason}`, { defaultValue: '' }) || null;
   }
@@ -285,17 +306,29 @@ function ResultOverlay({
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      <Ionicons name={icon} size={120} color="#fff" />
-      <Text style={styles.overlayTitle}>{title}</Text>
-      {subtitle && <Text style={styles.overlaySubtitle}>{subtitle}</Text>}
-      {banner && (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>{banner}</Text>
-        </View>
-      )}
-      {result.kind !== 'valid' && (
-        <Text style={styles.dismissHint}>{t('scanner.tapToDismiss')}</Text>
-      )}
+      <View style={[styles.overlayContent, { shadowColor: glowColor }, TOKENS.shadows.glow]}>
+        <Ionicons name={icon} size={100} color={TOKENS.colors.white} />
+        <Text variant="xxl" weight="bold" color="white" style={styles.overlayTitle}>
+          {title.toUpperCase()}
+        </Text>
+        {subtitle && (
+          <Text variant="md" weight="medium" color="white" style={styles.overlaySubtitle}>
+            {subtitle}
+          </Text>
+        )}
+        {banner && (
+          <View style={styles.banner}>
+            <Text variant="xs" weight="bold" color="white" style={styles.bannerText}>
+              {banner.toUpperCase()}
+            </Text>
+          </View>
+        )}
+        {result.kind !== 'valid' && (
+          <Text variant="xs" color="textMuted" style={styles.dismissHint}>
+            {t('scanner.tapToDismiss').toUpperCase()}
+          </Text>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -318,47 +351,65 @@ function getAccessibilityAnnouncement(
   }
 }
 
-function connectivityDot(state: 'online' | 'degraded' | 'offline'): string {
-  if (state === 'online') return '🟢';
-  if (state === 'degraded') return '🟡';
-  return '🔴';
+function connectivityBadge(state: 'online' | 'degraded' | 'offline') {
+  if (state === 'online') return <Badge label="ONLINE" type="success" />;
+  if (state === 'degraded') return <Badge label="DEGRADED" type="warning" />;
+  return <Badge label="OFFLINE" type="error" />;
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   center: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: TOKENS.colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: TOKENS.spacing.lg,
   },
-  permissionText: { color: '#fff', fontSize: 16, textAlign: 'center', marginBottom: 16 },
+  permissionText: { textAlign: 'center', marginBottom: TOKENS.spacing.md },
+  permissionBtn: { width: '100%' },
   header: {
     position: 'absolute',
-    top: 60,
-    left: 16,
-    right: 16,
+    top: 50,
+    left: TOKENS.spacing.md,
+    right: TOKENS.spacing.md,
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    padding: 12,
-    borderRadius: 12,
+    padding: TOKENS.spacing.md,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  tokenLabel: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  eventLabel: { color: '#cbd5e1', fontSize: 13, marginTop: 2 },
-  statsLabel: { color: '#94a3b8', fontSize: 12, marginTop: 6 },
+  headerInfo: {
+    flex: 1,
+    marginRight: TOKENS.spacing.md,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: TOKENS.spacing.sm,
+    marginBottom: 4,
+  },
+  tokenLabel: {},
+  eventLabel: {
+    marginBottom: 2,
+  },
+  statsLabel: {
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   iconBtn: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: TOKENS.radii.full,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: TOKENS.colors.border,
   },
   iconBtnActive: {
-    backgroundColor: 'rgba(250,204,21,0.4)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: TOKENS.colors.violet,
   },
   reticleWrap: {
     position: 'absolute',
@@ -367,56 +418,69 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
   },
-  reticle: {
+  reticleBracketWrap: {
     width: 240,
     height: 240,
-    borderRadius: 24,
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.85)',
+    position: 'relative',
+  },
+  bracket: {
+    position: 'absolute',
+    width: 30,
+    height: 30,
+    borderColor: TOKENS.colors.cyan,
+  },
+  bracketRight: {
+    borderRightWidth: 3,
+  },
+  topLeftBracket: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+  },
+  topRightBracket: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+  },
+  bottomLeftBracket: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+  },
+  bottomRightBracket: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
   },
   reticleHint: {
-    color: '#fff',
-    fontSize: 14,
-    marginTop: 16,
-    fontWeight: '600',
-    textShadowColor: 'rgba(0,0,0,0.4)',
+    marginTop: TOKENS.spacing.md,
+    textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
+    letterSpacing: 0.5,
   },
   footer: {
     position: 'absolute',
-    bottom: 32,
-    left: 16,
-    right: 16,
-    gap: 10,
+    bottom: 40,
+    left: TOKENS.spacing.md,
+    right: TOKENS.spacing.md,
+    gap: TOKENS.spacing.sm,
   },
   syncBtn: {
-    backgroundColor: '#6366f1',
-    borderRadius: 12,
-    paddingVertical: 14,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: '100%',
   },
-  syncBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  syncBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   exitBtn: {
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderRadius: 12,
-    paddingVertical: 14,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: '100%',
   },
-  exitBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-  button: {
-    backgroundColor: '#6366f1',
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    minHeight: 44,
-    marginTop: 12,
-  },
-  buttonText: { color: '#fff', fontWeight: '700' },
   overlay: {
     position: 'absolute',
     top: 0,
@@ -425,29 +489,37 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: TOKENS.spacing.lg,
+  },
+  overlayContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    padding: TOKENS.spacing.xl,
+    borderRadius: TOKENS.radii.xl,
+    backgroundColor: 'rgba(10, 10, 15, 0.4)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
   },
   overlayTitle: {
-    color: '#fff',
-    fontSize: 36,
-    fontWeight: '900',
-    marginTop: 24,
+    marginTop: TOKENS.spacing.md,
     textAlign: 'center',
+    letterSpacing: 1.5,
   },
   overlaySubtitle: {
-    color: '#fff',
-    fontSize: 18,
-    marginTop: 12,
+    marginTop: TOKENS.spacing.sm,
     textAlign: 'center',
-    opacity: 0.9,
   },
   banner: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    marginTop: 16,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingVertical: 6,
+    borderRadius: TOKENS.radii.full,
+    marginTop: TOKENS.spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  bannerText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  dismissHint: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 24 },
+  bannerText: { letterSpacing: 0.5 },
+  dismissHint: { marginTop: TOKENS.spacing.lg, letterSpacing: 0.5, opacity: 0.8 },
 });
+

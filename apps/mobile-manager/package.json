@@ -21,6 +21,7 @@
     "@noble/hashes": "^2.0.0",
     "@react-native-community/netinfo": "11.5.2",
     "@zeny/api-client": "workspace:*",
+    "@zeny/mobile-ui": "workspace:*",
     "@zeny/totp": "workspace:*",
     "@zeny/types": "workspace:*",
     "expo": "~55.0.26",

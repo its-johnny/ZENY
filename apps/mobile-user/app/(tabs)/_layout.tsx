@@ -2,12 +2,13 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { TOKENS } from '@zeny/mobile-ui';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
 function TabBarIcon({ name, color, focused }: { name: IoniconName; color: string; focused: boolean }) {
   const solidName = focused ? (name.replace('-outline', '') as IoniconName) : name;
-  return <Ionicons size={24} name={solidName} color={color} />;
+  return <Ionicons size={22} name={solidName} color={color} />;
 }
 
 export default function TabLayout() {
@@ -16,8 +17,8 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#6366f1',
-        tabBarInactiveTintColor: '#9ca3af',
+        tabBarActiveTintColor: TOKENS.colors.magenta,
+        tabBarInactiveTintColor: TOKENS.colors.textSecondary,
         headerShown: false,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabBarLabel,
@@ -67,21 +68,25 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#fff',
-    borderTopWidth: 0,
+    backgroundColor: '#0D0D14',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
     elevation: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
     height: Platform.OS === 'ios' ? 88 : 64,
     paddingTop: 8,
   },
   tabBarLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   tabBarItem: {
     paddingVertical: 4,
   },
 });
+

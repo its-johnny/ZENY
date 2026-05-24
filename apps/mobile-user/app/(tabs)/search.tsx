@@ -4,14 +4,13 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useLazyQuery } from '@apollo/client/react';
 import { SEARCH_EVENTS_QUERY } from '@zeny/api-client';
+import { Screen, Text, Input, GlassSurface, TOKENS } from '@zeny/mobile-ui';
 
 interface SearchResult {
   id: string;
@@ -52,25 +51,30 @@ export default function SearchScreen() {
   }, [search]);
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.screen}>
+      <View style={styles.header}>
+        <Text variant="title" weight="bold" color="white" style={styles.title}>
+          Search
+        </Text>
+        <Text variant="sm" color="textSecondary" style={styles.subtitle}>
+          Discover live music, festivals, and exclusive club events
+        </Text>
+      </View>
+
       <View style={styles.searchBar}>
-        <TextInput
-          style={styles.input}
-          placeholder={t('search.placeholder')}
+        <Input
+          placeholder={t('search.placeholder') || "Search events..."}
           value={query}
           onChangeText={handleSearch}
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          accessibilityLabel={t('search.label')}
-          accessibilityHint={t('search.hint')}
-          returnKeyType="search"
+          style={styles.inputOverride}
         />
       </View>
 
       {loading && (
         <View style={styles.center}>
           <ActivityIndicator
-            color="#6366f1"
+            color={TOKENS.colors.cyan}
+            size="large"
             accessibilityLabel={t('search.searching')}
           />
         </View>
@@ -78,7 +82,17 @@ export default function SearchScreen() {
 
       {!loading && query.length >= 2 && results.length === 0 && (
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>{t('search.noResults', { query })}</Text>
+          <Text variant="md" color="textMuted" style={styles.emptyText}>
+            {t('search.noResults', { query })}
+          </Text>
+        </View>
+      )}
+
+      {!loading && query.length < 2 && (
+        <View style={styles.center}>
+          <Text variant="sm" color="textMuted" style={styles.emptyText}>
+            Type at least 2 characters to search for events
+          </Text>
         </View>
       )}
 
@@ -90,51 +104,99 @@ export default function SearchScreen() {
           const date = new Date(item.startDate).toLocaleDateString('es-ES', {
             day: 'numeric',
             month: 'short',
+            year: 'numeric',
           });
           return (
             <Pressable
-              style={styles.item}
               onPress={() => router.push(`/event/${item.id}`)}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${item.venue.name}, ${date}`}
               accessibilityHint={t('events.opensDetails')}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.itemPressable,
+                pressed && styles.itemPressed,
+              ]}
             >
-              <Text style={styles.itemTitle} numberOfLines={1}>{item.title}</Text>
-              <Text style={styles.itemSub}>{item.venue.name} · {date}</Text>
+              <GlassSurface style={styles.itemSurface}>
+                <View style={styles.itemTextContainer}>
+                  <Text variant="xs" color="cyan" weight="bold" style={styles.itemDate}>
+                    {date}
+                  </Text>
+                  <Text variant="lg" weight="bold" color="white" style={styles.itemTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text variant="sm" color="textSecondary" style={styles.itemSub}>
+                    {item.venue.name}
+                  </Text>
+                </View>
+              </GlassSurface>
             </Pressable>
           );
         }}
         keyboardShouldPersistTaps="handled"
         accessibilityLabel={t('search.resultsLabel')}
       />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
-  searchBar: { padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
-  input: {
-    backgroundColor: '#f3f4f6',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
+  screen: {
+    paddingHorizontal: 0,
+    paddingTop: TOKENS.spacing.lg,
   },
-  center: { padding: 32, alignItems: 'center' },
-  emptyText: { color: '#9ca3af', fontSize: 15 },
-  list: { padding: 16 },
-  item: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+  header: {
+    paddingHorizontal: TOKENS.spacing.md,
+    marginBottom: TOKENS.spacing.md,
   },
-  itemTitle: { fontSize: 15, fontWeight: '600', color: '#111827', marginBottom: 4 },
-  itemSub: { fontSize: 13, color: '#6b7280' },
+  title: {
+    marginBottom: TOKENS.spacing.xs,
+  },
+  subtitle: {
+    marginBottom: TOKENS.spacing.xs,
+  },
+  searchBar: {
+    paddingHorizontal: TOKENS.spacing.md,
+    marginBottom: TOKENS.spacing.sm,
+  },
+  inputOverride: {
+    marginBottom: 0,
+  },
+  center: {
+    padding: TOKENS.spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    textAlign: 'center',
+  },
+  list: {
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingBottom: TOKENS.spacing.xl,
+  },
+  itemPressable: {
+    marginBottom: TOKENS.spacing.md,
+  },
+  itemPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
+  },
+  itemSurface: {
+    padding: TOKENS.spacing.md,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  itemTextContainer: {
+    flex: 1,
+  },
+  itemDate: {
+    textTransform: 'uppercase',
+    marginBottom: TOKENS.spacing.xs,
+  },
+  itemTitle: {
+    marginBottom: 4,
+  },
+  itemSub: {
+    marginTop: 2,
+  },
 });
+

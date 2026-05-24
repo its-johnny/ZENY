@@ -1,21 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import QRCode from 'react-native-qrcode-svg';
 import { TICKET_QUERY } from '@zeny/api-client';
-
-function useStatusConfig(status: string): { label: string; color: string; bg: string } {
-  const { t } = useTranslation();
-  switch (status) {
-    case 'VALID': return { label: t('tickets.statusValid'), color: '#10b981', bg: '#d1fae5' };
-    case 'ACTIVE': return { label: t('tickets.statusValid'), color: '#10b981', bg: '#d1fae5' };
-    case 'USED': return { label: t('tickets.statusUsed'), color: '#9ca3af', bg: '#f3f4f6' };
-    case 'CANCELLED': return { label: t('tickets.statusCancelled'), color: '#ef4444', bg: '#fee2e2' };
-    default: return { label: status, color: '#6b7280', bg: '#f9fafb' };
-  }
-}
+import { Screen, Text, GlassSurface, Badge, TOKENS } from '@zeny/mobile-ui';
 
 interface TicketData {
   ticket: {
@@ -39,7 +29,6 @@ export default function TicketDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading, refetch } = useQuery<TicketData>(TICKET_QUERY, { variables: { id } });
   const ticket = data?.ticket;
-  const { label, color, bg } = useStatusConfig(ticket?.status ?? '');
   const expiresAt = ticket?.currentQrPayload?.expiresAt;
   const [now, setNow] = useState(() => Date.now());
 
@@ -61,19 +50,19 @@ export default function TicketDetailScreen() {
     return () => clearInterval(interval);
   }, [expiresAt, refetch]);
 
-  if (loading) {
+  if (loading && !ticket) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
-      </View>
+      <Screen style={styles.centerScreen}>
+        <ActivityIndicator size="large" color={TOKENS.colors.violet} />
+      </Screen>
     );
   }
 
   if (!ticket) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.notFound}>{t('tickets.notFound')}</Text>
-      </View>
+      <Screen style={styles.centerScreen}>
+        <Text variant="md" color="textMuted">{t('tickets.notFound')}</Text>
+      </Screen>
     );
   }
 
@@ -84,87 +73,223 @@ export default function TicketDetailScreen() {
     year: 'numeric',
   });
 
+  const normalizedStatus =
+    ticket.status === 'VALID' || ticket.status === 'ACTIVE'
+      ? 'ACTIVE'
+      : ticket.status === 'USED'
+      ? 'USED'
+      : 'CANCELLED';
+
+  const statusLabel =
+    normalizedStatus === 'ACTIVE'
+      ? t('tickets.statusValid')
+      : normalizedStatus === 'USED'
+      ? t('tickets.statusUsed')
+      : t('tickets.statusCancelled');
+
+  const statusTypeMap: Record<string, 'success' | 'info' | 'error'> = {
+    ACTIVE: 'success',
+    USED: 'info',
+    CANCELLED: 'error',
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
-          <Text style={styles.eventTitle}>{ticket.event.title}</Text>
-          <View style={[styles.badge, { backgroundColor: bg }]}>
-            <Text style={[styles.badgeText, { color }]}>{label}</Text>
+    <Screen style={styles.screen}>
+      <GlassSurface style={styles.passContainer}>
+        {/* Pass Top Neon Gradient Border */}
+        <View style={styles.topRefraction} />
+
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1, paddingRight: TOKENS.spacing.sm }}>
+            <Text variant="xl" weight="bold" color="white" numberOfLines={2}>
+              {ticket.event.title}
+            </Text>
+            <Text variant="xs" color="cyan" weight="semibold" style={{ marginTop: 4 }}>
+              CRYPTOGRAPHIC DIGITAL PASS
+            </Text>
+          </View>
+          <Badge label={statusLabel} type={statusTypeMap[normalizedStatus]} />
+        </View>
+
+        {/* Cutting line separator */}
+        <View style={styles.dottedSeparator} />
+
+        {/* Pass Details */}
+        <View style={styles.detailsGrid}>
+          <View style={styles.detailRow}>
+            <Text variant="xs" color="textMuted">TICKET TYPE</Text>
+            <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
+              {ticket.ticketType.name}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text variant="xs" color="textMuted">DATE & TIME</Text>
+            <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
+              {eventDate}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text variant="xs" color="textMuted">VENUE</Text>
+            <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
+              {ticket.event.venue.name}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text variant="xs" color="textMuted">ADDRESS</Text>
+            <Text variant="sm" color="textSecondary" style={styles.detailVal}>
+              {ticket.event.venue.address}
+            </Text>
           </View>
         </View>
 
-        <View style={styles.divider} />
-
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('tickets.type')}</Text>
-          <Text style={styles.value}>{ticket.ticketType.name}</Text>
+        {/* Rotating QR / TOTP Visual Overlay */}
+        <View style={styles.qrSection}>
+          {ticket.currentQrPayload?.payload ? (
+            <View style={styles.qrBackgroundWrapper} accessible accessibilityLabel={t('tickets.qrLabel')}>
+              <View style={styles.qrWhiteBox}>
+                <QRCode
+                  value={ticket.currentQrPayload.payload}
+                  size={200}
+                  backgroundColor="#FFFFFF"
+                  color="#000000"
+                />
+              </View>
+              
+              <Text variant="sm" color="cyan" weight="bold" style={styles.qrTitle}>
+                {t('tickets.showQrAtEntry')}
+              </Text>
+              
+              <View style={styles.countdownContainer}>
+                <View style={styles.spinnerWrapper}>
+                  <ActivityIndicator size="small" color={TOKENS.colors.cyan} style={styles.rotatingSpinner} />
+                </View>
+                <Text variant="xs" color="magenta" weight="semibold" style={styles.countdownText}>
+                  {t('tickets.qrRotating')} · {secondsLeft}s
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.qrPlaceholder}>
+              <Text variant="title" color="textMuted" style={{ fontSize: 48 }}>QR</Text>
+              <Text variant="sm" color="textMuted">{t('tickets.qrWillAppear')}</Text>
+            </View>
+          )}
         </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('tickets.date')}</Text>
-          <Text style={styles.value}>{eventDate}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('tickets.venue')}</Text>
-          <Text style={styles.value}>{ticket.event.venue.name}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('tickets.address')}</Text>
-          <Text style={styles.value}>{ticket.event.venue.address}</Text>
-        </View>
-
-        <View style={styles.divider} />
-
-        {ticket.currentQrPayload?.payload ? (
-          <View
-            style={styles.qrContainer}
-            accessible
-            accessibilityLabel={t('tickets.qrLabel')}
-          >
-            <QRCode
-              value={ticket.currentQrPayload.payload}
-              size={200}
-              backgroundColor="#f9fafb"
-              color="#111827"
-            />
-            <Text style={styles.qrSub}>{t('tickets.showQrAtEntry')}</Text>
-            <Text style={styles.qrCountdown}>{t('tickets.qrRotating')} · {secondsLeft}s</Text>
-          </View>
-        ) : (
-          <View style={styles.qrContainer}>
-            <Text style={styles.qrText}>QR</Text>
-            <Text style={styles.qrSub}>{t('tickets.qrWillAppear')}</Text>
-          </View>
-        )}
-      </View>
-    </View>
+      </GlassSurface>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb', padding: 20 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  notFound: { color: '#9ca3af', fontSize: 16 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 5,
+  screen: {
+    paddingTop: TOKENS.spacing.lg,
+    paddingHorizontal: TOKENS.spacing.md,
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  eventTitle: { fontSize: 18, fontWeight: '700', color: '#111827', flex: 1, marginRight: 8 },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  badgeText: { fontSize: 12, fontWeight: '700' },
-  divider: { height: 1, backgroundColor: '#f3f4f6', marginVertical: 16 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  label: { fontSize: 14, color: '#9ca3af' },
-  value: { fontSize: 14, color: '#111827', fontWeight: '500', flex: 1, textAlign: 'right' },
-  qrContainer: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#f9fafb', borderRadius: 12 },
-  qrText: { fontSize: 48, color: '#e5e7eb' },
-  qrSub: { fontSize: 13, color: '#9ca3af', marginTop: 8 },
-  qrCountdown: { fontSize: 12, color: '#6b7280', marginTop: 6, fontWeight: '600' },
+  centerScreen: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  passContainer: {
+    padding: TOKENS.spacing.lg,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: TOKENS.radii.xl,
+    overflow: 'hidden',
+  },
+  topRefraction: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    backgroundColor: TOKENS.colors.cyan,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: TOKENS.spacing.xs,
+  },
+  dottedSeparator: {
+    height: 1,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderStyle: 'dashed',
+    marginVertical: TOKENS.spacing.lg,
+  },
+  detailsGrid: {
+    gap: TOKENS.spacing.sm,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  detailVal: {
+    flex: 1,
+    textAlign: 'right',
+    paddingLeft: TOKENS.spacing.md,
+  },
+  qrSection: {
+    marginTop: TOKENS.spacing.xl,
+    alignItems: 'center',
+    width: '100%',
+  },
+  qrBackgroundWrapper: {
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: TOKENS.radii.lg,
+    padding: TOKENS.spacing.lg,
+    alignItems: 'center',
+    width: '100%',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.2)',
+  },
+  qrWhiteBox: {
+    backgroundColor: '#FFFFFF',
+    padding: TOKENS.spacing.md,
+    borderRadius: TOKENS.radii.md,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+    marginBottom: TOKENS.spacing.md,
+  },
+  qrTitle: {
+    marginTop: TOKENS.spacing.xs,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  countdownContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: TOKENS.spacing.sm,
+    backgroundColor: 'rgba(192, 38, 211, 0.08)',
+    paddingHorizontal: TOKENS.spacing.md,
+    paddingVertical: 6,
+    borderRadius: TOKENS.radii.full,
+    borderWidth: 1,
+    borderColor: 'rgba(192, 38, 211, 0.2)',
+  },
+  spinnerWrapper: {
+    marginRight: 6,
+  },
+  rotatingSpinner: {
+    transform: [{ scale: 0.8 }],
+  },
+  countdownText: {
+    letterSpacing: 0.2,
+  },
+  qrPlaceholder: {
+    height: 240,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderRadius: TOKENS.radii.lg,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: TOKENS.colors.border,
+  },
 });

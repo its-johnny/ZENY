@@ -9,13 +9,20 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { MY_COMPANY_EVENTS_QUERY } from '@zeny/api-client';
+import {
+  Screen,
+  GlassSurface,
+  Text,
+  Button,
+  Skeleton,
+  TOKENS,
+} from '@zeny/mobile-ui';
 
 type EventVisibility = 'draft' | 'published' | 'archived';
 
@@ -39,22 +46,24 @@ interface EventEdge {
 interface QuickStat {
   label: string;
   value: number;
-  color: string;
-  bgColor: string;
+  color: 'cyan' | 'success' | 'warning' | 'textSecondary';
 }
 
 function QuickStatsRow({ stats }: { stats: QuickStat[] }) {
   return (
     <View style={styles.statsRow} accessibilityRole="summary">
       {stats.map((stat) => (
-        <View
+        <GlassSurface
           key={stat.label}
-          style={[styles.statCard, { backgroundColor: stat.bgColor }]}
-          accessibilityLabel={`${stat.label}: ${stat.value}`}
+          style={styles.statCard}
         >
-          <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
-          <Text style={styles.statLabel}>{stat.label}</Text>
-        </View>
+          <Text variant="xl" weight="bold" color={stat.color} style={styles.statValue}>
+            {stat.value}
+          </Text>
+          <Text variant="xs" weight="semibold" color="textSecondary" style={styles.statLabel}>
+            {stat.label}
+          </Text>
+        </GlassSurface>
       ))}
     </View>
   );
@@ -64,28 +73,31 @@ function QuickStatsRow({ stats }: { stats: QuickStat[] }) {
 
 function SkeletonCard() {
   return (
-    <View style={styles.skeletonCard} accessibilityLabel="Loading">
-      <View style={styles.skeletonLine} />
-      <View style={[styles.skeletonLine, { width: '60%' }]} />
-    </View>
+    <GlassSurface style={styles.skeletonCard} accessibilityLabel="Loading">
+      <Skeleton height={14} width="80%" style={{ marginBottom: 8 }} />
+      <Skeleton height={10} width="50%" />
+    </GlassSurface>
   );
 }
 
 function DashboardSkeleton() {
   const { t } = useTranslation();
   return (
-    <View style={styles.container} accessibilityLabel={t('dashboard.loading')}>
+    <Screen style={styles.container} accessibilityLabel={t('dashboard.loading')}>
       <View style={styles.content}>
         <View style={styles.statsRow}>
           {[1, 2, 3, 4].map((i) => (
-            <View key={i} style={[styles.statCard, styles.skeletonStat]} />
+            <GlassSurface key={i} style={[styles.statCard, { minHeight: 70 }]}>
+              <Skeleton height={20} width="40%" style={{ marginBottom: 6 }} />
+              <Skeleton height={10} width="70%" />
+            </GlassSurface>
           ))}
         </View>
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
       </View>
-    </View>
+    </Screen>
   );
 }
 
@@ -99,20 +111,22 @@ function UpcomingEventItem({ event }: { event: EventItem }) {
 
   return (
     <Pressable
-      style={styles.timelineItem}
+      style={styles.pressableItem}
       onPress={() => router.push(`/event/${event.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${event.venue.name}, ${date}`}
     >
-      <View style={styles.timelineDot} />
-      <View style={styles.timelineContent}>
-        <Text style={styles.timelineTitle} numberOfLines={1}>
-          {event.title}
-        </Text>
-        <Text style={styles.timelineMeta}>
-          {event.venue.name} · {date}
-        </Text>
-      </View>
+      <GlassSurface style={styles.timelineItem}>
+        <View style={styles.timelineDot} />
+        <View style={styles.timelineContent}>
+          <Text variant="sm" weight="semibold" style={styles.timelineTitle} numberOfLines={1}>
+            {event.title}
+          </Text>
+          <Text variant="xs" color="textSecondary" style={styles.timelineMeta}>
+            {event.venue.name} · {date}
+          </Text>
+        </View>
+      </GlassSurface>
     </Pressable>
   );
 }
@@ -124,15 +138,15 @@ function ActivityItem({ event }: { event: EventItem }) {
   const timeAgo = getRelativeTime(event.updatedAt || event.createdAt || event.startDate);
 
   return (
-    <View style={styles.activityItem} accessibilityRole="text">
+    <GlassSurface style={styles.activityItem} accessibilityRole="text">
       <View style={styles.activityDot} />
       <View style={styles.activityContent}>
-        <Text style={styles.activityText} numberOfLines={1}>
+        <Text variant="sm" weight="medium" style={styles.activityText} numberOfLines={1}>
           {t('dashboard.eventUpdated', { title: event.title })}
         </Text>
-        <Text style={styles.activityTime}>{timeAgo}</Text>
+        <Text variant="xs" color="textMuted" style={styles.activityTime}>{timeAgo}</Text>
       </View>
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -179,10 +193,10 @@ export default function DashboardScreen() {
     const draft = events.filter((e) => e.visibility === 'draft').length;
     const archived = events.filter((e) => e.visibility === 'archived').length;
     return [
-      { label: t('dashboard.total'), value: total, color: '#6366f1', bgColor: '#6366f110' },
-      { label: t('dashboard.published'), value: published, color: '#10b981', bgColor: '#10b98110' },
-      { label: t('dashboard.drafts'), value: draft, color: '#f59e0b', bgColor: '#f59e0b10' },
-      { label: t('dashboard.archived'), value: archived, color: '#9ca3af', bgColor: '#9ca3af10' },
+      { label: t('dashboard.total'), value: total, color: 'cyan' },
+      { label: t('dashboard.published'), value: published, color: 'success' },
+      { label: t('dashboard.drafts'), value: draft, color: 'warning' },
+      { label: t('dashboard.archived'), value: archived, color: 'textSecondary' },
     ];
   }, [events, t]);
 
@@ -220,192 +234,177 @@ export default function DashboardScreen() {
   ];
 
   return (
-    <FlatList<SectionItem>
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      data={sections}
-      keyExtractor={(item: SectionItem) => item.key}
-      renderItem={({ item }: { item: SectionItem }) => {
-        if (item.key === 'header') {
-          return (
-            <View style={styles.header}>
-              <Text style={styles.heading} accessibilityRole="header">
-                {t('dashboard.title')}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable
-                  style={[styles.createBtn, { backgroundColor: '#0f172a' }]}
-                  onPress={() => router.push('/(scanner)/activate')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('scanner.modeTitle')}
-                >
-                  <Text style={styles.createBtnText}>{t('scanner.scan')}</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.createBtn}
-                  onPress={() => router.push('/event/create')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('events.create')}
-                >
-                  <Text style={styles.createBtnText}>{t('events.new')}</Text>
-                </Pressable>
+    <Screen style={styles.container}>
+      <FlatList<SectionItem>
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        data={sections}
+        keyExtractor={(item: SectionItem) => item.key}
+        renderItem={({ item }: { item: SectionItem }) => {
+          if (item.key === 'header') {
+            return (
+              <View style={styles.header}>
+                <Text variant="xl" weight="bold" accessibilityRole="header">
+                  {t('dashboard.title')}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button
+                    variant="neon"
+                    onPress={() => router.push('/(scanner)/activate')}
+                    style={styles.createBtn}
+                    textStyle={styles.createBtnText}
+                  >
+                    {t('scanner.scan')}
+                  </Button>
+                  <Button
+                    variant="glass"
+                    onPress={() => router.push('/event/create')}
+                    style={styles.createBtn}
+                    textStyle={styles.createBtnText}
+                  >
+                    {t('events.new')}
+                  </Button>
+                </View>
               </View>
-            </View>
-          );
+            );
+          }
+          if (item.key === 'stats') {
+            return <QuickStatsRow stats={stats} />;
+          }
+          if (item.key === 'upcoming-title') {
+            return (
+              <Text variant="md" weight="bold" style={styles.sectionTitle} accessibilityRole="header">
+                {t('dashboard.upcoming')}
+              </Text>
+            );
+          }
+          if (item.key === 'upcoming-empty') {
+            return (
+              <GlassSurface style={styles.emptySection}>
+                <Text variant="sm" color="textSecondary">{t('dashboard.noUpcoming')}</Text>
+              </GlassSurface>
+            );
+          }
+          if (item.key.startsWith('upcoming-') && item.event) {
+            return <UpcomingEventItem event={item.event} />;
+          }
+          if (item.key === 'activity-title') {
+            return (
+              <Text variant="md" weight="bold" style={styles.sectionTitle} accessibilityRole="header">
+                {t('dashboard.recentActivity')}
+              </Text>
+            );
+          }
+          if (item.key === 'activity-empty') {
+            return (
+              <GlassSurface style={styles.emptySection}>
+                <Text variant="sm" color="textSecondary">{t('dashboard.noActivity')}</Text>
+              </GlassSurface>
+            );
+          }
+          if (item.key.startsWith('activity-') && item.event) {
+            return <ActivityItem event={item.event} />;
+          }
+          return null;
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refetch}
+            tintColor={TOKENS.colors.cyan}
+            accessibilityLabel={t('dashboard.refresh')}
+          />
         }
-        if (item.key === 'stats') {
-          return <QuickStatsRow stats={stats} />;
-        }
-        if (item.key === 'upcoming-title') {
-          return (
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              {t('dashboard.upcoming')}
-            </Text>
-          );
-        }
-        if (item.key === 'upcoming-empty') {
-          return (
-            <View style={styles.emptySection}>
-              <Text style={styles.emptyText}>{t('dashboard.noUpcoming')}</Text>
-            </View>
-          );
-        }
-        if (item.key.startsWith('upcoming-') && item.event) {
-          return <UpcomingEventItem event={item.event} />;
-        }
-        if (item.key === 'activity-title') {
-          return (
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              {t('dashboard.recentActivity')}
-            </Text>
-          );
-        }
-        if (item.key === 'activity-empty') {
-          return (
-            <View style={styles.emptySection}>
-              <Text style={styles.emptyText}>{t('dashboard.noActivity')}</Text>
-            </View>
-          );
-        }
-        if (item.key.startsWith('activity-') && item.event) {
-          return <ActivityItem event={item.event} />;
-        }
-        return null;
-      }}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={refetch}
-          tintColor="#6366f1"
-          accessibilityLabel={t('dashboard.refresh')}
-        />
-      }
-    />
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
+  container: { flex: 1, padding: 0, backgroundColor: TOKENS.colors.background },
+  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 32 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
+    marginTop: 8,
   },
-  heading: { fontSize: 24, fontWeight: '800', color: '#111827' },
   createBtn: {
-    backgroundColor: '#6366f1',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    height: 38,
+    borderRadius: TOKENS.radii.md,
+    paddingHorizontal: 12,
   },
-  createBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  createBtnText: { fontSize: 13 },
   statsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 24,
   },
   statCard: {
     flex: 1,
+    minWidth: '45%',
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  statValue: { fontSize: 20, fontWeight: '800' },
-  statLabel: { fontSize: 10, color: '#6b7280', marginTop: 2, fontWeight: '500' },
+  statValue: { fontSize: 20 },
+  statLabel: { marginTop: 2 },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 10,
-    marginTop: 4,
+    marginBottom: 12,
+    marginTop: 8,
+  },
+  pressableItem: {
+    marginBottom: 8,
   },
   timelineItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 12,
     padding: 14,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
+    borderRadius: 12,
   },
   timelineDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#6366f1',
+    backgroundColor: TOKENS.colors.cyan,
     marginRight: 12,
+    ...TOKENS.shadows.glow,
   },
   timelineContent: { flex: 1 },
-  timelineTitle: { fontSize: 14, fontWeight: '600', color: '#111827' },
-  timelineMeta: { fontSize: 12, color: '#6b7280', marginTop: 2 },
+  timelineTitle: { color: TOKENS.colors.white },
+  timelineMeta: { marginTop: 2 },
   activityItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 8,
   },
   activityDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#10b981',
+    backgroundColor: TOKENS.colors.success,
     marginRight: 12,
   },
   activityContent: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
-  activityText: { fontSize: 13, color: '#374151', flex: 1, marginRight: 8 },
-  activityTime: { fontSize: 12, color: '#9ca3af' },
+  activityText: { color: TOKENS.colors.white, flex: 1, marginRight: 8 },
+  activityTime: { alignSelf: 'center' },
   emptySection: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 20,
     alignItems: 'center',
     marginBottom: 12,
   },
-  emptyText: { color: '#9ca3af', fontSize: 14 },
   // Skeleton styles
   skeletonCard: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 8,
   },
-  skeletonLine: {
-    height: 12,
-    backgroundColor: '#e5e7eb',
-    borderRadius: 6,
-    marginBottom: 8,
-    width: '80%',
-  },
-  skeletonStat: {
-    height: 60,
-    backgroundColor: '#e5e7eb',
-  },
 });
+

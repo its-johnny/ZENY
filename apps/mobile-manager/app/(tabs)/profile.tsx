@@ -4,16 +4,22 @@
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { CURRENT_USER_QUERY, LOGOUT_MUTATION } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
+import {
+  Screen,
+  GlassSurface,
+  Text,
+  Button,
+  TOKENS,
+} from '@zeny/mobile-ui';
 
 interface CurrentUser {
   id: string;
@@ -53,81 +59,77 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
-      </View>
+      <Screen style={styles.center}>
+        <ActivityIndicator size="large" color={TOKENS.colors.cyan} />
+      </Screen>
     );
   }
 
   const user: CurrentUser | null = data?.currentUser ?? null;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.avatarContainer}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {user?.username?.charAt(0).toUpperCase() ?? '?'}
-          </Text>
+    <Screen style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+        <View style={styles.avatarContainer}>
+          <View style={styles.avatar}>
+            <Text variant="xl" weight="bold" color="white" style={styles.avatarText}>
+              {user?.username?.charAt(0).toUpperCase() ?? '?'}
+            </Text>
+          </View>
+          <Text variant="lg" weight="bold" style={styles.username}>{user?.username ?? '-'}</Text>
+          <Text variant="sm" color="textSecondary" style={styles.email}>{user?.email ?? '-'}</Text>
         </View>
-        <Text style={styles.username}>{user?.username ?? '-'}</Text>
-        <Text style={styles.email}>{user?.email ?? '-'}</Text>
-      </View>
 
-      <View style={styles.infoCard}>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>{t('profile.role')}</Text>
-          <Text style={styles.infoValue}>{user?.globalRole ?? '-'}</Text>
-        </View>
-      </View>
+        <GlassSurface style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Text variant="sm" color="textSecondary">{t('profile.role')}</Text>
+            <Text variant="sm" weight="semibold" color="cyan" style={styles.infoValue}>{user?.globalRole ?? '-'}</Text>
+          </View>
+        </GlassSurface>
 
-      <Pressable
-        style={styles.logoutBtn}
-        onPress={handleLogout}
-        accessibilityRole="button"
-        accessibilityLabel={t('auth.logout')}
-      >
-        <Text style={styles.logoutBtnText}>{t('auth.logout')}</Text>
-      </Pressable>
-    </ScrollView>
+        <Button
+          variant="danger"
+          onPress={handleLogout}
+          style={styles.logoutBtn}
+        >
+          {t('auth.logout')}
+        </Button>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
+  container: { flex: 1, padding: 0, backgroundColor: TOKENS.colors.background },
+  scroll: { flex: 1 },
   content: { padding: 24, paddingBottom: 40 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  avatarContainer: { alignItems: 'center', marginBottom: 32 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: TOKENS.colors.background },
+  avatarContainer: { alignItems: 'center', marginBottom: 32, marginTop: 12 },
   avatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#6366f1',
+    backgroundColor: TOKENS.colors.violet,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
+    ...TOKENS.shadows.glow,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
-  avatarText: { fontSize: 32, fontWeight: '800', color: '#fff' },
-  username: { fontSize: 22, fontWeight: '700', color: '#111827' },
-  email: { fontSize: 14, color: '#9ca3af', marginTop: 4 },
+  avatarText: { lineHeight: Platform.OS === 'ios' ? 44 : 36 },
+  username: { color: TOKENS.colors.white },
+  email: { marginTop: 4 },
   infoCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
     padding: 16,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
+    borderRadius: 16,
+    marginBottom: 32,
   },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  infoLabel: { fontSize: 14, color: '#6b7280' },
-  infoValue: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  infoValue: { color: TOKENS.colors.white },
   logoutBtn: {
-    backgroundColor: '#fee2e2',
+    height: 50,
     borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
   },
-  logoutBtnText: { color: '#ef4444', fontWeight: '700', fontSize: 16 },
 });
+

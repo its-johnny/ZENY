@@ -2,79 +2,85 @@
  * Scanner tab — entry point to the fullscreen scanner mode.
  * Navigates to (scanner)/activate when the user taps "Start Scanner".
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import {
+  Screen,
+  GlassSurface,
+  Text,
+  Button,
+  TOKENS,
+} from '@zeny/mobile-ui';
 
 export default function ScannerTabScreen() {
   const { t } = useTranslation();
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.iconWrap}>
-          <Ionicons name="scan" size={64} color="#6366f1" />
-        </View>
-        <Text style={styles.title} accessibilityRole="header">
-          {t('scanner.modeTitle')}
-        </Text>
-        <Text style={styles.subtitle}>
-          {t('scanner.enterTokenHint')}
-        </Text>
-        <Pressable
-          style={styles.button}
-          onPress={() => router.push('/(scanner)/activate')}
-          accessibilityRole="button"
-          accessibilityLabel={t('scanner.activate')}
-        >
-          <Ionicons name="qr-code-outline" size={20} color="#fff" style={styles.btnIcon} />
-          <Text style={styles.buttonText}>{t('scanner.activate')}</Text>
-        </Pressable>
+        <GlassSurface style={styles.card}>
+          <View style={styles.iconWrap}>
+            <Ionicons name="scan" size={48} color={TOKENS.colors.cyan} />
+          </View>
+          <Text variant="xl" weight="bold" style={styles.title} accessibilityRole="header">
+            {t('scanner.modeTitle')}
+          </Text>
+          <Text variant="sm" color="textSecondary" style={styles.subtitle}>
+            {t('scanner.enterTokenHint')}
+          </Text>
+          <Button
+            variant="neon"
+            onPress={() => router.push('/(scanner)/activate')}
+            style={styles.button}
+          >
+            <Ionicons name="qr-code-outline" size={18} color="#fff" style={styles.btnIcon} />
+            {t('scanner.activate')}
+          </Button>
+        </GlassSurface>
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
+  container: { flex: 1, padding: 0, backgroundColor: TOKENS.colors.background },
   content: {
     flex: 1,
     justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  card: {
+    padding: 32,
+    borderRadius: 24,
     alignItems: 'center',
-    paddingHorizontal: 32,
+    justifyContent: 'center',
   },
   iconWrap: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#6366f110',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(6, 182, 212, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.2)',
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#111827',
     textAlign: 'center',
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 15,
-    color: '#6b7280',
     textAlign: 'center',
     marginBottom: 32,
     lineHeight: 22,
   },
   button: {
-    flexDirection: 'row',
-    backgroundColor: '#6366f1',
-    borderRadius: 14,
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    alignItems: 'center',
+    width: '100%',
+    height: 52,
   },
   btnIcon: { marginRight: 8 },
-  buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });
+

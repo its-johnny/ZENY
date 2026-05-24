@@ -7,12 +7,18 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { MY_COMPANY_QUERY } from '@zeny/api-client';
+import {
+  Screen,
+  GlassSurface,
+  Text,
+  Badge,
+  TOKENS,
+} from '@zeny/mobile-ui';
 
 interface Manager {
   id: string;
@@ -37,23 +43,27 @@ function ManagerRow({ manager }: { manager: Manager }) {
     MANAGER: t('company.manager'),
   };
 
+  const ROLE_TYPE: Record<string, 'neon' | 'info'> = {
+    COMPANY_ADMIN: 'neon',
+    MANAGER: 'info',
+  };
+
   return (
-    <View style={styles.managerRow} accessibilityRole="none">
+    <GlassSurface style={styles.managerRow} accessibilityRole="none">
       <View style={styles.managerAvatar}>
-        <Text style={styles.managerAvatarText}>
+        <Text variant="md" weight="bold" color="cyan" style={styles.managerAvatarText}>
           {manager.user.username.charAt(0).toUpperCase()}
         </Text>
       </View>
       <View style={styles.managerInfo}>
-        <Text style={styles.managerName}>{manager.user.username}</Text>
-        <Text style={styles.managerEmail}>{manager.user.email}</Text>
+        <Text variant="sm" weight="semibold" style={styles.managerName}>{manager.user.username}</Text>
+        <Text variant="xs" color="textMuted" style={styles.managerEmail}>{manager.user.email}</Text>
       </View>
-      <View style={styles.roleBadge}>
-        <Text style={styles.roleBadgeText}>
-          {ROLE_LABEL[manager.role] ?? manager.role}
-        </Text>
-      </View>
-    </View>
+      <Badge
+        label={ROLE_LABEL[manager.role] ?? manager.role}
+        type={ROLE_TYPE[manager.role] ?? 'info'}
+      />
+    </GlassSurface>
   );
 }
 
@@ -67,9 +77,9 @@ export default function CompanyScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6366f1" />
-      </View>
+      <Screen style={styles.center}>
+        <ActivityIndicator size="large" color={TOKENS.colors.cyan} />
+      </Screen>
     );
   }
 
@@ -77,96 +87,94 @@ export default function CompanyScreen() {
 
   if (!company) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.emptyText}>{t('company.noCompany')}</Text>
-      </View>
+      <Screen style={styles.center}>
+        <Text variant="md" color="textSecondary">{t('company.noCompany')}</Text>
+      </Screen>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>{company.name}</Text>
+    <Screen style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+        <Text variant="xxl" weight="bold" style={styles.heading}>{company.name}</Text>
 
-      {company.description ? (
-        <Text style={styles.description}>{company.description}</Text>
-      ) : null}
+        {company.description ? (
+          <Text variant="sm" color="textSecondary" style={styles.description}>{company.description}</Text>
+        ) : null}
 
-      <View style={styles.infoRow}>
-        <Text style={styles.infoLabel}>{t('company.contactEmail')}</Text>
-        <Text style={styles.infoValue}>{company.contactEmail}</Text>
-      </View>
+        <GlassSurface style={styles.card}>
+          <View style={styles.infoRow}>
+            <Text variant="xs" weight="semibold" color="textMuted">{t('company.contactEmail')}</Text>
+            <Text variant="sm" weight="medium" style={styles.infoValue}>{company.contactEmail}</Text>
+          </View>
 
-      {company.website ? (
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>{t('company.website')}</Text>
-          <Text style={styles.infoValue}>{company.website}</Text>
-        </View>
-      ) : null}
+          {company.website ? (
+            <View style={[styles.infoRow, { marginBottom: 0, marginTop: 12 }]}>
+              <Text variant="xs" weight="semibold" color="textMuted">{t('company.website')}</Text>
+              <Text variant="sm" weight="medium" style={styles.infoValue}>{company.website}</Text>
+            </View>
+          ) : null}
+        </GlassSurface>
 
-      <Text style={styles.sectionTitle}>{t('company.team')}</Text>
+        <Text variant="md" weight="bold" style={styles.sectionTitle}>{t('company.team')}</Text>
 
-      <FlatList<Manager>
-        data={company.managers}
-        keyExtractor={(item: Manager) => item.id}
-        renderItem={({ item }: { item: Manager }) => <ManagerRow manager={item} />}
-        scrollEnabled={false}
-        accessibilityRole="list"
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>{t('company.noManagers')}</Text>
-        }
-      />
-    </ScrollView>
+        <FlatList<Manager>
+          data={company.managers}
+          keyExtractor={(item: Manager) => item.id}
+          renderItem={({ item }: { item: Manager }) => <ManagerRow manager={item} />}
+          scrollEnabled={false}
+          accessibilityRole="list"
+          ListEmptyComponent={
+            <GlassSurface style={styles.emptyContainer}>
+              <Text variant="sm" color="textSecondary">{t('company.noManagers')}</Text>
+            </GlassSurface>
+          }
+        />
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
+  container: { flex: 1, padding: 0, backgroundColor: TOKENS.colors.background },
+  scroll: { flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  heading: { fontSize: 26, fontWeight: '800', color: '#111827', marginBottom: 8 },
-  description: { fontSize: 15, color: '#6b7280', marginBottom: 16, lineHeight: 22 },
-  infoRow: { marginBottom: 12 },
-  infoLabel: { fontSize: 12, color: '#9ca3af', fontWeight: '600', marginBottom: 2 },
-  infoValue: { fontSize: 15, color: '#374151' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: TOKENS.colors.background },
+  heading: { marginBottom: 12 },
+  description: { marginBottom: 20, lineHeight: 22 },
+  card: { padding: 16, borderRadius: 12, marginBottom: 24 },
+  infoRow: { flex: 1 },
+  infoValue: { marginTop: 4, color: TOKENS.colors.white },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#111827',
-    marginTop: 24,
+    marginTop: 8,
     marginBottom: 12,
   },
   managerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 12,
     padding: 12,
+    borderRadius: 12,
     marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
   },
   managerAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#6366f122',
+    backgroundColor: 'rgba(6, 182, 212, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.2)',
   },
-  managerAvatarText: { fontSize: 16, fontWeight: '700', color: '#6366f1' },
+  managerAvatarText: { lineHeight: 18 },
   managerInfo: { flex: 1 },
-  managerName: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  managerEmail: { fontSize: 12, color: '#9ca3af', marginTop: 1 },
-  roleBadge: {
-    backgroundColor: '#6366f122',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  managerName: { color: TOKENS.colors.white },
+  managerEmail: { marginTop: 2 },
+  emptyContainer: {
+    padding: 20,
+    borderRadius: 12,
+    alignItems: 'center',
   },
-  roleBadgeText: { fontSize: 11, fontWeight: '600', color: '#6366f1' },
-  emptyText: { color: '#9ca3af', fontSize: 15 },
 });
+

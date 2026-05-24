@@ -2,23 +2,22 @@ import { useCallback } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { EVENTS_QUERY } from '@zeny/api-client';
-import { EventCardSkeleton } from '@/components/Skeleton';
+import { Screen, Text, EventCard, Skeleton, TOKENS } from '@zeny/mobile-ui';
 
 interface Event {
   id: string;
   title: string;
   startDate: string;
   venue: { name: string; address: string };
+  imageUrl?: string | null;
 }
 
 interface EventEdge {
@@ -33,45 +32,18 @@ interface EventsData {
   };
 }
 
-function EventCard({ event }: { event: Event }) {
-  const { t } = useTranslation();
-  const date = new Date(event.startDate).toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-
-  return (
-    <Pressable
-      style={styles.card}
-      onPress={() => router.push(`/event/${event.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${event.venue.name}, ${date}`}
-      accessibilityHint={t('events.opensDetails')}
-    >
-      <View
-        style={[styles.cardImage, styles.cardImagePlaceholder]}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
-      <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {event.title}
-        </Text>
-        <Text style={styles.cardVenue} numberOfLines={1}>
-          {event.venue.name}
-        </Text>
-        <Text style={styles.cardDate}>{date}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 function LoadingSkeletons() {
   return (
     <View style={styles.skeletonContainer}>
-      {[1, 2, 3, 4].map((i) => (
-        <EventCardSkeleton key={i} />
+      {[1, 2, 3].map((i) => (
+        <View key={i} style={styles.skeletonCard}>
+          <Skeleton height={140} borderRadius={TOKENS.radii.lg} />
+          <View style={styles.skeletonTextContainer}>
+            <Skeleton width="40%" height={16} style={{ marginBottom: 8 }} />
+            <Skeleton width="80%" height={20} style={{ marginBottom: 8 }} />
+            <Skeleton width="60%" height={14} />
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -98,78 +70,117 @@ export default function HomeScreen() {
 
   if (loading && !isRefreshing && events.length === 0) {
     return (
-      <View style={styles.container}>
+      <Screen style={styles.container}>
         <View style={styles.content}>
-          <Text style={styles.heading} accessibilityRole="header">
+          <Text variant="title" weight="bold" style={styles.heading} accessibilityRole="header">
             {t('events.upcoming')}
           </Text>
           <LoadingSkeletons />
         </View>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <FlatList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      data={events}
-      keyExtractor={(item: Event) => item.id}
-      renderItem={({ item }: { item: Event }) => <EventCard event={item} />}
-      ListHeaderComponent={
-        <Text style={styles.heading} accessibilityRole="header">
-          {t('events.upcoming')}
-        </Text>
-      }
-      ListEmptyComponent={
-        <View style={styles.center} accessibilityLiveRegion="polite">
-          <Text style={styles.emptyText}>{t('events.noEvents')}</Text>
-        </View>
-      }
-      ListFooterComponent={
-        pageInfo?.hasNextPage ? (
-          <View style={styles.footer}>
-            <ActivityIndicator size="small" color="#6366f1" />
+    <Screen style={styles.container}>
+      <FlatList
+        data={events}
+        keyExtractor={(item: Event) => item.id}
+        renderItem={({ item }: { item: Event }) => {
+          const formattedDate = new Date(item.startDate).toLocaleDateString('es-ES', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          });
+          return (
+            <EventCard
+              title={item.title}
+              date={formattedDate}
+              venue={item.venue.name}
+              imageUrl={item.imageUrl}
+              onPress={() => router.push(`/event/${item.id}`)}
+              style={styles.cardSpacing}
+            />
+          );
+        }}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <Text variant="title" weight="bold" style={styles.heading} accessibilityRole="header">
+            {t('events.upcoming')}
+          </Text>
+        }
+        ListEmptyComponent={
+          <View style={styles.center} accessibilityLiveRegion="polite">
+            <Text variant="md" color="textSecondary" style={styles.emptyText}>{t('events.noEvents')}</Text>
           </View>
-        ) : null
-      }
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={refetch}
-          tintColor="#6366f1"
-          accessibilityLabel={t('events.refreshEvents')}
-        />
-      }
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.5}
-    />
+        }
+        ListFooterComponent={
+          pageInfo?.hasNextPage ? (
+            <View style={styles.footer}>
+              <ActivityIndicator size="small" color={TOKENS.colors.magenta} />
+            </View>
+          ) : null
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refetch}
+            tintColor={TOKENS.colors.magenta}
+            colors={[TOKENS.colors.magenta]}
+            accessibilityLabel={t('events.refreshEvents')}
+          />
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9fafb' },
-  content: { padding: 16, paddingBottom: 32 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  heading: { fontSize: 24, fontWeight: '700', color: '#111827', marginBottom: 16 },
-  emptyText: { color: '#9ca3af', fontSize: 16 },
-  skeletonContainer: { gap: 0 },
-  footer: { paddingVertical: 16, alignItems: 'center' },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    marginBottom: 16,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
+  container: {
+    padding: 0,
+    backgroundColor: TOKENS.colors.background,
   },
-  cardImage: { height: 140 },
-  cardImagePlaceholder: { backgroundColor: '#e5e7eb' },
-  cardBody: { padding: 16 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: '#111827', marginBottom: 4 },
-  cardVenue: { fontSize: 13, color: '#6b7280', marginBottom: 2 },
-  cardDate: { fontSize: 13, color: '#6b7280' },
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 32,
+    marginTop: 64,
+  },
+  heading: {
+    marginBottom: 24,
+    marginTop: 48,
+    color: TOKENS.colors.white,
+  },
+  emptyText: {
+    textAlign: 'center',
+  },
+  skeletonContainer: {
+    gap: 16,
+  },
+  skeletonCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: TOKENS.radii.lg,
+    borderWidth: 1,
+    borderColor: TOKENS.colors.border,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  skeletonTextContainer: {
+    padding: 16,
+  },
+  footer: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  cardSpacing: {
+    marginBottom: 16,
+  },
 });
+
