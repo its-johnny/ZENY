@@ -10,11 +10,25 @@ import { setAuthToken } from '@zeny/api-client';
 
 type AnyResponse = any;
 
-const httpLink = new HttpLink({
-  uri: process.env.NEXT_PUBLIC_API_URL
-    ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
-    : 'http://localhost:4000/graphql',
-});
+/**
+ * Normalises the API URL so that the GraphQL endpoint is always correct
+ * regardless of whether NEXT_PUBLIC_API_URL already includes /graphql.
+ *
+ * Examples:
+ *   http://localhost:4000          → http://localhost:4000/graphql
+ *   http://localhost:4000/graphql  → http://localhost:4000/graphql  (no double /graphql)
+ */
+function normalizeGraphqlUrl(rawUrl?: string): string {
+  if (!rawUrl?.trim()) {
+    return 'http://localhost:4000/graphql';
+  }
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/graphql') ? trimmed : `${trimmed}/graphql`;
+}
+
+const graphqlUrl = normalizeGraphqlUrl(process.env.NEXT_PUBLIC_API_URL);
+
+const httpLink = new HttpLink({ uri: graphqlUrl });
 
 // Auth link — reads token from module-level variable (set by AuthProvider)
 let currentAccessToken: string | null = null;
@@ -40,9 +54,15 @@ const authLink = new ApolloLink((operation, forward) => {
  * Refresh link — intercepts UNAUTHENTICATED errors, calls /api/auth/refresh
  * (reads the httpOnly refresh token cookie), updates the in-memory token,
  * and retries the original operation.
+ *
+ * Uses an `cancelled` flag to guard all observer callbacks after the
+ * component unmounts, preventing AbortError: signal is aborted without reason.
  */
 const refreshLink = new ApolloLink((operation, forward) => {
   return new Observable((observer) => {
+    let cancelled = false;
+    let retrySub: { unsubscribe: () => void } | null = null;
+
     const sub = forward(operation).subscribe({
       next: async (response: AnyResponse) => {
         const isUnauthenticated = response.errors?.some(
@@ -52,7 +72,7 @@ const refreshLink = new ApolloLink((operation, forward) => {
         );
 
         if (!isUnauthenticated || operation.operationName === 'RefreshToken') {
-          observer.next(response);
+          if (!cancelled) { observer.next(response); observer.complete(); }
           return;
         }
 
@@ -70,26 +90,56 @@ const refreshLink = new ApolloLink((operation, forward) => {
             },
           }));
 
-          forward(operation).subscribe({
-            next: observer.next.bind(observer),
-            error: observer.error.bind(observer),
-            complete: observer.complete.bind(observer),
+          if (cancelled) return;
+          retrySub = forward(operation).subscribe({
+            next: (r) => { if (!cancelled) observer.next(r); },
+            error: (e) => { if (!cancelled) observer.error(e); },
+            complete: () => { if (!cancelled) observer.complete(); },
           });
         } catch {
-          observer.next(response);
+          if (!cancelled) { observer.next(response); observer.complete(); }
         }
       },
-      error: observer.error.bind(observer),
-      complete: observer.complete.bind(observer),
+      error: (e) => { if (!cancelled) observer.error(e); },
+      complete: () => { /* next already calls complete for non-auth responses */ },
     });
 
-    return () => sub.unsubscribe();
+    return () => {
+      cancelled = true;
+      sub.unsubscribe();
+      retrySub?.unsubscribe();
+    };
   });
 });
 
 export const backofficeApolloClient = new ApolloClient({
   link: from([refreshLink, authLink, httpLink]),
-  cache: new InMemoryCache(),
+  cache: new InMemoryCache({
+    typePolicies: {
+      // Merge paginated connections so load-more appends instead of replacing.
+      // This avoids duplicate keys caused by updateQuery + cache-and-network.
+      UsersConnection: {
+        fields: {
+          edges: {
+            keyArgs: ['search'],
+            merge(existing = [], incoming: unknown[]) {
+              return [...existing, ...incoming];
+            },
+          },
+        },
+      },
+      EventsConnection: {
+        fields: {
+          edges: {
+            keyArgs: ['search', 'visibility'],
+            merge(existing = [], incoming: unknown[]) {
+              return [...existing, ...incoming];
+            },
+          },
+        },
+      },
+    },
+  }),
   defaultOptions: {
     watchQuery: {
       fetchPolicy: 'cache-and-network',
