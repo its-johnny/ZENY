@@ -9,6 +9,7 @@ import {
   Platform,
   ViewStyle,
   TextStyle,
+  StyleProp,
   ActivityIndicator,
   Animated,
 } from 'react-native';
@@ -18,7 +19,7 @@ import { TOKENS } from './tokens';
 // --- SCREEN ---
 export interface ScreenProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Screen({ children, style }: ScreenProps) {
@@ -28,7 +29,7 @@ export function Screen({ children, style }: ScreenProps) {
 // --- SURFACE ---
 export interface SurfaceProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   opaque?: boolean;
 }
 
@@ -43,7 +44,7 @@ export function Surface({ children, style, opaque = false }: SurfaceProps) {
 // --- GLASS SURFACE ---
 export interface GlassSurfaceProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   intensity?: number;
 }
 
@@ -68,7 +69,7 @@ export function GlassSurface({ children, style, intensity = 25 }: GlassSurfacePr
 // --- TEXT ---
 export interface TextProps {
   children: React.ReactNode;
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
   variant?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'title';
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   color?: keyof typeof TOKENS.colors;
@@ -102,8 +103,8 @@ export interface ButtonProps {
   onPress?: () => void;
   children: React.ReactNode;
   variant?: 'neon' | 'glass' | 'outline' | 'danger';
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   loading?: boolean;
 }
 
@@ -159,7 +160,7 @@ export interface InputProps {
   value?: string;
   onChangeText?: (text: string) => void;
   secureTextEntry?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
 }
 
@@ -196,7 +197,7 @@ export function Input({
 export interface BadgeProps {
   label: string;
   type?: 'success' | 'error' | 'warning' | 'info' | 'neon';
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Badge({ label, type = 'info', style }: BadgeProps) {
@@ -248,7 +249,7 @@ export interface EmptyStateProps {
   description: string;
   icon?: React.ReactNode;
   action?: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function EmptyState({ title, description, icon, action, style }: EmptyStateProps) {
@@ -272,7 +273,7 @@ export function EmptyState({ title, description, icon, action, style }: EmptySta
 
 // --- SKELETON ---
 export interface SkeletonProps {
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   width?: number | string;
   height?: number | string;
   borderRadius?: number;
@@ -321,7 +322,7 @@ export interface ListRowProps {
   value?: string;
   icon?: React.ReactNode;
   onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function ListRow({ title, subtitle, value, icon, onPress, style }: ListRowProps) {
@@ -359,7 +360,7 @@ export interface MetricCardProps {
   value: string | number;
   change?: string;
   trend?: 'up' | 'down' | 'neutral';
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function MetricCard({ title, value, change, trend, style }: MetricCardProps) {
@@ -396,7 +397,7 @@ export interface EventCardProps {
   venue: string;
   imageUrl?: string | null;
   onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function EventCard({ title, date, venue, imageUrl, onPress, style }: EventCardProps) {
@@ -435,7 +436,7 @@ export interface TicketCardProps {
   holder: string;
   code: string;
   status: 'ACTIVE' | 'USED' | 'CANCELLED';
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function TicketCard({ title, date, holder, code, status, style }: TicketCardProps) {
@@ -498,7 +499,7 @@ export interface ScannerStatusProps {
   isOnline: boolean;
   pendingSyncCount: number;
   lastSyncTime?: string;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function ScannerStatus({ isOnline, pendingSyncCount, lastSyncTime, style }: ScannerStatusProps) {
