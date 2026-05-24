@@ -1,5 +1,11 @@
 # Design Document: Backoffice Admin Panel
 
+> [!WARNING]
+> **SUPERSEDED SPECIFICATION**
+> This specification has been **SUPERSEDED** by the unified web platform spec: [unified-web-platform-redesign/design.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/design.md).
+> The standalone `apps/backoffice` is being merged into `apps/web` under the `/backoffice/*` namespace. Do not use this document for new implementations.
+
+
 ## Overview
 
 The Backoffice Admin Panel extends the existing `apps/backoffice` Next.js 14+ application into a fully operational administration tool for the ZENY ticketing platform. It builds on the established foundation (authentication, sidebar, basic listings) and adds complete CRUD operations for all platform entities, bulk actions, CSV export, scanner token management, and comprehensive error handling.

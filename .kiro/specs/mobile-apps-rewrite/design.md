@@ -1,8 +1,14 @@
 # Documento de Diseño: Mobile Apps Rewrite
 
+> [!NOTE]
+> **UNIFIED BRANDING & DESIGN SYSTEM UPDATE**
+> This design specification has been updated to incorporate the **Liquid Glass Neon** visual identity and the usage of the shared package **`@zeny/mobile-ui`**, aligning with the platform specs defined in [unified-web-platform-redesign/design.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/design.md).
+> All layout components and visual tokens (blurs, neon accents, panel highlights) MUST be imported from `@zeny/mobile-ui`.
+
 ## Overview
 
-Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mobile-manager** (ZENY Manager) sobre Expo SDK 55, React Native 0.83 y Expo Router v4. El objetivo es alinear ambas apps con el backend completado (Fase 16) e implementar todos los flujos pendientes: compra de entradas con Stripe Payment Sheet, códigos QR dinámicos con TOTP rotativo cada 30s, escáner offline con caché cifrada AES-256-GCM, comunicación en tiempo real vía Phoenix Channels, OAuth2 (Google + Apple), notificaciones push, i18n (ES/EN), y una UX profesional con animaciones y feedback háptico. Este diseño cubre la arquitectura de alto nivel (diagramas, interfaces, modelos de datos) y el diseño de bajo nivel (algoritmos, stores, esquemas SQLite, integración Stripe/Phoenix).
+Reescritura completa de las aplicaciones móviles **mobile-user** (ZENY) y **mobile-manager** (ZENY Manager) sobre Expo SDK 55, React Native 0.83 y Expo Router v4. El objetivo es alinear ambas apps con el backend completado (Fase 16) e implementar todos los flujos pendientes: compra de entradas con Stripe Payment Sheet, códigos QR dinámicos con TOTP rotativo cada 30s, escáner offline con caché cifrada AES-256-GCM, comunicación en tiempo real vía Phoenix Channels, OAuth2 (Google + Apple), notificaciones push, i18n (ES/EN), y una UX profesional con animaciones y feedback háptico, adoptando la identidad visual **Liquid Glass Neon** mediante la librería **`@zeny/mobile-ui`**. Este diseño cubre la arquitectura de alto nivel (diagramas, interfaces, modelos de datos) y el diseño de bajo nivel (algoritmos, stores, esquemas SQLite, integración Stripe/Phoenix).
+
 
 ## Architecture
 

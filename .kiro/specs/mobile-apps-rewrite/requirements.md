@@ -1,8 +1,14 @@
 # Requirements Document
 
+> [!NOTE]
+> **UNIFIED BRANDING & DESIGN SYSTEM UPDATE**
+> This specification is updated to align with the unified **Liquid Glass Neon** design language defined in [unified-web-platform-redesign/requirements.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/requirements.md).
+> Both mobile applications (`mobile-user` and `mobile-manager`) MUST utilize the shared library package `@zeny/mobile-ui` for all styling tokens and visual primitives. Ad-hoc layout primitives are replaced by these unified elements.
+
 ## Introduction
 
-Este documento define los requisitos funcionales y no funcionales para la reescritura completa de las aplicaciones móviles ZENY: **mobile-user** (app consumidor) y **mobile-manager** (app gestor/escáner). Ambas apps se construyen sobre Expo SDK 55, React Native 0.83 y Expo Router v4, alineándose con el backend completado (Fase 16). Los requisitos cubren: autenticación OAuth2, compra de entradas con Stripe, códigos QR dinámicos TOTP, escáner offline con caché cifrada AES-256-GCM, comunicación en tiempo real vía Phoenix Channels, notificaciones push, internacionalización (ES/EN), y UX profesional con animaciones y feedback háptico.
+Este documento define los requisitos funcionales y no funcionales para la reescritura completa de las aplicaciones móviles ZENY: **mobile-user** (app consumidor) y **mobile-manager** (app gestor/escáner). Ambas apps se construyen sobre Expo SDK 55, React Native 0.83 y Expo Router v4, alineándose con el backend completado (Fase 16) y adoptando la nueva línea de diseño premium **Liquid Glass Neon** a través del paquete compartido **`@zeny/mobile-ui`**. Los requisitos cubren: autenticación OAuth2, compra de entradas con Stripe, códigos QR dinámicos TOTP, escáner offline con caché cifrada AES-256-GCM, comunicación en tiempo real vía Phoenix Channels, notificaciones push, internacionalización (ES/EN), y UX profesional con animaciones y feedback háptico.
+
 
 ## Glossary
 

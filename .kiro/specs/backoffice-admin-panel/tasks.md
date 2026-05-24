@@ -1,5 +1,11 @@
 # Implementation Plan: Backoffice Admin Panel
 
+> [!WARNING]
+> **SUPERSEDED SPECIFICATION**
+> This specification has been **SUPERSEDED** by the unified web platform spec: [unified-web-platform-redesign/tasks.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/tasks.md).
+> The standalone `apps/backoffice` is being merged into `apps/web` under the `/backoffice/*` namespace. Do not use this document for implementation.
+
+
 ## Overview
 
 This plan extends the existing `apps/backoffice` Next.js 14+ application into a fully operational administration tool. Tasks are ordered by dependency: shared infrastructure first, then entity pages (users, companies, events), then cross-cutting concerns (bulk actions, CSV export, accessibility), and finally testing. All code uses TypeScript with the existing stack (Apollo Client, react-hook-form, zod, zustand, next-intl, shadcn/ui, Tailwind CSS).

@@ -1,5 +1,11 @@
 # Requirements Document
 
+> [!WARNING]
+> **SUPERSEDED SPECIFICATION**
+> This specification has been **SUPERSEDED** by the unified web platform spec: [unified-web-platform-redesign/requirements.md](file:///c:/Users/sellm/Documents/ZENY/.kiro/specs/unified-web-platform-redesign/requirements.md).
+> The standalone `apps/backoffice` is being merged into `apps/web` under the `/backoffice/*` namespace. Do not use this document for new implementations.
+
+
 ## Introduction
 
 The Backoffice Admin Panel is a comprehensive administration interface for the ZENY ticketing platform, accessible at `backoffice.zeny.es` (port 3001 locally). It enables SUPERADMIN and SUPPORT team members to manage all platform entities — users, companies, events, tickets, and venues — and to assist users with problems. The panel also incorporates event management features previously exclusive to the mobile Manager app, making them accessible from a desktop browser for convenience.
