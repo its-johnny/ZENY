@@ -228,7 +228,7 @@ Status: in progress
 
 - [ ] Backend i18n (Gettext, ES/EN locales, email templates)
 - [ ] Web i18n (next-intl, language switcher)
-- [ ] Backoffice i18n
+- [x] Backoffice i18n (unified with web i18n under apps/web)
 - [ ] Mobile i18n (expo-localization + i18next)
 
 ### Phase 14 — Deployment & Infrastructure (Week 19)
@@ -348,6 +348,7 @@ Status: pending (only if Phase 19 features are implemented)
 
 ## Changelog
 
+- **2026-05-24**: Phase F completed — successfully executed the shadow backoffice migration by unifying all admin routes, layouts, and translations into `apps/web` under `/backoffice/*`. Standalone `apps/backoffice` completely deleted.
 - **2026-05-20**: Phase 17 mobile rewrite — fixed @noble/ciphers ESM issue (8 scanner property tests now pass), created P15 notification routing test, added Reanimated animations (scanner + QR rotation), centralized haptic feedback modules, accessibility pass (announcements, labels, 44x44 touch targets). All 16 property tests passing. mobile-manager: 11 suites/41 tests ✅. mobile-user: 16 suites/87 tests ✅. Both typecheck clean.
 - **2026-05-10**: Backend dependency migration — Phoenix 1.8.7, Absinthe 1.10.2, Oban 2.22.1, Bandit 1.11, Swoosh 1.25.1, Image 0.67. Oban v14 migration applied. Credo --strict clean (3 pre-existing issues fixed). All gates green: compile, credo, 1203 tests/0 failures.
 - **2026-05-10**: Major dependency migration completed — ESLint 9 (flat config), Apollo Client 4 (new import paths), Next.js 16 (async cookies), React Native 0.85 (@react-native/jest-preset), Expo SDK 55 (expo-file-system fixes). All typecheck (7/7), lint (5/5), and tests (158/158) passing. Commit `7715e1a`.

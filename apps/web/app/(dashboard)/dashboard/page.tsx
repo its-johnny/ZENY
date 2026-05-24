@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY, MY_TICKETS_QUERY } from '@zeny/api-client';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@zeny/ui';
+import { Button } from '@zeny/ui';
 import {
   CalendarPlus,
   Building2,
@@ -14,6 +14,7 @@ import {
   Bell,
   Calendar,
   ArrowRight,
+  Sparkles
 } from 'lucide-react';
 
 interface CompanyRole {
@@ -46,6 +47,13 @@ interface EventEdge {
   cursor: string;
 }
 
+interface TicketNode {
+  id: string;
+  status: string;
+  event: { id: string; title: string; startDate: string };
+  ticketType: { name: string };
+}
+
 export default function DashboardPage() {
   const t = useTranslations('dashboard');
 
@@ -60,13 +68,6 @@ export default function DashboardPage() {
     skip: !userData?.currentUser?.companyRoles?.length,
   });
 
-  interface TicketNode {
-    id: string;
-    status: string;
-    event: { id: string; title: string; startDate: string };
-    ticketType: { name: string };
-  }
-
   const { data: ticketsData, loading: ticketsLoading } = useQuery<{
     myTickets: TicketNode[];
   }>(MY_TICKETS_QUERY, {
@@ -80,16 +81,22 @@ export default function DashboardPage() {
 
   if (userLoading) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label={t('title')}>
-        <div className="h-10 w-64 animate-pulse rounded bg-muted" />
+      <div className="space-y-8" aria-busy="true" aria-label={t('title')}>
+        <div className="space-y-2">
+          <div className="h-9 w-64 animate-pulse rounded-lg bg-white/5" />
+          <div className="h-4 w-96 animate-pulse rounded-lg bg-white/5" />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-lg bg-muted" />
+            <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/5" />
           ))}
         </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="h-48 animate-pulse rounded-lg bg-muted" />
-          <div className="h-48 animate-pulse rounded-lg bg-muted" />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="h-56 animate-pulse rounded-2xl bg-white/5" />
+            <div className="h-56 animate-pulse rounded-2xl bg-white/5" />
+          </div>
+          <div className="h-[400px] animate-pulse rounded-2xl bg-white/5" />
         </div>
       </div>
     );
@@ -97,15 +104,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Welcome Header */}
-      <header>
-        <h1 className="text-3xl font-bold text-foreground">
-          {user?.username ? t('welcomeUser', { name: user.username }) : t('welcome')}
+      
+      {/* 1. Welcome Header Section */}
+      <header className="space-y-2 relative overflow-hidden p-6 rounded-2xl glass-panel border border-glass-border/30 bg-gradient-to-r from-neon-violet/5 via-transparent to-transparent">
+        <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-neon-violet/10 blur-xl pointer-events-none" />
+        <h1 className="text-3xl font-extrabold text-white flex items-center gap-2">
+          <Sparkles className="h-6 w-6 text-neon-cyan animate-pulse" />
+          <span>
+            {user?.username ? t('welcomeUser', { name: user.username }) : t('welcome')}
+          </span>
         </h1>
-        <p className="mt-1 text-foreground-secondary">{t('welcomeMessage')}</p>
+        <p className="text-sm text-foreground-secondary/90 font-light">{t('welcomeMessage')}</p>
       </header>
 
-      {/* Quick Actions */}
+      {/* 2. Quick Actions Grid */}
       <section aria-labelledby="quick-actions-heading">
         <h2 id="quick-actions-heading" className="sr-only">
           {t('quickActions')}
@@ -113,196 +125,199 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickActionCard
             href="/manage/events/new"
-            icon={<CalendarPlus className="h-6 w-6 text-primary" />}
+            icon={<CalendarPlus className="h-5 w-5" />}
             label={t('createEvent')}
           />
           <QuickActionCard
             href="/companies/new"
-            icon={<Building2 className="h-6 w-6 text-primary" />}
+            icon={<Building2 className="h-5 w-5" />}
             label={t('createCompany')}
           />
           <QuickActionCard
             href="/events"
-            icon={<Search className="h-6 w-6 text-primary" />}
+            icon={<Search className="h-5 w-5" />}
             label={t('browseEvents')}
           />
           <QuickActionCard
             href="/profile"
-            icon={<User className="h-6 w-6 text-primary" />}
+            icon={<User className="h-5 w-5" />}
             label={t('viewProfile')}
           />
         </div>
       </section>
 
-      {/* Main Content Grid */}
+      {/* 3. Main Dashboard Grid Layout */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Left Column — Companies + Events */}
+        
+        {/* Left Column: Companies + Events (Takes 2 spans) */}
         <div className="space-y-6 lg:col-span-2">
-          {/* My Companies */}
-          <section aria-labelledby="companies-heading">
-            <Card className="border-border bg-background-card">
-              <CardHeader>
-                <CardTitle id="companies-heading" className="flex items-center gap-2 text-foreground">
-                  <Building2 className="h-5 w-5 text-primary" />
-                  {t('myCompanies')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {companies.length === 0 ? (
-                  <p className="text-sm text-foreground-secondary">{t('noCompanies')}</p>
-                ) : (
-                  <ul className="space-y-3" role="list">
-                    {companies.map(({ role, company }: CompanyRole) => (
-                      <li key={company.id}>
-                        <Link
-                          href={`/companies/${company.id}`}
-                          className="flex items-center justify-between rounded-lg border border-border bg-background-surface p-3 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={`${t('viewCompany')}: ${company.name}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-sm font-semibold text-primary">
-                              {company.name.charAt(0).toUpperCase()}
-                            </div>
-                            <span className="font-medium text-foreground">{company.name}</span>
-                          </div>
-                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                            {role === 'ADMIN' ? t('adminBadge') : t('managerBadge')}
+          
+          {/* Section: My Companies */}
+          <section aria-labelledby="companies-heading" className="glass-panel rounded-2xl border border-glass-border p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-glass-border/40 pb-3">
+              <Building2 className="h-5 w-5 text-neon-cyan" />
+              <h2 id="companies-heading" className="text-lg font-bold text-white">
+                {t('myCompanies')}
+              </h2>
+            </div>
+            
+            {companies.length === 0 ? (
+              <p className="text-sm text-foreground-secondary/80 font-light italic py-4">{t('noCompanies')}</p>
+            ) : (
+              <ul className="space-y-2.5 list-none p-0" role="list">
+                {companies.map(({ role, company }: CompanyRole) => (
+                  <li key={company.id}>
+                    <Link
+                      href={`/companies/${company.id}`}
+                      className="flex items-center justify-between rounded-xl border border-glass-border/40 bg-white/2 p-4 transition-all duration-300 hover:scale-[1.01] hover:border-neon-violet/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet"
+                      aria-label={`${t('viewCompany')}: ${company.name}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-neon-cyan/10 border border-neon-cyan/30 text-sm font-black text-neon-cyan uppercase">
+                          {company.name.charAt(0)}
+                        </div>
+                        <span className="font-semibold text-white">{company.name}</span>
+                      </div>
+                      <span className="rounded-full bg-neon-violet/10 border border-neon-violet/20 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-neon-violet">
+                        {role === 'ADMIN' ? t('adminBadge') : t('managerBadge')}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Section: My Events */}
+          <section aria-labelledby="events-heading" className="glass-panel rounded-2xl border border-glass-border p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-glass-border/40 pb-3">
+              <Calendar className="h-5 w-5 text-neon-violet" />
+              <h2 id="events-heading" className="text-lg font-bold text-white">
+                {t('myEvents')}
+              </h2>
+            </div>
+            
+            {eventsLoading ? (
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-xl bg-white/5" />
+                ))}
+              </div>
+            ) : events.length === 0 ? (
+              <p className="text-sm text-foreground-secondary/80 font-light italic py-4">{t('noEvents')}</p>
+            ) : (
+              <ul className="space-y-2.5 list-none p-0" role="list">
+                {events.map(({ node: event }: EventEdge) => (
+                  <li key={event.id}>
+                    <Link
+                      href={`/manage/events/${event.id}`}
+                      className="flex items-center justify-between rounded-xl border border-glass-border/40 bg-white/2 p-4 transition-all duration-300 hover:scale-[1.01] hover:border-neon-magenta/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet"
+                    >
+                      <div className="min-w-0 pr-4">
+                        <p className="truncate font-semibold text-white">{event.title}</p>
+                        <p className="text-xs text-foreground-secondary/80 font-light mt-1 flex items-center gap-1.5">
+                          <span>
+                            {new Date(event.startDate).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
                           </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          </section>
-
-          {/* My Events */}
-          <section aria-labelledby="events-heading">
-            <Card className="border-border bg-background-card">
-              <CardHeader>
-                <CardTitle id="events-heading" className="flex items-center gap-2 text-foreground">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  {t('myEvents')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {eventsLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
-                    ))}
-                  </div>
-                ) : events.length === 0 ? (
-                  <p className="text-sm text-foreground-secondary">{t('noEvents')}</p>
-                ) : (
-                  <ul className="space-y-3" role="list">
-                    {events.map(({ node: event }: EventEdge) => (
-                      <li key={event.id}>
-                        <Link
-                          href={`/manage/events/${event.id}`}
-                          className="flex items-center justify-between rounded-lg border border-border bg-background-surface p-3 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-foreground">{event.title}</p>
-                            <p className="text-xs text-foreground-secondary">
-                              {new Date(event.startDate).toLocaleDateString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                              {event.venue && ` · ${event.venue.name}`}
-                            </p>
-                          </div>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-foreground-secondary" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+                          {event.venue && (
+                            <>
+                              <span>·</span>
+                              <span className="truncate">{event.venue.name}</span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-foreground-secondary/60" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
-        {/* Right Column — Tickets + Notifications */}
+        {/* Right Column: Tickets + Notifications */}
         <div className="space-y-6">
-          {/* My Tickets */}
-          <section aria-labelledby="tickets-heading">
-            <Card className="border-border bg-background-card">
-              <CardHeader>
-                <CardTitle id="tickets-heading" className="flex items-center gap-2 text-foreground">
-                  <Ticket className="h-5 w-5 text-primary" />
-                  {t('myTickets')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {ticketsLoading ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
-                    ))}
-                  </div>
-                ) : myTickets.length === 0 ? (
-                  <div className="flex flex-col items-center py-6 text-center">
-                    <Ticket className="h-10 w-10 text-muted-foreground/50" />
-                    <p className="mt-3 text-sm text-foreground-secondary">{t('noTickets')}</p>
-                    <Button asChild variant="outline" className="mt-4" size="sm">
-                      <Link href="/events">{t('browseEvents')}</Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <ul className="space-y-2" role="list">
-                    {myTickets.map((ticket) => (
-                      <li key={ticket.id}>
-                        <Link
-                          href={`/tickets/${ticket.id}`}
-                          className="flex items-center justify-between rounded-lg border border-border bg-background-surface p-3 transition-colors hover:border-primary/50"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-foreground">{ticket.event.title}</p>
-                            <p className="text-xs text-foreground-secondary">{ticket.ticketType.name}</p>
-                          </div>
-                          <span className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            ticket.status === 'VALID' || ticket.status === 'ACTIVE'
-                              ? 'bg-emerald-500/10 text-emerald-600'
-                              : ticket.status === 'USED'
-                              ? 'bg-muted text-muted-foreground'
-                              : 'bg-destructive/10 text-destructive'
-                          }`}>{ticket.status}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+          
+          {/* Section: My Tickets */}
+          <section aria-labelledby="tickets-heading" className="glass-panel rounded-2xl border border-glass-border p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-glass-border/40 pb-3">
+              <Ticket className="h-5 w-5 text-neon-magenta" />
+              <h2 id="tickets-heading" className="text-lg font-bold text-white">
+                {t('myTickets')}
+              </h2>
+            </div>
+            
+            {ticketsLoading ? (
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-white/5" />
+                ))}
+              </div>
+            ) : myTickets.length === 0 ? (
+              <div className="flex flex-col items-center py-8 text-center space-y-4">
+                <div className="p-3 bg-white/5 border border-glass-border rounded-full text-foreground-secondary/40">
+                  <Ticket className="h-8 w-8" />
+                </div>
+                <p className="text-sm text-foreground-secondary/80 font-light max-w-[200px]">{t('noTickets')}</p>
+                <Button asChild size="sm" className="rounded-full bg-gradient-to-r from-neon-violet to-neon-magenta border-0 text-white font-bold px-6">
+                  <Link href="/events">{t('browseEvents')}</Link>
+                </Button>
+              </div>
+            ) : (
+              <ul className="space-y-2.5 list-none p-0" role="list">
+                {myTickets.map((ticket) => (
+                  <li key={ticket.id}>
+                    <Link
+                      href={`/tickets/${ticket.id}`}
+                      className="flex items-center justify-between rounded-xl border border-glass-border/40 bg-white/2 p-3 transition-all duration-300 hover:scale-[1.01] hover:border-neon-cyan/50"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <p className="truncate text-sm font-semibold text-white">{ticket.event.title}</p>
+                        <p className="text-[10px] text-foreground-secondary/80 font-light mt-0.5">{ticket.ticketType.name}</p>
+                      </div>
+                      <span className={`ml-2 shrink-0 rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${
+                        ticket.status === 'VALID' || ticket.status === 'ACTIVE'
+                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                          : ticket.status === 'USED'
+                          ? 'bg-white/5 border-glass-border text-foreground-secondary'
+                          : 'bg-red-500/10 border-red-500/20 text-red-400'
+                      }`}>{ticket.status}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
-          {/* Notifications — push notifications pending (Phase 17 task 111.1) */}
-          <section aria-labelledby="notifications-heading">
-            <Card className="border-border bg-background-card">
-              <CardHeader>
-                <CardTitle id="notifications-heading" className="flex items-center gap-2 text-foreground">
-                  <Bell className="h-5 w-5 text-primary" />
-                  {t('notifications')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col items-center py-6 text-center">
-                  <Bell className="h-10 w-10 text-muted-foreground/50" />
-                  <p className="mt-3 text-sm text-foreground-secondary">{t('noNotifications')}</p>
-                </div>
-              </CardContent>
-            </Card>
+          {/* Section: Notifications */}
+          <section aria-labelledby="notifications-heading" className="glass-panel rounded-2xl border border-glass-border p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-glass-border/40 pb-3">
+              <Bell className="h-5 w-5 text-neon-violet" />
+              <h2 id="notifications-heading" className="text-lg font-bold text-white">
+                {t('notifications')}
+              </h2>
+            </div>
+            
+            <div className="flex flex-col items-center py-8 text-center space-y-3">
+              <div className="p-3 bg-white/5 border border-glass-border rounded-full text-foreground-secondary/40">
+                <Bell className="h-7 w-7" />
+              </div>
+              <p className="text-sm text-foreground-secondary/80 font-light max-w-[200px]">{t('noNotifications')}</p>
+            </div>
           </section>
         </div>
+
       </div>
     </div>
   );
 }
 
-/* ─── Quick Action Card ─── */
+/* ─── Sub-Component: QuickActionCard ─── */
 
 function QuickActionCard({
   href,
@@ -316,12 +331,12 @@ function QuickActionCard({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-xl border border-border bg-background-card p-4 transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex items-center gap-3 rounded-2xl glass-panel p-4 transition-all duration-300 hover:scale-[1.02] hover:border-neon-violet/50 hover:shadow-[0_0_15px_rgba(123,47,190,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet"
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-violet/10 border border-neon-violet/20 text-neon-violet transition-colors group-hover:bg-neon-violet/20 group-hover:text-neon-cyan">
         {icon}
       </div>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="text-sm font-bold text-white group-hover:text-neon-cyan transition-colors">{label}</span>
     </Link>
   );
 }

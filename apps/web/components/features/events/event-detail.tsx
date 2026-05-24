@@ -16,6 +16,8 @@ import {
   Copy,
   Check,
   Tag,
+  Ticket,
+  Building2
 } from 'lucide-react';
 
 interface EventDetailProps {
@@ -25,7 +27,7 @@ interface EventDetailProps {
 /* ─── Helpers ─── */
 
 function formatDate(dateStr: string): string {
-  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+  const locale = typeof navigator !== 'undefined' ? navigator.language : 'es-ES';
   return new Date(dateStr).toLocaleDateString(locale, {
     weekday: 'long',
     month: 'long',
@@ -37,31 +39,11 @@ function formatDate(dateStr: string): string {
 }
 
 function formatShortDate(dateStr: string): string {
-  const locale = typeof navigator !== 'undefined' ? navigator.language : undefined;
+  const locale = typeof navigator !== 'undefined' ? navigator.language : 'es-ES';
   return new Date(dateStr).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
   });
-}
-
-/** Category-based gradient for the hero banner */
-function getCategoryGradient(category?: string | null): string {
-  switch (category?.toLowerCase()) {
-    case 'music':
-      return 'from-purple-900 via-violet-800 to-fuchsia-900';
-    case 'sports':
-      return 'from-emerald-900 via-teal-800 to-cyan-900';
-    case 'arts':
-      return 'from-rose-900 via-pink-800 to-fuchsia-900';
-    case 'food':
-      return 'from-amber-900 via-orange-800 to-yellow-900';
-    case 'technology':
-      return 'from-blue-900 via-indigo-800 to-violet-900';
-    case 'business':
-      return 'from-slate-900 via-gray-800 to-zinc-900';
-    default:
-      return 'from-[#7B2FBE] via-[#C026D3] to-[#E040FB]';
-  }
 }
 
 /* ─── Loading Skeleton ─── */
@@ -69,24 +51,24 @@ function getCategoryGradient(category?: string | null): string {
 export function EventDetailSkeleton({ label }: { label?: string }) {
   return (
     <div
-      className="animate-pulse"
+      className="animate-pulse space-y-8"
       role="status"
-      aria-label={label ?? 'Loading'}
+      aria-label={label ?? 'Cargando'}
     >
       {/* Hero skeleton */}
-      <div className="h-64 md:h-80 bg-background-card rounded-2xl mb-8" aria-hidden="true" />
+      <div className="h-64 md:h-80 glass-panel rounded-2xl mb-8" aria-hidden="true" />
       {/* Info cards skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="h-24 bg-background-card rounded-xl" aria-hidden="true" />
-        <div className="h-24 bg-background-card rounded-xl" aria-hidden="true" />
-        <div className="h-24 bg-background-card rounded-xl" aria-hidden="true" />
+        <div className="h-24 glass-panel rounded-xl" aria-hidden="true" />
+        <div className="h-24 glass-panel rounded-xl" aria-hidden="true" />
+        <div className="h-24 glass-panel rounded-xl" aria-hidden="true" />
       </div>
       {/* Description skeleton */}
       <div className="space-y-3">
-        <div className="h-6 w-1/3 bg-background-card rounded" aria-hidden="true" />
-        <div className="h-4 w-full bg-background-card rounded" aria-hidden="true" />
-        <div className="h-4 w-5/6 bg-background-card rounded" aria-hidden="true" />
-        <div className="h-4 w-2/3 bg-background-card rounded" aria-hidden="true" />
+        <div className="h-6 w-1/3 bg-white/10 rounded" aria-hidden="true" />
+        <div className="h-4 w-full bg-white/5 rounded" aria-hidden="true" />
+        <div className="h-4 w-5/6 bg-white/5 rounded" aria-hidden="true" />
+        <div className="h-4 w-2/3 bg-white/5 rounded" aria-hidden="true" />
       </div>
     </div>
   );
@@ -106,11 +88,10 @@ function ShareButton({ title, text }: { title: string; text: string }) {
         await navigator.share({ title, text, url });
         return;
       } catch {
-        // User cancelled or share failed — fall through to clipboard
+        // User cancelled or share failed
       }
     }
 
-    // Clipboard fallback
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -125,17 +106,17 @@ function ShareButton({ title, text }: { title: string; text: string }) {
       variant="outline"
       size="sm"
       onClick={handleShare}
-      className="gap-2"
+      className="rounded-full glass-panel border-glass-border text-white hover:border-neon-violet/50 hover:bg-neon-violet/10 font-bold transition-all duration-300 gap-2"
       aria-label={t('shareEvent')}
     >
       {copied ? (
         <>
-          <Check className="h-4 w-4" aria-hidden="true" />
+          <Check className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
           <span>{t('linkCopied')}</span>
         </>
       ) : (
         <>
-          <Share2 className="h-4 w-4" aria-hidden="true" />
+          <Share2 className="h-4 w-4 text-neon-magenta" aria-hidden="true" />
           <span>{t('share')}</span>
         </>
       )}
@@ -164,17 +145,17 @@ function CopyLinkButton() {
       variant="ghost"
       size="sm"
       onClick={handleCopy}
-      className="gap-2"
+      className="rounded-full glass-panel border-glass-border hover:border-neon-cyan/50 text-white font-bold transition-all duration-300 gap-2"
       aria-label={t('copyLink')}
     >
       {copied ? (
         <>
-          <Check className="h-4 w-4" aria-hidden="true" />
+          <Check className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
           <span>{t('linkCopied')}</span>
         </>
       ) : (
         <>
-          <Copy className="h-4 w-4" aria-hidden="true" />
+          <Copy className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
           <span>{t('copyLink')}</span>
         </>
       )}
@@ -209,45 +190,55 @@ function RelatedEvents({
   if (events.length === 0) return null;
 
   return (
-    <section aria-labelledby="related-events-heading" className="mt-12">
+    <section aria-labelledby="related-events-heading" className="mt-14 space-y-6">
       <h2
         id="related-events-heading"
-        className="text-xl font-semibold text-foreground mb-6"
+        className="text-2xl font-bold text-white flex items-center gap-2"
       >
-        {t('relatedEvents')}
+        <Ticket className="h-5 w-5 text-neon-cyan" />
+        <span>{t('relatedEvents')}</span>
       </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {events.map(
           (event: {
             id: string;
             title: string;
             startDate: string;
             category?: string;
+            companyName?: string;
             venue?: { name: string } | null;
           }) => (
             <Link
               key={event.id}
               href={`/events/${fromRelayId(event.id)}`}
-              className="group block rounded-xl border border-border bg-background-card p-4 transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet h-full"
             >
-              {/* Mini gradient banner */}
-              <div
-                className={`h-20 rounded-lg bg-gradient-to-br ${getCategoryGradient(event.category)} mb-3 opacity-80 group-hover:opacity-100 transition-opacity`}
-                aria-hidden="true"
-              />
-              <h3 className="font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors">
-                {event.title}
-              </h3>
-              <p className="text-sm text-foreground-secondary mt-1 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatShortDate(event.startDate)}
-              </p>
-              {event.venue && (
-                <p className="text-sm text-foreground-secondary mt-0.5 flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  {event.venue.name}
-                </p>
-              )}
+              <div className="h-full glass-panel p-5 flex flex-col justify-between transition-all duration-300 group-hover:scale-[1.02] group-hover:border-neon-magenta/50 group-hover:shadow-[0_0_20px_rgba(192,38,211,0.2)]">
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    {event.category && (
+                      <span className="text-[9px] font-extrabold tracking-wider uppercase bg-gradient-to-r from-neon-violet to-neon-magenta text-transparent bg-clip-text px-2 py-0.5 border border-neon-violet/30 rounded-full bg-neon-violet/5">
+                        {event.category}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-bold text-white group-hover:text-neon-cyan transition-colors line-clamp-2">
+                    {event.title}
+                  </h3>
+                </div>
+                <div className="pt-4 border-t border-glass-border flex flex-col gap-2 mt-4 text-xs text-foreground-secondary/80">
+                  <p className="flex items-center gap-2">
+                    <Calendar className="h-3.5 w-3.5 text-neon-violet" aria-hidden="true" />
+                    {formatShortDate(event.startDate)}
+                  </p>
+                  {event.venue && (
+                    <p className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5 text-neon-magenta" aria-hidden="true" />
+                      <span className="truncate">{event.venue.name}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
             </Link>
           ),
         )}
@@ -271,9 +262,9 @@ export function EventDetail({ id }: EventDetailProps) {
 
   if (error || !data?.event) {
     return (
-      <div className="text-center py-12" role="alert">
-        <p className="text-foreground-secondary mb-4">{t('eventNotFound')}</p>
-        <Button variant="outline" asChild>
+      <div className="glass-panel rounded-2xl p-12 text-center max-w-xl mx-auto space-y-6" role="alert">
+        <p className="text-foreground-secondary text-lg font-light">{t('eventNotFound')}</p>
+        <Button variant="outline" asChild className="rounded-full border-glass-border text-white">
           <Link href="/events">{t('backToEvents')}</Link>
         </Button>
       </div>
@@ -283,168 +274,196 @@ export function EventDetail({ id }: EventDetailProps) {
   const event = data.event;
 
   return (
-    <article aria-labelledby="event-title">
-      {/* ─── Hero Banner ─── */}
-      <div
-        className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${getCategoryGradient(event.category)} mb-8`}
-      >
-        {/* Decorative pattern overlay */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)',
-            backgroundSize: '60px 60px, 80px 80px',
-          }}
-          aria-hidden="true"
-        />
-        {/* Content */}
-        <div className="relative px-6 py-12 md:px-10 md:py-16 lg:py-20">
-          <Button variant="ghost" size="sm" asChild className="mb-6 -ml-2 text-white/80 hover:text-white hover:bg-white/10">
-            <Link href="/events" className="flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {t('backToEvents')}
-            </Link>
-          </Button>
+    <article aria-labelledby="event-title" className="space-y-8 relative">
+      
+      {/* Back navigation */}
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" asChild className="rounded-full text-white/80 hover:text-white hover:bg-white/5">
+          <Link href="/events" className="flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
+            {t('backToEvents')}
+          </Link>
+        </Button>
+      </div>
 
+      {/* ─── Hero Banner with Glassmorphism ─── */}
+      <div className="relative rounded-2xl overflow-hidden glass-panel border border-glass-border p-8 md:p-12 relative overflow-hidden liquid-highlight">
+        {/* Soft glowing ambient backgrounds */}
+        <div className="absolute top-0 right-0 w-[40%] h-[40%] rounded-full bg-neon-violet/10 blur-[80px] pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-[30%] h-[30%] rounded-full bg-neon-cyan/5 blur-[60px] pointer-events-none" />
+
+        <div className="relative space-y-6 max-w-4xl">
           {event.category && (
-            <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider rounded-full bg-white/20 text-white backdrop-blur-sm mb-4">
+            <span className="inline-block px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest rounded-full bg-gradient-to-r from-neon-violet to-neon-magenta text-white border border-neon-magenta/30 shadow-[0_0_10px_rgba(192,38,211,0.15)]">
               {event.category}
             </span>
           )}
 
           <h1
             id="event-title"
-            className="text-3xl md:text-4xl lg:text-5xl font-bold text-white max-w-3xl"
+            className="text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight"
           >
             {event.title}
           </h1>
 
-          <p className="text-white/70 mt-3 text-lg">
-            {t('by', { company: event.company.name })}
-          </p>
+          <div className="flex flex-wrap items-center gap-4 text-foreground-secondary/90 pt-2 border-t border-glass-border/40">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <Building2 className="h-4 w-4 text-neon-cyan" />
+              <span>{t('by', { company: event.company.name })}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* ─── Action Bar ─── */}
-      <div className="flex flex-wrap items-center gap-3 mb-8">
-        <Button asChild size="lg">
-          <Link href={`/events/${fromRelayId(id)}/purchase`} className="font-semibold">
-            {t('buyTickets')}
+      {/* ─── Action Bar (Desktop/Tablet) ─── */}
+      <div className="hidden md:flex flex-wrap items-center gap-4 p-4 glass-panel border border-glass-border rounded-xl">
+        <Button asChild size="lg" className="rounded-full bg-gradient-to-r from-neon-violet to-neon-magenta text-white font-bold px-8 hover:shadow-[0_0_20px_rgba(192,38,211,0.3)] hover:scale-[1.02] transition-all duration-300 border-0">
+          <Link href={`/events/${fromRelayId(id)}/purchase`} className="flex items-center gap-2">
+            <Ticket className="h-5 w-5" />
+            <span>{t('buyTickets')}</span>
           </Link>
         </Button>
         <ShareButton title={event.title} text={event.description ?? event.title} />
         <CopyLinkButton />
       </div>
 
-      {/* ─── Info Cards ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {/* Date card */}
-        <div className="rounded-xl border border-border bg-background-card p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10">
-              <Calendar className="h-5 w-5 text-primary" aria-hidden="true" />
+      {/* ─── Two Column Layout: Info Panels ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Main Details Area */}
+        <div className="lg:col-span-2 space-y-8">
+          
+          {/* Description section */}
+          {event.description && (
+            <section aria-labelledby="event-about" className="glass-panel p-6 md:p-8 rounded-2xl border border-glass-border space-y-4">
+              <h2
+                id="event-about"
+                className="text-xl md:text-2xl font-bold text-white flex items-center gap-2 border-b border-glass-border/50 pb-3"
+              >
+                <span>{t('aboutThisEvent')}</span>
+              </h2>
+              <div className="prose prose-invert max-w-none">
+                <p className="text-foreground-secondary/95 text-base whitespace-pre-wrap leading-relaxed font-light">
+                  {event.description}
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* Tags list */}
+          {event.tags && event.tags.length > 0 && (
+            <div className="glass-panel p-5 rounded-2xl border border-glass-border">
+              <h3 className="text-sm font-semibold text-white/90 mb-3 uppercase tracking-wider">Etiquetas</h3>
+              <ul className="flex flex-wrap gap-2 list-none p-0" aria-label={t('eventTags')}>
+                {event.tags.map((tag: string) => (
+                  <li
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs rounded-full bg-white/2 text-foreground-secondary border border-glass-border hover:border-neon-cyan/40 hover:text-white transition-all duration-200"
+                  >
+                    <Tag className="h-3.5 w-3.5 text-neon-cyan" aria-hidden="true" />
+                    <span>{tag}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <span className="text-sm font-medium text-foreground">{t('date')}</span>
-          </div>
-          <dl>
-            <dt className="text-xs text-foreground-secondary uppercase tracking-wide">
-              {t('start')}
-            </dt>
-            <dd className="text-sm text-foreground mb-2">
-              {formatDate(event.startDate)}
-            </dd>
-            <dt className="text-xs text-foreground-secondary uppercase tracking-wide">
-              {t('end')}
-            </dt>
-            <dd className="text-sm text-foreground">
-              {formatDate(event.endDate)}
-            </dd>
-          </dl>
+          )}
         </div>
 
-        {/* Venue card */}
-        <div className="rounded-xl border border-border bg-background-card p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10">
-              <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
+        {/* Sidebar Info Panels */}
+        <div className="space-y-6">
+          
+          {/* Date card */}
+          <div className="glass-panel p-6 rounded-2xl border border-glass-border space-y-4">
+            <div className="flex items-center gap-3 border-b border-glass-border/40 pb-3">
+              <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-violet/10 border border-neon-violet/20">
+                <Calendar className="h-5 w-5 text-neon-violet" aria-hidden="true" />
+              </div>
+              <span className="text-base font-bold text-white">{t('date')}</span>
             </div>
-            <span className="text-sm font-medium text-foreground">{t('venue')}</span>
+            <dl className="space-y-4">
+              <div>
+                <dt className="text-xs text-foreground-secondary/70 uppercase tracking-widest font-bold mb-1">
+                  {t('start')}
+                </dt>
+                <dd className="text-sm text-white font-medium">
+                  {formatDate(event.startDate)}
+                </dd>
+              </div>
+              <div className="pt-3 border-t border-glass-border/40">
+                <dt className="text-xs text-foreground-secondary/70 uppercase tracking-widest font-bold mb-1">
+                  {t('end')}
+                </dt>
+                <dd className="text-sm text-white font-medium">
+                  {formatDate(event.endDate)}
+                </dd>
+              </div>
+            </dl>
           </div>
-          {event.venue ? (
-            <div>
-              <p className="text-sm font-medium text-foreground">{event.venue.name}</p>
-              <p className="text-sm text-foreground-secondary mt-1">
-                {event.venue.address}
+
+          {/* Venue card */}
+          <div className="glass-panel p-6 rounded-2xl border border-glass-border space-y-4">
+            <div className="flex items-center gap-3 border-b border-glass-border/40 pb-3">
+              <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-magenta/10 border border-neon-magenta/20">
+                <MapPin className="h-5 w-5 text-neon-magenta" aria-hidden="true" />
+              </div>
+              <span className="text-base font-bold text-white">{t('venue')}</span>
+            </div>
+            {event.venue ? (
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-white">{event.venue.name}</p>
+                <p className="text-sm text-foreground-secondary/80 font-light mt-1">
+                  {event.venue.address}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-foreground-secondary/70 italic">{t('noVenue')}</p>
+            )}
+          </div>
+
+          {/* Capacity card */}
+          <div className="glass-panel p-6 rounded-2xl border border-glass-border space-y-4">
+            <div className="flex items-center gap-3 border-b border-glass-border/40 pb-3">
+              <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-cyan/10 border border-neon-cyan/20">
+                <Users className="h-5 w-5 text-neon-cyan" aria-hidden="true" />
+              </div>
+              <span className="text-base font-bold text-white">{t('capacity')}</span>
+            </div>
+            {event.venue?.capacity ? (
+              <p className="text-3xl font-extrabold text-white">
+                {event.venue.capacity.toLocaleString()}
+                <span className="text-xs font-medium text-foreground-secondary/70 ml-1.5 uppercase tracking-wider">
+                  {t('capacityPeople', { count: '' }).trim()}
+                </span>
               </p>
-            </div>
-          ) : (
-            <p className="text-sm text-foreground-secondary">{t('noVenue')}</p>
-          )}
-        </div>
-
-        {/* Capacity card */}
-        <div className="rounded-xl border border-border bg-background-card p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10">
-              <Users className="h-5 w-5 text-primary" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-medium text-foreground">{t('capacity')}</span>
+            ) : (
+              <p className="text-sm text-foreground-secondary/70 italic">—</p>
+            )}
           </div>
-          {event.venue?.capacity ? (
-            <p className="text-2xl font-bold text-foreground">
-              {event.venue.capacity.toLocaleString()}
-              <span className="text-sm font-normal text-foreground-secondary ml-1">
-                {t('capacityPeople', { count: '' }).trim()}
-              </span>
-            </p>
-          ) : (
-            <p className="text-sm text-foreground-secondary">—</p>
-          )}
+
         </div>
       </div>
-
-      {/* ─── Tags ─── */}
-      {event.tags && event.tags.length > 0 && (
-        <div className="mb-8">
-          <ul
-            className="flex flex-wrap gap-2 list-none p-0"
-            aria-label={t('eventTags')}
-          >
-            {event.tags.map((tag: string) => (
-              <li
-                key={tag}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full bg-background-surface text-foreground-secondary border border-border hover:border-primary/30 transition-colors"
-              >
-                <Tag className="h-3 w-3" aria-hidden="true" />
-                {tag}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ─── Description ─── */}
-      {event.description && (
-        <section aria-labelledby="event-about" className="mb-12">
-          <h2
-            id="event-about"
-            className="text-xl font-semibold text-foreground mb-4"
-          >
-            {t('aboutThisEvent')}
-          </h2>
-          <div className="prose prose-invert max-w-none">
-            <p className="text-foreground-secondary whitespace-pre-wrap leading-relaxed">
-              {event.description}
-            </p>
-          </div>
-        </section>
-      )}
 
       {/* ─── Related Events ─── */}
       {event.category && (
         <RelatedEvents category={event.category} excludeId={id} />
       )}
+
+      {/* ─── STICKY BUY BUTTON FOOTER FOR MOBILE (WCAG 2.1 & UX premium) ─── */}
+      <div className="md:hidden sticky bottom-0 left-0 right-0 z-40 p-4 border-t border-glass-border glass-panel backdrop-blur-xl -mx-4 -mb-8 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+        <div className="flex flex-col text-left">
+          <span className="text-[10px] text-foreground-secondary uppercase tracking-widest font-bold">Fecha</span>
+          <span className="text-xs text-white font-bold truncate max-w-[130px]">
+            {formatShortDate(event.startDate)}
+          </span>
+        </div>
+        <Button asChild size="default" className="rounded-full bg-gradient-to-r from-neon-violet to-neon-magenta text-white font-extrabold px-6 shadow-[0_0_15px_rgba(192,38,211,0.3)] active:scale-95 transition-all duration-150 border-0">
+          <Link href={`/events/${fromRelayId(id)}/purchase`} className="flex items-center gap-1.5">
+            <Ticket className="h-4 w-4" />
+            <span>{t('buyTickets')}</span>
+          </Link>
+        </Button>
+      </div>
+
     </article>
   );
 }

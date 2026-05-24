@@ -70,12 +70,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
   - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
-- **`apps/backoffice`**: Fully operational (tasks 42.1–42.6 ✅, task 43 ✅).
-  - Next.js 14 App Router, port 3001, route group `(admin)` (resolved conflict with obsolete `(dashboard)` group)
-  - Auth: LoginForm, `useAuth` hook, `AuthProvider` with silent refresh, role guard (SUPERADMIN/SUPPORT only)
-  - Pages: Dashboard, Users (cursor pagination with search + role filter), Companies (cursor pagination), Audit Logs (offset pagination + user enrichment), Events management smoke page, System Health (auto-refresh 30s)
-  - Apollo client points to `http://localhost:4000/graphql` with Bearer token auth
-  - Refresh token stored in httpOnly cookie (`zeny_backoffice_refresh_token`)
+- **`apps/backoffice` (Removed/Deprecated ✅)**: Standalone admin backoffice has been completely migrated and unified inside the `web` application under the `/backoffice/*` scope. All admin routes, tables, state hooks, and custom layouts now run natively within `apps/web`.
 ### Backoffice & Web Critical Bug Fixes (May 2026)
 
 We successfully diagnosed and resolved a suite of critical integration, authentication, and pagination issues:
@@ -99,6 +94,15 @@ We have fully implemented the unified session persistence, secure authentication
    - Created a reusable client-side `BackofficeAuthGate` component in `apps/web/components/backoffice/backoffice-auth-gate.tsx` that blocks unauthorized users from viewing backoffice layouts and dynamically handles redirection.
    - Wrapped `/backoffice/*` route segment layout in `apps/web/app/(backoffice)/backoffice/layout.tsx` to enforce the administrative authorization gate at the route group boundary.
 4. **Clean Type Compilation**: Linked the workspace package dependencies and resolved all compilation and schema-compatibility type errors across the entire Next.js web application.
+
+### Phase F: Shadow Backoffice Migration into Web (May 2026)
+
+We have fully executed the "Shadow and Delete" migration of `apps/backoffice` into the Next.js `apps/web` application:
+1. **Route Migration**: Migrated all administrative pages (`dashboard`, `users`, `users/[id]`, `companies`, `companies/[id]`, `events`, `events/[id]`, `audit-logs`, `unauthorized`) from `apps/backoffice/app/(admin)/` to `apps/web/app/(backoffice)/backoffice/` under the physical `/backoffice/*` segment scope.
+2. **Components & Layouts**: Relocated and integrated all custom backoffice components (`components/backoffice/**`) and state modules (`lib/backoffice/**`) natively within the `web` application.
+3. **Translation Unification**: Merged all administrative internationalization files (English and Spanish) into the unified messages files (`apps/web/messages/en.json` and `es.json`) to streamline translation management.
+4. **Clean Verification**: Fixed all unused variables and code style warnings in the migrated files to achieve a 100% clean check. Runs of `pnpm exec nx run web:lint` and `pnpm --filter web run typecheck` both pass successfully with zero warnings and zero errors.
+5. **Standalone Removal**: Deleted the standalone `apps/backoffice` workspace completely, completing the final phase of the consolidation process.
 
 ### Infrastructure (`infrastructure/`)
 
