@@ -28,7 +28,27 @@ function normalizeGraphqlUrl(rawUrl?: string): string {
 
 const graphqlUrl = normalizeGraphqlUrl(process.env.NEXT_PUBLIC_API_URL);
 
-const httpLink = new HttpLink({ uri: graphqlUrl });
+/**
+ * Custom fetch wrapper that prevents AbortError from becoming an unhandled
+ * promise rejection. When Apollo's HttpLink calls controller.abort() during
+ * observable cleanup (sub.unsubscribe()), the fetch Promise rejects with
+ * AbortError. Without this catch, Next.js reports it as an unhandled rejection.
+ * We return a never-resolving Promise for AbortErrors so Apollo can clean up
+ * silently — all other errors still propagate normally.
+ */
+function fetchWithAbortGuard(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(input, init).catch((err: unknown) => {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return new Promise<Response>(() => {}); // silent cleanup
+    }
+    throw err;
+  });
+}
+
+const httpLink = new HttpLink({ uri: graphqlUrl, fetch: fetchWithAbortGuard });
 
 // Auth link — reads token from module-level variable (set by AuthProvider)
 let currentAccessToken: string | null = null;

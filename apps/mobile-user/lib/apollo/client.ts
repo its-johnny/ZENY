@@ -24,8 +24,27 @@ function normalizeGraphqlUrl(rawUrl?: string): string {
 
 const graphqlUrl = normalizeGraphqlUrl(process.env.EXPO_PUBLIC_API_URL);
 
+/**
+ * Custom fetch wrapper that prevents AbortError from becoming an unhandled
+ * promise rejection when Apollo's HttpLink calls controller.abort() during
+ * observable cleanup. Returns a never-resolving Promise for AbortErrors so
+ * Apollo can clean up silently; all other errors still propagate normally.
+ */
+function fetchWithAbortGuard(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(input, init).catch((err: unknown) => {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return new Promise<Response>(() => {});
+    }
+    throw err;
+  });
+}
+
 const httpLink = new HttpLink({
   uri: graphqlUrl,
+  fetch: fetchWithAbortGuard,
 });
 
 /** Attach Bearer token to every request. */
