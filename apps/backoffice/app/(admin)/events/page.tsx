@@ -100,18 +100,6 @@ export default function EventsPage() {
     if (!pageInfo?.endCursor) return;
     fetchMore({
       variables: { after: pageInfo.endCursor },
-      updateQuery: (prev, { fetchMoreResult }) => {
-        if (!fetchMoreResult) return prev;
-        return {
-          events: {
-            ...fetchMoreResult.events,
-            edges: [
-              ...(prev.events?.edges ?? []),
-              ...(fetchMoreResult.events?.edges ?? []),
-            ],
-          },
-        };
-      },
     });
   }, [pageInfo, fetchMore]);
 

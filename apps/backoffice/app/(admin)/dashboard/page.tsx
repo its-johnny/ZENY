@@ -161,14 +161,19 @@ function useHealthCheck() {
         redis: resolveStatus(services.redis),
         meilisearch: resolveStatus(services.meilisearch),
       });
-    } catch {
-      // Timeout or network error — mark all as down
-      setHealth({
-        api: 'down',
-        database: 'down',
-        redis: 'down',
-        meilisearch: 'down',
-      });
+    } catch (err) {
+      // AbortError is expected when the 15s timeout fires — not a real failure
+      // that needs to be reported. For genuine network errors, mark all as down.
+      if (err instanceof Error && err.name === 'AbortError') {
+        // timed out — services remain 'down' as initialised
+      } else {
+        setHealth({
+          api: 'down',
+          database: 'down',
+          redis: 'down',
+          meilisearch: 'down',
+        });
+      }
     } finally {
       clearTimeout(timeoutId);
       setLoading(false);
