@@ -1,0 +1,42 @@
+{
+  "name": "mobile-demo",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mobile-demo",
+  "projectType": "application",
+  "targets": {
+    "start": {
+      "executor": "nx:run-script",
+      "options": { "script": "start" }
+    },
+    "android": {
+      "executor": "nx:run-script",
+      "options": { "script": "android" }
+    },
+    "ios": {
+      "executor": "nx:run-script",
+      "options": { "script": "ios" }
+    },
+    "web": {
+      "executor": "nx:run-script",
+      "options": { "script": "web" }
+    },
+    "lint": {
+      "executor": "nx:run-script",
+      "options": { "script": "lint" }
+    },
+    "typecheck": {
+      "executor": "nx:run-script",
+      "options": { "script": "typecheck" }
+    },
+    "test": {
+      "executor": "nx:run-script",
+      "options": { "script": "test" }
+    },
+    "coverage": {
+      "executor": "nx:run-script",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": { "script": "test:coverage" }
+    }
+  },
+  "tags": ["scope:mobile", "type:app", "demo"]
+}
