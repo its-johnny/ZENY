@@ -227,7 +227,9 @@ chmod +x start.sh && ./start.sh
 | :--- | :--- | :--- | :--- |
 | `start.ps1` | Windows PowerShell | **Most advanced manager** | Auto-detects `WSL` vs `native` Elixir, switchable at runtime |
 | `start.bat` | Windows CMD | Native Windows flow | Elixir + Mix in Windows (no WSL) |
-| `start_wsl.bat` | Windows CMD + WSL2 | Hybrid flow | API in WSL, web/backoffice/mobile in Windows |
+| `start_wsl.bat` | Windows CMD + WSL2 | Hybrid flow | API in WSL, web and mobile apps in Windows |
+| `scripts/start_demo.ps1` | Windows PowerShell | **TFG demo stack** | Docker + API + web + `mobile-demo` + printed test accounts |
+| `scripts/start_demo.sh` | Linux/macOS/WSL | **TFG demo stack** | Same as `start_demo.ps1` |
 | `start.sh` | Linux/macOS | Unix native flow | All services in Linux/macOS |
 
 Common commands (all scripts support equivalent actions):
@@ -297,7 +299,7 @@ mix phx.server
 | Health check | <http://localhost:4000/health> | Returns 200/503 with service status |
 | Metrics (Prometheus scrape) | <http://localhost:4000/metrics> | Raw Prometheus metrics endpoint (port 9568 also available) |
 | Web | <http://localhost:3000> | Next.js web platform |
-| Backoffice | <http://localhost:3001> | Internal admin interface |
+| Backoffice | <http://localhost:3000/backoffice> | Admin UI (unified web app, not a separate port) |
 | Mailhog UI | <http://localhost:8025> | Catches all outgoing emails in dev |
 | Meilisearch | <http://localhost:7700> | Search engine dashboard |
 | Prometheus | <http://localhost:9090> | Metrics storage and alerting |
