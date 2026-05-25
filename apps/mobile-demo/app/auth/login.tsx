@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { GlassSurface, Input, Text, TOKENS } from '@zeny/mobile-ui';
+import { AppShell } from '@/components/app-shell';
+import { A11yButton } from '@/components/a11y-button';
+import { runtimeConfig } from '@/lib/config/runtime';
+import { useAuthStore } from '@/lib/auth/token-store';
+
+export default function LoginScreen() {
+  const login = useAuthStore((state) => state.login);
+  const [email, setEmail] = useState('javier.moreno@gmail.com');
+  const [password, setPassword] = useState('User1234!');
+  const [submitting, setSubmitting] = useState(false);
+
+  const onSubmit = async () => {
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      router.replace('/(tabs)');
+    } catch {
+      Alert.alert('No se pudo iniciar sesion', 'Revisa la API local y las credenciales demo.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AppShell>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.brand} accessible accessibilityRole="header">
+            <GlassSurface style={styles.logo}>
+              <Text variant="title" weight="bold">Z</Text>
+            </GlassSurface>
+            <Text variant="xxl" weight="bold">ZENY Demo</Text>
+            <Text variant="sm" color="textSecondary" style={styles.centerText}>
+              Consumer y manager en una sola app conectada a {runtimeConfig.apiBaseUrl}
+            </Text>
+          </View>
+
+          <GlassSurface style={styles.card}>
+            <Text variant="xs" weight="semibold" color="textSecondary">EMAIL</Text>
+            <Input placeholder="tu@email.com" keyboardType="email-address" value={email} onChangeText={setEmail} />
+            <Text variant="xs" weight="semibold" color="textSecondary">PASSWORD</Text>
+            <Input placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
+            <A11yButton label="Iniciar sesion" onPress={onSubmit} disabled={submitting}>
+              {submitting ? 'Entrando...' : 'Iniciar sesion'}
+            </A11yButton>
+          </GlassSurface>
+
+          <A11yButton label="Crear cuenta nueva" onPress={() => router.push('/auth/register')} variant="glass">
+            Crear cuenta nueva
+          </A11yButton>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </AppShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: TOKENS.spacing.lg,
+    paddingVertical: TOKENS.spacing.xl,
+  },
+  brand: {
+    alignItems: 'center',
+    gap: TOKENS.spacing.sm,
+  },
+  logo: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: TOKENS.colors.borderActive,
+  },
+  centerText: { textAlign: 'center' },
+  card: {
+    padding: TOKENS.spacing.lg,
+    gap: TOKENS.spacing.md,
+  },
+});
