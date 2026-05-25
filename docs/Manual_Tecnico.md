@@ -96,8 +96,7 @@ Para producción se recomienda la arquitectura completa con EKS, RDS Multi-AZ, E
 
 | Puerto | Servicio | Descripción |
 |--------|----------|-------------|
-| 3000 | Web (Next.js) | Plataforma pública y dashboard |
-| 3001 | Backoffice (Next.js) | Panel de administración |
+| 3000 | Web (Next.js) | Plataforma pública, dashboard y `/backoffice/*` |
 | 4000 | API (Phoenix) | Backend GraphQL y REST |
 | 5432 | PostgreSQL | Base de datos principal |
 | 6379 | Redis | Caché, rate limiting, sesiones |
@@ -262,13 +261,9 @@ pnpm exec nx run web:dev
 
 Disponible en `http://localhost:3000`.
 
-#### Paso 8: Iniciar el backoffice
+#### Paso 8: Acceder al backoffice
 
-```bash
-pnpm exec nx run backoffice:dev
-```
-
-Disponible en `http://localhost:3001`.
+El backoffice está integrado en la aplicación web. Con `web:dev` en ejecución, está disponible en `http://localhost:3000/backoffice`.
 
 #### Paso 9: Verificar la instalación
 
@@ -277,7 +272,7 @@ Disponible en `http://localhost:3001`.
 | Health check de la API | `curl http://localhost:4000/health` |
 | GraphiQL (explorador GraphQL) | `http://localhost:4000/graphiql` |
 | Web carga correctamente | `http://localhost:3000` |
-| Backoffice carga correctamente | `http://localhost:3001` |
+| Backoffice carga correctamente | `http://localhost:3000/backoffice` |
 | Compilación sin warnings | `bash run_in_api.sh mix compile --warnings-as-errors` |
 | Tests rápidos pasan | `bash run_in_api.sh mix test.fast` |
 
@@ -958,7 +953,7 @@ El bloqueo automático también se activa tras 5 intentos fallidos de login cons
 
 #### Consultar logs de auditoría de un usuario
 
-Desde el backoffice (`http://localhost:3001`), navegar a:
+Desde el backoffice (`http://localhost:3000/backoffice`), navegar a:
 
 1. **Usuarios** → buscar el usuario por email
 2. **Audit Logs** → filtrar por usuario
@@ -1215,8 +1210,7 @@ dmesg | grep -i "oom\|killed" | tail -10
 #   redis:        mem_limit: 512m
 #   meilisearch:  mem_limit: 1g
 #   caddy:        mem_limit: 256m
-#   web:          mem_limit: 512m
-#   backoffice:   mem_limit: 512m
+#   web:          mem_limit: 768m
 
 # 4. Aplicar cambios
 docker compose -f docker-compose.nas.yml --env-file .env.nas up -d

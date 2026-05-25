@@ -51,7 +51,7 @@ El desarrollo se ha organizado mediante una metodología spec-driven, con requis
 
 ## Abstract
 
-ZENY is a SaaS ticketing platform for live events designed to address ticket duplication fraud, unreliable connectivity at venue entrances, and fragmented management tools for small and medium-sized organizers. The system includes a public web application, an administrative backoffice, a mobile application for attendees, a mobile application for managers and scanners, and a central backend built with Elixir/Phoenix.
+ZENY is a SaaS ticketing platform for live events designed to address ticket duplication fraud, unreliable connectivity at venue entrances, and fragmented management tools for small and medium-sized organizers. The system includes a unified web application with public, dashboard, and backoffice routes, a mobile application for attendees, a mobile application for managers and scanners, and a central backend built with Elixir/Phoenix.
 
 The main technical contribution is a dynamic ticket system based on TOTP, where each ticket generates a time-rotating QR code that can also be validated offline through an AES-256-GCM encrypted cache. This approach reduces fraudulent resale, supports venue access in low-connectivity environments, and preserves a complete audit trail for every scan attempt.
 
@@ -277,7 +277,7 @@ The project follows a spec-driven methodology in which requirements, design, imp
 
 ZENY es una plataforma SaaS (Software as a Service) de ticketing diseñada específicamente para eventos en vivo. Su propósito es ofrecer a organizadores de eventos una solución integral que abarca desde la creación y gestión de eventos hasta la venta de entradas y su validación en el punto de acceso, con un enfoque diferenciador en la resistencia al fraude mediante validación criptográfica.
 
-La plataforma opera bajo un modelo multi-tenant, donde cada empresa organizadora dispone de su propio espacio aislado dentro del sistema para gestionar sus eventos, venues, equipos de trabajo y entradas. ZENY se compone de múltiples aplicaciones cliente — una aplicación web pública, un backoffice administrativo, una aplicación móvil para consumidores y una aplicación móvil para gestores/escáneres — todas conectadas a un backend centralizado construido con Elixir y Phoenix.
+La plataforma opera bajo un modelo multi-tenant, donde cada empresa organizadora dispone de su propio espacio aislado dentro del sistema para gestionar sus eventos, venues, equipos de trabajo y entradas. ZENY se compone de tres superficies cliente principales: una aplicación web unificada que incluye la web pública, el dashboard y el backoffice bajo `/backoffice/*`, una aplicación móvil para consumidores y una aplicación móvil para gestores/escáneres. Todas se conectan a un backend centralizado construido con Elixir y Phoenix.
 
 El sistema está diseñado para soportar 50.000 usuarios concurrentes durante picos de venta, con tiempos de respuesta inferiores a 300ms en el percentil 99, y una validación de entradas en modo offline inferior a 50ms. Estos requisitos de rendimiento reflejan las condiciones reales de un evento en vivo, donde miles de asistentes llegan simultáneamente y la conectividad en el recinto puede ser limitada o inexistente.
 
@@ -535,7 +535,7 @@ La planificación del proyecto se ha organizado por fases funcionales, de forma 
 |---|---|---|
 | Infraestructura base | 1 | Monorepo Nx, Docker Compose, Phoenix API, PostgreSQL, Redis y CI inicial |
 | Identidad y negocio | 2–5 | Autenticación, RBAC, usuarios, empresas, venues, eventos y búsqueda |
-| Clientes | 6 | Web pública, dashboard, backoffice y aplicaciones móviles iniciales |
+| Clientes | 6 | Web unificada, dashboard, `/backoffice/*` y aplicaciones móviles iniciales |
 | Plataforma operativa | 7–11 | Jobs, notificaciones, seguridad, observabilidad, testing y producción |
 | Hardening y despliegue | 12–14 | Deuda técnica, i18n, Docker/NAS/AWS y scripts de demo |
 | Producto final | 15–16 | Compra de tickets, QR dinámico, scanner online/offline y revocación |
@@ -624,7 +624,7 @@ El proyecto se organiza en 20 fases distribuidas en tres bloques:
 - **Fase 3:** Gestión de usuarios y empresas (perfiles, uploads, eliminación de cuenta, empresas, invitaciones, auditoría)
 - **Fase 4:** Gestión de eventos y venues (CRUD de venues, CRUD de eventos, listado y filtrado, GraphQL)
 - **Fase 5:** Búsqueda y descubrimiento (Meilisearch, indexación, búsqueda full-text, fallback a base de datos)
-- **Fase 6:** Aplicaciones frontend (web Next.js, mobile consumidor Expo, mobile gestor Expo, backoffice Next.js)
+- **Fase 6:** Aplicaciones frontend (web unificada Next.js, mobile consumidor Expo, mobile gestor Expo)
 - **Fase 7:** Background jobs y notificaciones (Oban, emails, SMS, webhooks, procesamiento de imágenes)
 - **Fase 8:** Seguridad (rate limiting, bot detection, validación de inputs, headers de seguridad, file security)
 - **Fase 9:** Monitorización y observabilidad (logging estructurado, Sentry, telemetría, Prometheus, Grafana, tracing)
@@ -633,7 +633,7 @@ El proyecto se organiza en 20 fases distribuidas en tres bloques:
 - **Fase 12:** Deuda técnica (cobertura API, GraphQL limits, resolvers móviles)
 - **Fase 13:** Internacionalización (Gettext ES/EN, next-intl, expo-localization)
 - **Fase 14:** Despliegue (local, NAS con Caddy, AWS con Terraform)
-- **Fase 15:** Frontend completo (UX polish web, mobile consumidor, mobile gestor, backoffice)
+- **Fase 15:** Frontend completo (UX polish web unificada, mobile consumidor, mobile gestor)
 - **Fase 16:** Sistema de tickets y escáner (tipos de ticket, compra con Stripe, QR TOTP, escáner offline, revocación en tiempo real)
 - **Fase 17:** Demo y presentación TFG (seed data, walkthrough, testing final)
 - **Fase 18:** Documentación académica (TFG.md, Manual Técnico, Manual de Usuario, presentación)
@@ -656,7 +656,7 @@ Dentro de cada fase, las tareas se agrupan en *waves* de ejecución paralela. La
 
 #### Nx (gestión del monorepo)
 
-Nx gestiona el workspace completo del proyecto, que incluye 4 aplicaciones (`api`, `web`, `backoffice`, `mobile-user`, `mobile-manager`) y 5 paquetes compartidos (`ui`, `types`, `api-client`, `config`, `totp`). Sus funciones principales son:
+Nx gestiona el workspace completo del proyecto, que incluye el API (`api`), la web unificada (`web`), las aplicaciones móviles (`mobile-user`, `mobile-manager`) y paquetes compartidos (`ui`, `types`, `api-client`, `config`, `totp`). Sus funciones principales son:
 
 - **Orquestación de tareas:** Ejecuta lint, typecheck, test y build respetando el grafo de dependencias entre proyectos.
 - **Caché de computación:** Almacena resultados de tareas anteriores y los reutiliza cuando los inputs no han cambiado, reduciendo tiempos de CI de minutos a segundos.
@@ -696,7 +696,7 @@ Este enfoque complementa los tests unitarios al descubrir casos límite que un d
 
 #### Playwright (testing end-to-end)
 
-Playwright ejecuta tests E2E contra las aplicaciones web completas (web + backoffice), simulando interacciones reales de usuario en un navegador Chromium:
+Playwright ejecuta tests E2E contra la aplicación web unificada, incluyendo los flujos públicos, de dashboard y de backoffice, simulando interacciones reales de usuario en un navegador Chromium:
 
 - 27 tests E2E verifican flujos completos: registro → login → crear empresa → crear evento → publicar → buscar.
 - Los tests se ejecutan contra el stack completo (Phoenix API + PostgreSQL + Redis + Meilisearch).
@@ -766,9 +766,9 @@ Los tests de integración verifican el comportamiento del sistema completo a tra
 
 #### Tests end-to-end con Playwright
 
-Playwright ejecuta tests E2E contra las aplicaciones web completas, simulando interacciones reales de usuario en un navegador Chromium:
+Playwright ejecuta tests E2E contra la web unificada, simulando interacciones reales de usuario en un navegador Chromium:
 
-- **27 tests E2E** verifican flujos completos en web (10) y backoffice (17): registro, login, navegación, gestión de empresas, gestión de eventos, panel de administración.
+- **27 tests E2E** verifican flujos completos en web pública/dashboard (10) y namespace `/backoffice/*` (17): registro, login, navegación, gestión de empresas, gestión de eventos, panel de administración.
 - Los tests se ejecutan contra el stack completo (Phoenix API + PostgreSQL + Redis + Meilisearch + Next.js).
 - Se ejecutan con `workers: 1` tanto en desarrollo local como en CI para evitar artefactos de rate-limiting cuando las suites se ejecutan desde la misma IP.
 - Verifican accesibilidad (WCAG AA) y comportamiento responsive.
@@ -779,8 +779,7 @@ Playwright ejecuta tests E2E contra las aplicaciones web completas, simulando in
 | --- | --- | --- |
 | Backend global | ≥ 80% | ~80% (1.235 tests, 0 fallos) |
 | Rutas críticas (auth, tickets, pagos) | ≥ 90% | Verificado con ExCoveralls |
-| Frontend web | ≥ 80% | 80.0% líneas |
-| Backoffice | ≥ 80% | 94.31% líneas |
+| Frontend web unificado | ≥ 80% | 80.0% líneas web + 94.31% líneas legacy backoffice antes de la unificación |
 | Mobile user | ≥ 80% | 95.65% líneas |
 | Mobile manager | ≥ 80% | 100% líneas |
 
@@ -903,8 +902,7 @@ C4Container
 
     System_Boundary(zeny, "ZENY Platform") {
         Container(api, "API", "Elixir / Phoenix", "Backend principal: GraphQL (Absinthe) para clientes + REST para escáner y webhooks de pago. Incluye Oban para procesamiento en background.")
-        Container(web, "Web App", "Next.js / TypeScript", "Sitio público (SEO, búsqueda de eventos) + dashboard de gestión para organizadores")
-        Container(backoffice, "Backoffice", "Next.js / TypeScript", "Panel de administración para operadores de la plataforma (SUPERADMIN, SUPPORT)")
+        Container(web, "Unified Web App", "Next.js / TypeScript", "Sitio público (SEO, búsqueda de eventos), dashboard de gestión y namespace /backoffice para operadores (SUPERADMIN, SUPPORT)")
         Container(mobile_user, "Mobile User", "Expo / React Native", "App móvil del consumidor: descubrimiento de eventos, compra de entradas, presentación de QR TOTP")
         Container(mobile_manager, "Mobile Manager", "Expo / React Native", "App móvil del gestor: administración de eventos + escáner con modo offline y caché cifrada")
 
@@ -921,10 +919,9 @@ C4Container
     Rel(consumer, web, "Navega eventos, compra entradas", "HTTPS")
     Rel(consumer, mobile_user, "Busca eventos, compra, presenta QR", "")
     Rel(manager, mobile_manager, "Gestiona eventos, escanea entradas", "")
-    Rel(admin, backoffice, "Supervisa plataforma", "HTTPS")
+    Rel(admin, web, "Supervisa plataforma en /backoffice", "HTTPS")
 
     Rel(web, api, "Queries y mutations", "GraphQL / HTTPS")
-    Rel(backoffice, api, "Queries y mutations admin", "GraphQL / HTTPS")
     Rel(mobile_user, api, "Queries y mutations", "GraphQL / HTTPS")
     Rel(mobile_manager, api, "GraphQL + REST scanner + WebSocket", "HTTPS / WSS")
 
@@ -1052,8 +1049,7 @@ graph TB
         DC --> JAEG_L["Jaeger<br/>localhost:16686"]
 
         API_L["Phoenix API<br/>localhost:4000<br/>(host, no container)"]
-        WEB_L["Next.js Web<br/>localhost:3000<br/>(host)"]
-        BO_L["Next.js Backoffice<br/>localhost:3001<br/>(host)"]
+        WEB_L["Next.js Web unificado<br/>localhost:3000<br/>/backoffice incluido"]
 
         API_L --> PG_L
         API_L --> RD_L
@@ -1200,7 +1196,7 @@ Cada tecnología del stack de ZENY fue seleccionada tras evaluar alternativas y 
 
 | Criterio | Justificación |
 |---|---|
-| **Código compartido** | Los paquetes `@zeny/types`, `@zeny/ui`, `@zeny/api-client`, `@zeny/config` y `@zeny/totp` se comparten entre 5 aplicaciones sin duplicación, garantizando consistencia de tipos y contratos. |
+| **Código compartido** | Los paquetes `@zeny/types`, `@zeny/ui`, `@zeny/api-client`, `@zeny/config` y `@zeny/totp` se comparten entre el API, la web unificada y las dos aplicaciones móviles sin duplicación, garantizando consistencia de tipos y contratos. |
 | **Orquestación de tareas** | Nx ejecuta lint, typecheck, test y build respetando el grafo de dependencias entre proyectos, paralelizando tareas independientes y serializando las dependientes. |
 | **Caché de computación** | Los resultados de tareas se cachean localmente (y opcionalmente en remoto). Si los inputs no cambian, la tarea se resuelve instantáneamente desde caché, reduciendo tiempos de CI. |
 | **Affected commands** | `nx affected --target=test` detecta qué proyectos se ven afectados por un cambio y ejecuta solo las verificaciones necesarias, evitando ejecutar la suite completa en cada commit. |
@@ -2048,8 +2044,7 @@ El almacenamiento del refresh token varía según la plataforma cliente para max
 
 | Plataforma | Mecanismo | Justificación |
 |------------|-----------|---------------|
-| Web (Next.js) | Cookie `httpOnly`, `Secure`, `SameSite=Strict` | Inaccesible desde JavaScript, inmune a XSS |
-| Backoffice | Cookie `httpOnly`, `Secure`, `SameSite=Strict` | Mismo modelo que la web pública |
+| Web unificada (`apps/web`) | Cookie `httpOnly`, `Secure`, `SameSite=Strict` | Inaccesible desde JavaScript, compartida por web, dashboard y `/backoffice/*` |
 | Mobile (Expo) | `expo-secure-store` (Keychain en iOS, Keystore en Android) | Cifrado por hardware, aislado por aplicación |
 
 En ningún caso se utiliza `localStorage` o `sessionStorage` para almacenar tokens de autenticación, ya que estos mecanismos son accesibles desde cualquier script JavaScript ejecutado en el contexto de la página, haciéndolos vulnerables a ataques XSS.
@@ -2155,11 +2150,11 @@ Se verifica primero la existencia del recurso (retornando `:not_found`) antes de
 
 #### Restricción del backoffice
 
-El backoffice administrativo está restringido exclusivamente a usuarios con roles SUPERADMIN o SUPPORT:
+El backoffice administrativo está integrado en `apps/web` bajo `/backoffice/*` y restringido exclusivamente a usuarios con roles SUPERADMIN o SUPPORT:
 
-- El frontend verifica el rol en el `AuthProvider` y redirige a usuarios no autorizados.
+- El frontend verifica el rol en el `BackofficeAuthGate` y redirige a usuarios no autorizados.
 - El backend rechaza cualquier query/mutation de backoffice si el usuario no tiene rol global suficiente.
-- Las rutas de backoffice están en un dominio separado (`backoffice.zeny.es`) con políticas CORS independientes.
+- Las rutas de backoffice comparten dominio y sesión con la web (`zeny.es/backoffice`), aunque puede existir un alias administrativo que apunte al mismo servicio web.
 
 ---
 
@@ -2346,14 +2341,14 @@ Las decisiones arquitectónicas más significativas del proyecto se documentan c
 
 #### ADR-002: GraphQL sobre REST para la API cliente
 
-**Contexto:** ZENY tiene cuatro clientes (web, backoffice, mobile-user, mobile-manager) con necesidades de datos muy diferentes. La pantalla de detalle de evento en la app móvil necesita título, fecha y venue; el backoffice necesita además estadísticas de ventas, audit logs y lista de managers.
+**Contexto:** ZENY tiene una web unificada y dos aplicaciones móviles con necesidades de datos muy diferentes. La pantalla de detalle de evento en la app móvil necesita título, fecha y venue; el backoffice integrado en la web necesita además estadísticas de ventas, audit logs y lista de managers.
 
 **Decisión:** GraphQL (Absinthe) como API principal para clientes, REST solo para el escáner y webhooks.
 
 **Justificación:**
 
 - **Type safety end-to-end.** El esquema GraphQL actúa como contrato tipado entre backend y frontend. GraphQL Code Generator produce tipos TypeScript y hooks tipados a partir del esquema, eliminando errores de integración en tiempo de compilación. Cada cliente solicita exactamente los campos que necesita.
-- **Consultas flexibles.** Un único endpoint `/graphql` sirve a cuatro clientes con requisitos diferentes sin necesidad de versionar endpoints ni crear variantes ad-hoc. El backoffice puede solicitar `users(first: 50) { edges { node { id email roles companies { name } } } }` mientras la app móvil solicita solo `currentUser { id username avatarUrl }`.
+- **Consultas flexibles.** Un único endpoint `/graphql` sirve a la web unificada y a las aplicaciones móviles con requisitos diferentes sin necesidad de versionar endpoints ni crear variantes ad-hoc. El backoffice puede solicitar `users(first: 50) { edges { node { id email roles companies { name } } } }` mientras la app móvil solicita solo `currentUser { id username avatarUrl }`.
 - **Reducción de over-fetching.** En una API REST, el endpoint `/events/:id` devolvería todos los campos del evento independientemente del cliente. Con GraphQL, la app móvil solicita solo los 5 campos que renderiza, reduciendo el payload y el tiempo de transferencia en redes móviles.
 - **Introspección para desarrollo.** GraphiQL en desarrollo permite explorar el esquema completo, probar queries y verificar respuestas sin documentación externa. En producción, la introspección se deshabilita por seguridad.
 
@@ -2378,7 +2373,7 @@ Las decisiones arquitectónicas más significativas del proyecto se documentan c
 
 #### ADR-004: Monorepo sobre polyrepo
 
-**Contexto:** ZENY consta de 5 aplicaciones (API, web, backoffice, mobile-user, mobile-manager) y 4 paquetes compartidos (ui, types, api-client, config). Los cambios en el esquema GraphQL afectan simultáneamente al backend y a todos los clientes.
+**Contexto:** ZENY consta del API, una web unificada (`apps/web`) y dos aplicaciones móviles (`mobile-user`, `mobile-manager`), con paquetes compartidos para UI, tipos, cliente GraphQL y configuración. Los cambios en el esquema GraphQL afectan simultáneamente al backend y a todos los clientes.
 
 **Decisión:** Monorepo gestionado con Nx.
 
@@ -2386,7 +2381,7 @@ Las decisiones arquitectónicas más significativas del proyecto se documentan c
 
 - **Tipos compartidos.** El paquete `@zeny/types` define interfaces TypeScript (User, Event, Company) que se importan en todas las aplicaciones frontend. Un cambio en la estructura de datos se propaga automáticamente y el typecheck detecta incompatibilidades antes del merge.
 - **Cambios atómicos.** Cuando se añade un campo al esquema GraphQL, el mismo commit puede actualizar el resolver en Elixir, regenerar los tipos en `@zeny/api-client`, y actualizar los componentes que consumen ese campo. En un polyrepo, esto requiere PRs coordinados en múltiples repositorios con riesgo de desincronización.
-- **CI unificado.** Nx calcula el grafo de dependencias y ejecuta solo los targets afectados por cada cambio (`nx affected --target=test`). Un cambio en `packages/ui` ejecuta tests de web, backoffice y mobile, pero no del API. Esto reduce el tiempo de CI sin sacrificar cobertura.
+- **CI unificado.** Nx calcula el grafo de dependencias y ejecuta solo los targets afectados por cada cambio (`nx affected --target=test`). Un cambio en `packages/ui` ejecuta tests de la web unificada y mobile, pero no del API. Esto reduce el tiempo de CI sin sacrificar cobertura.
 - **Configuración compartida.** ESLint, Prettier, TypeScript y Tailwind se configuran una vez en `packages/config` y se heredan en todas las aplicaciones, garantizando consistencia sin duplicación.
 
 **Alternativas descartadas:** Polyrepo con git submodules (complejidad de sincronización), polyrepo con publicación a npm privado (latencia en propagación de cambios, overhead de versionado), monorepo con Turborepo (Nx ofrece mejor soporte para proyectos mixtos Elixir + TypeScript).
@@ -2619,7 +2614,7 @@ El backend cuenta con **1.235 tests** distribuidos en:
 | Unitarios | ~800 | Lógica de negocio aislada (contexts, modules) |
 | Integración | ~365 | Full HTTP stack (ConnCase → plugs → Absinthe → DB) |
 
-Todos los tests pasan sin fallos (`0 failures`). El frontend añade **27 tests E2E** con Playwright (10 web + 17 backoffice) que verifican flujos completos de usuario.
+Todos los tests pasan sin fallos (`0 failures`) en el checkpoint documentado. El frontend añade **27 tests E2E** con Playwright (10 web pública/dashboard + 17 `/backoffice/*`) que verifican flujos completos de usuario.
 
 #### Property-based testing con StreamData
 
@@ -2673,8 +2668,7 @@ Los tests se ejecutan con `workers: 1` para evitar artefactos de rate limiting c
 | Aplicación | Cobertura (líneas) | Herramienta |
 |---|---|---|
 | API (backend) | ~80% | ExCoveralls |
-| Web (Next.js) | 80% | Jest + Istanbul |
-| Backoffice (Next.js) | 94% | Jest + Istanbul |
+| Web unificado (Next.js) | 80% web + 94% legacy backoffice pre-unificación | Jest + Istanbul |
 | Mobile User (Expo) | 96% | Jest + Istanbul |
 | Mobile Manager (Expo) | 100% | Jest + Istanbul |
 
@@ -2732,8 +2726,8 @@ El proyecto mantiene un nivel de calidad verificable mediante métricas objetiva
 | Tests de propiedades (StreamData) | 70 | 0 fallos |
 | Tests unitarios e integración (ExUnit) | 1.165 | 0 fallos |
 | **Total backend** | **1.235** | **0 fallos** |
-| Tests E2E web (Playwright) | 10 | 10/10 passing |
-| Tests E2E backoffice (Playwright) | 17 | 17/17 passing |
+| Tests E2E web pública/dashboard (Playwright) | 10 | 10/10 passing |
+| Tests E2E `/backoffice/*` (Playwright) | 17 | 17/17 passing |
 | **Total E2E** | **27** | **27/27 passing** |
 
 #### Cobertura de código
@@ -2741,8 +2735,7 @@ El proyecto mantiene un nivel de calidad verificable mediante métricas objetiva
 | Aplicación | Cobertura (líneas) | Herramienta | Objetivo |
 |---|---|---|---|
 | API (backend) | ~80% | ExCoveralls | ≥ 80% ✅ |
-| Web (Next.js) | 80% | Jest + Istanbul | ≥ 80% ✅ |
-| Backoffice (Next.js) | 94.31% | Jest + Istanbul | ≥ 80% ✅ |
+| Web unificado (Next.js) | 80% web + 94.31% legacy backoffice pre-unificación | Jest + Istanbul | ≥ 80% ✅ |
 | Mobile User (Expo) | 95.65% | Jest + Istanbul | ≥ 80% ✅ |
 | Mobile Manager (Expo) | 100% | Jest + Istanbul | ≥ 80% ✅ |
 
@@ -2753,7 +2746,7 @@ El proyecto mantiene un nivel de calidad verificable mediante métricas objetiva
 | Compilación limpia | `mix compile --warnings-as-errors` | 0 warnings |
 | Análisis estático | `mix credo --strict` | 0 issues |
 | TypeScript strict mode | `nx affected --target=typecheck` | 7/7 proyectos passing |
-| Linting frontend | `nx affected --target=lint` | Passing (web + backoffice) |
+| Linting frontend | `nx affected --target=lint` | Passing histórico; verificar web unificado antes de entrega |
 
 #### Seguridad
 
@@ -2773,7 +2766,7 @@ La siguiente tabla evalúa el grado de cumplimiento de cada objetivo definido en
 
 | ID | Objetivo | Estado | Evidencia |
 |----|----------|--------|-----------|
-| OG1 | Diseñar e implementar una plataforma SaaS de ticketing completa | ✅ Alcanzado | 16 fases implementadas; ciclo completo desde creación de eventos hasta validación de entradas; 5 aplicaciones cliente operativas (API, web, backoffice, mobile-user, mobile-manager); modelo multi-tenant con aislamiento por empresa |
+| OG1 | Diseñar e implementar una plataforma SaaS de ticketing completa | ✅ Alcanzado | 16 fases implementadas; ciclo completo desde creación de eventos hasta validación de entradas; API, web unificada y apps móviles operativas; modelo multi-tenant con aislamiento por empresa |
 | OG2 | Sistema de validación resistente al fraude basado en TOTP | ✅ Alcanzado | Paquete `@zeny/totp` implementa RFC 4226/6238; rotación cada 30s; HMAC-SHA1; secreto único por entrada; imposibilidad criptográfica de duplicación |
 | OG3 | Escáner offline con caché cifrada | ✅ Alcanzado | Caché AES-256-GCM en almacenamiento seguro; expo-sqlite para registro de uso; sync queue con resolución de conflictos first-scan-wins; Phoenix Channel para revocación < 1s |
 | OG4 | Demostrar dominio full-stack del ciclo de vida completo | ✅ Alcanzado | Spec-driven development (requirements → design → tasks); CI/CD; IaC (Terraform); monitorización (Prometheus/Grafana/Jaeger); DR plan; 1.235 tests; documentación técnica completa |
@@ -2787,7 +2780,7 @@ La siguiente tabla evalúa el grado de cumplimiento de cada objetivo definido en
 | OE3 | Apps móviles multiplataforma con Expo | ✅ Alcanzado | `apps/mobile-user` y `apps/mobile-manager` (Expo SDK 52); navegación, auth, funcionalidades específicas; paquetes compartidos `@zeny/types`, `@zeny/api-client`, `@zeny/totp` |
 | OE4 | Revocación en tiempo real < 1s | ✅ Alcanzado | Phoenix Channel `scanner:EVENT_ID`; broadcast verificado en tests de integración; `Zeny.Tickets.revoke_ticket/2` notifica a escáneres conectados |
 | OE5 | IaC para múltiples entornos | ✅ Alcanzado | Docker Compose (local); `docker-compose.nas.yml` + Caddy (NAS); Terraform modules completos (VPC, EKS, RDS, ElastiCache, S3, CloudFront); K8s manifests; `terraform plan` sin errores |
-| OE6 | Cobertura > 80% con testing multinivel | ✅ Alcanzado | 1.235 tests backend (70 property + 1.165 unit/integration); 27 E2E Playwright; cobertura API ~80%, web 80%, backoffice 94.31%, mobile-user 95.65%, mobile-manager 100% |
+| OE6 | Cobertura > 80% con testing multinivel | ✅ Alcanzado | 1.235 tests backend (70 property + 1.165 unit/integration); 27 E2E Playwright; cobertura API ~80%, web 80%, legacy backoffice 94.31% antes de la unificación, mobile-user 95.65%, mobile-manager 100% |
 | OE7 | API < 300ms p99, 50.000 usuarios concurrentes | ✅ Alcanzado (diseño) | Scripts k6 con 50k VUs y umbrales p99 < 300ms; HPA 3–20 pods; Prometheus alertas de latencia; rate limiting. **Nota:** tests de carga no ejecutados contra entorno desplegado |
 | OE8 | Búsqueda < 100ms con Meilisearch | ✅ Alcanzado | `Zeny.Search` con Meilisearch; indexación automática vía Oban; GraphQL `search` parameter; DB fallback via `GracefulDegradation`; latencia verificada en tests locales |
 

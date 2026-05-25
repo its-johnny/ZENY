@@ -15,7 +15,7 @@ e2e/
 │   ├── auth.spec.ts         # Registration, login, session management
 │   ├── events.spec.ts       # Event discovery, search, filtering
 │   └── profile.spec.ts      # Profile viewing and updates
-└── backoffice/              # Backoffice tests (http://localhost:3001)
+└── backoffice/              # Backoffice namespace tests (http://localhost:3000/backoffice)
     ├── admin-auth.spec.ts   # Admin login, access control, redirects
     ├── audit-logs.spec.ts   # Audit log viewing and filtering
     ├── companies.spec.ts    # Company list, search, detail navigation
@@ -81,7 +81,6 @@ Configuration: `playwright.config.ts` (root)
 3. Frontend apps running:
    ```bash
    pnpm exec nx run web:dev
-   pnpm exec nx run backoffice:dev
    ```
 
 4. Playwright browsers installed:
@@ -98,8 +97,8 @@ pnpm e2e
 # Run only web tests
 pnpm e2e:web
 
-# Run only backoffice tests
-pnpm e2e:backoffice
+# Run only unified web tests, including /backoffice/*
+pnpm e2e:web
 
 # Run with Playwright UI (interactive debugging)
 pnpm e2e:ui
@@ -117,7 +116,6 @@ pnpm exec playwright test --headed
 |----------|---------|-------------|
 | `API_URL` | `http://localhost:4000` | Backend API URL |
 | `PORT_WEB` | `3000` | Web app port |
-| `PORT_BACKOFFICE` | `3001` | Backoffice app port |
 | `CI` | — | When set, enables retries (2) and forbids `.only` |
 
 ## Configuration Details
@@ -132,10 +130,9 @@ pnpm exec playwright test --headed
 
 ### Web Servers (auto-started)
 
-The Playwright config defines three `webServer` entries that start automatically:
+The Playwright config defines webServer entries that start automatically:
 1. API (`mix phx.server`) — waits for `/health` endpoint
-2. Web (`nx run web:dev`) — waits for `localhost:3000`
-3. Backoffice (`nx run backoffice:dev`) — waits for `localhost:3001`
+2. Web (`nx run web:dev`) — waits for `localhost:3000`, including `/backoffice/*`
 
 Each has a 120-second startup timeout. In local development, `reuseExistingServer: true` avoids restarting already-running servers.
 

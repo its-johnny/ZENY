@@ -31,7 +31,7 @@ El desarrollo de ZENY demuestra competencia práctica en un stack tecnológico m
 | Docker | Contenedorización multi-stage para todos los servicios |
 | Kubernetes | Orquestación con HPA, PDB, blue-green deployments |
 | Terraform | Infrastructure-as-Code para AWS (VPC, EKS, RDS, ElastiCache, S3) |
-| GitHub Actions | CI/CD pipelines para API, web, backoffice y mobile |
+| GitHub Actions | CI/CD pipelines para API, web unificada y mobile |
 | Prometheus + Grafana | Monitorización, alertas y dashboards de rendimiento |
 | Jaeger | Distributed tracing (OpenTelemetry) |
 
@@ -60,7 +60,7 @@ El desarrollo de ZENY demuestra competencia práctica en un stack tecnológico m
 
 | Patrón | Aplicación en ZENY |
 |--------|-------------------|
-| Microservicios | API, web, backoffice, mobile-user, mobile-manager como servicios independientes |
+| Servicios desplegables | API, web unificada, mobile-user y mobile-manager con responsabilidades separadas |
 | Multi-tenant SaaS | Modelo RBAC por empresa con roles globales y de compañía |
 | Event-driven | Phoenix Channels para revocación en tiempo real (<1s), webhooks de pago |
 | Offline-first | Scanner con caché criptográfica local y sincronización diferida |

@@ -15,11 +15,10 @@ docker build -f infrastructure/docker/Dockerfiles/api.Dockerfile -t zeny/api:lat
 
 ### Frontend Images
 
-Next.js apps (web, backoffice) are built as standalone Docker images:
+The unified Next.js app is built as a single standalone Docker image:
 
 ```bash
 docker build -f infrastructure/docker/Dockerfiles/web.Dockerfile -t zeny/web:latest apps/web/
-docker build -f infrastructure/docker/Dockerfiles/backoffice.Dockerfile -t zeny/backoffice:latest apps/backoffice/
 ```
 
 ---

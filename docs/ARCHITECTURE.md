@@ -24,8 +24,7 @@ The project uses **Nx** for monorepo management.
 ZENY/
 ├── apps/
 │   ├── api/                    # Elixir/Phoenix backend (GraphQL + REST)
-│   ├── web/                    # Next.js public site + dashboard
-│   ├── backoffice/             # Next.js admin interface
+│   ├── web/                    # Unified Next.js public site + dashboard + /backoffice admin
 │   ├── mobile-user/            # Expo consumer app
 │   └── mobile-manager/         # Expo manager/scanner app
 ├── packages/
@@ -140,8 +139,7 @@ Company-Scoped Roles (stored in user_company_roles):
 
 | Client | Access Token | Refresh Token |
 |--------|-------------|---------------|
-| Web | Memory only | httpOnly cookie |
-| Backoffice | Memory only | httpOnly cookie |
+| Web and `/backoffice/*` | Memory only | httpOnly cookie |
 | Mobile apps | Expo SecureStore | Expo SecureStore |
 
 ### OAuth2 (Google, Apple)

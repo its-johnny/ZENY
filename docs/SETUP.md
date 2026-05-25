@@ -150,11 +150,7 @@ Available at `http://localhost:3000`.
 
 **Backoffice:**
 
-```bash
-pnpm exec nx run backoffice:dev
-```
-
-Available at `http://localhost:3001`.
+The administrative area is served by the same web process. Start `web:dev` and open `http://localhost:3000/backoffice`.
 
 ---
 
@@ -181,7 +177,7 @@ pnpm exec nx affected --target=typecheck
 | API | http://localhost:4000 |
 | GraphiQL | http://localhost:4000/graphiql |
 | Web | http://localhost:3000 |
-| Backoffice | http://localhost:3001 |
+| Backoffice | http://localhost:3000/backoffice |
 | Mailhog UI | http://localhost:8025 |
 | Meilisearch | http://localhost:7700 |
 | Jaeger UI | http://localhost:16686 |

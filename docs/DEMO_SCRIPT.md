@@ -90,7 +90,7 @@
 
 **Objetivo:** Mostrar el panel de administración y la trazabilidad completa.
 
-1. Abrir `http://localhost:3001` (Backoffice)
+1. Abrir `http://localhost:3000/backoffice` (Backoffice)
 2. Login con `admin@zeny.app` / `Admin123!`
 3. Mostrar el Dashboard con métricas generales
 4. Navegar a **Audit Logs**
@@ -221,7 +221,7 @@ Completar **al menos 1 hora antes** de la defensa:
 ### Frontend
 
 - [ ] Web cargando: `pnpm exec nx run web:dev` → `http://localhost:3000`
-- [ ] Backoffice cargando: `pnpm exec nx run backoffice:dev` → `http://localhost:3001`
+- [ ] Backoffice cargando dentro de web: `http://localhost:3000/backoffice`
 - [ ] Login funciona en web con `javier.moreno@gmail.com` / `User1234!`
 - [ ] Login funciona en backoffice con `admin@zeny.app` / `Admin123!`
 
@@ -274,10 +274,7 @@ bash run_in_api.sh mix phx.server
 # 5. Web (en otra terminal)
 pnpm exec nx run web:dev
 
-# 6. Backoffice (en otra terminal)
-pnpm exec nx run backoffice:dev
-
-# 7. Verificación final
+# 6. Verificación final
 curl http://localhost:4000/health
 ```
 

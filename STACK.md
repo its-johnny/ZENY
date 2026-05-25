@@ -26,12 +26,12 @@ This document captures the official technology choices for ZENY and why they wer
 
 ### Web
 
-- Framework: Next.js 14+ (App Router) + TypeScript
-- Styling/UI: Tailwind CSS + shadcn/ui (customized)
+- Framework: unified Next.js App Router (`apps/web`) + TypeScript
+- Styling/UI: Tailwind CSS v4 + `@zeny/ui` Liquid Glass components
 - State: TanStack Query + Zustand
 - Reason:
   - Strong DX and SSR/ISR support for SEO and performance.
-  - Clear separation for public, manager, and admin/backoffice routes.
+  - Single deployment surface for public, manager, customer, and `/backoffice/*` admin routes.
 
 ### Mobile
 
@@ -114,7 +114,5 @@ This document captures the official technology choices for ZENY and why they wer
 
 ## Open Follow-ups
 
-- Decide final backoffice isolation approach:
-  - apps/web-backoffice
-  - or route group in apps/web
+- Keep admin surfaces inside the `apps/web` `/backoffice/*` route namespace; do not reintroduce a standalone backoffice app.
 - Finalize analytics ingestion timing (ClickHouse in later phase).
