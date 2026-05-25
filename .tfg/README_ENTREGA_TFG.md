@@ -1,12 +1,12 @@
 # Entrega TFG ZENY
 
-Esta carpeta contiene los documentos nuevos de entrega academica solicitados para el Proyecto Intermodular / TFG. Los documentos existentes en `docs/` se conservan como documentacion tecnica del repositorio y no se consideran la version final de entrega.
+Esta carpeta contiene los documentos nuevos de entrega academica solicitados para el Proyecto Intermodular / TFG. La memoria canonica de entrega es `.tfg/Memoria_TFG_ZENY_APA.md`. Los documentos existentes en `docs/` se conservan como documentacion tecnica e historica del repositorio y no se consideran la version final de entrega.
 
 ## Archivos principales nuevos
 
 | Archivo | Uso |
 |---|---|
-| `.tfg/Memoria_TFG_ZENY_APA.md` | Memoria principal del proyecto en formato Markdown preparado para APA 7. |
+| `.tfg/Memoria_TFG_ZENY_APA.md` | Memoria canonica principal del proyecto en formato Markdown preparado para APA 7. |
 | `.tfg/Manual_Usuario_ZENY.md` | Manual de usuario, instalacion, funcionamiento y mantenimiento. |
 | `.tfg/Anexos_Tecnicos_ZENY.md` | Respaldo tecnico; su contenido esencial esta integrado dentro de la memoria. |
 | `.tfg/PLAN_REVISION_FINAL_ZENY.md` | Plan de review final con riesgos y mejoras, sin aplicar cambios funcionales. |
@@ -44,7 +44,7 @@ Esta carpeta contiene los documentos nuevos de entrega academica solicitados par
 | Bibliografia APA | Cubierto | Capitulo 18 |
 | Anexos | Cubierto | Capitulo 19 de `Memoria_TFG_ZENY_APA.md`, con respaldo en `Anexos_Tecnicos_ZENY.md` |
 | Manual de usuario | Cubierto | `Manual_Usuario_ZENY.md` |
-| Extension amplia | Pendiente de validar en PDF | La memoria tiene unas 16.500 palabras; confirmar que supera 40 paginas al exportar con el formato oficial |
+| Extension amplia | Cubierto, pendiente de validar en PDF | La memoria tiene unas 36.000 palabras; confirmar que supera 40 paginas al exportar con el formato oficial |
 
 ## Normas APA 7 aplicadas en Markdown
 
@@ -87,6 +87,7 @@ pandoc .tfg/Manual_Usuario_ZENY.md -o .tfg/pdf/Manual_Usuario_ZENY.pdf --toc -V 
 - [ ] Revisar portada con datos del centro y tutor.
 - [ ] Generar indice automatico en el PDF.
 - [ ] Comprobar numeracion de paginas.
+- [ ] Confirmar que `.tfg/Memoria_TFG_ZENY_APA.md` es el documento usado para exportar la memoria final.
 - [ ] Confirmar que la memoria supera 40 paginas sin anexos tras exportacion.
 - [ ] Revisar que el PDF final usa Arial 11 pt e interlineado 1,5.
 - [ ] Justificar texto en el editor/conversor elegido.

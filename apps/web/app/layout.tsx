@@ -8,6 +8,7 @@ import { ThemeProvider, ThemeScript } from '@/lib/theme';
 import { RouteAnnouncerFix } from '@/lib/utils/route-announcer-fix';
 import { Toaster } from '@/components/ui/toast';
 import { LiquidBackground } from '@/components/shared/liquid-background';
+import { ApiHealthBanner } from '@/components/system/api-health-banner';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -35,6 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <AuthProvider>
               <ThemeProvider>
                 <RouteAnnouncerFix />
+                <ApiHealthBanner />
                 <LiquidBackground>{children}</LiquidBackground>
                 <Toaster />
               </ThemeProvider>

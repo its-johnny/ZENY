@@ -1,0 +1,31 @@
+name: mobile-demo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  mobile-demo-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint mobile-demo app
+        run: pnpm exec nx run mobile-demo:lint
+
+      - name: Type check mobile-demo app
+        run: pnpm exec nx run mobile-demo:typecheck
+
+      - name: Test mobile-demo app
+        run: pnpm exec nx run mobile-demo:test

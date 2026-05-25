@@ -1,0 +1,139 @@
+# ZENY Mobile Demo Cheat Sheet
+
+Chuleta operativa para levantar, probar y desplegar la demo unificada `apps/mobile-demo`.
+
+## Local Demo
+
+Reset completo de demo:
+
+```powershell
+.\scripts\demo-reset.ps1 -Force
+```
+
+Arranque local completo:
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+API manual:
+
+```bash
+bash run_in_api.sh mix ecto.migrate
+bash run_in_api.sh mix run priv/repo/seeds/demo.exs
+bash run_in_api.sh mix search.reindex
+bash run_in_api.sh mix phx.server
+```
+
+Web y backoffice:
+
+```bash
+pnpm exec nx run web:dev
+```
+
+Mobile demo:
+
+```bash
+pnpm exec nx run mobile-demo:start -- --dev-client --host lan
+pnpm --filter mobile-demo start -- --dev-client --host lan
+```
+
+## URLs
+
+- API: `http://localhost:4000`
+- API health: `http://localhost:4000/health`
+- GraphiQL: `http://localhost:4000/graphiql`
+- Web: `http://localhost:3000`
+- Backoffice: `http://localhost:3000/backoffice`
+- Mailhog: `http://localhost:8025`
+- Meilisearch: `http://localhost:7700`
+- Jaeger: `http://localhost:16686`
+
+Si la API no esta encendida, `apps/web` y `apps/mobile-demo` muestran un aviso global de "Backend apagado" con boton de reintento. En Android emulator usa `EXPO_PUBLIC_API_URL=http://10.0.2.2:4000/graphql`; en movil fisico usa la IP LAN del equipo.
+
+## Mobile Host Profiles
+
+iOS simulator / web:
+
+```env
+EXPO_PUBLIC_API_URL=http://localhost:4000/graphql
+EXPO_PUBLIC_WS_URL=ws://localhost:4000
+```
+
+Android emulator:
+
+```env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:4000/graphql
+EXPO_PUBLIC_WS_URL=ws://10.0.2.2:4000
+```
+
+Telefono fisico en LAN:
+
+```env
+EXPO_PUBLIC_API_URL=http://<LAN-IP>:4000/graphql
+EXPO_PUBLIC_WS_URL=ws://<LAN-IP>:4000
+```
+
+Si la API corre en WSL2 desde Windows, ejecutar `scripts/start-local.ps1` como Administrador para configurar el port-forward de `4000`.
+
+## Cuentas Demo
+
+- Superadmin: `admin@zeny.app` / `Admin123!`
+- Soporte: `soporte@zeny.app` / `Admin123!`
+- Company admin: `carlos.garcia@nochesdeverano.es` / `Admin123!`
+- Manager: `pablo.ruiz@nochesdeverano.es` / `Admin123!`
+- Manager: `ana.sanchez@teatrolopevega.es` / `Admin123!`
+- Usuario: `javier.moreno@gmail.com` / `User1234!`
+- Usuario: `sofia.diaz@outlook.es` / `User1234!`
+
+Scanner tokens:
+
+- Festival main: `FEST01`
+- Festival VIP: `FEST02`
+- Teatro: `TEAT01`
+- NEON Club: `NEON01`
+- Basketball: `WIZK01`
+
+## Verificacion
+
+```bash
+pnpm exec nx run mobile-demo:test
+pnpm exec nx run mobile-demo:typecheck
+pnpm exec nx run mobile-demo:lint
+```
+
+No ejecutar builds finales desde el agente. Para el usuario, si necesita artefacto EAS:
+
+```bash
+pnpm --filter mobile-demo exec eas build -p android --profile development
+pnpm --filter mobile-demo exec eas build -p android --profile preview
+```
+
+## Deploy Infra
+
+NAS:
+
+```bash
+./scripts/deploy-nas.sh --dry-run
+./scripts/deploy-nas.sh --backup-first
+./scripts/backup-nas.sh
+./scripts/restore-nas.sh --list
+```
+
+EC2 demo:
+
+```bash
+cd infrastructure/terraform/environments/ec2-demo
+terraform init
+terraform plan -out=plan.tfplan
+terraform apply plan.tfplan
+./deploy.sh
+./deploy.sh --migrate
+./deploy.sh --logs
+```
+
+Documentacion TFG:
+
+```bash
+pnpm run docs:pdf
+```

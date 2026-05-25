@@ -38,7 +38,7 @@ ZENY es una plataforma SaaS de ticketing para eventos en vivo que integra venta 
 
 La solucion propuesta combina un backend Elixir/Phoenix con API GraphQL, endpoints REST especificos para escaner y webhooks, PostgreSQL como base de datos transaccional, Redis para cache y coordinacion, Meilisearch para busqueda, Oban para trabajos en segundo plano y Phoenix Channels para eventos en tiempo real. Las aplicaciones cliente se organizan en un monorepo Nx: una web unificada en Next.js para publico, dashboard y backoffice, una aplicacion movil de consumidor y una aplicacion movil de gestor con modo escaner. El nucleo diferencial es el ciclo de vida del ticket: cada entrada genera un secreto criptografico, produce un QR temporal, permite validacion online y offline, registra cada intento de escaneo y sincroniza conflictos aplicando la regla de primera validacion.
 
-El trabajo documenta la planificacion por fases, el diseño de dominio, la arquitectura backend, la seguridad, los problemas tecnicos resueltos en Windows/WSL, la estrategia de pruebas y los resultados alcanzados. La plataforma queda preparada para demostracion academica con una arquitectura extensible hacia despliegues NAS o cloud.
+El trabajo documenta la planificacion por fases, el diseno de dominio, la arquitectura backend, la seguridad, los problemas tecnicos resueltos en Windows/WSL, la estrategia de pruebas y los resultados alcanzados. La plataforma queda preparada para demostracion academica con una arquitectura extensible hacia despliegues NAS o cloud.
 
 **Palabras clave:** ticketing, TOTP, QR dinamico, validacion offline, Elixir, Phoenix, GraphQL, React Native, PostgreSQL, ciberseguridad.
 
@@ -89,25 +89,64 @@ This report documents planning, domain design, backend architecture, security me
 
 1. Introduccion y descripcion del proyecto  
 2. Planteamiento del problema y justificacion  
+   2.6 Analisis competitivo ampliado y posicionamiento
 3. Fundamentacion teorica y estado del arte  
+   3.12 Sintesis conceptual para defensa
 4. Objetivos  
+   4.4 Matriz de trazabilidad academica y tecnica
 5. Planificacion temporal y costes  
 6. Metodologia de trabajo  
+   6.5 Metodologia detallada de ejecucion
+   6.6 Uso responsable de asistencia por IA
+   6.7 Explicacion tecnica y sencilla del metodo
+   6.8 Herramientas de trabajo y control
 7. Arquitectura general del sistema  
    7.6 Infraestructura de despliegue y operaciones  
+   7.7 Vista C4 de componentes API
+   7.8 Justificacion tecnologica del stack
+   7.9 Alternativas tecnologicas descartadas
 8. Backend en profundidad  
    8.22 Integracion backend con apps cliente  
    8.23 Integraciones externas: pagos, OAuth y notificaciones  
    8.24 Estado real de integraciones y limites  
+   8.29 Profundizacion operativa del backend
 9. Diseno de base de datos  
+   9.6 Dominios, migraciones y rendimiento
+   9.7 Diseno detallado de tablas e invariantes
+   9.8 Ciclo de vida persistente del ticket
+   9.9 Explicacion sencilla del modelo de datos
 10. Conexion con aplicaciones web y moviles  
+   10.9 Experiencia de usuario por perfil
 11. Seguridad, privacidad y antifraude  
+   11.5 Autenticacion, RBAC, validacion y rate limiting
+   11.6 Modelo de amenazas y superficie de ataque
+   11.7 Seguridad API, GraphQL, webhooks y clientes moviles
+   11.8 Privacidad, secretos, auditoria e incident response
+   11.9 Seguridad por capas y escenarios de abuso
 12. Sistema de tickets TOTP y validacion offline  
+   12.11 Fundamento algoritmico y seguridad del TOTP
+   12.12 Operativa completa del scanner online/offline
 13. Pruebas, calidad y verificacion  
+   13.7 Plan de aceptacion de demo
+   13.8 Estrategia de rendimiento y carga
+   13.9 Rendimiento, escalabilidad y operacion
 14. Resultados  
+   14.6 Lectura tecnica y sencilla de resultados
+   14.7 Cumplimiento academico y DAM
 15. Problemas encontrados y soluciones aplicadas  
+   15.12 ADRs, Windows/WSL y optimizaciones
+   15.15 Analisis de riesgos del proyecto
+   15.16 DDoS, abuso y mitigaciones
+   15.17 Rollback, continuidad y recuperacion
+   15.18 Retos de implementacion y decisiones documentadas
 16. Sostenibilidad, empleabilidad y criterios transversales  
+   16.7 Marco legal: RGPD y LOPDGDD
+   16.8 Accesibilidad e internacionalizacion
+   16.9 Observabilidad, runbooks y operacion
+   16.10 Modelo de negocio ampliado
+   16.11 Datos, analitica y evolucion
 17. Conclusiones  
+   17.6 Cierre academico
 18. Bibliografia  
 19. Anexos  
 
@@ -142,11 +181,19 @@ El flujo principal de negocio es el siguiente:
 
 La principal diferencia frente a un ticketing convencional es que el QR no es una cadena estatica. Un QR estatico puede capturarse y reenviarse a otra persona. En ZENY, el QR cambia cada 30 segundos mediante TOTP. Aunque alguien capture la pantalla, el codigo caduca rapidamente. Ademas, el escaner no depende exclusivamente del servidor: puede descargar una cache cifrada antes del evento, validar localmente y sincronizar despues.
 
-Este diseño combina tres objetivos que normalmente aparecen separados:
+Este diseno combina tres objetivos que normalmente aparecen separados:
 
 - Seguridad antifraude mediante criptografia temporal.
 - Funcionamiento offline para recintos con conectividad limitada.
 - Trazabilidad completa mediante logs de escaneo y auditoria.
+
+## 1.4 Motivacion personal y enfoque del trabajo
+
+La motivacion del proyecto no parte solo de construir una aplicacion atractiva, sino de resolver un problema tecnico completo. Un sistema de ticketing obliga a combinar producto, seguridad, datos, movilidad, despliegue y experiencia de usuario. Esa combinacion lo convierte en un buen TFG porque evita quedarse en una unica disciplina y exige tomar decisiones reales: que se valida en backend, que se permite hacer offline, como se auditan acciones, como se protege un ticket y que se puede demostrar de forma honesta.
+
+Tambien existe una motivacion de aprendizaje: trabajar con tecnologias modernas sin reducir el proyecto a una acumulacion de frameworks. ZENY utiliza Elixir/Phoenix, Next.js, Expo, PostgreSQL, Redis, Meilisearch, Docker y Nx, pero el valor no esta en nombrarlas. El valor esta en explicar por que se eligieron, que alternativas se consideraron y que trade-offs aparecen cuando una plataforma debe funcionar bajo picos de venta o en la puerta de un evento con conectividad irregular.
+
+Finalmente, el proyecto busca ser defendible. Eso significa que cada decision debe poder justificarse ante un evaluador: el QR dinamico responde al fraude por capturas, el scanner offline responde a la falta de red, GraphQL responde a clientes con necesidades distintas, REST responde a webhooks y scanner, y el monorepo responde a la necesidad de mantener contratos coherentes entre varias aplicaciones.
 
 # 2. Planteamiento del problema y justificacion
 
@@ -176,13 +223,68 @@ PostgreSQL proporciona integridad transaccional para compras, stock y tickets. R
 
 ZENY cubre competencias del ciclo de Desarrollo de Aplicaciones Multiplataforma: programacion backend, acceso a datos, interfaces, aplicaciones moviles, servicios y procesos, despliegue, seguridad, documentacion tecnica, sostenibilidad y empleabilidad. El proyecto no se limita a una pantalla o prototipo aislado; integra varias capas reales y obliga a resolver problemas de arquitectura, operaciones, testing y experiencia de usuario.
 
+## 2.5 Analisis competitivo del sector
+
+El mercado de ticketing esta dominado por plataformas consolidadas que resuelven bien partes del problema, pero no necesariamente todas las necesidades de un organizador pequeno o mediano. El analisis de ZENY no pretende demostrar que las plataformas existentes sean tecnicamente deficientes en conjunto; pretende identificar huecos concretos donde una solucion academica puede aportar valor: antifraude, validacion offline, transparencia operativa, self-hosting y control del dato.
+
+| Plataforma | Fortalezas | Limitaciones observadas desde el enfoque de ZENY |
+|---|---|---|
+| DICE | Experiencia mobile-first, control de transferencia y enfoque social | Plataforma cerrada, sin orientacion self-hosted y con menos flexibilidad para organizadores que necesiten infraestructura propia |
+| Fever | Descubrimiento de experiencias, marketing y eventos propios | No es un SaaS neutral para cualquier organizador; la relacion con cliente y marca queda muy mediada por la plataforma |
+| Ticketmaster | Escala global, acuerdos con recintos y capacidad para grandes ventas | Costes y comisiones percibidas como altas, dependencia de ecosistema cerrado y complejidad para organizadores independientes |
+| Fourvenues | Herramientas para ocio nocturno, venues, RRPP y reservas | Enfoque sectorial muy concreto y menor generalidad para conciertos, festivales o eventos culturales |
+| Entradium | Sencillez y orientacion a eventos locales | Menos foco en antifraude avanzado, scanner offline y arquitectura extensible por API |
+
+ZENY se posiciona como una propuesta distinta: plataforma SaaS de ticketing con control de companias, web publica, apps moviles, backoffice, scanner offline y validacion criptografica. La diferenciacion no consiste en competir en marketing con plataformas consolidadas, sino en demostrar una arquitectura que combina capacidades que suelen aparecer separadas.
+
+| Dimension | Enfoque ZENY |
+|---|---|
+| Antifraude | QR dinamico basado en TOTP en lugar de QR estatico |
+| Operacion en puerta | Scanner online/offline con cache cifrada y sincronizacion posterior |
+| Organizaciones | Modelo multi-tenant con roles por compania |
+| Extensibilidad | GraphQL para clientes, REST para scanner/webhooks y adaptadores de pago |
+| Despliegue | Desarrollo local reproducible y ruta hacia NAS/cloud |
+| Auditoria | Registro de acciones sensibles y scan logs |
+
+Una fuente informal que reforzo la eleccion del stack fue una conversacion publica en Hacker News donde un empleado de DICE explicaba que usaban Elixir para ticketing y descubrimiento de eventos, que el trafico de ventas podia llegar en rafagas y que Elixir habia resultado un punto intermedio interesante entre rendimiento y productividad, usando tambien Absinthe, React y Kubernetes (bluehatbrit, 2022). Esta referencia no se usa como evidencia cientifica, pero si como senal industrial: en ticketing real existen cargas de rafaga y equipos que han considerado la BEAM adecuada para ese patron.
+
+## 2.6 Analisis competitivo ampliado y posicionamiento
+
+Para justificar ZENY no basta con afirmar que "hace ticketing". El mercado ya tiene soluciones maduras y con fuerte presencia comercial. El valor academico del proyecto aparece al comparar necesidades concretas: seguridad del ticket, operacion en puerta, control de datos, independencia tecnica, integracion con aplicaciones moviles y capacidad de explicar el sistema completo. Desde esa perspectiva, la comparacion no se plantea como una descalificacion de plataformas existentes, sino como un analisis de huecos funcionales y arquitectonicos.
+
+DICE representa un enfoque muy orientado a experiencia movil, descubrimiento de eventos y control de transferencia. Su producto muestra que el ticketing moderno no es solo una transaccion economica, sino una relacion continua entre usuario, artista, promotor y recinto. La ventaja de DICE esta en la experiencia cerrada y en la confianza de su ecosistema; la limitacion, desde el punto de vista de ZENY, es que el organizador no controla toda la arquitectura ni puede estudiar, modificar o autoalojar el sistema. Para un TFG, esa opacidad reduce el interes tecnico, porque las decisiones internas de validacion, sincronizacion y antifraude no son observables.
+
+Fever destaca por marketplace, recomendacion, venta y escalabilidad comercial. Es una plataforma fuerte para descubrimiento y conversion. Sin embargo, el problema que ZENY prioriza no es solamente vender mas entradas, sino demostrar un ciclo completo y auditable: emision, pago, QR dinamico, validacion online, validacion offline, sincronizacion y resolucion de conflictos. Fever puede resolver parte de estos puntos como producto comercial, pero ZENY los convierte en objeto de estudio y defensa tecnica.
+
+Ticketmaster es probablemente el referente mas reconocible para venta masiva y operacion de grandes eventos. Su fortaleza esta en la escala, integraciones con recintos, ticketing reservado, soporte empresarial y experiencia acumulada. ZENY no compite con esa escala; seria una comparacion injusta y poco honesta. La comparacion valida es otra: Ticketmaster evidencia que el problema es real, que la seguridad del ticket importa y que las plataformas de acceso son sistemas criticos. ZENY toma ese problema y lo reduce a un producto academico completo, con tecnologias modernas y despliegue controlable.
+
+Fourvenues se orienta a ocio nocturno, relaciones con clientes, listas, reservas y gestion comercial. Su valor esta cerca del CRM y de la operacion de locales. ZENY se diferencia porque pone el peso tecnico en ticketing antifraude, scanner, QR dinamico y arquitectura multiplataforma. En un futuro podria integrar funciones de CRM o analitica avanzada, pero para la memoria se mantiene el foco: entradas, acceso, seguridad y trazabilidad.
+
+Entradium y plataformas similares ofrecen una solucion mas accesible para organizadores pequenos o medianos. Ese enfoque es importante porque acerca la venta online a entidades que no necesitan una infraestructura empresarial compleja. ZENY comparte esa sensibilidad por costes y autonomia, pero anade dos objetivos tecnicos: que el organizador pueda operar en modo demo/local/NAS y que el sistema tenga una explicacion transparente de datos, seguridad, procesos y limitaciones.
+
+| Criterio | DICE | Fever | Ticketmaster | Fourvenues | Entradium | ZENY |
+|---|---|---|---|---|---|---|
+| Antifraude visible para el usuario | Alto, integrado en app | Medio/alto segun evento | Alto en producto comercial | Variable | Variable | QR dinamico TOTP y auditoria |
+| Scanner offline explicado | No transparente | No transparente | Producto cerrado | Depende del servicio | Variable | Cache cifrada, cola y sync documentados |
+| Multi-tenant | Si, producto SaaS | Si | Si | Si | Si | Si, modelado en companias y roles |
+| API e integraciones | Cerradas o empresariales | Cerradas | Empresariales | Integraciones comerciales | Limitadas | GraphQL, REST scanner y webhooks |
+| App scanner | Si o integracion equivalente | Si o integracion equivalente | Si | Orientada a operacion | Segun plan | Mobile-manager con modo scanner |
+| Self-hosting | No como norma | No | No | No | No | Ruta local/NAS/cloud documentada |
+| Transparencia academica | Baja | Baja | Baja | Baja | Baja | Alta: specs, memoria, codigo y decisiones |
+
+El posicionamiento realista de ZENY es el de una solucion academica demo-ready, no el de una plataforma comercial certificada. Esto es importante porque evita sobreactuar el resultado. La memoria no afirma que ZENY tenga acuerdos con recintos, SLA empresarial, soporte legal completo o certificacion de pasarelas de pago. Afirma que implementa y documenta un nucleo tecnico coherente que permite defender decisiones de arquitectura, seguridad, persistencia y experiencia multiplataforma.
+
+La diferenciacion se resume en cinco ideas. Primera, el ticket no se representa como un QR estatico que puede imprimirse o reenviarse sin control; se representa como un payload temporal basado en TOTP. Segunda, el scanner no depende exclusivamente de internet, porque puede trabajar con cache cifrada y sincronizar posteriormente. Tercera, el sistema entiende el fraude como un problema de ciclo de vida, no como un unico algoritmo: hay auditoria, revocacion, logs, idempotencia y resolucion de conflictos. Cuarta, el modelo multi-tenant permite que varias companias organicen eventos sin mezclar datos. Quinta, la arquitectura se puede estudiar y desplegar en entornos controlados, lo que aumenta su valor academico.
+
+En terminos sencillos, ZENY intenta responder a una pregunta: que tendria que construir un equipo pequeno para entender de verdad como funciona una plataforma de ticketing moderna? La respuesta no es una landing page ni una tabla de eventos. La respuesta incluye seguridad, datos, pagos, moviles, scanner, observabilidad, documentacion y una defensa honesta de lo que esta listo y lo que queda para produccion real.
+
 # 3. Fundamentacion teorica y estado del arte
 
 ## 3.1 Ticketing digital
 
 El ticketing digital sustituye el soporte fisico por un identificador verificable mediante aplicaciones o dispositivos de control. Sus ventajas son claras: distribucion inmediata, posibilidad de reemision, integracion con pagos online, analitica y reduccion de fraude asociado a falsificaciones fisicas. No obstante, un ticket digital mal disenado puede ser incluso mas facil de copiar que una entrada impresa si se basa en un QR estatico sin proteccion adicional.
 
-Las plataformas comerciales como Ticketmaster, Fever, DICE o soluciones locales de gestion de eventos han avanzado en experiencia de compra y control de acceso. Algunas incorporan codigos dinamicos o mecanismos de transferencia controlada, pero no siempre ofrecen un modelo abierto, autoalojable, con escaner offline cifrado y trazabilidad completa. Esta observacion justifica investigar un diseño propio que combine practicas conocidas con una arquitectura academica verificable.
+Las plataformas comerciales como Ticketmaster, Fever, DICE o soluciones locales de gestion de eventos han avanzado en experiencia de compra y control de acceso. Algunas incorporan codigos dinamicos o mecanismos de transferencia controlada, pero no siempre ofrecen un modelo abierto, autoalojable, con escaner offline cifrado y trazabilidad completa. Esta observacion justifica investigar un diseno propio que combine practicas conocidas con una arquitectura academica verificable.
 
 ## 3.2 Codigos OTP y TOTP
 
@@ -208,13 +310,13 @@ El enfoque offline-first consiste en permitir que una aplicacion realice operaci
 
 ## 3.6 Sistemas distribuidos aplicados al acceso a eventos
 
-El acceso a un evento en vivo se comporta como un sistema distribuido aunque el usuario lo perciba como una accion sencilla. Existen varios clientes moviles, una API central, una base de datos transaccional, servicios de pago, colas asincronas, buscador, cache, canales en tiempo real y dispositivos de escaneo que pueden perder conectividad. Por esta razon, el diseño de ZENY se aleja de una aplicacion CRUD simple y se aproxima a un sistema de coordinacion: cada ticket tiene un estado, cada compra reserva inventario, cada pago puede llegar mediante webhook y cada validacion debe quedar registrada.
+El acceso a un evento en vivo se comporta como un sistema distribuido aunque el usuario lo perciba como una accion sencilla. Existen varios clientes moviles, una API central, una base de datos transaccional, servicios de pago, colas asincronas, buscador, cache, canales en tiempo real y dispositivos de escaneo que pueden perder conectividad. Por esta razon, el diseno de ZENY se aleja de una aplicacion CRUD simple y se aproxima a un sistema de coordinacion: cada ticket tiene un estado, cada compra reserva inventario, cada pago puede llegar mediante webhook y cada validacion debe quedar registrada.
 
 La arquitectura se basa en consistencia fuerte donde el fraude seria critico y en consistencia eventual donde la experiencia de usuario tolera retrasos. La compra de una entrada decrementa inventario dentro de una transaccion porque vender mas entradas de las disponibles seria un error economico directo. En cambio, el envio de un correo de confirmacion o la generacion de variantes de imagen puede diferirse a un trabajo asincrono de Oban, ya que no bloquea la validez de la compra. Esta separacion entre el nucleo transaccional y las tareas perifericas reduce latencia y mejora resiliencia.
 
 ## 3.7 Comparacion de enfoques tecnologicos
 
-Durante el diseño se valoraron alternativas habituales para este tipo de plataforma: backend Node.js/Express, backend Java/Spring, API REST pura, API GraphQL, una unica app movil o dos apps diferenciadas. La eleccion de Elixir/Phoenix responde a la necesidad de manejar concurrencia, canales en tiempo real y procesos supervisados sin introducir una complejidad operacional excesiva. La VM de Erlang permite modelar servicios independientes y tolerantes a fallos, lo que encaja con tickets, escaner, canales, trabajos y observabilidad.
+Durante el diseno se valoraron alternativas habituales para este tipo de plataforma: backend Node.js/Express, backend Java/Spring, API REST pura, API GraphQL, una unica app movil o dos apps diferenciadas. La eleccion de Elixir/Phoenix responde a la necesidad de manejar concurrencia, canales en tiempo real y procesos supervisados sin introducir una complejidad operacional excesiva. La VM de Erlang permite modelar servicios independientes y tolerantes a fallos, lo que encaja con tickets, escaner, canales, trabajos y observabilidad.
 
 GraphQL se selecciono como API principal porque las aplicaciones cliente tienen vistas distintas sobre los mismos recursos. La web publica necesita eventos, busqueda y metadatos; el dashboard de gestor necesita companias, venues, managers y ventas; el backoffice necesita usuarios, auditoria y filtros administrativos; las apps moviles requieren tickets y estados de sesion. REST sigue presente donde tiene mas sentido: webhooks de pago y endpoints del escaner, que son operaciones estrechas, operativas y faciles de versionar.
 
@@ -226,9 +328,43 @@ Los sistemas de ticketing tradicionales suelen basarse en codigos QR estaticos. 
 
 El segundo problema es el acceso sin red. Si el escaner depende completamente de la API, un fallo de cobertura puede bloquear la entrada al recinto. La propuesta de ZENY utiliza caches criptograficas descargadas previamente, almacenamiento cifrado en el dispositivo y una cola de escaneos pendiente de sincronizar. Asi se consigue continuidad operativa sin entregar al dispositivo informacion innecesaria ni credenciales de usuario.
 
-## 3.9 Relacion con el ciclo formativo
+## 3.9 Anti-scalping por diseno
 
-El proyecto integra contenidos de desarrollo multiplataforma, programacion, bases de datos, interfaces, servicios y procesos, sistemas, digitalizacion, sostenibilidad y empleabilidad. No se limita a una aplicacion visual: incluye diseño de dominio, persistencia relacional, autenticacion, autorizacion, integraciones externas, observabilidad, pruebas, despliegue local y criterios de operacion. Por ello funciona como proyecto transversal: obliga a conectar decisiones de producto con decisiones de arquitectura y con evidencias tecnicas verificables.
+El fraude en ticketing no se limita a copiar codigos. Tambien aparece en la reventa abusiva, la compra masiva por bots y la transferencia opaca de entradas. ZENY no implementa un marketplace fan-to-fan completo en esta entrega, pero su arquitectura prepara varias bases para reducir scalping: identidad de usuario, auditoria, trazabilidad del ticket, revocacion, estado de orden, scanner logs y posibilidad de limitar transferencias futuras por politica de negocio.
+
+El QR dinamico aporta una barrera tecnica contra la copia simple. La auditoria aporta una barrera operativa: permite investigar usos duplicados, dispositivos sospechosos y patrones de acceso. La arquitectura multi-tenant aporta una barrera administrativa: cada organizador puede gestionar sus eventos, managers y politicas dentro de un aislamiento claro. En futuras iteraciones, el mismo modelo permitiria reventa controlada con precio maximo, bloqueo de transferencias de alto riesgo o trazabilidad completa de cesiones.
+
+## 3.10 Arquitectura auto-desplegable y control del dato
+
+Otra diferencia relevante es la posibilidad de operar el sistema con infraestructura propia. Muchas plataformas comerciales obligan al organizador a aceptar una relacion cerrada: datos, pagos, comisiones y experiencia de usuario quedan controlados por el proveedor. ZENY se ha disenado para poder demostrarse en local o NAS y evolucionar hacia cloud, manteniendo la logica de negocio en componentes conocidos: API, base de datos, cache, buscador, jobs y storage.
+
+Este enfoque no significa que el self-hosting sea siempre mejor. Gestionar infraestructura implica responsabilidad sobre backups, seguridad, actualizaciones y monitorizacion. Sin embargo, para un TFG aporta valor academico porque permite explicar todas las capas del sistema y no depender de que un servicio externo o SaaS oculto resuelva la parte mas interesante del problema.
+
+## 3.11 Relacion con el ciclo formativo
+
+El proyecto integra contenidos de desarrollo multiplataforma, programacion, bases de datos, interfaces, servicios y procesos, sistemas, digitalizacion, sostenibilidad y empleabilidad. No se limita a una aplicacion visual: incluye diseno de dominio, persistencia relacional, autenticacion, autorizacion, integraciones externas, observabilidad, pruebas, despliegue local y criterios de operacion. Por ello funciona como proyecto transversal: obliga a conectar decisiones de producto con decisiones de arquitectura y con evidencias tecnicas verificables.
+
+## 3.12 Sintesis conceptual para defensa
+
+Para defender ZENY conviene separar conceptos que suelen confundirse. Un QR no es seguridad por si mismo; es un soporte de datos. Si el dato que contiene es estatico y suficiente para entrar, una captura puede convertirse en copia funcional. La seguridad aparece cuando ese QR se asocia a un secreto, a una ventana temporal, a un estado en servidor y a un registro de uso. Por eso el proyecto habla de QR dinamico y no simplemente de "codigo QR".
+
+TOTP tampoco es magia. Es una forma de derivar codigos temporales a partir de un secreto compartido y el tiempo. Su utilidad en ZENY es reducir la vida util de una captura. Si alguien guarda una imagen del QR, esa imagen deja de ser valida cuando cambia la ventana. Esto no elimina todos los ataques, pero sube el coste del fraude y permite combinarlo con controles de backend, scanner y auditoria.
+
+Offline-first no significa que cada dispositivo pueda decidir siempre de forma perfecta. Significa que el sistema acepta que la red puede fallar y disena una operacion limitada para continuar. En ZENY, el scanner offline no reemplaza al servidor; actua con una cache autorizada y luego sincroniza. Esta distincion es importante: el servidor sigue siendo autoridad final para reconciliar conflictos.
+
+GraphQL no es una moda para sustituir REST en todos los casos. En ZENY se usa donde el cliente necesita componer datos variados: web, dashboard y apps. REST se mantiene donde el contrato debe ser pequeno y estable: scanner y webhooks. Esta combinacion demuestra criterio: elegir el protocolo por el problema, no por preferencia ideologica.
+
+El monolito modular tampoco es una arquitectura menor. Un monolito mal organizado puede ser una masa dificil de mantener, pero un monolito modular con contextos claros permite evolucionar rapido, probar reglas y desplegar con menos piezas. Para un TFG, esa opcion es mas defendible que microservicios prematuros. Los microservicios solo tienen sentido cuando hay razones medibles.
+
+Por ultimo, seguridad y rendimiento no se presentan como apartados separados del producto. Afectan a todas las decisiones: que datos se meten en el QR, donde se guarda un token, como se indexa una tabla, que ocurre si falla Redis, como se limita una query GraphQL y que ve el operador cuando se cae la red. Esta vision transversal es uno de los aprendizajes mas importantes del proyecto.
+
+La defensa oral puede apoyarse en una analogia sencilla. En una entrada tradicional, el papel y el sello intentan demostrar autenticidad. En ZENY, la autenticidad se reparte entre varios elementos: un ticket registrado, un secreto que no viaja, un codigo temporal, un scanner autorizado, una base de datos que guarda estado y un log que deja constancia. Si uno de esos elementos se estudia de forma aislada, el sistema parece mas simple de lo que es. Si se estudian juntos, aparece la arquitectura real.
+
+Tambien es importante explicar que la innovacion del proyecto no consiste en "hacerlo todo desde cero". Un buen proyecto tecnico usa estandares y herramientas conocidas cuando conviene: RFC 6238 para TOTP, PostgreSQL para integridad, Phoenix para concurrencia, GraphQL para clientes ricos y Docker para reproducibilidad. La aportacion esta en seleccionar, integrar y justificar esas piezas en un dominio exigente. Esa es una competencia profesional: saber cuando reutilizar conocimiento probado y cuando construir una capa propia.
+
+Esa sintesis ayuda a responder preguntas dificiles del tribunal sin perderse en nombres de librerias. Si preguntan por seguridad, se responde con capas. Si preguntan por rendimiento, se responde con escenarios y medicion. Si preguntan por offline, se responde con cache, limites y reconciliacion. Si preguntan por negocio, se responde con posicionamiento academico, costes y alcance real.
+
+En definitiva, el concepto central es coherencia tecnica demostrable, no acumulacion de funcionalidades.
 
 # 4. Objetivos
 
@@ -263,6 +399,32 @@ Disenar, desarrollar y documentar una plataforma multiplataforma de ticketing pa
 | Infraestructura | Docker Compose, NAS, Kubernetes, Terraform |
 | Testing | ExUnit, StreamData, Jest, Playwright, typecheck, lint |
 | Documentacion | `.tfg`, bases, manual usuario, anexos tecnicos |
+
+## 4.4 Matriz de trazabilidad academica y tecnica
+
+La trazabilidad es fundamental en un TFG tecnico porque permite relacionar lo que se prometio con lo que se ha construido y con la evidencia disponible. Sin esta relacion, la memoria podria convertirse en una descripcion generalista. En ZENY se ha intentado que cada objetivo tenga una correspondencia con una funcionalidad, un conjunto de archivos o una decision documentada.
+
+| Objetivo especifico | Funcionalidad relacionada | Evidencia en proyecto | Limitacion o matiz |
+|---|---|---|---|
+| Gestionar usuarios y sesiones | Registro, login, refresh, 2FA, OAuth y bloqueo de cuenta | Contextos de autenticacion, requisitos 1-7 y estado de `CONTEXT.md` | OAuth requiere credenciales y redirect URIs reales por entorno |
+| Gestionar empresas y roles | Companias, invitaciones, roles por compania y backoffice | `Companies`, `user_company_roles`, RBAC y rutas `/backoffice/*` | La gobernanza empresarial real exigiria terminos legales y soporte |
+| Crear y publicar eventos | Venues, eventos, visibilidad, busqueda y marketplace | `Events`, Meilisearch, web publica y apps moviles | La analitica comercial avanzada queda como evolucion |
+| Comprar tickets | Tipos de entrada, ordenes, stock, Stripe PaymentIntent | Phase 16, `orders`, `ticket_types`, `tickets` | Pagos en modo test/demo; produccion exige claves y validacion bancaria real |
+| Validar entradas | Scanner REST, QR dinamico, scan logs y canales | `POST /api/scanner/verify`, `scan_logs`, `scanner:EVENT_ID` | Las metricas de campo dependen de pruebas en recinto real |
+| Trabajar sin conectividad | Cache cifrada, cola local y sync posterior | `packages/totp`, mobile-manager, scanner sync | Offline no recibe revocaciones hasta reconectar |
+| Proteger datos | Hash de tokens, cookies httpOnly, sanitizacion y auditoria | Steering de seguridad, requisitos OWASP y ASVS | Cumplimiento legal final requiere documentos y procesos de empresa |
+| Operar el sistema | Health checks, metricas, logs, tracing y runbooks | Prometheus, Grafana, Jaeger, Sentry, `CONTEXT.md` | La operacion 24/7 requiere equipo, guardias y SLA |
+| Mantener calidad | ExUnit, StreamData, Jest, Playwright, lint y typecheck | Fases de testing y tareas completadas | La memoria no debe convertir objetivos de cobertura en certificacion si no se adjunta ejecucion actual |
+
+Los requisitos funcionales se agrupan en cinco bloques. El primer bloque es identidad: registro, autenticacion, sesiones, 2FA, OAuth y recuperacion de cuenta. El segundo bloque es organizacion: companias, roles, invitaciones, venues y eventos. El tercero es ticketing: tipos de entrada, ordenes, pago, emision de tickets y gestion de stock. El cuarto es validacion: scanner, QR dinamico, cache offline, sync y revocacion. El quinto es administracion: backoffice, auditoria, soporte, observabilidad y documentacion.
+
+Los requisitos no funcionales son igual de importantes. La seguridad exige autenticacion robusta, autorizacion contextual, no exponer secretos, no almacenar tokens en claro y registrar acciones sensibles. El rendimiento exige evitar N+1, usar cache cuando aporta valor, separar busqueda de la base transaccional y mantener endpoints de scanner ligeros. La disponibilidad exige degradacion controlada: si falla busqueda, debe existir fallback; si falla email, el pedido no debe quedar corrupto; si falla internet en puerta, el scanner debe poder continuar dentro de los limites de la cache. La mantenibilidad exige contextos claros, monorepo, convenciones y pruebas.
+
+La metodologia Spec-Driven Development aporta orden a esta matriz. Primero se definen requisitos; despues se disena la solucion; luego se divide en tareas; posteriormente se implementa; finalmente se verifica y se documenta. Esta secuencia evita un defecto habitual en proyectos academicos: construir pantallas atractivas sin demostrar que el dominio esta bien modelado. En ZENY, el valor no esta solo en que una pantalla muestre un evento, sino en que esa pantalla se apoye en permisos, contratos, datos consistentes y pruebas.
+
+Desde una perspectiva academica, esta matriz tambien ayuda a defender limites. No todo lo disenado tiene el mismo grado de madurez comercial. El nucleo de ticketing y scanner se presenta como demo-ready e implementado segun el estado del proyecto; integraciones externas como OAuth, push y pasarelas adicionales se describen con su condicion de credenciales, sandbox o produccion pendiente. Esta diferencia es sana: una memoria rigurosa no debe esconder lo que queda por hacer, sino explicar por que queda fuera del alcance razonable del TFG.
+
+Explicado de forma sencilla: cada objetivo debe poder contestar tres preguntas. Que problema resuelve? Donde se ve en el proyecto? Que no se puede prometer todavia? Si una funcionalidad no supera esas tres preguntas, no se debe vender como resultado cerrado.
 
 # 5. Planificacion temporal y costes
 
@@ -370,7 +532,7 @@ La planificacion no se limito a fechas. Se identificaron riesgos que afectan dir
 
 ## 6.1 Enfoque general
 
-La metodologia ha sido iterativa e incremental. Se ha trabajado por especificaciones: requisitos, diseño, tareas, implementacion y verificacion. Este enfoque evita construir pantallas sin contrato backend o endpoints sin consumidores reales. Cada modulo se ha documentado y verificado con gates tecnicos.
+La metodologia ha sido iterativa e incremental. Se ha trabajado por especificaciones: requisitos, diseno, tareas, implementacion y verificacion. Este enfoque evita construir pantallas sin contrato backend o endpoints sin consumidores reales. Cada modulo se ha documentado y verificado con gates tecnicos.
 
 ## 6.2 Gestion del codigo
 
@@ -392,6 +554,68 @@ Los gates principales son:
 ## 6.4 Documentacion como parte del desarrollo
 
 La documentacion no se deja para el final como una traduccion superficial del codigo. El proyecto mantiene `ROADMAP.md`, `CONTEXT.md`, `.kiro/specs`, steering rules y documentacion tecnica. Para la entrega academica, esta memoria transforma ese conocimiento tecnico en una narracion evaluable: problema, objetivos, metodologia, arquitectura, resultados y conclusiones.
+
+## 6.5 Metodologia detallada de ejecucion
+
+La metodologia real del proyecto combina desarrollo iterativo con especificacion previa. No se ha trabajado como una cascada rigida, pero tampoco como una sucesion improvisada de pantallas. Cada bloque importante parte de una pregunta: que problema resuelve, que contrato expone, que datos modifica, que riesgos introduce y como se verifica. Esta forma de trabajo se aproxima a un enfoque *Spec-Driven Development*: primero se describen requisitos y diseno, despues se implementa y finalmente se verifica contra criterios concretos.
+
+El ciclo aplicado puede resumirse asi:
+
+1. **Exploracion.** Identificar necesidad, contexto y restricciones. Ejemplo: el scanner debe funcionar aunque no haya internet.
+2. **Requisito.** Convertir la necesidad en comportamiento verificable. Ejemplo: el scanner debe poder validar contra cache local y sincronizar despues.
+3. **Diseno.** Definir arquitectura, tablas, endpoints, eventos, estados y riesgos.
+4. **Implementacion.** Construir el cambio en la capa adecuada: contexto backend, schema GraphQL, REST, cliente web, app movil o infraestructura.
+5. **Verificacion.** Ejecutar pruebas, typecheck, lint, validaciones de configuracion y revision manual de flujos.
+6. **Documentacion.** Actualizar `CONTEXT.md`, `ROADMAP.md`, `.kiro/specs`, manuales o memoria segun el impacto.
+7. **Cierre.** Registrar limitaciones, decisiones y elementos pendientes para no vender como completo lo que aun depende de credenciales, entorno o pruebas de campo.
+
+| Fase metodologica | Ejemplo en ZENY | Resultado esperado |
+|---|---|---|
+| Requisitos | Ticketing, OAuth, webhooks, scanner offline | Criterios de aceptacion claros |
+| Diseno | Contextos Phoenix, tablas Ecto, contratos GraphQL/REST | Arquitectura antes de codigo |
+| Construccion | API, web, mobile-user, mobile-manager | Funcionalidad integrada |
+| Verificacion | Tests, typecheck, compose config, revision manual | Menos regresiones |
+| Documentacion | Manual, memoria, README entrega, anexos | Entrega defendible |
+
+La principal ventaja de esta metodologia es la trazabilidad. Si una pantalla movil necesita mostrar tickets, se puede rastrear hacia atras: operacion GraphQL, resolver, contexto de dominio, tabla, permisos, pruebas y documentacion. Esto evita que el proyecto sea una suma de piezas inconexas.
+
+## 6.6 Uso responsable de asistencia por IA
+
+Durante el desarrollo se han utilizado herramientas de asistencia para acelerar tareas de documentacion, exploracion y refactor. El uso de IA no sustituye la autoria ni la responsabilidad tecnica. La regla aplicada es que la direccion del proyecto, las decisiones de arquitectura, la validacion de resultados y la seleccion final de contenidos siguen siendo humanas.
+
+En un TFG esto debe explicarse con honestidad. La asistencia puede ayudar a redactar borradores, encontrar inconsistencias, proponer listas de comprobacion o generar esqueletos, pero no puede validar por si sola que un sistema sea seguro, correcto o desplegable. Por eso la memoria se apoya en fuentes del repositorio (`STACK`, `CONTEXT`, `ROADMAP`, `.kiro`) y en verificaciones locales, no solo en texto generado.
+
+| Uso aceptable | Riesgo | Control aplicado |
+|---|---|---|
+| Resumir contexto tecnico | Alucinacion o error | Verificar contra archivos del repositorio |
+| Proponer estructura de memoria | Formato incompleto | Comparar con bases oficiales |
+| Generar borradores | Falta de originalidad | Reescritura, revision y seleccion humana |
+| Revisar riesgos | Exceso de generalidad | Conectar cada riesgo con ZENY |
+| Sugerir alternativas | Stack incoherente | Mantener decisiones documentadas |
+
+## 6.7 Explicacion tecnica y sencilla del metodo
+
+**Explicacion tecnica.** La metodologia usa especificaciones como fuente de verdad. Cada funcionalidad tiene una dependencia entre requisitos, diseno, tareas, implementacion y pruebas. El monorepo permite coordinar cambios transversales; los gates detectan errores; y la documentacion registra decisiones para que la memoria no dependa de recuerdos sueltos.
+
+**Explicacion sencilla.** Antes de construir una pieza, se decide que debe hacer y como se comprobara. Despues se implementa, se prueba y se documenta. Asi, cuando alguien pregunte por que existe una tabla, un endpoint o una app movil separada, la respuesta no es "porque si", sino porque responde a una necesidad concreta del proyecto.
+
+## 6.8 Herramientas de trabajo y control
+
+Nx es la herramienta que permite tratar ZENY como un monorepo organizado y no como una carpeta grande. Su valor esta en el grafo de dependencias: una modificacion en un paquete compartido puede afectar a web, mobile-user, mobile-manager o api-client. En lugar de ejecutar siempre todo, Nx permite razonar sobre proyectos afectados y mantener targets de lint, test, typecheck, build o dev por aplicacion. Para un TFG con varias superficies, esto ayuda a demostrar disciplina de ingenieria.
+
+Docker Compose se utiliza para reproducir dependencias locales: PostgreSQL, Redis, Meilisearch, Mailhog, Jaeger y servicios auxiliares. Esta decision reduce la distancia entre "mi ordenador" y un entorno realista. No convierte la demo local en produccion, pero evita depender de instalaciones manuales y facilita que el tribunal o un evaluador puedan entender que servicios necesita el sistema.
+
+GitHub Actions y la estrategia de CI/CD se documentan como control automatizado. En un proyecto real, cada cambio deberia pasar por lint, typecheck, tests y verificaciones de seguridad. En el TFG, la memoria recoge esa filosofia aunque la ejecucion final concreta dependa del entorno. El objetivo es que la calidad no sea una revision manual al final, sino una red de controles repetibles.
+
+Playwright se usa para flujos de usuario en web y backoffice. Las pruebas unitarias comprueban funciones y dominios; Playwright comprueba que una persona pueda navegar, autenticarse, ver pantallas y ejecutar flujos relevantes. Es especialmente util para detectar errores de integracion: rutas protegidas, formularios, estados de carga, CORS o cambios visuales que no aparecen en tests de dominio.
+
+StreamData y property-based testing tienen un papel especial. En vez de probar solo un ejemplo concreto, generan multiples casos y validan propiedades. Esto encaja con TOTP, QR, sincronizacion, validaciones y estados. Por ejemplo, un codigo valido debe verificarse dentro de su ventana; un codigo fuera de ventana debe rechazarse; una cola de scans no debe duplicar elementos sincronizados; una restriccion de unicidad debe sostenerse con entradas diversas.
+
+Conventional commits y commits pequenos forman parte de la metodologia aunque la memoria no incluya el historial completo. Su utilidad es mantener intencion. Un `fix:` comunica correccion, un `feat:` comunica nueva funcionalidad, un `docs:` comunica documentacion. En proyectos academicos suele ignorarse esta capa, pero ayuda a reconstruir decisiones y separar cambios de producto, infraestructura y documentacion.
+
+Kiro, specs y asistencia IA se emplean como soporte de planificacion y revision. La regla importante es que la IA no sustituye verificacion. Puede proponer estructura, detectar incoherencias o ayudar a redactar, pero el repositorio, las pruebas, los documentos fuente y la revision humana deciden. Esta memoria refleja esa postura: usar herramientas modernas sin abdicar del criterio tecnico.
+
+La combinacion de estas herramientas responde a una idea sencilla: no basta con que el codigo exista. Hay que poder arrancarlo, probarlo, entenderlo, modificarlo y defenderlo. Un sistema que solo funciona en la cabeza de quien lo programo no es mantenible. ZENY intenta que el conocimiento quede distribuido entre codigo, tests, docs, specs y memoria.
 
 # 7. Arquitectura general del sistema
 
@@ -451,7 +675,7 @@ El monorepo contiene:
 | `packages/ui` | Componentes web compartidos |
 | `packages/mobile-ui` | Componentes y tokens moviles |
 | `infrastructure` | Docker, Kubernetes, Terraform, scripts |
-| `.kiro` | Requisitos, diseño, tareas y reglas tecnicas |
+| `.kiro` | Requisitos, diseno, tareas y reglas tecnicas |
 | `.tfg` | Entrega academica y bases |
 
 ## 7.4 Decisiones oficiales de stack
@@ -518,6 +742,68 @@ Los manifiestos de Kubernetes y los modulos Terraform documentan una ruta de esc
 Las variables sensibles no forman parte del codigo fuente. La configuracion esperada incluye claves JWT RS256, secreto de Phoenix, credenciales de base de datos, claves de Stripe u otros proveedores, credenciales OAuth, claves de notificaciones y secretos de webhooks. Esta separacion es importante porque una memoria academica puede describir la arquitectura, pero no debe exponer credenciales ni material operativo reutilizable por un atacante.
 
 La operacion tambien contempla procedimientos de recuperacion: backups de PostgreSQL, reintentos de jobs con Oban, health checks de dependencias, degradacion cuando Redis o Meilisearch fallan, y trazabilidad mediante logs estructurados. En ticketing, la disponibilidad no es solo una metrica tecnica; si la puerta de un evento se queda sin red, el escaner debe seguir validando entradas mediante cache cifrada y sincronizar los escaneos cuando vuelva la conectividad.
+
+## 7.7 Vista C4 de componentes API
+
+La arquitectura puede explicarse con el modelo C4: contexto, contenedores y componentes. La vista de contexto describe actores y sistemas externos; la vista de contenedores separa web, API, apps moviles y datos; la vista de componentes baja al interior del backend. Esta ultima es especialmente importante porque evita presentar Phoenix como una caja negra.
+
+```mermaid
+flowchart TB
+    Endpoint[Phoenix Endpoint] --> Security[Plugs de seguridad<br/>CORS, CSRF, rate limit, auth]
+    Security --> Absinthe[Absinthe Schema<br/>queries y mutations]
+    Security --> Rest[REST Controllers<br/>scanner y webhooks]
+    Absinthe --> Resolvers[Resolvers por dominio]
+    Rest --> Controllers[Controladores operativos]
+    Resolvers --> Contexts[Contextos ZENY]
+    Controllers --> Contexts
+    Contexts --> Repo[Ecto Repo]
+    Contexts --> Jobs[Oban Workers]
+    Contexts --> Channels[Phoenix Channels]
+    Contexts --> External[Adaptadores externos]
+    Repo --> Postgres[(PostgreSQL)]
+    Jobs --> Postgres
+    External --> Stripe[Stripe / pagos]
+    External --> Search[Meilisearch]
+    External --> Push[Email / SMS / Push]
+```
+
+La capa de transporte no contiene el negocio principal. Los resolvers traducen GraphQL a casos de uso, los controladores REST gestionan contratos operativos y los contextos mantienen las reglas de dominio. Esto permite que una regla como "un manager solo puede operar eventos de su compania" no dependa de si la peticion llego desde web, app movil o scanner.
+
+## 7.8 Justificacion tecnologica del stack
+
+La eleccion de Elixir/Phoenix se justifica por concurrencia, tolerancia a fallos y canales en tiempo real. En ticketing existen dos patrones de carga complicados: ventas con rafagas repentinas y validacion en puerta con muchas operaciones pequenas en poco tiempo. El modelo de procesos ligeros de la BEAM encaja con conexiones WebSocket, jobs y peticiones concurrentes. La referencia informal de DICE usando Elixir en ticketing reforzo que este patron no era puramente academico (bluehatbrit, 2022).
+
+Next.js se selecciona para la web porque permite combinar rutas publicas, dashboard y backoffice en una unica aplicacion. El App Router facilita layouts diferenciados y renderizado adecuado segun pagina. La alternativa de mantener un backoffice separado se descarto en la fase final porque duplicaba autenticacion, despliegue, traducciones y estilos.
+
+Expo y React Native permiten desarrollar dos apps moviles multiplataforma sin duplicar toda la logica de producto. La app de usuario prioriza compra, tickets y QR; la app manager prioriza camara, scanner, cache offline y sincronizacion. Separarlas evita que un comprador vea flujos de gestion y que un gestor opere desde una app cargada de funcionalidad irrelevante para puerta.
+
+PostgreSQL es la fuente de verdad porque las compras y validaciones requieren transacciones, constraints, indices y consistencia. Redis se utiliza para cache, rate limiting, locks e idempotencia; no sustituye a PostgreSQL. Meilisearch se usa para busqueda full-text porque buscar eventos por texto y filtros no debe cargar siempre al motor transaccional. Oban se elige frente a colas Redis como Exq porque se integra con PostgreSQL, reduce infraestructura adicional y mantiene jobs durables junto a la misma base operativa; Exq queda como alternativa razonable si en el futuro interesara compatibilidad con ecosistemas tipo Sidekiq/Resque o una cola Redis dedicada (akira, s. f.).
+
+Nx se justifica por el monorepo. Cuando cambia el esquema GraphQL, pueden verse afectados backend, paquete `api-client`, web y apps moviles. Un grafo de dependencias permite ejecutar tareas afectadas y mantener paquetes compartidos sin publicar versiones internas a un registro externo.
+
+## 7.9 Alternativas tecnologicas descartadas
+
+Una arquitectura no se entiende solo por las herramientas elegidas, sino tambien por las herramientas descartadas. En ZENY se priorizo una combinacion capaz de sostener concurrencia, tiempo real, consistencia transaccional, desarrollo multiplataforma y una defensa academica clara. Las alternativas evaluadas no son peores de forma absoluta; simplemente encajaban peor con las restricciones del proyecto.
+
+Node.js con Express, NestJS o Fastify era una alternativa natural por ecosistema, velocidad de desarrollo y cercania con TypeScript. Habria facilitado compartir lenguaje entre frontend y backend. Sin embargo, el proyecto necesitaba explicar concurrencia, canales en tiempo real, jobs, tolerancia a fallos y dominio transaccional con un enfoque robusto. Phoenix aporta una plataforma integrada para HTTP, WebSockets, supervision, telemetria y procesos concurrentes. En un ticketing con rafagas de venta y scanner, esa integracion reduce complejidad accidental.
+
+Java con Spring Boot tambien habria sido una opcion muy solida. Tiene madurez empresarial, seguridad, JPA, observabilidad, integraciones y una comunidad enorme. El motivo para descartarlo no fue falta de capacidad, sino coste de complejidad y expresividad para este TFG. Spring Boot puede ser excelente en equipos grandes, pero para un proyecto individual con varias aplicaciones cliente, el stack Phoenix permitia avanzar mas rapido sin renunciar a arquitectura seria. Ademas, Elixir facilita explicar sistemas concurrentes de una forma muy alineada con el problema.
+
+Go se considero por despliegue simple, rendimiento y concurrencia. Un backend Go podria validar tickets con baja latencia y compilar en binarios pequenos. El coste estaria en construir o seleccionar mas piezas: GraphQL, jobs, WebSockets, validaciones, migraciones, telemetria y estructura de dominios. Para servicios concretos futuros, Go sigue siendo una alternativa atractiva; para el nucleo academico completo, Phoenix ofrecio mas bateria incluida.
+
+Rust con Axum o Actix habria aportado seguridad de memoria y rendimiento. En un componente critico de validacion criptografica seria una opcion interesante. Sin embargo, el objetivo principal no era exprimir microsegundos, sino construir una plataforma completa y mantenible. Rust aumenta la curva de implementacion, especialmente cuando se combinan dominio, GraphQL, base de datos, jobs, integraciones externas y dos apps moviles. Como evolucion futura, un microservicio Rust para validacion masiva podria tener sentido si hubiera mediciones que lo justificaran.
+
+En frontend, SvelteKit o Astro podrian haber reducido peso para paginas publicas. Astro seria especialmente valido para contenido estatico o marketing. Pero ZENY no es solo una web publica: incluye dashboard, backoffice, autenticacion, formularios, estado de compra y consumo de GraphQL. Next.js permite unificar rutas publicas, dashboard y backoffice con un ecosistema amplio, soporte de App Router y despliegue conocido. El coste es mayor complejidad en APIs async, cache y separacion server/client components, pero el beneficio compensa para una aplicacion operativa.
+
+En movilidad, una alternativa seria desarrollar aplicaciones nativas separadas para Android e iOS. Eso daria control maximo de camara, almacenamiento seguro y rendimiento. El coste seria duplicar codigo y elevar mucho el alcance. Expo/React Native permite compartir patrones, acelerar iteracion y mantener una experiencia suficiente para demo tecnica. Para produccion extrema, se podria extraer el scanner a modulos nativos o usar librerias especificas cuando el hardware del recinto lo exigiera.
+
+MongoDB fue descartado como base principal porque el dominio tiene invariantes relacionales fuertes: usuarios, roles por compania, eventos, tipos de entrada, ordenes, tickets, pagos, scan logs y auditoria. Se necesitan claves foraneas, transacciones, constraints e indices compuestos. PostgreSQL protege reglas que no deben depender solo de codigo de aplicacion. MongoDB podria encajar en catalogos flexibles o almacenamiento documental auxiliar, pero no como fuente de verdad del ticketing.
+
+ClickHouse y TimescaleDB aparecen como opciones futuras, no como sustitutos iniciales. ClickHouse seria util para analitica pesada sobre millones de eventos, clicks, compras o scans. TimescaleDB encajaria para series temporales: escaneos por minuto, latencias, metricas de infraestructura o asistencia acumulada. En la fase actual, PostgreSQL mas Meilisearch cubren la necesidad principal. Introducir un motor analitico antes de tener volumen real seria sobredimensionar.
+
+Para jobs, Exq se valoro como alternativa basada en Redis y compatible conceptualmente con colas tipo Sidekiq/Resque. Oban se eligio porque persiste trabajos en PostgreSQL, evita otra dependencia critica para durabilidad y se integra bien con Ecto. En ZENY, los jobs afectan a emails, webhooks, expiracion de ordenes, limpieza de tokens y tareas operativas; que esos jobs vivan cerca de la base transaccional simplifica la demo y la explicacion.
+
+La conclusion arquitectonica es conservadora: el monolito modular Phoenix es correcto para un TFG y para una demo avanzada. Permite separar dominios sin multiplicar despliegues. Los microservicios no se descartan por ideologia; se posponen hasta que existan motivos medibles: equipos independientes, dominios con carga distinta, necesidad de aislamiento operativo o requisitos de latencia imposibles de cumplir dentro del monolito. Cambiar a microservicios sin esos motivos seria arquitectura teatral, no ingenieria.
 
 # 8. Backend en profundidad
 
@@ -664,7 +950,7 @@ Un sistema real no puede asumir que todos los servicios estaran siempre disponib
 
 ## 8.11 Dominio de autenticacion
 
-El dominio de autenticacion incluye registro, login, refresh token, OAuth, 2FA, OTP telefonico, sesiones y recuperacion de contrasena. Las claves de diseño son:
+El dominio de autenticacion incluye registro, login, refresh token, OAuth, 2FA, OTP telefonico, sesiones y recuperacion de contrasena. Las claves de diseno son:
 
 - Las contrasenas se almacenan con bcrypt y coste minimo 12.
 - Los access tokens son JWT RS256 de vida corta.
@@ -876,7 +1162,7 @@ La comunicacion se organiza en cuatro canales:
 | SecureStore | Persistencia de tokens en dispositivo | Reduce exposicion frente a almacenamiento plano |
 | Push notifications | Confirmaciones, recordatorios y avisos | Mejora experiencia sin exigir app abierta |
 
-El flujo de compra movil replica el patron de la web: la app selecciona tipo de entrada y cantidad, el backend crea una orden pendiente y el proveedor de pago recibe la confirmacion desde el SDK movil. En Stripe, el diseño se adapta a Payment Sheet o Elements segun plataforma; el backend conserva el mismo contrato de orden, idempotencia y webhook.
+El flujo de compra movil replica el patron de la web: la app selecciona tipo de entrada y cantidad, el backend crea una orden pendiente y el proveedor de pago recibe la confirmacion desde el SDK movil. En Stripe, el diseno se adapta a Payment Sheet o Elements segun plataforma; el backend conserva el mismo contrato de orden, idempotencia y webhook.
 
 El QR mostrado por la app no es un identificador estatico. La memoria tecnica de ZENY lo vincula al sistema TOTP: el ticket contiene material criptografico y la app presenta codigos con ventana temporal. Esto dificulta la reutilizacion de capturas de pantalla antiguas y permite que el scanner valide en online u offline con comportamiento equivalente.
 
@@ -1001,7 +1287,7 @@ flowchart LR
     Push --> Device[Dispositivo usuario]
 ```
 
-El diseño contempla degradacion controlada: si no hay credenciales Firebase o Expo configuradas, la aplicacion no debe romper el login ni la compra. En modo demo esto permite presentar el flujo principal aunque las notificaciones esten deshabilitadas. En produccion, en cambio, habria que verificar permisos por plataforma, certificados iOS, configuracion Android, tokens caducados y reintentos.
+El diseno contempla degradacion controlada: si no hay credenciales Firebase o Expo configuradas, la aplicacion no debe romper el login ni la compra. En modo demo esto permite presentar el flujo principal aunque las notificaciones esten deshabilitadas. En produccion, en cambio, habria que verificar permisos por plataforma, certificados iOS, configuracion Android, tokens caducados y reintentos.
 
 ## 8.28 Estado real de integraciones y limites
 
@@ -1012,12 +1298,40 @@ Para que la memoria sea evaluable y honesta, conviene separar lo implementado, l
 | Stripe | Integracion principal de pagos con PaymentIntent, orden interna, idempotencia y webhook documentado | Requiere validacion end-to-end con claves de test reales y webhook publico antes de produccion |
 | PayPal | Contrato previsto mediante `PaymentProvider`, Orders API y webhooks | Integracion completa con SDK y sandbox debe ejecutarse como linea futura si se exige demo real |
 | Revolut Pay | Diseno compatible con Merchant API, orden y webhook | Necesita cuenta merchant, claves y entorno sandbox para certificacion |
-| Google Pay | Diseñado como metodo de pago que entrega token al backend/PSP | No sustituye a Stripe/PSP; requiere configuracion en Google Pay & Wallet Console |
+| Google Pay | Disenado como metodo de pago que entrega token al backend/PSP | No sustituye a Stripe/PSP; requiere configuracion en Google Pay & Wallet Console |
 | OAuth Google/Apple | Backend preparado y flujo movil/web documentado | Cada cliente debe verificarse con credenciales reales, redirect URIs y politica de plataforma |
 | FCM/Expo Push | Arquitectura de token, preferencias y jobs preparada | En demo puede estar deshabilitado sin romper flujo; produccion requiere credenciales y pruebas por plataforma |
 | Scanner offline | Diferenciador central: cache cifrada, validacion local y sync | La seguridad final depende de pruebas de campo, reloj del dispositivo y gestion de revocaciones |
 
-Esta tabla no contradice la ambicion del proyecto; la aterriza. ZENY no pretende presentar todos los proveedores externos como si estuvieran certificados comercialmente. Presenta un nucleo funcional, un diseño de adaptadores razonable y una ruta clara para completar integraciones en entornos sandbox o produccion.
+Esta tabla no contradice la ambicion del proyecto; la aterriza. ZENY no pretende presentar todos los proveedores externos como si estuvieran certificados comercialmente. Presenta un nucleo funcional, un diseno de adaptadores razonable y una ruta clara para completar integraciones en entornos sandbox o produccion.
+
+## 8.29 Profundizacion operativa del backend
+
+El backend puede explicarse como una secuencia de responsabilidades. Una peticion entra por Phoenix, atraviesa plugs de seguridad y contexto, llega a un controlador REST o a Absinthe, se transforma en una llamada de dominio, ejecuta reglas mediante contextos, persiste datos con Ecto, emite eventos si procede, registra auditoria y devuelve una respuesta estructurada. Esta secuencia parece larga, pero evita mezclar capas. Un resolver GraphQL no decide por si solo si una entrada puede validarse; delega en el dominio de tickets/scanner, que conoce estados, roles, duplicidades y efectos secundarios.
+
+En autenticacion, el backend combina varios mecanismos porque no todos los clientes tienen el mismo riesgo. La web usa cookies `httpOnly` cuando corresponde, las apps moviles trabajan con tokens Bearer y el scanner utiliza tokens especificos que no equivalen a una sesion de usuario completa. Esta separacion es critica. Un dispositivo de puerta no debe poder modificar perfil de usuario, administrar companias o acceder a backoffice. Su identidad operativa sirve para escanear en un evento concreto, sincronizar cache y recibir revocaciones.
+
+El dominio `Accounts/Auth` contiene registro, login, refresh token, password reset, 2FA, OAuth, bloqueo de cuenta y gestion de sesiones. La decision de usar JWT RS256 separa clave privada y publica, lo que facilita validacion sin exponer la clave de firma. Los refresh tokens se tratan como credenciales sensibles: deben almacenarse como hashes, rotarse y revocarse. El objetivo no es que el login "funcione", sino que la sesion tenga un ciclo de vida razonable.
+
+El dominio `Companies` define la capa multi-tenant. En una plataforma de eventos, una misma persona puede ser comprador, manager de una compania y soporte global bajo contextos distintos. Por eso los permisos no pueden ser una unica columna `role` en `users`. Se necesitan roles por compania, comprobacion de membresia y rutas restringidas. El backoffice global se diferencia de la gestion de una compania: soporte puede ver incidencias, pero eso no significa que todos los managers puedan ver datos de otras organizaciones.
+
+El dominio `Events` y `Venues` conecta producto con persistencia. Un evento no es solo titulo y fecha. Incluye compania propietaria, venue, capacidad, visibilidad, estado de publicacion, imagenes, categorias, zona horaria y reglas de venta. La zona horaria importa porque un evento tiene hora local para el usuario, pero la base debe almacenar en UTC para evitar errores en cambios de horario o despliegues multi-region. La visibilidad evita publicar borradores por accidente.
+
+El dominio `Tickets` es el mas delicado. Gestiona tipos de entrada, cantidades, ventanas de venta, ordenes, tickets individuales, secretos TOTP, estados, cancelaciones, scan logs y scanner tokens. Aqui la base de datos y el dominio deben colaborar: el dominio expresa reglas, pero la base protege invariantes como unicidad, relaciones y consistencia. La compra se debe ejecutar de forma atomica para no vender mas entradas de las disponibles; la validacion debe ser idempotente para que reintentos de red no generen estados incoherentes.
+
+El dominio `Payments` se abstrae como adaptador porque las pasarelas tienen contratos distintos. Stripe se trata como integracion principal mediante PaymentIntent y webhooks. PayPal, Revolut, Google Pay o Apple Pay pueden modelarse como proveedores con la misma idea general: crear intencion, recibir confirmacion firmada, validar idempotencia y actualizar orden. Lo que no debe hacerse es acoplar el ciclo de vida interno de la orden a una unica libreria externa. Si el proveedor cambia, ZENY debe conservar su modelo interno.
+
+El dominio `Search` usa Meilisearch para descargar a PostgreSQL de busquedas textuales. La base transaccional no debe convertirse en motor de busqueda si el volumen crece. Aun asi, se documenta fallback a PostgreSQL porque la busqueda no debe tumbar el sistema. Si Meilisearch cae, se puede degradar con filtros basicos. Esta degradacion puede ser menos rica, pero mantiene servicio.
+
+El dominio `Audit` registra operaciones sensibles: cambios de roles, acciones administrativas, validaciones de scanner, eventos de seguridad y mutaciones relevantes. La auditoria no esta para decorar dashboards; esta para responder preguntas cuando algo falla: quien cambio un estado, cuando se valido una entrada, desde que dispositivo, con que resultado y que conflicto aparecio. En un sistema de acceso fisico, esa trazabilidad tiene valor operativo y legal.
+
+GraphQL se utiliza para las aplicaciones web y moviles porque cada pantalla puede necesitar una composicion distinta de datos. Una pantalla de detalle de evento necesita evento, venue, tipos de entrada y estado de compra; un dashboard necesita eventos de una compania y metricas; una vista de tickets necesita entradas activas del usuario. GraphQL permite pedir esa forma de datos sin crear endpoints REST especificos para cada pantalla. El coste es que debe protegerse: paginacion cursor, limites de profundidad/complejidad, Dataloader, errores estructurados e introspeccion controlada.
+
+REST se mantiene donde tiene sentido: scanner y webhooks. Un webhook de Stripe no necesita la flexibilidad de GraphQL; necesita una ruta estable, firma verificable, idempotencia y respuesta clara. Un scanner en puerta necesita endpoints simples, rapidos y predecibles: activar, verificar, sincronizar y refrescar cache. Esta convivencia de GraphQL y REST no es incoherente; es una decision de contrato. GraphQL para clientes ricos, REST para integraciones operativas.
+
+La observabilidad backend cierra el circulo. Health checks indican si el servicio responde; metricas permiten ver latencia, errores, cache hits, jobs y uso de recursos; trazas ayudan a seguir una peticion entre Phoenix, Ecto, Oban y servicios externos; logs estructurados permiten busquedas por request id o evento. Sin observabilidad, un sistema puede funcionar en local y ser imposible de diagnosticar en demo o produccion.
+
+Explicacion sencilla: el backend es la fuente de verdad. Las apps muestran pantallas, pero el backend decide si una persona puede entrar, si un pago activa tickets, si un rol permite administrar un evento y si un scanner debe aceptar o rechazar una entrada. Por eso el backend de ZENY no es un "CRUD grande"; es el lugar donde viven las reglas que protegen dinero, aforo, identidad y seguridad.
 
 # 9. Diseno de base de datos
 
@@ -1105,6 +1419,72 @@ Los indices se disenan segun consultas reales:
 - Indices temporales para busquedas por fecha.
 - Indices de hash en cache offline o validacion rapida.
 
+## 9.6 Dominios, migraciones y rendimiento
+
+La base de datos se organiza por dominios de negocio, no por pantallas. El dominio de identidad contiene usuarios, sesiones, refresh tokens y mecanismos de seguridad. El dominio multi-tenant contiene companias y roles por compania. El dominio de eventos contiene venues, eventos, categorias y estados de publicacion. El dominio de tickets contiene tipos de entrada, ordenes, tickets, scanner tokens y scan logs. La auditoria y los jobs son dominios transversales que permiten reconstruir actividad y ejecutar procesos asincronos.
+
+| Dominio | Decision de modelado | Motivo |
+|---|---|---|
+| Identidad | `password_hash` nullable para cuentas OAuth-only | Permite usuarios federados sin contrasena local |
+| Multi-tenant | Roles asociados a `company_id` | Un usuario puede ser manager en una compania y comprador en otra |
+| Eventos | Estados de visibilidad | Permite borrador, publicacion, archivo y control editorial |
+| Ordenes | Estado pendiente/pagada/fallida/expirada | Refleja el ciclo real de pago y reserva |
+| Tickets | Estado activo/usado/cancelado/revocado | Separa compra, uso y operaciones antifraude |
+| Scanner | Tokens separados de usuarios | Un dispositivo de puerta no necesita permisos completos de cuenta |
+| Scan logs | Registro de cada intento | Auditoria, soporte y resolucion de conflictos |
+
+Las migraciones de Ecto siguen una regla conservadora: cambios pequenos, reversibles cuando sea razonable y con constraints en base de datos para invariantes criticas. No basta con validar en la aplicacion; la base debe rechazar estados imposibles, como emails duplicados, referencias inexistentes o relaciones que rompan el aislamiento por compania. Esta defensa es especialmente importante porque ZENY tiene multiples clientes: web, apps y endpoints REST.
+
+La estrategia de indices se relaciona con consultas reales: login por email, listados por compania, eventos por estado y fecha, tickets por evento, ordenes por usuario y scan logs por ticket/scanner. En GraphQL, el riesgo de relaciones anidadas se mitiga con Dataloader para evitar N+1. En lugar de ejecutar una consulta por cada entidad hija, Dataloader agrupa identificadores dentro del mismo ciclo de resolucion y reduce el numero de accesos a base de datos.
+
+PostgreSQL tambien permite campos JSONB donde la flexibilidad aporta valor, por ejemplo preferencias, settings de compania o metadatos de proveedor. Esa flexibilidad se usa con cuidado: no se convierte todo en JSON porque se perderian constraints, joins e indices claros. La regla del proyecto es almacenar como relacional lo que forma parte del dominio principal y reservar JSONB para configuracion o metadatos extensibles.
+
+## 9.7 Diseno detallado de tablas e invariantes
+
+La tabla `users` representa la identidad principal. Su responsabilidad es almacenar datos minimos de cuenta, credenciales derivadas y preferencias basicas. No debe almacenar tokens en claro ni mezclar roles globales con roles por compania. Sus invariantes principales son unicidad de email, normalizacion de credenciales y estados coherentes de verificacion. Un riesgo evitado por este diseno es que una cuenta OAuth-only tenga que inventar una contrasena local o que un usuario pueda duplicarse por diferencias de mayusculas/minusculas en email.
+
+`sessions` y `refresh_tokens` modelan continuidad de autenticacion. La sesion describe el dispositivo o contexto; el refresh token permite renovar access tokens de vida corta. El refresh token debe almacenarse como hash, no como valor recuperable. Asi, si la base se filtrara, el atacante no podria usar directamente los tokens. Las relaciones con usuario permiten revocar sesiones por cambio de contrasena, cierre de sesion global o incidente.
+
+`companies` representa organizaciones que publican eventos. Su responsabilidad es aislar datos y permitir multi-tenancy. El slug unico facilita URLs publicas y administracion. `user_company_roles` une usuarios con companias y roles concretos. Esta tabla es mas importante de lo que parece: evita que el permiso sea global cuando en realidad depende del organizador. Un usuario puede ser administrador de una compania y comprador normal en otra.
+
+`venues` describe recintos. Su responsabilidad no es solo guardar una direccion, sino vincular capacidad, ubicacion y contexto fisico al evento. La capacidad del venue puede condicionar tipos de entrada o validaciones futuras. Si se modelara el venue como texto libre dentro del evento, se perderia reutilizacion, consistencia y posibilidad de analitica por recinto.
+
+`events` es el centro editorial y comercial. Incluye compania, venue, titulo, fechas, estado de visibilidad, slug, imagenes y metadatos. Sus invariantes evitan publicar eventos sin informacion minima o mostrar borradores. Indices por compania, estado y fecha permiten dashboards y marketplace. El evento funciona como frontera de permisos para managers, tickets y scanner tokens.
+
+`ticket_types` define productos vendibles: nombre, precio, moneda, cupo, ventanas de venta y estado. Su responsabilidad es separar "que se vende" de "que ticket individual recibe una persona". Esta separacion permite comprar dos entradas del mismo tipo y generar dos tickets distintos. Los invariantes evitan cantidades negativas, ventas fuera de ventana o precios incoherentes.
+
+`orders` representa la intencion de compra. Puede estar pendiente, pagada, expirada, cancelada o fallida segun el ciclo de pago. Debe incluir idempotency key o referencia de proveedor para tolerar reintentos. El riesgo principal que evita es duplicar tickets si el usuario refresca, si Stripe reintenta webhook o si la red falla despues del pago.
+
+`tickets` representa cada derecho individual de acceso. Esta tabla contiene relacion con orden, evento, tipo de ticket, propietario, estado, hash/identificador QR y secreto TOTP o material asociado. La entrada puede estar activa, usada, cancelada, revocada o expirada. Su invariante mas importante es que una misma entrada no puede validarse dos veces como valida sin registrar conflicto.
+
+`scanner_tokens` identifica dispositivos o sesiones de scanner. No es una sesion humana. Debe estar asociado a evento, tener estado, expiracion, hash del token y capacidad de revocacion. Esta separacion limita el dano si un dispositivo de puerta se pierde. Un scanner revocado no debe poder refrescar cache ni enviar validaciones aceptadas.
+
+`scan_logs` guarda cada intento de validacion. Su responsabilidad es historica y forense: ticket, evento, scanner, hora, resultado, modo online/offline, motivo de rechazo y metadatos no sensibles. No se debe registrar informacion innecesaria del usuario en puerta. Estos logs permiten explicar duplicados, conflictos entre scanners offline y errores de operacion.
+
+`audit_logs` registra cambios sensibles de administracion y seguridad. A diferencia de `scan_logs`, no se limita a la puerta de acceso. Puede cubrir roles, backoffice, cambios de evento, configuracion y acciones privilegiadas. La invariabilidad logica de auditoria es fundamental: no debe ser facil borrar una accion incomoda sin dejar rastro.
+
+`oban_jobs` pertenece a la infraestructura de procesos asincronos. Aunque no sea una tabla de negocio directa, sostiene emails, webhooks, expiraciones, limpiezas y tareas de mantenimiento. Que los jobs esten persistidos permite reintentar y diagnosticar. En ticketing, los procesos asincronos no son secundarios: un webhook tardio o una expiracion de orden puede cambiar la experiencia del comprador.
+
+## 9.8 Ciclo de vida persistente del ticket
+
+El ciclo empieza en `ticket_types`. El organizador define cuantos tickets de un tipo existen, precio y ventanas de venta. Cuando el usuario compra, se crea una `order` que reserva cantidad de forma atomica. Si la orden queda pendiente, el stock no debe quedar bloqueado indefinidamente; por eso existe expiracion. Si el pago se confirma, la orden pasa a pagada y se generan entradas individuales en `tickets`.
+
+Cada ticket activo recibe material criptografico para QR dinamico. Ese material no se expone como secreto en el QR. La app de usuario genera o presenta un payload temporal que permite al scanner verificar que el ticket es legitimo en la ventana actual. La persistencia conserva el estado del ticket y permite que un scanner online consulte al backend antes de aceptar entrada.
+
+Cuando una entrada se valida online, el backend comprueba identidad del scanner, evento, estado del ticket, ventana TOTP, duplicidad y revocacion. Si todo es correcto, marca el ticket como usado o registra la validacion segun el modelo de estado, crea `scan_log` y emite eventos por Phoenix Channels. Si la entrada ya estaba usada, no basta con devolver error; hay que registrar intento duplicado para soporte y antifraude.
+
+Cuando se valida offline, el scanner trabaja con una cache autorizada y cifrada. La base de datos no participa en ese instante, pero sigue siendo la fuente de verdad final. El dispositivo guarda una cola local de scans pendientes. Al reconectar, sincroniza esos eventos. Si dos scanners aceptaron el mismo ticket offline, el servidor aplica la regla de primer timestamp y marca el resto como conflicto. Esta regla no elimina el problema fisico si dos personas ya entraron, pero lo hace auditable y permite actuar.
+
+La revocacion interrumpe el ciclo normal. Un ticket o scanner puede invalidarse por devolucion, incidencia, fraude o perdida de dispositivo. Online, la revocacion puede propagarse con Channels. Offline, solo se aplica cuando el dispositivo refresca cache o sincroniza. Esta limitacion es inherente a cualquier sistema offline y debe explicarse: no se puede recibir informacion nueva sin red.
+
+## 9.9 Explicacion sencilla del modelo de datos
+
+La base de datos no es un almacen pasivo. En ZENY actua como una segunda linea de defensa. El codigo intenta hacer lo correcto, pero la base impide que ciertos errores se consoliden: emails duplicados, roles sin compania, tickets sin evento, ordenes sin usuario, logs sin referencia o estados imposibles.
+
+La idea sencilla es esta: una entrada no es una imagen QR; es una cadena de hechos. Alguien creo un evento, definio un tipo de entrada, un usuario hizo una orden, un proveedor confirmo o rechazo pago, el sistema genero un ticket, una app mostro un QR temporal, un scanner intento validarlo y el backend registro el resultado. Si esa cadena se modela bien, se puede auditar. Si se modela mal, solo quedan pantallas bonitas y poca capacidad de explicar incidentes.
+
+Por eso PostgreSQL encaja mejor que una base puramente documental para el nucleo. El dominio tiene relaciones fuertes y consecuencias reales. Vender una entrada de mas, aceptar un ticket revocado o mezclar datos entre companias no son errores esteticos; son fallos de negocio. La base ayuda a que esos fallos sean mas dificiles.
+
 # 10. Conexion con aplicaciones web y moviles
 
 ## 10.1 Web unificada
@@ -1166,6 +1546,22 @@ La sincronizacion se apoya en tres mecanismos:
 
 En la practica, esto permite que un cambio administrativo afecte a la operacion de puerta. Si se cancela una entrada o se revoca un scanner token, los dispositivos online reciben el evento por canal y actualizan su estado local. Los dispositivos offline lo reciben al sincronizar o refrescar cache.
 
+## 10.9 Experiencia de usuario por perfil
+
+La arquitectura de clientes responde a perfiles distintos. El comprador necesita descubrir eventos, entender precio y disponibilidad, completar compra, recibir tickets y mostrar un QR claro en la puerta. Para este perfil, la aplicacion debe minimizar friccion: busqueda, detalle del evento, seleccion de entradas, confirmacion, ticket y soporte basico. La complejidad criptografica queda oculta; el usuario no necesita saber que existe TOTP, solo que su entrada cambia y es mas segura.
+
+El gestor de eventos necesita controlar publicacion, ventas, venues, estadisticas y operacion de puerta. Su experiencia se divide entre escritorio y movil. En web puede gestionar datos con mas espacio: formularios, tablas, filtros, auditoria y configuracion. En mobile-manager necesita acciones rapidas: seleccionar evento, activar scanner, ver estado de conexion, escanear, interpretar resultado y sincronizar. La misma persona puede usar ambos entornos, pero no para las mismas tareas.
+
+El operador de puerta tiene un contexto aun mas exigente. Trabaja con ruido, colas, poca luz, presion y posibles fallos de red. Por eso la pantalla de scanner debe ser inmediata: camara visible, estado online/offline, resultado grande, color claro, haptica, mensaje corto y accesibilidad. Un error tecnico largo no ayuda en puerta; debe guardarse para soporte. La UI operativa debe responder a la pregunta: entra o no entra?
+
+El administrador de backoffice tiene otro objetivo: supervision y soporte. Necesita ver usuarios, companias, auditoria, salud del sistema y posibles incidencias. No deberia tener flujos mezclados con compra. Por eso `/backoffice/*` queda protegido y separado. Aun estando dentro de la misma app Next.js, su modelo mental es distinto: no compra tickets, gobierna la plataforma.
+
+La app de consumidor y la app de manager se mantienen separadas por claridad y seguridad. Un comprador no deberia cargar codigo, permisos o pantallas de scanner. Un manager no necesita marketplace como flujo principal durante la operacion de puerta. Esta separacion reduce complejidad visual y limita riesgos. Tambien facilita explicar el proyecto: cada cliente existe porque hay un perfil de usuario diferente.
+
+En terminos de accesibilidad, la plataforma debe contemplar textos legibles, estados no dependientes solo del color, touch targets adecuados y feedback para errores. En scanner, la accesibilidad incluye avisos claros y no bloquear operacion por animaciones. En dashboard, incluye formularios con labels y mensajes de error comprensibles. En backoffice, incluye tablas escaneables y filtros razonables.
+
+La experiencia de usuario, por tanto, no se trata como decoracion. Es parte de la arquitectura. Si un scanner tarda demasiado en mostrar resultado, el backend puede ser perfecto y aun asi la operacion fallar. Si el comprador no entiende que su ticket rota, puede hacer capturas inutiles. Si el manager no ve estado offline, puede confiar en una sincronizacion que aun no ocurrio. El diseno visual debe comunicar el estado tecnico sin obligar al usuario a leer documentacion.
+
 # 11. Seguridad, privacidad y antifraude
 
 ## 11.1 Autenticacion
@@ -1193,6 +1589,135 @@ El proyecto aplica medidas frente al OWASP Top 10 (Open Web Application Security
 | Vulnerable components | Dependabot, auditorias, CI |
 | Identification failures | 2FA, lockout, refresh rotation |
 | SSRF/logging issues | Validadores de URL y sanitizacion de logs |
+
+## 11.5 Autenticacion, RBAC, validacion y rate limiting
+
+La autenticacion combina varios mecanismos porque cada superficie tiene riesgos distintos. En web, las cookies `httpOnly` reducen exposicion de tokens frente a XSS. En movil, el almacenamiento seguro del dispositivo evita guardar credenciales en texto plano. En backend, los access tokens tienen vida corta y los refresh tokens se rotan para reducir el impacto de una filtracion. Las contrasenas se almacenan con bcrypt y coste minimo 12, evitando hashes rapidos no adecuados para credenciales humanas.
+
+El modelo RBAC se divide en roles globales y roles por compania. Un `SUPERADMIN` opera a nivel plataforma, mientras que `COMPANY_ADMIN` y `MANAGER` actuan dentro de una compania concreta. Esta separacion es esencial: un gestor puede tener permisos sobre un evento de su empresa sin poder acceder a datos de otros tenants. El control se aplica en backend, no solo en menus de la interfaz.
+
+La validacion de entrada se ejecuta en dos capas. En cliente, zod o validadores equivalentes ayudan a mejorar experiencia y mostrar errores rapidos. En servidor, Ecto changesets son la defensa real: normalizan, validan y rechazan datos invalidos antes de persistir. Las consultas a base de datos se realizan mediante Ecto y parametros, evitando interpolacion SQL manual.
+
+El rate limiting protege login, OTP, webhooks, busquedas y endpoints sensibles. Hammer con backend Redis permite compartir contadores entre procesos y nodos, lo que encaja con despliegues horizontales. El backend Redis de Hammer se describe como un wrapper sobre Redix para usar Redis como almacenamiento de contadores de rate limit, con consideraciones sobre pipelining y conexiones (ExHammer, s. f.). En ZENY esto encaja con la necesidad de limitar intentos sin depender de memoria local de un unico nodo.
+
+La proteccion anti-scraping no se resuelve con una unica tecnica. Combina limites por IP, por usuario, por endpoint, auditoria de patrones sospechosos y degradacion de busqueda cuando hay abuso. En ticketing esto tiene impacto directo: un bot que acapara inventario no solo degrada rendimiento, tambien afecta a la equidad de compra.
+
+## 11.6 Modelo de amenazas y superficie de ataque
+
+La ciberseguridad de ZENY se aborda desde un modelo de amenazas, no como una coleccion de controles aislados. El sistema contiene activos con valor economico y personal: cuentas, sesiones, datos de companias, eventos, ordenes, tickets, secretos TOTP, scanner tokens, logs de escaneo, webhooks de pago, claves de proveedores y configuracion de infraestructura. Proteger solo el login seria insuficiente; un atacante podria buscar abuso en compra, webhooks, GraphQL, scanner offline, backoffice o almacenamiento movil.
+
+| Activo | Riesgo principal | Impacto | Control principal |
+|---|---|---|---|
+| Cuenta de usuario | Robo de credenciales | Acceso a tickets y datos personales | bcrypt, lockout, 2FA, refresh rotation |
+| Cuenta admin/backoffice | Escalada de privilegios | Acceso masivo a datos y operaciones | RBAC global, auditoria, gates backend |
+| Compania/tenant | Acceso cruzado | Filtracion entre organizadores | `company_id`, roles por compania, queries filtradas |
+| Orden de compra | Manipulacion de estado | Tickets activados sin pago | Webhooks firmados, idempotencia, estados explicitos |
+| Ticket | Duplicacion o reventa fraudulenta | Perdida economica y conflicto en puerta | TOTP, scan logs, revocacion, first-scan-wins |
+| Scanner token | Dispositivo comprometido | Validaciones indebidas | Token separado, hash en DB, alcance por evento |
+| Cache offline | Exfiltracion | Validacion fraudulenta o analisis de tickets | AES-256-GCM, almacenamiento seguro, scope minimo |
+| API GraphQL | Query costosa o abuso | Degradacion de servicio | Profundidad/complejidad, rate limit, Dataloader |
+| Webhook externo | Evento falso o repetido | Pago duplicado o activacion indebida | Firma, timestamp, idempotencia, workers |
+| Secretos | Filtracion de claves | Compromiso transversal | Variables seguras, no logging, rotacion |
+
+Aplicando STRIDE, las amenazas se pueden agrupar asi:
+
+| Categoria STRIDE | Ejemplo en ZENY | Mitigacion |
+|---|---|---|
+| Spoofing | Suplantar usuario o scanner | JWT RS256, scanner tokens separados, verificacion OAuth |
+| Tampering | Manipular payload de QR o webhook | Firmas, TOTP, HMAC de proveedor, validaciones servidor |
+| Repudiation | Negar una accion de scan o admin | Audit logs, request id, scan logs inmutables |
+| Information disclosure | Filtrar PII, tickets o secretos | Minimizacion, SecureStore, cookies `httpOnly`, no logs sensibles |
+| Denial of service | Saturar login, busqueda o GraphQL | Rate limits, query limits, cache, degradacion controlada |
+| Elevation of privilege | Manager accede a otra compania | RBAC backend, checks de membresia, aislamiento por tenant |
+
+El proyecto se alinea conceptualmente con OWASP Top 10, OWASP API Security Top 10 y OWASP ASVS. Top 10 ayuda a razonar sobre categorias de riesgo conocidas; API Security Top 10 aterriza amenazas propias de APIs; ASVS sirve como guia de controles verificables para autenticacion, sesion, autorizacion, validacion y configuracion (OWASP Foundation, 2023a, 2023b).
+
+## 11.7 Seguridad API, GraphQL, webhooks y clientes moviles
+
+GraphQL aporta flexibilidad, pero tambien cambia la superficie de ataque. Un endpoint unico puede resolver queries muy distintas, por lo que no basta con proteger rutas. ZENY aplica autenticacion por contexto, autorizacion por resolver/caso de uso, limites de profundidad y complejidad, paginacion cursor-based y Dataloader para evitar N+1. En produccion, la introspeccion debe restringirse o deshabilitarse cuando no sea necesaria. Los errores devueltos al cliente deben ser estructurados, pero no revelar trazas, queries internas ni detalles de infraestructura.
+
+| Riesgo GraphQL | Control |
+|---|---|
+| Query demasiado profunda | Limite de profundidad antes de ejecutar resolvers |
+| Query muy costosa | Analisis de complejidad y coste por conexiones |
+| N+1 | Dataloader y consultas agregadas |
+| Datos de otro tenant | Checks de `company_id` y membresia en contexto |
+| Enumeracion | Errores genericos y rate limit |
+| Mutaciones sensibles | Autenticacion, RBAC, auditoria e idempotencia |
+
+Los webhooks de pago son otra superficie critica porque llegan desde sistemas externos. La regla de seguridad es no confiar en el cuerpo de la peticion hasta verificar firma, timestamp, proveedor y repeticion. Despues de aceptar un webhook, el procesamiento debe ser idempotente y asincrono: responder rapido al proveedor y delegar efectos a un worker. Asi se evitan timeouts, duplicados y activaciones dobles de tickets.
+
+```mermaid
+sequenceDiagram
+    participant Provider as Proveedor pago
+    participant API as Webhook REST
+    participant Verify as Verificacion firma
+    participant Idem as Idempotencia
+    participant Job as Oban worker
+    participant DB as PostgreSQL
+
+    Provider->>API: evento firmado
+    API->>Verify: validar firma, timestamp y proveedor
+    Verify-->>API: valido / invalido
+    API->>Idem: comprobar event_id
+    Idem-->>API: nuevo / repetido
+    API->>Job: encolar procesamiento
+    API-->>Provider: 200 OK
+    Job->>DB: transicion de order/tickets
+```
+
+En web, la seguridad se apoya en cookies `httpOnly`, CSRF para acciones sensibles, CSP, sanitizacion de entradas y no uso de `localStorage` para tokens sensibles. En movil, las credenciales deben almacenarse en SecureStore/Keychain/Keystore, y la app debe tolerar refresh token expirado, revocacion de sesion y perdida de conectividad. Para scanner, la app manager usa una via de autenticacion separada: el scanner token no debe poder consultar perfil, cambiar roles ni operar como usuario completo.
+
+Las guias OWASP Mobile Application Security Verification Standard son utiles como referencia para almacenamiento seguro, criptografia local, comunicacion de red y proteccion de secretos en apps moviles (OWASP Foundation, 2024). En ZENY esto se traduce en no guardar secretos en AsyncStorage plano, no registrar tokens en logs, validar certificados TLS en entornos reales y limitar la informacion incluida en el QR.
+
+## 11.8 Privacidad, secretos, auditoria e incident response
+
+ZENY trata datos personales y operativos: nombre, email, sesiones, compras, eventos, tickets y logs de actividad. La estrategia de privacidad se basa en minimizacion y separacion de responsabilidades. El QR no necesita contener nombre, email ni precio; el scanner no necesita actuar como usuario; el backoffice no debe devolver mas datos de los necesarios; y los logs deben eliminar o enmascarar tokens, secretos, emails completos cuando sea posible y payloads sensibles.
+
+La gestion de secretos incluye claves JWT, `SECRET_KEY_BASE`, secretos de webhook, claves OAuth, claves de pago, credenciales SMTP/SMS/push y secretos TOTP. Estos valores no deben aparecer en repositorio, capturas, logs, errores ni documentacion publica. En demo se pueden usar credenciales falsas o de test, pero la memoria debe dejar claro que produccion requiere rotacion, segregacion por entorno y control de acceso.
+
+| Secreto | Riesgo | Practica recomendada |
+|---|---|---|
+| JWT private key | Emision de tokens falsos | Gestion por entorno, rotacion, permisos minimos |
+| Refresh tokens | Secuestro de sesion | Almacenados como hash, rotacion e invalidacion |
+| Stripe/webhook secret | Eventos falsos | No logging, rotacion y verificacion de firma |
+| OAuth client secret | Suplantacion de app | Variables protegidas y redirect URIs estrictos |
+| TOTP ticket secret | Falsificacion de tickets | Cifrado/almacenamiento seguro y acceso restringido |
+| Scanner token | Validaciones indebidas | Hash en DB, scope por evento y revocacion |
+
+La auditoria no se limita a depurar. Es un control de seguridad y de soporte. Debe responder quien hizo que, cuando, desde donde, sobre que recurso y con que resultado. ZENY registra cambios de rol, operaciones de backoffice, eventos de autenticacion, acciones sobre companias, revocaciones, escaneos y webhooks. La auditoria debe ser resistente a manipulacion desde la aplicacion: no se debe exponer una mutacion que borre logs sensibles sin procedimiento administrativo y sin dejar rastro.
+
+Un plan minimo de incident response para ZENY incluiria:
+
+1. **Deteccion.** Alertas por errores, intentos de login, picos de scans fallidos, webhooks invalidos o cambios administrativos raros.
+2. **Contencion.** Revocar sesiones, scanner tokens, claves de proveedor o acceso de usuarios afectados.
+3. **Erradicacion.** Corregir configuracion, cerrar endpoint, parchear dependencia o rotar secreto.
+4. **Recuperacion.** Restaurar servicio, comprobar integridad de ordenes/tickets y monitorizar recurrencia.
+5. **Lecciones aprendidas.** Documentar causa raiz, impacto, controles fallidos y medidas preventivas.
+
+Este plan es proporcional al TFG. No convierte la plataforma en un sistema certificado, pero demuestra que la seguridad se entiende como ciclo de vida: diseno, implementacion, operacion, respuesta y mejora continua. Las guias de identidad digital de NIST SP 800-63B aportan criterios utiles sobre autenticadores, sesiones y gestion de credenciales (National Institute of Standards and Technology, 2024).
+
+## 11.9 Seguridad por capas y escenarios de abuso
+
+La seguridad de ZENY se plantea como defensa en profundidad. No hay una unica barrera que resuelva todo. Si falla un control, otro debe reducir el impacto. La primera capa es transporte: HTTPS, HSTS y configuracion segura en produccion. La segunda es identidad: contrasenas con bcrypt, JWT RS256, refresh rotation, 2FA y bloqueo ante abuso. La tercera es autorizacion: roles globales, roles por compania, scanner tokens separados y comprobacion de membresia. La cuarta es validacion: Ecto changesets, zod en cliente, sanitizacion y SQL parametrizado. La quinta es operacion: logs, auditoria, metricas, alertas y respuesta a incidentes.
+
+En autenticacion, el riesgo mas obvio es fuerza bruta. Rate limiting por IP, usuario y endpoint reduce intentos automatizados. Account lockout evita que un atacante pruebe credenciales indefinidamente contra una cuenta concreta. 2FA limita el impacto de contrasenas filtradas. OAuth simplifica login, pero introduce otro riesgo: confiar en claims externos sin validar issuer, audience, firma, expiracion y email verificado. Por eso la federacion no debe ser "aceptar lo que diga el proveedor"; debe ser una validacion formal del token.
+
+En autorizacion, el riesgo principal es escalada horizontal. Un manager de una compania podria intentar consultar eventos, ordenes o scan logs de otra. La defensa es comprobar `company_id` y rol en cada caso de uso, no solo ocultar botones en frontend. El frontend mejora experiencia, pero no es frontera de seguridad. La API debe rechazar por si misma operaciones fuera de contexto.
+
+GraphQL aporta un escenario particular de abuso: queries caras. Un atacante puede construir consultas anidadas que fuerzan muchos resolvers. La mitigacion combina limites de profundidad, complejidad, paginacion cursor, Dataloader y timeouts razonables. Ademas, los errores no deben revelar trazas internas. La API puede decir que una operacion no esta autorizada o que el input es invalido, pero no debe filtrar estructura de tablas, secretos ni stack traces.
+
+Los webhooks tienen otro patron de ataque. Como vienen de terceros, pueden ser falsificados o reintentados. La defensa es validar firma, timestamp, proveedor, idempotencia y estado interno. Un webhook de pago no debe activar tickets solo porque su JSON parezca correcto. Debe demostrarse que procede del proveedor esperado y que no ha sido procesado ya.
+
+El scanner exige aislamiento especial. Si alguien obtiene un scanner token, el dano debe limitarse al evento y permisos de ese token. Por eso no debe servir como JWT de usuario completo. La revocacion por Channels ayuda cuando el dispositivo esta online. En offline, la mitigacion es cache con expiracion, descarga lo mas cercana posible al evento, registro local y sincronizacion posterior. El modo offline no elimina todos los riesgos; los hace gestionables.
+
+En privacidad, el QR debe contener lo minimo. No necesita nombre, email, DNI, precio ni datos de pago. Un QR visto por terceros no debe revelar identidad del comprador. La app y el backend deben tratar tokens, secretos TOTP y cache como material sensible. En movil, el almacenamiento seguro es obligatorio para secretos persistentes. En logs, los valores sensibles deben enmascararse.
+
+Respecto a DDoS, el enfoque realista para el TFG es arquitectonico. Un ataque de capa 7 contra login, busqueda, GraphQL o webhooks puede saturar CPU, base de datos o colas. Las mitigaciones son: CDN/proxy cuando exista despliegue publico, rate limiting temprano, cache para lecturas, limites GraphQL, separacion de endpoints de scanner, validacion de firma antes de trabajo caro, colas para procesos no interactivos y degradacion controlada. En la puerta del evento, el scanner offline reduce dependencia del API publica: aunque el marketplace reciba trafico alto, la validacion local puede continuar.
+
+La seguridad no termina al implementar controles. Debe existir una rutina de revision: dependencias actualizadas, auditoria de secretos, pruebas de inyeccion, verificacion de cabeceras, revision de permisos, simulacion de incidentes y documentacion de respuesta. En una empresa real, esto se complementaria con pentesting, bug bounty, DPA, registro de actividades de tratamiento y acuerdos con proveedores. En el alcance del TFG, se documenta la arquitectura y las medidas proporcionadas.
+
+Explicacion sencilla: no se deja una puerta grande con un candado. Se ponen varias puertas: login, permisos, validaciones, limites, logs y respuesta. Si alguien fuerza una, todavia tiene que superar las demas. Esa es la diferencia entre seguridad como adorno y seguridad como diseno.
 
 # 12. Sistema de tickets TOTP y validacion offline
 
@@ -1260,7 +1785,7 @@ La razon para aislar este paquete es que el algoritmo no pertenece a una pantall
 
 El QR dinamico no debe contener datos personales ni secretos en claro. La estructura conceptual del payload incluye version, identificador de ticket, codigo temporal y una pista de dispositivo o contexto. La version permite evolucionar el formato sin romper scanners antiguos; el identificador permite localizar ticket; el codigo temporal impide que una captura antigua siga siendo valida.
 
-El diseño evita incluir informacion innecesaria como nombre, email o precio. En puerta, el scanner necesita decidir si una entrada es valida, no conocer todos los datos del comprador. Esta minimizacion reduce impacto si alguien visualiza el QR o intercepta una lectura.
+El diseno evita incluir informacion innecesaria como nombre, email o precio. En puerta, el scanner necesita decidir si una entrada es valida, no conocer todos los datos del comprador. Esta minimizacion reduce impacto si alguien visualiza el QR o intercepta una lectura.
 
 ## 12.7 Ventanas temporales y reloj del dispositivo
 
@@ -1275,7 +1800,7 @@ En un evento real se recomienda:
 
 ## 12.8 Cache offline cifrada
 
-La cache offline contiene informacion suficiente para validar entradas sin llamar al servidor. Por ello se trata como material sensible. El diseño exige cifrado AES-256-GCM en almacenamiento seguro del dispositivo y descarga restringida a scanners autorizados. Un dispositivo no debe descargar caches de eventos que no gestiona.
+La cache offline contiene informacion suficiente para validar entradas sin llamar al servidor. Por ello se trata como material sensible. El diseno exige cifrado AES-256-GCM en almacenamiento seguro del dispositivo y descarga restringida a scanners autorizados. Un dispositivo no debe descargar caches de eventos que no gestiona.
 
 La cache no convierte al scanner en servidor completo. Su funcion es responder a una pregunta limitada: si un QR corresponde a un ticket valido para ese evento y si localmente no ha sido usado ya. Las decisiones definitivas se consolidan en servidor al sincronizar.
 
@@ -1310,6 +1835,51 @@ sequenceDiagram
 La revocacion permite invalidar entradas o tokens de scanner. Cuando el dispositivo esta online, Phoenix Channels propaga el evento al canal del evento. Cuando esta offline, la revocacion se aplica en el siguiente refresco o sincronizacion. Esta diferencia debe explicarse claramente: el modo offline garantiza continuidad, pero no puede recibir informacion nueva mientras no tenga red.
 
 Por ello, la operativa recomendada antes del evento es descargar cache lo mas tarde posible dentro de un margen razonable. Asi se reduce la posibilidad de trabajar con informacion obsoleta. Durante el evento, los dispositivos que mantengan conexion reciben cambios mas rapido que los que operen completamente offline.
+
+## 12.11 Fundamento algoritmico y seguridad del TOTP
+
+TOTP deriva de HOTP. HOTP usa HMAC con un secreto compartido y un contador; TOTP sustituye el contador por una fraccion de tiempo. En la practica, el tiempo Unix se divide por un paso, habitualmente 30 segundos, y ese valor se usa como contador temporal. El verificador calcula el codigo esperado para la ventana actual y, si se permite tolerancia, para una o dos ventanas cercanas. Esta tolerancia compensa pequenos desfases de reloj, pero aumenta la vida util de una captura, por lo que debe mantenerse limitada.
+
+En autenticacion tradicional, el usuario lee un codigo de seis digitos y lo introduce manualmente. En ZENY, el patron se adapta: la app genera un payload QR que contiene identificador de ticket, version del formato y codigo temporal. El secreto nunca debe viajar en el QR. El scanner usa el ticket o cache autorizada para comprobar si el codigo temporal es coherente con el secreto o con un hash verificable preparado previamente.
+
+La seguridad depende de varias capas:
+
+| Capa | Riesgo | Mitigacion |
+|---|---|---|
+| Secreto del ticket | Robo o filtracion | Almacenamiento seguro y no inclusion en QR |
+| Payload QR | Captura de pantalla | Caducidad por ventana temporal |
+| Reloj del dispositivo | Falsos negativos | Tolerancia pequena y recomendaciones operativas |
+| Cache offline | Exfiltracion del dispositivo | AES-256-GCM y alcance por evento/scanner |
+| Sync offline | Doble validacion | Cola local, deduplicacion y first-scan-wins |
+| Revocacion | Dispositivo sin red | Channels en online y refresco/sync al recuperar conexion |
+
+Esta aproximacion no pretende convertir el dispositivo movil en una autoridad absoluta. La autoridad final sigue siendo el servidor cuando hay conectividad o cuando se sincronizan escaneos. El modo offline es una concesion operativa controlada: mantiene la puerta funcionando, pero conserva evidencia para reconciliar despues.
+
+## 12.12 Operativa completa del scanner online/offline
+
+La operativa del scanner empieza antes del evento. Un manager autorizado genera o activa un scanner token para un evento concreto. Ese token no es una cuenta completa; es una credencial limitada para operar en puerta. Durante la activacion, el dispositivo registra su contexto y descarga la informacion necesaria para validar: datos del evento, ventana de validez, entradas permitidas, hashes o material verificable, configuracion de expiracion y metadatos minimos. Esta descarga debe producirse mediante canal autenticado y almacenarse cifrada en el dispositivo.
+
+La cache offline se disena para equilibrar continuidad y riesgo. Si contiene demasiada informacion, una filtracion seria grave. Si contiene poca, el scanner no podria funcionar sin red. Por eso el payload del QR no incluye datos personales y la cache debe limitarse al evento, al scanner y a una ventana temporal. AES-256-GCM aporta confidencialidad e integridad del blob cifrado: no solo oculta contenido, tambien detecta manipulacion. En movil, la clave o material derivado debe guardarse con mecanismos seguros de plataforma, como Keystore o Keychain mediante las abstracciones disponibles.
+
+En modo online, el flujo es directo. El operador escanea el QR; la app parsea payload, comprueba version y formato; envia peticion al backend con scanner token, ticket id o identificador equivalente, TOTP temporal y contexto; el backend valida token, evento, estado del ticket, ventana TOTP y duplicidad; registra `scan_log`; devuelve resultado; y si procede emite broadcast para otros scanners. Esta ruta permite aplicar revocaciones recientes y detectar duplicados globales en tiempo real.
+
+En modo offline, el flujo cambia. La app no puede preguntar al servidor, asi que valida contra la cache local. Comprueba que la cache no este expirada, que el QR tenga formato valido, calcula el hash con `ticketId`, `eventId` y el pepper protegido dentro de la cache cifrada, verifica que ese hash existe en la cache y confirma que el ticket no se haya usado ya en el propio dispositivo. Si se acepta, crea un registro local pendiente con timestamp, ticket, evento, scanner, resultado y modo offline. Si se rechaza, tambien conviene guardar evidencia minima del intento. La ausencia de red no debe significar ausencia de trazabilidad.
+
+La cola local de sincronizacion es la pieza que convierte el offline en un sistema reconciliable. Cada scan pendiente tiene un identificador local y un estado `synced` o equivalente. Al recuperar conexion, la app envia lotes al backend. El servidor procesa cada scan de forma idempotente: si ya recibio ese scan, no lo duplica; si es nuevo, lo compara con el estado actual; si hay conflicto, lo marca. Esta idempotencia evita errores por reintentos, cortes de red o doble pulsacion.
+
+El conflicto mas importante es doble validacion offline. Imaginemos dos puertas sin internet y dos personas con copia del mismo QR dentro de la ventana temporal. Si ambos scanners aceptan localmente, el servidor no puede evitar el hecho fisico a posteriori. Lo que si puede hacer es ordenar los eventos por timestamp, aceptar el primero como valido y registrar el segundo como conflicto. Esta regla first-scan-wins es sencilla, auditable y defendible. Alternativas como "rechazar ambos" perjudicarian al usuario legitimo; "aceptar ambos" ocultaria fraude.
+
+El reloj del dispositivo es una variable sensible. TOTP depende del tiempo. Si el movil tiene hora desviada, puede producir falsos rechazos. Por eso el sistema permite una tolerancia pequena de ventanas cercanas, pero no demasiado amplia. Aumentar tolerancia mejora usabilidad ante relojes imprecisos, pero aumenta la vida util de capturas. La recomendacion operativa es sincronizar dispositivos antes del evento y monitorizar rechazos por desfase.
+
+El formato del payload QR debe versionarse. Incluir una version permite evolucionar campos sin romper scanners antiguos. El payload puede contener version, ticket id, event id, codigo temporal y contexto no sensible. No debe contener secreto TOTP, nombre del comprador, email, precio, datos de pago ni roles. Cuanto mas contenido tenga el QR, mas informacion revela una captura. La seguridad se basa en que el QR sea util para validar, no para transportar identidad completa.
+
+La revocacion introduce una tension inevitable. Online, el backend puede invalidar ticket o scanner y avisar por Phoenix Channels. Offline, el dispositivo no puede saberlo hasta reconectar. La mitigacion no es negar esta realidad, sino gestionarla: caches con expiracion, refresco antes del evento, scope por evento, logs locales, sync posterior y procedimientos para incidencias. En eventos de alto riesgo, se recomendaria obligar a refrescar cache cada cierto tiempo o mantener al menos un canal de conectividad dedicado en puertas principales.
+
+La app de manager debe presentar resultados de forma clara. Un operador en puerta no puede interpretar mensajes tecnicos largos bajo presion. Necesita estados inmediatos: valido, ya usado, revocado, no pertenece al evento, cache expirada, sin conexion, pendiente de sync o error. Estos estados deben tener color, haptica y accesibilidad, pero el texto tecnico completo queda para logs o soporte. La experiencia de scanner es un ejemplo de interfaz donde velocidad y claridad importan mas que decoracion.
+
+El paquete `packages/totp` actua como nucleo compartido para funciones puras: generacion TOTP, verificacion, payload QR, hash cache y cola offline. Esta separacion permite probar invariantes sin depender de camara, servidor o interfaz. Es una decision importante: la criptografia y reglas de offline deben ser verificables en aislamiento. La app movil integra esas funciones con almacenamiento, conectividad y UI; el backend integra la autoridad final y persistencia.
+
+Explicacion sencilla: el QR cambia cada poco tiempo. Si hay internet, el scanner pregunta al servidor y este decide. Si no hay internet, el scanner usa una lista cifrada descargada antes, apunta todo lo que hace y luego rinde cuentas al servidor. Asi se evita que una mala cobertura pare la entrada al evento, pero sin renunciar a auditoria.
 
 # 13. Pruebas, calidad y verificacion
 
@@ -1363,6 +1933,75 @@ No todas las evidencias tienen el mismo valor. Una prueba unitaria comprueba una
 ## 13.6 Limitaciones de verificacion
 
 Aunque el proyecto esta planteado para objetivos de rendimiento ambiciosos, algunas mediciones deben distinguirse de la implementacion. La arquitectura incluye mecanismos para baja latencia y escalabilidad, pero las cifras de produccion solo pueden confirmarse con pruebas de carga completas sobre infraestructura equivalente a produccion. En la memoria se consideran como objetivos tecnicos y no como resultados certificados si no existe una ejecucion reproducible de load testing adjunta.
+
+## 13.7 Plan de aceptacion de demo
+
+La demo academica necesita pruebas de aceptacion comprensibles. No basta con que el sistema compile; debe poder demostrarse ante tribunal con datos estables y flujos claros. La siguiente matriz define casos que deberian ejecutarse antes de exportar el PDF final o preparar la defensa.
+
+| Caso | Pasos | Resultado esperado | Evidencia |
+|---|---|---|---|
+| Arranque local | Levantar dependencias, API y web | Servicios accesibles y health checks correctos | Captura de terminal o checklist |
+| Login usuario | Iniciar sesion con usuario demo | Token valido y acceso a cuenta | Pantalla de perfil |
+| Marketplace | Buscar evento y abrir detalle | Evento visible con datos coherentes | Captura web |
+| Compra demo | Seleccionar ticket y confirmar flujo test | Orden creada y ticket activo o flujo simulado documentado | Orden/ticket visible |
+| QR dinamico | Abrir ticket en app usuario | QR visible y rotacion temporal | Captura o grabacion |
+| Activacion scanner | Usar token de scanner | Dispositivo autorizado para evento | Pantalla manager |
+| Scan online | Escanear ticket con red | Resultado valido y scan log registrado | Respuesta UI/log |
+| Scan duplicado | Reintentar mismo ticket | Resultado usado/conflicto | Pantalla/error |
+| Modo offline | Desconectar red y escanear cache | Validacion local y cola pendiente | Indicador offline |
+| Sync posterior | Recuperar red | Escaneos sincronizados y conflictos resueltos | Log o pantalla |
+| Revocacion | Revocar ticket/token online | Scanner conectado recibe actualizacion | Evento Channel |
+| Backoffice | Acceder como admin | Usuarios/empresas/auditoria protegidos | Pantalla `/backoffice/*` |
+
+Cada caso debe poder explicarse en dos niveles: que ve el usuario y que ocurre tecnicamente. Por ejemplo, al escanear offline el usuario ve "valido" o "pendiente de sincronizar"; tecnicamente la app compara contra cache cifrada, marca uso local y guarda un evento para enviar al servidor cuando vuelva la red.
+
+## 13.8 Estrategia de rendimiento y carga
+
+El rendimiento en ZENY se enfoca por escenarios. No todas las partes del sistema tienen el mismo patron de carga:
+
+| Escenario | Patron de carga | Riesgo | Mitigacion |
+|---|---|---|---|
+| Venta de entradas | Rafagas al publicar evento | Sobreventa, timeouts, pagos duplicados | Transacciones, idempotencia, Redis, workers |
+| Busqueda de eventos | Muchas lecturas y filtros | Carga sobre PostgreSQL | Meilisearch y fallback controlado |
+| Login/OTP | Intentos repetidos | Fuerza bruta | Rate limit, lockout y auditoria |
+| GraphQL dashboard | Queries anidadas | N+1 y query costosa | Dataloader, limites y paginacion |
+| Webhook pago | Reintentos externos | Doble activacion | Firma, idempotencia y Oban |
+| Scanner online | Muchas validaciones cortas | Latencia en puerta | Endpoint REST especializado y queries directas |
+| Scanner offline | Sin red | Estado obsoleto | Cache cifrada y sync posterior |
+
+La prueba de carga ideal se ejecutaria contra un entorno dedicado, no contra el portatil de desarrollo. Deberia incluir:
+
+1. Dataset de eventos, ticket types, usuarios y tickets similar a un evento real.
+2. Escenario de busqueda publica con usuarios anonimos.
+3. Escenario de compra con orden pendiente, pago simulado y webhook.
+4. Escenario de escaneo online con validaciones concurrentes.
+5. Escenario de GraphQL dashboard con paginacion y filtros.
+6. Medicion de p50, p95, p99, errores, saturacion DB, Redis, CPU y memoria BEAM.
+7. Comparacion antes/despues de cache, Dataloader e indices.
+
+**Explicacion sencilla.** Rendimiento no significa que "va rapido" en una prueba pequena. Significa saber que partes se saturan, que datos se miden y que hace el sistema cuando muchos usuarios compran o entran al evento al mismo tiempo.
+
+## 13.9 Rendimiento, escalabilidad y operacion
+
+La estrategia de rendimiento de ZENY se basa en reducir trabajo innecesario y ubicar cada carga en el componente adecuado. PostgreSQL conserva la verdad transaccional, Redis absorbe cache, rate limiting y coordinacion ligera, Meilisearch se encarga de busqueda textual, Oban procesa trabajos diferidos y Phoenix Channels comunica eventos en tiempo real. Esta distribucion evita que una unica capa cargue con todo.
+
+Dataloader es una pieza clave en GraphQL. El problema N+1 aparece cuando una consulta pide una lista de entidades y, por cada entidad, se ejecuta otra consulta para una relacion. Por ejemplo, consultar eventos y luego venue, compania o tipos de entrada de cada uno puede multiplicar accesos a base de datos. Dataloader agrupa identificadores y resuelve relaciones por lotes dentro del mismo ciclo. El resultado esperado es menos consultas, menos latencia y menor carga sobre PostgreSQL.
+
+Redis se usa con patron cache-aside. La aplicacion consulta primero cache para datos adecuados; si no hay entrada, consulta fuente de verdad, guarda resultado y responde. Este patron exige invalidacion cuidadosa: cachear eventos publicados puede mejorar marketplace, pero si un evento se modifica hay que invalidar o actualizar. Redis tambien encaja con rate limiting porque permite contadores temporales por IP, usuario o endpoint. En idempotencia, una clave Redis de vida limitada evita procesar dos veces una operacion critica.
+
+Meilisearch descarga busquedas de texto y filtros orientados a experiencia de usuario. Buscar eventos por nombre, ciudad, categoria o fecha no deberia forzar siempre consultas complejas en PostgreSQL. Sin embargo, la busqueda no debe ser un punto unico de fallo. Si Meilisearch no esta disponible, el sistema puede degradar a busqueda basica en PostgreSQL. Esa respuesta sera menos potente, pero evita una caida total del marketplace.
+
+Oban permite diferir trabajo que no debe bloquear la respuesta principal: emails, webhooks, expiracion de ordenes, limpieza de tokens, procesado de imagenes, notificaciones o tareas de mantenimiento. Los reintentos son importantes porque proveedores externos fallan. Un correo puede reintentarse; una orden expirada puede procesarse por cron; un webhook puede quedar registrado aunque tarde en completarse. La cola convierte fallos transitorios en procesos recuperables.
+
+El pooling protege recursos limitados. PostgreSQL no debe recibir conexiones ilimitadas; Phoenix/Ecto gestiona pool de conexiones. Los clientes HTTP hacia proveedores externos tambien deben tener timeouts y pools razonables. En la BEAM, crear procesos ligeros es barato, pero no elimina limites de base de datos, red o servicios externos. La escalabilidad real se consigue midiendo cuellos de botella y configurando pools segun carga.
+
+La API se disena como stateless en lo posible. Si las sesiones y cache viven fuera del proceso, se pueden levantar varias replicas de API detras de un proxy. Los workers pueden escalarse por separado si hay muchos jobs. El scanner reduce dependencia del backend en momentos criticos mediante cache offline. Esta combinacion permite una ruta de escalado: primero optimizar monolito modular, luego separar replicas y workers, y solo mas tarde extraer servicios si los datos lo justifican.
+
+La observabilidad convierte rendimiento en informacion accionable. Prometheus recoge metricas; Grafana permite paneles; Jaeger ayuda a seguir trazas; Sentry captura errores; logs estructurados permiten correlacionar request id, usuario, evento o scanner. Un runbook debe explicar que hacer ante sintomas: alta latencia, jobs acumulados, Redis caido, Meilisearch caido, errores de webhook o saturacion de base de datos.
+
+La memoria distingue cuatro niveles: objetivos, diseno preparado, evidencias locales y produccion pendiente. Los objetivos incluyen validacion online rapida, offline muy rapida y API con baja latencia. El diseno preparado son Dataloader, indices, Redis, Meilisearch, Oban, pooling y observabilidad. Las evidencias locales son pruebas y verificaciones ejecutadas en desarrollo o demo. La produccion pendiente exige pruebas reproducibles en infraestructura equivalente, con dominios, certificados, claves reales y carga representativa.
+
+Esta distincion evita una afirmacion peligrosa: no se dice "ZENY soporta 50.000 usuarios concurrentes en produccion" como hecho certificado si no se adjunta prueba actual. Se dice que la arquitectura esta preparada para evolucionar hacia ese objetivo y que existen mecanismos razonables para medirlo y mejorarlo. En ingenieria, prometer sin medir no es rigor; es marketing.
 
 # 14. Resultados
 
@@ -1424,6 +2063,54 @@ Desde el punto de vista academico, el proyecto produce:
 
 La memoria no sustituye al repositorio. Resume, interpreta y justifica el trabajo, que es precisamente la funcion esperada de un TFG.
 
+## 14.6 Lectura tecnica y sencilla de resultados
+
+Para defender el proyecto conviene poder explicar cada resultado en lenguaje tecnico y en lenguaje sencillo:
+
+| Area | Explicacion tecnica | Explicacion sencilla |
+|---|---|---|
+| Backend | Phoenix organiza contexto, resolvers, REST, jobs, Channels y Ecto | Es el cerebro que decide, guarda y coordina todo |
+| GraphQL | Contrato tipado para clientes con queries adaptadas | Cada app pide solo los datos que necesita |
+| REST scanner | Endpoints pequenos para activar, verificar, refrescar cache y sincronizar | El scanner tiene una via rapida y directa |
+| Tickets TOTP | Codigo temporal basado en secreto y ventana de tiempo | El QR cambia y una captura antigua deja de servir |
+| Offline | Cache cifrada y cola local con reconciliacion posterior | La puerta puede seguir funcionando sin internet |
+| Pagos | Orden interna + proveedor + webhook firmado + idempotencia | El ticket no se activa solo porque el movil diga que se pago |
+| Auditoria | Logs de acciones sensibles y scan logs | Se puede saber que paso si hay una incidencia |
+| Monorepo | Nx coordina dependencias entre API, web, apps y paquetes | Todo vive junto y los contratos no se rompen tan facilmente |
+| Seguridad | RBAC, JWT, 2FA, rate limit, cifrado y OWASP | Hay varias barreras, no una sola cerradura |
+
+El resultado mas importante no es una pantalla concreta, sino la coherencia entre capas. Un evento existe en base de datos, se expone por GraphQL, se muestra en web y movil, permite comprar tickets, genera un QR y puede validarse en puerta. Esa cadena completa demuestra integracion real.
+
+## 14.7 Cumplimiento academico y DAM
+
+La memoria cubre la estructura habitual exigida en una entrega academica: portada o datos de identificacion, resumen, abstract, glosario, indice, introduccion, justificacion, fundamentacion teorica, objetivos, planificacion, metodologia, arquitectura, implementacion, pruebas, resultados, sostenibilidad, conclusiones, bibliografia y anexos. La exportacion final a PDF debe generar indice paginado y aplicar formato oficial, pero el contenido base queda organizado en esta memoria.
+
+| Requisito academico | Seccion de la memoria | Evidencia |
+|---|---|---|
+| Descripcion del proyecto | Capitulos 1 y 2 | Problema, contexto, diferenciacion y sector |
+| Fundamentacion teorica | Capitulo 3 | Ticketing, TOTP, GraphQL, offline-first y antifraude |
+| Objetivos | Capitulo 4 | Objetivo general, especificos y trazabilidad |
+| Planificacion | Capitulo 5 | Fases, cronograma, costes y riesgos |
+| Metodologia | Capitulo 6 | SDD, herramientas, calidad y uso responsable de IA |
+| Arquitectura | Capitulos 7 y 8 | C4, stack, backend, integraciones y contratos |
+| Base de datos | Capitulo 9 | ER, tablas, invariantes, migraciones e indices |
+| Seguridad | Capitulos 11 y 12 | OWASP, STRIDE, TOTP, scanner y privacidad |
+| Pruebas | Capitulo 13 | Estrategia, property-based, E2E, rendimiento y limitaciones |
+| Resultados | Capitulo 14 | Resultados funcionales, tecnicos y academicos |
+| Conclusiones | Capitulo 17 | Aprendizaje, limites y futuras lineas |
+
+Respecto al ciclo de Desarrollo de Aplicaciones Multiplataforma, ZENY demuestra competencias de programacion mediante backend Phoenix, TypeScript, React, React Native y paquetes compartidos. No se limita a crear scripts aislados, sino que organiza dominios, casos de uso, contratos y pruebas. Las decisiones de arquitectura se justifican y se conectan con problemas reales.
+
+En bases de datos, el proyecto usa PostgreSQL con migraciones, relaciones, constraints, indices, transacciones y modelos de consistencia. El diseno de tablas no es accidental: responde a identidad, multi-tenancy, eventos, ordenes, tickets, scanner y auditoria. Esto cubre modelado relacional, integridad y acceso a datos.
+
+En desarrollo de interfaces, el proyecto incluye web publica, dashboard, backoffice y aplicaciones moviles. La web unificada bajo Next.js cubre navegacion, formularios, proteccion de rutas y consumo de API. Las apps Expo cubren experiencia movil, compra, QR, scanner, conectividad y almacenamiento local. La separacion entre app de consumidor y app de manager demuestra criterio de producto.
+
+En servicios y procesos, ZENY incorpora Oban, webhooks, emails, expiracion de ordenes, cache, busqueda, jobs y observabilidad. El proyecto no se limita a peticiones sincronas; contempla procesos asincronos y fallos de proveedores externos. En sistemas, se documenta Docker Compose, NAS, Kubernetes/Terraform como referencia, health checks y monitoreo.
+
+En lenguajes de marcas y documentacion, la memoria usa Markdown, Mermaid y estructura exportable a PDF. Ademas, GraphQL SDL, JSON payloads, configuracion YAML/TOML y documentacion tecnica forman parte del ecosistema. En empresa e iniciativa emprendedora, se analiza mercado, diferenciacion, costes, sostenibilidad, empleabilidad, privacidad y modelo de negocio.
+
+Para la defensa, el cumplimiento academico se debe presentar con humildad y contundencia. Humildad para reconocer que ZENY no es una empresa lista para operar con SLA real; contundencia para demostrar que el TFG cubre un ciclo de producto completo y tecnicamente defendible. Esa combinacion es la que da valor: no prometer humo, pero tampoco reducir el proyecto a un prototipo visual.
+
 # 15. Problemas encontrados y soluciones aplicadas
 
 ## 15.1 Windows/WSL
@@ -1440,7 +2127,7 @@ Inicialmente el backoffice era una app separada. Se migro a `apps/web` bajo `/ba
 
 ## 15.4 Escaner offline
 
-El reto conceptual fue validar tickets sin servidor sin comprometer seguridad. La solucion combina cache cifrada, TOTP temporal, registro local y sincronizacion diferida. No se pretende que offline elimine todos los riesgos, sino que mantenga operacion y trazabilidad incluso sin red.
+El reto conceptual fue validar tickets sin servidor sin comprometer seguridad. La solucion combina QR temporal para el flujo normal, cache cifrada de hashes para offline, registro local y sincronizacion diferida. No se pretende que offline elimine todos los riesgos, sino que mantenga operacion y trazabilidad incluso sin red.
 
 ## 15.5 Migracion del backoffice
 
@@ -1471,6 +2158,144 @@ La seguridad de transporte es necesaria en produccion, pero puede romper pruebas
 ## 15.11 Documentacion desactualizada
 
 La fase final evidencio un riesgo comun: la documentacion puede quedar por detras del codigo. Tras la unificacion del backoffice, varios documentos historicos seguian reflejando la arquitectura anterior. Para la entrega academica se opto por crear documentos nuevos en `.tfg`, basados en las fuentes reales (`STACK`, `CONTEXT`, `ROADMAP`, `.kiro`) y sin borrar los documentos existentes. Asi se preserva el historial del proyecto y se entrega una memoria coherente con el estado final.
+
+## 15.12 Decisiones tecnicas clave
+
+Durante el proyecto se tomaron decisiones que funcionan como ADRs, aunque no todas se conservaran en un archivo formal separado. La memoria las resume porque explican el diseno final:
+
+| Decision | Alternativas | Justificacion |
+|---|---|---|
+| Elixir/Phoenix para backend | Node.js, Go, Java/Spring, Rust | Concurrencia BEAM, supervision, Channels y productividad en dominio concurrente |
+| GraphQL como API cliente | REST puro | Clientes con necesidades de datos distintas y contratos tipables |
+| REST para scanner/webhooks | GraphQL para todo | Payloads operativos, firma, versionado y compatibilidad externa |
+| TOTP frente a QR estatico | QR estatico, NFC, codigo propietario | Estandar conocido, rotacion temporal y menor riesgo por capturas |
+| Monorepo Nx | Polyrepo | Cambios coordinados entre API, web, apps y paquetes compartidos |
+| Phoenix Channels | Polling, SSE, MQTT | Comunicacion bidireccional de baja latencia para revocaciones |
+| Oban | Exq, cola externa, cron manual | Persistencia en PostgreSQL, reintentos y menor infraestructura adicional |
+
+Estas decisiones no son universales. En otro equipo o escala, Go o Rust podrian ser preferibles para servicios concretos de muy bajo nivel; Svelte o Astro podrian ser validos para una web mas editorial; y una arquitectura de microservicios podria tener sentido si los dominios tuvieran equipos independientes. En este TFG se priorizo coherencia, explicabilidad y capacidad de terminar una plataforma completa.
+
+## 15.13 Retos especificos de Windows y WSL
+
+El entorno Windows/WSL aporto problemas reales de ingenieria. El backend Elixir se ejecuta mejor en entorno Linux, pero el desarrollo visual, los IDEs, Android Studio y parte del tooling movil viven en Windows. Esta separacion obliga a cuidar rutas, puertos, variables de entorno y dependencias nativas.
+
+Los problemas mas relevantes fueron:
+
+1. **Rutas Windows frente a rutas Linux.** Un path `C:\Users\...` no existe dentro de WSL como tal; debe mapearse a `/mnt/c/...`.
+2. **Dependencias nativas.** Librerias como bcrypt pueden requerir compilacion y herramientas diferentes segun entorno.
+3. **Port forwarding.** Un servicio que escucha dentro de WSL puede no ser accesible igual desde navegador, emulador o app movil.
+4. **Watchers y filesystem.** Herramientas de frontend y backend pueden comportarse distinto en discos Windows montados en WSL.
+5. **Scripts reproducibles.** El helper `run_in_api.sh` evita ejecutar `mix` directamente desde PowerShell y reduce errores de entorno.
+
+Esta experiencia es relevante para el TFG porque demuestra que un proyecto real no termina al escribir codigo. Hay que conseguir que el equipo pueda arrancarlo, probarlo y explicarlo sin depender de pasos ocultos.
+
+## 15.14 Optimizaciones de rendimiento aplicadas o previstas
+
+El rendimiento se aborda desde la arquitectura, no solo desde microoptimizaciones. La primera defensa es evitar trabajo innecesario. GraphQL puede caer en N+1 si cada resolver consulta relaciones una a una; por eso se usa Dataloader o consultas agrupadas. La busqueda textual se deriva a Meilisearch para no convertir PostgreSQL en un buscador general. Redis se usa como cache-aside y coordinador de operaciones de baja latencia.
+
+| Problema | Estrategia |
+|---|---|
+| N+1 en GraphQL | Dataloader y resolvers controlados |
+| Lecturas frecuentes | Cache-aside con Redis |
+| Busqueda textual | Meilisearch con indexacion asincrona |
+| Trabajos lentos | Oban workers y reintentos |
+| Picos de compra | Idempotencia, locks/reservas y escalado horizontal |
+| Scanner offline | Lookup local y sincronizacion posterior |
+
+No se incluyen cifras finales nuevas en esta seccion porque el usuario ha pedido excluir el bloque de metricas de calidad/cobertura procedente de `docs/TFG.md`. La memoria mantiene la distincion entre diseno preparado y resultados medidos.
+
+## 15.15 Analisis de riesgos del proyecto
+
+La gestion de riesgos se divide en riesgos tecnicos, operativos, de seguridad, legales y academicos. Esta clasificacion ayuda a no confundir un error de programacion con un problema de despliegue o una limitacion de alcance.
+
+| Riesgo | Probabilidad | Impacto | Mitigacion | Plan de contingencia |
+|---|---|---:|---|---|
+| Caida de red en puerta | Alta | Muy alto | Scanner offline, cache cifrada, sync posterior | Operar en modo offline y sincronizar tras evento |
+| Doble escaneo offline | Media | Alto | Cola local, scan logs, first-scan-wins | Marcar conflicto y revisar auditoria |
+| Sobreventa de tickets | Media | Muy alto | Transacciones, locks, reservas temporales | Liberar ordenes expiradas y auditar inventario |
+| Webhook falso | Media | Muy alto | Firma HMAC/proveedor, timestamp, idempotencia | Rechazar, alertar y rotar secreto si procede |
+| Webhook repetido | Alta | Medio | Idempotency key/event id | Responder 200 si ya procesado sin repetir efectos |
+| Robo de sesion | Media | Alto | Cookies `httpOnly`, SecureStore, refresh rotation | Revocar sesiones y forzar login |
+| Compromiso scanner | Baja/media | Alto | Token por evento, hash en DB, revocacion | Revocar token y refrescar caches online |
+| DDoS / abuso | Media | Alto | Rate limits, CDN/proxy, cache, degradacion | Bloquear patrones, escalar, modo degradado |
+| Fuga de secretos | Baja | Critico | Variables de entorno, no logging, rotacion | Rotar claves y revisar logs/auditoria |
+| Error migracion DB | Media | Alto | Migraciones pequenas, backup, staging | Rollback de despliegue y migracion correctiva |
+| Fallo proveedor pago | Media | Alto | Estados pendientes, reintentos, webhooks | Mantener orden pendiente y reconciliar |
+| Fallo push/email | Media | Bajo/medio | Jobs asincronos y reintentos | No bloquear compra, avisar por otro canal |
+| Incompatibilidad movil | Media | Medio | Expo, pruebas en dispositivo, feature flags | Desactivar feature no critica y documentar limite |
+| Documento desactualizado | Alta | Medio | `.tfg` nuevo, README, revision cruzada | Actualizar memoria antes de PDF |
+| No alcanzar 40 paginas PDF | Baja/media | Alto academico | Memoria amplia y formato 1,5 | Revisar exportacion y ajustar anexos |
+
+Los riesgos de mayor prioridad son los que afectan al acceso al evento y al dinero: red en puerta, sobreventa, pagos, duplicacion de tickets y credenciales. Los riesgos academicos importan para la entrega, pero no deben ocultar que el nucleo del sistema es transaccional y operativo.
+
+## 15.16 DDoS, abuso y mitigaciones
+
+Un DDoS intenta degradar la disponibilidad saturando recursos. En ZENY hay varias superficies: web publica, GraphQL, login, busqueda, webhooks y scanner. OWASP describe que los ataques DoS pueden aparecer en distintas capas y requieren una metodologia de defensa por capas, no una unica regla (OWASP Cheat Sheet Series, s. f.).
+
+| Superficie | Ataque posible | Mitigacion preventiva | Respuesta durante incidente |
+|---|---|---|---|
+| Web publica | Muchas peticiones anonimas | CDN/proxy, cache, rate limit por IP | Activar modo cacheado o limitar rutas |
+| GraphQL | Query profunda/costosa | Limites profundidad/complejidad | Bloquear query signature o cliente |
+| Login | Fuerza bruta | Rate limit, lockout, backoff | Bloquear IP/rango y alertar |
+| Busqueda | Scraping masivo | Meilisearch, throttling, deteccion bots | Reducir respuesta o exigir auth |
+| Webhooks | Flood falso | Firma antes de procesar, cola | Rechazar no firmados y aislar proveedor |
+| Scanner REST | Ataque durante evento | Token de scanner, rate limit por evento | Priorizar tokens validos y aislar red puerta |
+| DB | Saturacion indirecta | Cache, Dataloader, indices | Modo read-only parcial o degradacion |
+
+La mitigacion realista para un TFG no es contratar toda una plataforma anti-DDoS, sino disenar para que el sistema no sea fragil. Eso implica reducir trabajo por peticion, rechazar temprano lo invalido, limitar queries, cachear lecturas, separar scanner de trafico publico y tener logs para saber que esta ocurriendo.
+
+**Explicacion sencilla.** Si muchas peticiones maliciosas llegan a la vez, no se debe dejar que todas alcancen la base de datos. El sistema debe parar golpes en la entrada: proxy, rate limit, validacion de firma, limites GraphQL y cache.
+
+## 15.17 Rollback, continuidad y recuperacion
+
+El rollback no se limita a "volver al commit anterior". En una aplicacion con base de datos, pagos y tickets, revertir codigo sin pensar en datos puede empeorar el incidente. Por eso se distinguen varios niveles:
+
+| Nivel | Ejemplo | Estrategia |
+|---|---|---|
+| Frontend | Error visual en web | Revertir despliegue web o desactivar feature |
+| API stateless | Bug en resolver | Rollback de release API |
+| Worker | Job falla | Pausar cola, corregir worker y reintentar |
+| Base de datos | Migracion defectuosa | Backup, migracion correctiva, no rollback destructivo |
+| Proveedor externo | Webhook mal configurado | Pausar procesamiento y reconciliar eventos |
+| Scanner | App con bug en evento | Usar cache ya descargada o fallback manual |
+
+La estrategia recomendada es blue-green o rolling deployment para API/web, migraciones compatibles hacia adelante y backups probados antes de cambios destructivos. En una migracion segura se anade primero una columna nullable, se despliega codigo compatible, se rellena datos y solo despues se endurecen constraints. Esto reduce ventanas de indisponibilidad.
+
+Plan de recuperacion ante incidente grave:
+
+1. Declarar incidente y congelar despliegues no relacionados.
+2. Identificar capa afectada: web, API, DB, pagos, scanner, proveedor.
+3. Proteger datos: backup inmediato si hay sospecha de corrupcion.
+4. Contener: desactivar feature flag, pausar worker o bloquear endpoint.
+5. Recuperar servicio minimo: lectura publica, scanner offline o compra pausada.
+6. Reconciliar estados: ordenes pendientes, tickets activos, webhooks repetidos, scans.
+7. Documentar causa raiz y accion preventiva.
+
+En ZENY, la continuidad del scanner offline reduce el impacto de una caida de API durante el acceso al recinto. No elimina la necesidad de recuperacion, pero da tiempo operativo: la puerta puede seguir funcionando y el servidor consolida despues.
+
+## 15.18 Retos de implementacion y decisiones documentadas
+
+Una memoria viva debe explicar fricciones reales. En ZENY, uno de los retos mas persistentes fue el entorno Windows/WSL. Elixir, dependencias nativas, rutas, puertos y watchers pueden comportarse de forma distinta entre PowerShell y WSL2. El helper `run_in_api.sh` se consolido para ejecutar comandos `mix` desde el entorno correcto. Esta decision evita errores invisibles, como compilar dependencias nativas en un entorno y ejecutar en otro.
+
+Las dependencias nativas, especialmente criptografia y bcrypt, obligaron a documentar recompilaciones y herramientas de sistema. En proyectos con NIFs o librerias compiladas, "funciona en mi maquina" no es una garantia. La solucion fue estandarizar comandos, recoger gotchas en `CONTEXT.md` y evitar hooks pesados que ejecutaran builds o tests lentos en momentos inadecuados.
+
+El backoffice tambien genero una decision importante. Al principio podia entenderse como aplicacion separada, pero en la fase final se unifico dentro de `apps/web` bajo `/backoffice/*`. La ventaja fue reducir duplicacion: autenticacion, estilos, traducciones, despliegue y cliente API. El coste fue ordenar rutas, roles y layouts para que backoffice no contaminara paginas publicas ni dashboard. La decision final favorece mantenibilidad y demo.
+
+Next.js introdujo retos con APIs asincronas, componentes server/client y cache. Algunas funciones que antes parecian sincronas requieren `await` o separacion clara de responsabilidades. Esta friccion obligo a revisar imports, formularios, cookies y limites entre servidor y navegador. La leccion fue que un framework moderno mejora productividad, pero exige entender su modelo mental; no basta con copiar componentes.
+
+Apollo y el paquete `@zeny/api-client` resolvieron otro problema: operaciones GraphQL dispersas. Si cada pantalla define queries por su cuenta, el esquema se rompe de forma silenciosa. Centralizar operaciones y tipos permite detectar cambios antes. El coste es mantener codegen y paquetes compartidos, pero en un monorepo Nx ese coste esta controlado.
+
+En mobile, Expo y React Native aceleran, pero no eliminan complejidad. Vision camera, SQLite, almacenamiento seguro, navegacion con Expo Router, ESM en Jest, i18n y conectividad tienen matices. El scanner es una pantalla exigente: necesita camara, estado offline, cache cifrada, feedback inmediato, accesibilidad y sincronizacion. No es una lista de componentes; es una herramienta operativa.
+
+La decision de TOTP sobre QR estatico fue central. Un QR estatico es facil de implementar y mostrar, pero facil de capturar. TOTP introduce complejidad: secretos, reloj, ventanas, payload versionado, verificacion y tolerancia. Esa complejidad se justifica porque ataca el problema principal. Es un ejemplo de trade-off correcto: mas dificultad tecnica a cambio de mas resistencia al fraude.
+
+La decision de Phoenix Channels sobre polling responde a revocacion. Polling es simple, pero introduce latencia y carga repetitiva. Channels permiten avisar a scanners conectados cuando se revoca ticket o token. El coste es mantener conexion y manejar reconexiones. Para scanner online, ese coste tiene sentido porque la puerta necesita informacion reciente.
+
+La decision de property-based testing se justifica en dominios con invariantes. En autenticacion, TOTP, QR, cache, sync y estados, probar solo ejemplos felices deja huecos. Las propiedades permiten expresar reglas: un codigo generado debe verificarse en su ventana; un QR expirado debe fallar; una cola no debe duplicar sync; una validacion repetida debe dar resultado coherente. No sustituye a tests E2E, pero descubre errores que los casos manuales no cubren.
+
+La documentacion fue otro reto. Documentos historicos pueden quedar desactualizados cuando el proyecto avanza. Por eso se distingue entre `docs/TFG.md` como fuente tecnica/historica y `.tfg/Memoria_TFG_ZENY_APA.md` como memoria canonica de entrega. Esta separacion evita reescribir todo el historial y permite que la entrega final sea coherente con el estado real.
+
+Estas decisiones funcionan como ADRs distribuidos. La memoria las recoge para que el tribunal no vea solo el resultado, sino el razonamiento. Un TFG de software no se evalua unicamente por pantallas; se evalua por decisiones, trade-offs, pruebas, limites y capacidad de explicar por que el sistema esta construido asi.
 
 # 16. Sostenibilidad, empleabilidad y criterios transversales
 
@@ -1537,6 +2362,120 @@ El proyecto demuestra competencias transferibles a entornos profesionales:
 
 Estas competencias son mas valiosas que una lista de pantallas porque demuestran capacidad para construir, mantener y explicar un sistema completo.
 
+## 16.7 Marco legal: RGPD y LOPDGDD
+
+ZENY trata datos personales, por lo que debe analizarse bajo el Reglamento General de Proteccion de Datos de la Union Europea y la Ley Organica 3/2018 espanola. El RGPD establece principios como licitud, lealtad, transparencia, minimizacion, exactitud, limitacion del plazo de conservacion, integridad, confidencialidad y responsabilidad proactiva (Parlamento Europeo y Consejo de la Union Europea, 2016). La LOPDGDD adapta el marco al ordenamiento espanol y regula garantias adicionales de derechos digitales (Jefatura del Estado, 2018).
+
+| Categoria de dato | Ejemplo en ZENY | Finalidad | Medida |
+|---|---|---|---|
+| Identidad | Nombre, email, telefono opcional | Cuenta y comunicacion | Minimizacion y verificacion |
+| Seguridad | Sesiones, IP, user-agent | Proteccion contra abuso | Retencion limitada y auditoria |
+| Compra | Ordenes, tickets, estado pago | Prestacion del servicio | Integridad y acceso restringido |
+| Empresa | Datos de compania, managers | Gestion SaaS | Aislamiento multi-tenant |
+| Scanner | Scan logs, dispositivo, evento | Control de acceso y antifraude | Auditoria y pseudonimizacion si aplica |
+| Marketing | Preferencias | Comunicaciones opcionales | Consentimiento/revocacion |
+
+Base juridica orientativa:
+
+| Tratamiento | Base juridica probable | Comentario |
+|---|---|---|
+| Crear cuenta | Ejecucion de contrato o medidas precontractuales | Necesario para prestar servicio |
+| Comprar ticket | Ejecucion de contrato | Necesario para emitir entrada |
+| Enviar confirmacion | Ejecucion de contrato | Confirmacion operacional |
+| Marketing | Consentimiento | Debe poder retirarse |
+| Auditoria seguridad | Interes legitimo | Debe ponderarse y minimizarse |
+| Backoffice soporte | Interes legitimo/contrato | Acceso limitado y auditado |
+
+El proyecto incorpora medidas alineadas con proteccion de datos desde el diseno:
+
+1. **Minimizacion.** El QR no contiene nombre, email ni precio.
+2. **Separacion de roles.** Scanner token no equivale a usuario.
+3. **Derechos del usuario.** Exportacion y borrado/anomizacion son flujos previstos.
+4. **Seguridad.** Cifrado, tokens hash, cookies `httpOnly`, SecureStore y audit logs.
+5. **Retencion.** Los logs deben conservarse solo el tiempo necesario para soporte, fraude y obligaciones legales.
+6. **Transparencia.** La politica de privacidad deberia explicar quien trata datos, con que finalidad y como ejercer derechos.
+
+**Explicacion sencilla.** ZENY no debe guardar datos "por si acaso". Debe guardar lo necesario para vender entradas, validar accesos, proteger cuentas y resolver incidencias. Si un dato no ayuda a eso, debe evitarse o anonimizarse.
+
+## 16.8 Accesibilidad e internacionalizacion
+
+La accesibilidad no es un extra estetico. En una plataforma de ticketing, un usuario puede necesitar comprar una entrada, recuperar una cuenta o mostrar un QR en situaciones de presion, poca luz, ruido, movilidad reducida o dispositivos variados. Las WCAG 2.2 del W3C proporcionan un estandar compartido para hacer contenido web mas accesible (World Wide Web Consortium, 2023).
+
+| Area | Criterio practico en ZENY | Ejemplo |
+|---|---|---|
+| Perceptible | Contraste suficiente y textos legibles | Botones y estados de ticket claros |
+| Operable | Navegacion con teclado y areas tactiles | Formularios web y botones moviles de 44x44 |
+| Comprensible | Errores claros y lenguaje directo | "Ticket ya usado" frente a error generico |
+| Robusto | HTML semantico y labels | Inputs, tablas y dialogs accesibles |
+| Movil | Feedback haptico/visual sin depender solo del color | Scanner valido/invalido con texto e icono |
+
+La internacionalizacion permite que la plataforma tenga textos en espanol e ingles sin duplicar logica. Esto afecta a web, apps moviles, emails, errores API y estados de dominio. Un error de i18n no deberia romper la funcionalidad: si falta una traduccion, debe existir fallback. En defensa se puede explicar que i18n no es solo traducir menus; tambien implica fechas, zonas horarias, monedas, plurales y mensajes de error.
+
+## 16.9 Observabilidad, runbooks y operacion
+
+Una aplicacion demo puede parecer correcta hasta que falla. Por eso ZENY incorpora observabilidad: logs estructurados, metricas, trazas, health checks, Sentry, Prometheus, Grafana y Jaeger. La observabilidad responde tres preguntas: que esta pasando, donde ocurre y que impacto tiene.
+
+| Senal | Uso | Ejemplo |
+|---|---|---|
+| Logs | Eventos discretos y errores | Webhook invalido, scan conflict |
+| Metricas | Tendencias numericas | Latencia p95, jobs fallidos, cache hit ratio |
+| Trazas | Camino de una peticion | GraphQL -> contexto -> DB -> external API |
+| Health checks | Estado de dependencias | PostgreSQL, Redis, Meilisearch |
+| Alertas | Accion inmediata | DDoS, error rate alto, DB saturada |
+
+Runbooks recomendados:
+
+| Incidencia | Diagnostico | Accion |
+|---|---|---|
+| API no responde | Revisar health, logs, CPU/memoria | Reiniciar release o escalar replica |
+| DB lenta | Revisar queries, locks, indices | Reducir carga, matar query, planificar indice |
+| Redis caido | Ver degradacion y rate limit | Activar fallback o reiniciar Redis |
+| Meilisearch caido | Ver fallback DB | Pausar indexacion y recuperar servicio |
+| Webhook fallando | Revisar firma, secreto, worker | Rotar secreto o reencolar eventos |
+| Scanner sin red | Confirmar cache descargada | Operar offline y sincronizar despues |
+| Muchos 401 | Revisar expiracion/refresh | Validar cookies/tokens y hora del servidor |
+| DDoS | Revisar IPs, rutas, rate limit | Bloquear patrones, cachear, escalar |
+
+**Explicacion sencilla.** Observabilidad es tener panel de instrumentos. Si el coche falla, no basta con decir "no anda"; hay que saber si falta gasolina, si falla el motor o si se calento. En ZENY, las metricas y logs cumplen esa funcion.
+
+## 16.10 Modelo de negocio ampliado
+
+ZENY podria evolucionar como SaaS B2B para organizadores de eventos. El cliente principal no es solo el comprador final, sino el organizador que necesita vender, controlar accesos, gestionar managers y reducir fraude. Esto permite varios modelos de monetizacion:
+
+| Modelo | Ventaja | Riesgo |
+|---|---|---|
+| Comision por entrada | Escala con ventas | Sensible a comparacion con competidores |
+| Suscripcion mensual | Ingresos previsibles | Menos atractivo para eventos esporadicos |
+| Plan self-hosted | Control para clientes tecnicos | Mayor soporte y complejidad |
+| Licencia por evento | Simple para organizadores pequenos | Ingresos irregulares |
+| Modulos premium | Analitica, CRM, integraciones | Riesgo de fragmentar producto |
+| Servicios profesionales | Implantacion, soporte, migracion | Escala peor que SaaS puro |
+
+La propuesta de valor se puede resumir en cuatro ejes:
+
+1. **Seguridad antifraude.** QR dinamico, scanner offline, auditoria.
+2. **Control operativo.** Managers, eventos, roles, backoffice.
+3. **Flexibilidad.** Web, apps, APIs, proveedores de pago.
+4. **Coste/despliegue.** Posibilidad de demo local/NAS y evolucion cloud.
+
+Para no caer en promesas excesivas, la memoria debe diferenciar entre producto academico y negocio real. Como producto real harian falta soporte, terminos legales, privacidad formal, pasarelas certificadas, analitica comercial, SLA, atencion al cliente y pruebas de carga en produccion.
+
+## 16.11 Datos, analitica y evolucion
+
+La analitica futura puede convertir ZENY en una herramienta de decision para organizadores. No se trata solo de vender entradas, sino de entender demanda, asistencia, canales, horarios de compra y comportamiento en puerta.
+
+| Analitica | Datos necesarios | Tecnologia posible |
+|---|---|---|
+| Ventas por hora | Ordenes y pagos | PostgreSQL / ClickHouse |
+| Embudo de compra | Eventos frontend + ordenes | ClickHouse |
+| Asistencia real | Scan logs | PostgreSQL / TimescaleDB |
+| Picos de entrada | Scans por minuto | TimescaleDB |
+| Conversion por evento | Vistas, clicks, compras | ClickHouse |
+| Alertas operativas | Jobs, errores, latencia | Prometheus/Grafana |
+| Fraude potencial | Duplicados, conflictos, IPs | Consultas analiticas y reglas |
+
+PostgreSQL es suficiente para la fuente transaccional. ClickHouse tendria sentido si el volumen analitico crece y se necesitan agregaciones rapidas sobre millones de eventos. TimescaleDB encajaria si se quiere explotar series temporales, por ejemplo escaneos por minuto, latencia de validacion o metricas historicas de infraestructura. La decision futura deberia tomarse por datos medidos, no por moda tecnologica.
+
 # 17. Conclusiones
 
 ## 17.1 Grado de consecucion de objetivos
@@ -1566,13 +2505,41 @@ Las principales limitaciones son:
 6. Sistema de reventa con limites anti-scalping.
 7. Exportacion automatizada de informes post-evento.
 
+## 17.5 Evolucion tecnologica posible
+
+El stack actual es adecuado para un TFG completo y una demo coherente, pero no debe entenderse como la unica solucion posible. Si ZENY evolucionara hacia producto real, podria estudiarse una arquitectura mixta o de microservicios cuando existan motivos medibles: equipos separados, dominios con escalado independiente, requisitos de latencia extremos o necesidades analiticas especificas.
+
+Rust podria utilizarse en servicios criticos de rendimiento o seguridad, por ejemplo un validador de tickets de muy baja latencia construido con Axum. Go podria encajar en servicios simples de alta concurrencia, workers especializados o herramientas internas por su despliegue sencillo y ecosistema cloud. Zig podria explorarse para componentes de bajo nivel, aunque su madurez de ecosistema web es menor y exigiria mas esfuerzo de mantenimiento.
+
+En frontend, Svelte podria reducir complejidad de estado en experiencias interactivas y Astro podria servir paginas de marketing o documentacion con menor carga JavaScript. No sustituirian necesariamente a Next.js en dashboard/backoffice, pero podrian complementar el producto si se separan superficies.
+
+En datos, PostgreSQL sigue siendo la fuente de verdad transaccional mas razonable. Sin embargo, TimescaleDB podria aportar valor si la plataforma incorporara series temporales densas, por ejemplo telemetria de scanners, asistencia minuto a minuto o metricas historicas por evento. ClickHouse seria interesante para analitica pesada y dashboards agregados de gran volumen. MongoDB podria encajar en documentos flexibles o catalogos poco relacionales, aunque no seria la primera opcion para ordenes, pagos y tickets por sus invariantes transaccionales.
+
+Valkey podria evaluarse como alternativa compatible con Redis para cache, locks y rate limiting, especialmente si el proyecto quisiera evitar dependencia directa del ecosistema Redis comercial. Para colas, Exq seria una alternativa Redis-backed a Oban cuando se necesitara compatibilidad con flujos tipo Sidekiq/Resque o separar jobs de PostgreSQL (akira, s. f.). Para rate limiting, Hammer con backend Redis ya encaja con el proyecto y su backend documenta consideraciones de pipelining y conexiones sobre Redix (ExHammer, s. f.).
+
+La decision de migrar a microservicios no deberia tomarse por moda. En el estado actual, el monolito modular Phoenix es mas facil de razonar, probar y defender. La separacion futura tendria sentido solo si un dominio como pagos, analitica, notificaciones o scanner alcanza necesidades independientes claras.
+
+## 17.6 Cierre academico
+
+ZENY demuestra que un TFG puede ser mas que una aplicacion con varias pantallas. El proyecto aborda un problema con consecuencias reales: vender entradas, protegerlas frente a copia, permitir acceso a eventos, mantener funcionamiento sin red y registrar evidencia. Para resolverlo se han combinado fundamentos de programacion, datos, seguridad, arquitectura, interfaces, movilidad, sistemas y documentacion.
+
+La aportacion principal no es inventar TOTP ni GraphQL ni Phoenix. La aportacion consiste en integrar esas piezas en un caso de uso coherente y defendible. Un QR dinamico aislado no basta; necesita backend, estado, scanner, cache, sync y auditoria. Una app movil aislada no basta; necesita contratos, permisos y almacenamiento seguro. Una base de datos aislada no basta; necesita reglas de negocio y transacciones. La calidad aparece en la relacion entre capas.
+
+El proyecto tambien ensena una idea importante: la honestidad tecnica aumenta la calidad de la defensa. Decir que algo esta demo-ready, preparado para evolucionar o pendiente de certificacion no resta valor; lo clarifica. Un sistema comercial real requiere soporte, legal, SLA, pruebas de carga en campo, credenciales productivas y procesos de operacion. El TFG no sustituye todo eso, pero si demuestra que la base tecnica se ha pensado con rigor.
+
+Como cierre, ZENY queda como una plataforma academica completa, con nucleo de ticketing y scanner implementado segun el estado del repositorio, documentacion canonica en `.tfg`, rutas de despliegue y futuras lineas realistas. La defensa debe centrarse en la cadena completa: problema del QR estatico, decision TOTP, cache offline cifrada, sincronizacion, backend Phoenix, PostgreSQL como fuente de verdad, apps cliente y limites honestos. Esa cadena es la prueba del trabajo.
+
 # 18. Bibliografia
 
 Absinthe GraphQL. (s. f.). *Absinthe documentation*. Recuperado el 25 de mayo de 2026, de https://hexdocs.pm/absinthe/
 
+akira. (s. f.). *Exq: Job processing library for Elixir compatible with Resque/Sidekiq* [Repositorio GitHub]. Recuperado el 25 de mayo de 2026, de https://github.com/akira/exq
+
 Apollo GraphQL. (s. f.). *Apollo Client documentation*. Recuperado el 25 de mayo de 2026, de https://www.apollographql.com/docs/react/
 
 Apple Inc. (s. f.). *Sign in with Apple*. Recuperado el 25 de mayo de 2026, de https://developer.apple.com/documentation/SigninwithApple
+
+bluehatbrit. (2022, septiembre 5). *We use Elixir at DICE for event ticketing and discovery* [Comentario en Hacker News]. Hacker News. https://news.ycombinator.com/item?id=32722391
 
 Docker, Inc. (s. f.). *Docker documentation*. Recuperado el 25 de mayo de 2026, de https://docs.docker.com/
 
@@ -1580,7 +2547,11 @@ Elixir. (s. f.). *The Elixir programming language*. Recuperado el 25 de mayo de 
 
 Erlang Ecosystem Foundation. (s. f.). *Erlang/OTP documentation*. Recuperado el 25 de mayo de 2026, de https://www.erlang.org/docs
 
+European Parliament and Council of the European Union. (2016). *Regulation (EU) 2016/679 of the European Parliament and of the Council*. EUR-Lex. https://eur-lex.europa.eu/eli/reg/2016/679/oj
+
 Expo. (s. f.). *Expo documentation*. Recuperado el 25 de mayo de 2026, de https://docs.expo.dev/
+
+ExHammer. (s. f.). *hammer-backend-redis: A Redis backend for the Hammer rate-limiter* [Repositorio GitHub]. Recuperado el 25 de mayo de 2026, de https://github.com/ExHammer/hammer-backend-redis
 
 Firebase. (s. f.). *Firebase Cloud Messaging*. Recuperado el 25 de mayo de 2026, de https://firebase.google.com/docs/cloud-messaging
 
@@ -1594,6 +2565,8 @@ GraphQL Foundation. (s. f.). *GraphQL documentation*. Recuperado el 25 de mayo d
 
 Kubernetes. (s. f.). *Kubernetes documentation*. Recuperado el 25 de mayo de 2026, de https://kubernetes.io/docs/
 
+Jefatura del Estado. (2018). *Ley Organica 3/2018, de 5 de diciembre, de Proteccion de Datos Personales y garantia de los derechos digitales*. Boletin Oficial del Estado. https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673
+
 Martin, R. C. (2017). *Clean architecture: A craftsman's guide to software structure and design*. Prentice Hall.
 
 M'Raihi, D., Bellare, M., Hoornaert, F., Naccache, D., & Ranen, O. (2005). *HOTP: An HMAC-based one-time password algorithm* (RFC 4226). Internet Engineering Task Force. https://www.rfc-editor.org/rfc/rfc4226
@@ -1604,7 +2577,17 @@ Meilisearch. (s. f.). *Meilisearch documentation*. Recuperado el 25 de mayo de 2
 
 Open Web Application Security Project. (2021). *OWASP Top 10: The ten most critical web application security risks*. https://owasp.org/Top10/
 
+OWASP Foundation. (2023a). *OWASP API Security Top 10*. Recuperado el 25 de mayo de 2026, de https://owasp.org/API-Security/editions/2023/en/0x00-header/
+
+OWASP Foundation. (2023b). *OWASP Application Security Verification Standard*. Recuperado el 25 de mayo de 2026, de https://owasp.org/www-project-application-security-verification-standard/
+
+OWASP Foundation. (2024). *Mobile Application Security Verification Standard*. Recuperado el 25 de mayo de 2026, de https://mas.owasp.org/MASVS/
+
+OWASP Cheat Sheet Series. (s. f.). *Denial of Service Cheat Sheet*. Recuperado el 25 de mayo de 2026, de https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html
+
 Next.js. (s. f.). *Next.js documentation*. Recuperado el 25 de mayo de 2026, de https://nextjs.org/docs
+
+National Institute of Standards and Technology. (2024). *Digital identity guidelines: Authentication and lifecycle management* (SP 800-63B). https://pages.nist.gov/800-63-3/sp800-63b.html
 
 Nx. (s. f.). *Nx documentation*. Recuperado el 25 de mayo de 2026, de https://nx.dev/docs
 
@@ -1625,6 +2608,8 @@ Revolut. (s. f.). *Accept online payments with Revolut Pay on web*. Recuperado e
 Stripe. (s. f.). *The Payment Intents API*. Recuperado el 25 de mayo de 2026, de https://docs.stripe.com/payments/payment-intents
 
 Terraform. (s. f.). *Terraform documentation*. Recuperado el 25 de mayo de 2026, de https://developer.hashicorp.com/terraform/docs
+
+World Wide Web Consortium. (2023). *Web Content Accessibility Guidelines (WCAG) 2.2*. https://www.w3.org/TR/WCAG22/
 
 # 19. Anexos
 
@@ -1689,3 +2674,42 @@ Este anexo resume el contenido tecnico que antes estaba separado en un documento
 | Como se integran pagos | Orden interna, adaptador `PaymentProvider`, proveedor externo y webhook firmado |
 | Como se protege el backoffice | Rol global, autorizacion en backend, auditoria y no exposicion de datos innecesarios |
 | Que queda pendiente para produccion | Pruebas E2E con credenciales reales, load testing, certificados, dominios y hardening operativo |
+
+## Anexo E. Guion de defensa y demo tecnica
+
+Este anexo propone un guion de defensa de 10 a 15 minutos. Debe adaptarse al tiempo disponible, pero ayuda a presentar el proyecto como una historia tecnica coherente.
+
+| Minuto | Bloque | Mensaje principal | Evidencia |
+|---|---|---|---|
+| 0-1 | Problema | QR estatico, fraude y falta de red en puerta | Planteamiento del problema |
+| 1-2 | Solucion | Plataforma SaaS con QR TOTP y scanner offline | Diagrama arquitectura |
+| 2-4 | Backend | Phoenix, GraphQL, REST, jobs, Channels | Capitulo 8 |
+| 4-5 | Datos | PostgreSQL, tickets, ordenes, scan logs | ERD |
+| 5-7 | Demo compra | Evento -> orden -> ticket -> QR | Web/app usuario |
+| 7-9 | Demo scanner | Online/offline, sync, conflicto | App manager |
+| 9-10 | Seguridad | RBAC, auditoria, rate limit, secretos | Capitulo 11 |
+| 10-11 | Infra/operacion | Docker, NAS, observabilidad, rollback | Capitulos 7 y 16 |
+| 11-12 | Resultados | Que se ha conseguido y limites honestos | Capitulos 14 y 17 |
+| 12-15 | Preguntas | Responder trade-offs y futuras lineas | Anexos |
+
+Preguntas dificiles y respuestas recomendadas:
+
+| Pregunta | Respuesta sintetica |
+|---|---|
+| Por que no usar solo QR estatico | Porque una captura mantiene todo el valor; TOTP reduce ventana de abuso |
+| Por que offline si aumenta riesgo | Porque la puerta debe seguir funcionando; el riesgo se controla con cache cifrada y sync |
+| Por que no microservicios | Para TFG y demo, monolito modular reduce complejidad; se puede extraer dominios despues |
+| Que pasa si Stripe falla | La orden queda pendiente/fallida, no se activan tickets sin webhook valido |
+| Que pasa si hay DDoS | Rate limits, proxy/cache, limites GraphQL y separacion scanner/publico |
+| Como se cumple RGPD | Minimizacion, derechos usuario, seguridad, retencion y no datos innecesarios en QR |
+| Que limitacion reconoces | Integraciones reales y load testing requieren entorno productivo/sandbox completo |
+
+Checklist final antes de defensa:
+
+1. Exportar memoria con indice automatico, Arial 11, interlineado 1,5 y paginas numeradas.
+2. Revisar que la demo local/NAS arranca.
+3. Preparar usuarios y evento demo.
+4. Probar flujo de compra o dejar documentado el modo test.
+5. Probar scanner online y offline.
+6. Tener capturas por si falla internet durante la defensa.
+7. Llevar respuesta clara sobre limitaciones y futuras mejoras.

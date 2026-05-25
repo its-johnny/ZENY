@@ -1,0 +1,93 @@
+import { FlatList, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useQuery } from '@apollo/client/react';
+import { MY_COMPANY_EVENTS_QUERY } from '@zeny/api-client';
+import { EventCard, GlassSurface, ScannerStatus, Text, TOKENS } from '@zeny/mobile-ui';
+import { AppShell } from '@/components/app-shell';
+import { A11yButton } from '@/components/a11y-button';
+import { StateView } from '@/components/state-view';
+import { canUseManagerMode } from '@/lib/auth/roles';
+import { useAuthStore } from '@/lib/auth/token-store';
+import { useScanner } from '@/lib/scanner/store';
+
+interface ManagerEvent {
+  id: string;
+  title: string;
+  startDate: string;
+  visibility: string;
+  venue?: { name?: string | null } | null;
+}
+
+interface ManagerEventsData {
+  myCompanyEvents?: {
+    edges?: { node: ManagerEvent }[];
+  };
+}
+
+export default function ManagerScreen() {
+  const user = useAuthStore((state) => state.user);
+  const scanner = useScanner();
+  const { data, loading, refetch } = useQuery<ManagerEventsData>(MY_COMPANY_EVENTS_QUERY, {
+    variables: { first: 30 },
+    skip: !canUseManagerMode(user),
+    notifyOnNetworkStatusChange: true,
+  });
+  const events: ManagerEvent[] = data?.myCompanyEvents?.edges?.map((edge: { node: ManagerEvent }) => edge.node) ?? [];
+
+  if (!canUseManagerMode(user)) {
+    return <AppShell><StateView title="Modo manager bloqueado" description="Inicia sesion con un manager o company admin demo." /></AppShell>;
+  }
+
+  return (
+    <AppShell>
+      <View style={styles.header}>
+        <Text variant="xxl" weight="bold" accessibilityRole="header">Manager</Text>
+        <A11yButton label="Activar scanner" onPress={() => router.push('/scanner/activate')} variant="glass">
+          Activar scanner
+        </A11yButton>
+      </View>
+
+      <GlassSurface style={styles.status}>
+        <ScannerStatus
+          isOnline={scanner.connectivity !== 'offline'}
+          pendingSyncCount={scanner.pendingCount}
+          lastSyncTime={scanner.meta?.activatedAt}
+        />
+        <A11yButton
+          label="Abrir scanner"
+          onPress={() => router.push(scanner.meta ? '/scanner/scan' : '/scanner/activate')}
+        >
+          {scanner.meta ? 'Abrir scanner' : 'Activar con token'}
+        </A11yButton>
+      </GlassSurface>
+
+      <Text variant="lg" weight="bold">Eventos de tu empresa</Text>
+      {loading && events.length === 0 ? (
+        <StateView title="Cargando eventos manager" loading />
+      ) : (
+        <FlatList
+          data={events}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          onRefresh={() => void refetch()}
+          refreshing={loading}
+          ListEmptyComponent={<StateView title="Sin eventos asignados" description="Usa las cuentas manager de la chuleta demo." />}
+          renderItem={({ item }) => (
+            <EventCard
+              title={`${item.title} (${item.visibility})`}
+              date={new Date(item.startDate).toLocaleDateString('es-ES')}
+              venue={item.venue?.name ?? 'Venue'}
+              onPress={() => router.push(`/event/${item.id}`)}
+            />
+          )}
+        />
+      )}
+    </AppShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { gap: TOKENS.spacing.md, marginBottom: TOKENS.spacing.md },
+  status: { padding: TOKENS.spacing.md, gap: TOKENS.spacing.md, marginBottom: TOKENS.spacing.lg },
+  list: { gap: TOKENS.spacing.md, paddingBottom: TOKENS.spacing.xl },
+});

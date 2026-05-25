@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "ZENY Demo",
+    "slug": "zeny-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "zeny-demo",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0F"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "es.zeny.demo",
+      "infoPlist": {
+        "NSCameraUsageDescription": "ZENY Demo necesita la camara para escanear codigos QR de tickets en el acceso."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#0A0A0F"
+      },
+      "package": "es.zeny.demo",
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "ZENY Demo necesita la camara para escanear codigos QR de tickets en el acceso.",
+          "enableCodeScanner": true
+        }
+      ],
+      "expo-image",
+      "expo-localization",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "apiUrl": "http://localhost:4000/graphql",
+      "wsUrl": "ws://localhost:4000",
+      "demoMockCheckout": true,
+      "scannerCacheMasterKey": "zeny-dev-cache-master-key-only-not-for-prod"
+    },
+    "owner": "zeny-es"
+  }
+}
