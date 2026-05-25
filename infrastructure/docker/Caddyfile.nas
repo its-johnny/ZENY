@@ -4,7 +4,7 @@
 #
 # Domains are injected via environment variables:
 #   ZENY_DOMAIN  — public web app (default: zeny.example.com)
-#   ADMIN_DOMAIN — backoffice admin panel (default: admin.zeny.example.com)
+#   ADMIN_DOMAIN — optional admin alias served by the unified web app
 #   API_DOMAIN   — backend API (default: api.zeny.example.com)
 #   ACME_EMAIL   — email for Let's Encrypt registration
 # =============================================================================
@@ -49,10 +49,10 @@
 }
 
 # ---------------------------------------------------------------------------
-# Backoffice — Admin panel
+# Admin alias — unified web app /backoffice namespace
 # ---------------------------------------------------------------------------
 {$ADMIN_DOMAIN} {
-	reverse_proxy backoffice:3001
+	reverse_proxy web:3000
 
 	# Security headers
 	header {

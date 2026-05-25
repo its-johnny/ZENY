@@ -8,7 +8,6 @@
 # Environment variables:
 #   SMOKE_TEST_URL   — API base URL (required)
 #   WEB_URL          — Web app URL (optional)
-#   BACKOFFICE_URL   — Backoffice URL (optional)
 #   TIMEOUT          — Request timeout in seconds (default: 10)
 #   RETRIES          — Number of retries per check (default: 3)
 #   RETRY_DELAY      — Seconds between retries (default: 5)
@@ -20,7 +19,6 @@ set -euo pipefail
 # -----------------------------------------------------------------------------
 API_URL="${SMOKE_TEST_URL:?SMOKE_TEST_URL is required}"
 WEB_URL="${WEB_URL:-}"
-BACKOFFICE_URL="${BACKOFFICE_URL:-}"
 TIMEOUT="${TIMEOUT:-10}"
 RETRIES="${RETRIES:-3}"
 RETRY_DELAY="${RETRY_DELAY:-5}"
@@ -107,7 +105,6 @@ log "  ZENY Smoke Tests"
 log "=============================================="
 log "API:        ${API_URL}"
 log "Web:        ${WEB_URL:-not configured}"
-log "Backoffice: ${BACKOFFICE_URL:-not configured}"
 log ""
 
 # --- API Health ---
@@ -132,13 +129,6 @@ if [[ -n "$WEB_URL" ]]; then
   log "--- Web App ---"
   check_endpoint "Web homepage" "${WEB_URL}" || true
   check_endpoint "Web assets" "${WEB_URL}/_next/static" "200" || true
-fi
-
-# --- Backoffice ---
-if [[ -n "$BACKOFFICE_URL" ]]; then
-  log ""
-  log "--- Backoffice ---"
-  check_endpoint "Backoffice homepage" "${BACKOFFICE_URL}" || true
 fi
 
 # -----------------------------------------------------------------------------

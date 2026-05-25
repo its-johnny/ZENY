@@ -18,7 +18,6 @@ resources:
   - deployments/oban-worker-deployment.yaml
   - deployments/meilisearch-deployment.yaml
   - services/web-service.yaml
-  - services/backoffice-service.yaml
   - ingress/ingress.yaml
 
 labels:

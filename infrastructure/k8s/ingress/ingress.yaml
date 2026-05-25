@@ -63,7 +63,7 @@ spec:
                 port:
                   number: 80
 
-    # Backoffice — backoffice.zeny.es
+    # Optional admin alias — served by the unified web app at /backoffice/*
     - host: backoffice.zeny.es
       http:
         paths:
@@ -71,6 +71,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: zeny-backoffice
+                name: zeny-web
                 port:
                   number: 80

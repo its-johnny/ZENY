@@ -20,7 +20,6 @@
     "format:write": "pnpm exec nx format:write",
     "e2e": "pnpm exec playwright test",
     "e2e:web": "pnpm exec playwright test --project=web",
-    "e2e:backoffice": "pnpm exec playwright test --project=backoffice",
     "e2e:ui": "pnpm exec playwright test --ui",
     "docs:pdf": "bash scripts/generate-docs-pdf.sh"
   },

@@ -4,7 +4,7 @@
 #
 # Environment variables (injected from docker-compose):
 #   ZENY_DOMAIN  — public web app
-#   ADMIN_DOMAIN — backoffice admin panel
+#   ADMIN_DOMAIN — optional admin alias served by the unified web app
 #   API_DOMAIN   — backend API
 #   ACME_EMAIL   — email for Let's Encrypt
 # =============================================================================
@@ -32,9 +32,9 @@
 	encode gzip zstd
 }
 
-# Backoffice
+# Admin alias
 {$ADMIN_DOMAIN} {
-	reverse_proxy backoffice:3001
+	reverse_proxy web:3000
 
 	header {
 		X-Content-Type-Options "nosniff"

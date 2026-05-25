@@ -32,7 +32,6 @@ MAX_DURATION=900  # 15 minutes in seconds
 DEPLOYMENTS=(
   "zeny-api"
   "zeny-web"
-  "zeny-backoffice"
 )
 
 # -----------------------------------------------------------------------------
@@ -87,7 +86,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Unknown option: $1"
-      echo "Usage: $0 --all | --services api,web,backoffice [--to-revision N] [--verify]"
+      echo "Usage: $0 --all | --services api,web [--to-revision N] [--verify]"
       exit 1
       ;;
   esac
@@ -194,11 +193,9 @@ if [[ "$VERIFY" == "true" ]]; then
   if [[ "$ENVIRONMENT" == "staging" ]]; then
     export SMOKE_TEST_URL="https://staging-api.zeny.io"
     export WEB_URL="https://staging.zeny.io"
-    export BACKOFFICE_URL="https://staging-backoffice.zeny.io"
   else
     export SMOKE_TEST_URL="https://api.zeny.io"
     export WEB_URL="https://zeny.io"
-    export BACKOFFICE_URL="https://backoffice.zeny.io"
   fi
 
   bash "${SCRIPT_DIR}/smoke-test.sh" || {
