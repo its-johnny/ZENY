@@ -24,7 +24,7 @@
     "@zeny/api-client": "workspace:*",
     "@zeny/mobile-ui": "workspace:*",
     "@zeny/types": "workspace:*",
-    "expo": "~55.0.26",
+    "expo": "~56.0.4",
     "expo-auth-session": "~55.0.15",
     "expo-constants": "~55.0.16",
     "expo-dev-client": "^55.0.35",
