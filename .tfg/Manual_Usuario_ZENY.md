@@ -76,7 +76,21 @@ cd ZENY
 pnpm install
 ```
 
-## 3.2 Arrancar servicios de infraestructura
+## 3.2 Arranque rapido de la demo TFG (recomendado)
+
+Un solo comando levanta Docker, API, web (con backoffice en `/backoffice/*`) y Expo `mobile-demo`, ejecuta migraciones y seed demo, e imprime las cuentas de prueba:
+
+```powershell
+.\scripts\start_demo.ps1
+```
+
+```bash
+./scripts/start_demo.sh
+```
+
+Documentacion detallada: `docs/DEMO_START.md` y `docs/MOBILE_DEMO_CHEATSHEET.md`.
+
+## 3.3 Arrancar servicios de infraestructura (manual)
 
 Los servicios principales son PostgreSQL, Redis, Meilisearch, Mailhog y herramientas de observabilidad. Se levantan con Docker Compose:
 
@@ -86,7 +100,7 @@ docker compose -f infrastructure/docker/docker-compose.yml up -d
 
 Comprobar que los contenedores estan activos antes de arrancar backend y web.
 
-## 3.3 Preparar base de datos
+## 3.4 Preparar base de datos
 
 En Windows, los comandos Elixir deben ejecutarse a traves del helper WSL:
 
@@ -100,7 +114,7 @@ Para datos de demostracion:
 bash run_in_api.sh mix seed.demo
 ```
 
-## 3.4 Arrancar API
+## 3.5 Arrancar API
 
 ```bash
 bash run_in_api.sh mix phx.server
@@ -112,7 +126,7 @@ La API queda disponible en:
 - GraphiQL: `http://localhost:4000/graphiql`
 - Health: `http://localhost:4000/health`
 
-## 3.5 Arrancar web
+## 3.6 Arrancar web
 
 ```bash
 pnpm exec nx run web:dev
@@ -124,9 +138,15 @@ La web queda disponible en:
 - Dashboard: `http://localhost:3000/dashboard`
 - Backoffice: `http://localhost:3000/backoffice`
 
-## 3.6 Arrancar aplicaciones moviles
+## 3.7 Arrancar aplicaciones moviles
 
-Desde cada app movil se usa Expo:
+Para la demo del TFG, usar la app unificada:
+
+```bash
+pnpm exec nx run mobile-demo:start -- --dev-client --host lan
+```
+
+Apps de producto (opcional):
 
 ```bash
 pnpm exec nx run mobile-user:start
@@ -135,7 +155,7 @@ pnpm exec nx run mobile-manager:start
 
 Si se usa un dispositivo real, debe estar en la misma red que el equipo que ejecuta la API. En algunos entornos Windows/WSL puede ser necesario configurar la IP de la API mediante variables de entorno.
 
-## 3.7 Comprobaciones iniciales
+## 3.8 Comprobaciones iniciales
 
 Antes de entregar el entorno a un usuario de demo, realizar estas comprobaciones:
 
@@ -199,10 +219,11 @@ Buenas practicas:
 | Web publica | `http://localhost:3000` | Compradores y visitantes |
 | Dashboard | `/dashboard` | Usuarios autenticados y gestores |
 | Backoffice | `/backoffice/*` | Administradores y soporte |
-| App consumidor | `mobile-user` | Compradores en movil |
-| App gestor | `mobile-manager` | Gestores, personal de puerta y scanner |
+| App demo TFG | `mobile-demo` | Demo unificada consumidor + manager/scanner |
+| App consumidor | `mobile-user` | Compradores en movil (producto) |
+| App gestor | `mobile-manager` | Gestores, personal de puerta y scanner (producto) |
 
-La administracion no usa ya una aplicacion separada en `localhost:3001`. Todo el backoffice vive dentro de la web unificada. Si aparece documentacion antigua indicando otro puerto, debe considerarse obsoleta para la entrega actual.
+La administracion no usa ya una aplicacion separada en `localhost:3001`. Todo el backoffice vive dentro de la web unificada en `http://localhost:3000/backoffice`. Si aparece documentacion antigua indicando otro puerto, debe considerarse obsoleta para la entrega actual.
 
 ## 4.3 Estados importantes
 

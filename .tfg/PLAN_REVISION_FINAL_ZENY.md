@@ -20,7 +20,7 @@ ordenado de comprobacion.
 |---|---|---|---|
 | Rendimiento | Objetivos p99 no certificados en produccion | Existen objetivos y arquitectura, pero las mediciones dependen del entorno | Ejecutar load test reproducible y adjuntar resultado si se va a afirmar cifra exacta |
 | Cobertura API | Contexto historico mencionaba brecha de cobertura global | Puede haber discrepancia entre hitos completos y mediciones antiguas | Medir cobertura actual y citar solo cifras verificadas |
-| Documentacion historica | Algunos docs antiguos pueden reflejar backoffice separado | La entrega nueva esta en `.tfg`, pero `/docs` puede seguir teniendo restos | Revisar referencias a `localhost:3001`, `apps/backoffice` y `backoffice:dev` |
+| Documentacion historica | Algunos docs antiguos pueden reflejar backoffice separado | `README`, `CONTEXT`, `ROADMAP`, `DEMO_START`, manuales y scripts de arranque actualizados (mayo 2026) | Revisar solo planes legacy (`DEMO_PLAN.md`, `final_phase.md`) si se reutilizan |
 | Infraestructura | Terraform/AWS documentado pero no necesariamente aplicado | Para TFG basta local/NAS si se explica | No afirmar despliegue productivo real si no se ha ejecutado |
 | Seguridad demo | Capturas pueden mostrar QR, tokens o emails | La memoria incluye buenas practicas, pero la demo puede exponer datos | Usar credenciales y tickets de prueba; revocar tokens tras la defensa |
 

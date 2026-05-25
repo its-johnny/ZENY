@@ -11,6 +11,8 @@ Esta carpeta contiene los documentos nuevos de entrega academica solicitados par
 | `.tfg/Anexos_Tecnicos_ZENY.md` | Respaldo tecnico; su contenido esencial esta integrado dentro de la memoria. |
 | `.tfg/PLAN_REVISION_FINAL_ZENY.md` | Plan de review final con riesgos y mejoras, sin aplicar cambios funcionales. |
 | `.tfg/README_ENTREGA_TFG.md` | Checklist de entrega y conversion a PDF. |
+| `docs/DEMO_START.md` | Arranque unificado demo TFG (`scripts/start_demo.ps1` / `.sh`). |
+| `docs/MOBILE_DEMO_CHEATSHEET.md` | Chuleta operativa de `apps/mobile-demo`. |
 
 ## Bases oficiales usadas
 

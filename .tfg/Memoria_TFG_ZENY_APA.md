@@ -670,6 +670,7 @@ El monorepo contiene:
 | `apps/web` | Web publica, dashboard, backoffice |
 | `apps/mobile-user` | App del comprador |
 | `apps/mobile-manager` | App del gestor y escaner |
+| `apps/mobile-demo` | App movil unificada para la demo del TFG (consumidor + manager/scanner) |
 | `packages/api-client` | Operaciones GraphQL y cliente compartido |
 | `packages/totp` | Criptografia TOTP, cache y validacion |
 | `packages/ui` | Componentes web compartidos |
@@ -708,6 +709,8 @@ ZENY no es una sola aplicacion. El sistema se compone de varias superficies que 
 - Web unificada en `apps/web`, responsable de marketplace publico, cuenta de usuario, dashboard de gestor y backoffice administrativo.
 - App `mobile-user`, orientada a registro, busqueda de eventos, compra, visualizacion de tickets y QR dinamico.
 - App `mobile-manager`, orientada a gestion operativa, escaneo, cache offline, sync y revocaciones.
+- App `mobile-demo`, superficie unificada para la defensa del TFG; reutiliza contratos del backend y expone flujos de comprador y escaner segun roles de compania.
+- Arranque de demostracion: `scripts/start_demo.ps1` y `scripts/start_demo.sh` (documentado en `docs/DEMO_START.md`).
 - Paquetes compartidos para tipos, API client, UI, configuracion y criptografia TOTP.
 
 Esta division permite evolucionar cada experiencia sin duplicar las reglas de negocio. Las reglas viven en el backend; los clientes consumen contratos. En la practica, esto evita que la validacion de una entrada dependa de una pantalla concreta.
