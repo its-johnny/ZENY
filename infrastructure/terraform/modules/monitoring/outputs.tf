@@ -29,8 +29,3 @@ output "log_group_web_name" {
   description = "CloudWatch Log Group name for web app logs"
   value       = aws_cloudwatch_log_group.web.name
 }
-
-output "log_group_backoffice_name" {
-  description = "CloudWatch Log Group name for backoffice logs"
-  value       = aws_cloudwatch_log_group.backoffice.name
-}

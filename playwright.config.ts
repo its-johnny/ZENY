@@ -1,9 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT_WEB = process.env.PORT_WEB ? parseInt(process.env.PORT_WEB, 10) : 3000;
-const PORT_BACKOFFICE = process.env.PORT_BACKOFFICE
-  ? parseInt(process.env.PORT_BACKOFFICE, 10)
-  : 3001;
 const API_URL = process.env.API_URL || 'http://localhost:4000';
 
 /**
@@ -36,7 +33,7 @@ export default defineConfig({
       testMatch: /e2e\/backoffice\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: `http://localhost:${PORT_BACKOFFICE}`,
+        baseURL: `http://localhost:${PORT_WEB}`,
       },
     },
   ],
@@ -52,12 +49,6 @@ export default defineConfig({
     {
       command: 'pnpm exec nx run web:dev',
       url: `http://localhost:${PORT_WEB}`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-    {
-      command: 'pnpm exec nx run backoffice:dev',
-      url: `http://localhost:${PORT_BACKOFFICE}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

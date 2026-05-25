@@ -96,30 +96,6 @@ updates:
     reviewers:
       - "its-johnny"
 
-  # Backoffice app dependencies
-  - package-ecosystem: "npm"
-    directory: "/apps/backoffice"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Europe/Madrid"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "javascript"
-      - "backoffice"
-    commit-message:
-      prefix: "chore(deps):"
-    groups:
-      next:
-        patterns:
-          - "next"
-          - "next-*"
-          - "@next/*"
-    reviewers:
-      - "its-johnny"
-
   # Mobile user app dependencies
   - package-ecosystem: "npm"
     directory: "/apps/mobile-user"

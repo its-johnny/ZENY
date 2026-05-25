@@ -13,7 +13,6 @@ must complete within **15 minutes** from decision to full traffic restoration.
 |--------|---------|------|
 | Rollback API | `kubectl rollout undo deployment/zeny-api -n zeny` | ~2 min |
 | Rollback Web | `kubectl rollout undo deployment/zeny-web -n zeny` | ~1 min |
-| Rollback Backoffice | `kubectl rollout undo deployment/zeny-backoffice -n zeny` | ~1 min |
 | Rollback all services | `bash infrastructure/scripts/rollback.sh --all` | ~5 min |
 | Rollback DB migration | See [Database Rollback](#database-rollback) | ~10 min |
 
@@ -141,13 +140,11 @@ For critical incidents requiring immediate action:
 # 1. Immediately rollback all deployments
 kubectl rollout undo deployment/zeny-api -n zeny &
 kubectl rollout undo deployment/zeny-web -n zeny &
-kubectl rollout undo deployment/zeny-backoffice -n zeny &
 wait
 
 # 2. Verify all rollbacks completed
 kubectl rollout status deployment/zeny-api -n zeny --timeout=120s
 kubectl rollout status deployment/zeny-web -n zeny --timeout=120s
-kubectl rollout status deployment/zeny-backoffice -n zeny --timeout=120s
 
 # 3. Check health
 curl -sf https://api.zeny.io/health | jq .

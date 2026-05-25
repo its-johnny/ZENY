@@ -33,7 +33,6 @@ Requirements: 53.4 (centralized logging), 53.6 (alert on error rate thresholds).
 │    /zeny/production/api                                         │
 │    /zeny/production/oban-worker                                 │
 │    /zeny/production/web                                         │
-│    /zeny/production/backoffice                                  │
 │                                                                 │
 │  CloudWatch Alarms:                                             │
 │    EKS CPU/Memory/Disk, RDS CPU/Storage/Connections,           │
@@ -62,8 +61,7 @@ Requirements: 53.4 (centralized logging), 53.6 (alert on error rate thresholds).
 Log groups:
 - `/zeny/production/api` — Phoenix API structured JSON logs
 - `/zeny/production/oban-worker` — Background job logs
-- `/zeny/production/web` — Next.js web app logs
-- `/zeny/production/backoffice` — Backoffice app logs
+- `/zeny/production/web` — Unified Next.js web and `/backoffice/*` logs
 
 All API logs include request IDs for correlation (Requirement 53.2).
 
@@ -105,7 +103,7 @@ Key metrics:
 **Blackbox Exporter** probes these endpoints every 15s:
 - `https://api.zeny.es/health` — API health (DB + Redis connectivity)
 - `https://zeny.es` — Web platform
-- `https://backoffice.zeny.es` — Backoffice
+- `https://zeny.es/backoffice` — Backoffice namespace
 
 Alerts fire after 2 minutes of consecutive failures.
 
