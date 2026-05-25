@@ -14,7 +14,7 @@
   "dependencies": {
     "@apollo/client": "^4.1.9",
     "@hookform/resolvers": "^5.2.2",
-    "@stripe/react-stripe-js": "^4.0.2",
+    "@stripe/react-stripe-js": "^6.4.0",
     "@stripe/stripe-js": "^9.1.1",
     "@zeny/api-client": "workspace:*",
     "@zeny/auth": "workspace:*",
