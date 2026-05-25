@@ -60,7 +60,7 @@ export function GlassNav({
   );
 }
 
-export interface GlassModalSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type GlassModalSurfaceProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function GlassModalSurface({
   className,
@@ -82,7 +82,7 @@ export function GlassModalSurface({
   );
 }
 
-export interface GlassToolbarProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type GlassToolbarProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function GlassToolbar({
   className,
