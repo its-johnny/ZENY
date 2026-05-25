@@ -1168,7 +1168,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 Antes de la entrega final del TFG, se deben completar los siguientes pasos:
 
-1. **Levantar el entorno de demostración** con el seed de datos (`bash run_in_api.sh mix seed.demo`).
+1. **Levantar el entorno de demostración** con `.\scripts\start_demo.ps1` (Windows) o `./scripts/start_demo.sh` (Unix). El script ejecuta migraciones, seed demo y muestra las cuentas al final. Alternativa manual: `bash run_in_api.sh mix seed.demo` tras Docker + API + `pnpm exec nx run web:dev`.
 2. **Capturar cada pantalla** listada en las secciones 4.1–4.4 desde la aplicación en ejecución.
 3. **Guardar las capturas** en el directorio `docs/screenshots/` con los nombres de archivo indicados en cada referencia.
 4. **Incluir versiones bilingües** (ES/EN) para las pantallas de la web y el backoffice donde la interfaz soporte ambos idiomas.

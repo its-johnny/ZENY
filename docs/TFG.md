@@ -2947,6 +2947,7 @@ La exposición no debe leer la memoria literalmente. Debe justificar decisiones,
 | Resumen ejecutivo en inglés | `docs/Executive_Summary_EN.md` |
 | Presentación | `docs/PRESENTATION.md` |
 | Guion de demo | `docs/DEMO_SCRIPT.md` |
+| Arranque demo TFG (API + web + mobile-demo) | `docs/DEMO_START.md`, `scripts/start_demo.ps1`, `scripts/start_demo.sh` |
 | Guion de vídeo | `docs/DEMO_VIDEO_SCRIPT.md` |
 | Criterios transversales | `.tfg/bases/Criterios Proyecto Transversal Integrador.md` |
 | Bases del proyecto | `.tfg/bases/Estructura y bases del proyecto.md` |
