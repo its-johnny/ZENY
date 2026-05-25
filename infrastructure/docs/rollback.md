@@ -59,7 +59,7 @@ kubectl get pods -l app=zeny-api -n zeny
 bash infrastructure/scripts/rollback.sh --all
 
 # Or use the script with specific services
-bash infrastructure/scripts/rollback.sh --services api,web,backoffice
+bash infrastructure/scripts/rollback.sh --services api,web
 ```
 
 ### 2. Blue-Green Rollback (Production API)

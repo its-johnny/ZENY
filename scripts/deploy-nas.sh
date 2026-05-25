@@ -227,7 +227,6 @@ if [ "$DEPLOY_ONLY" = false ]; then
   IMAGES=(
     "zeny-api:infrastructure/docker/Dockerfiles/api.Dockerfile"
     "zeny-web:infrastructure/docker/Dockerfiles/web.Dockerfile"
-    "zeny-backoffice:infrastructure/docker/Dockerfiles/backoffice.Dockerfile"
   )
 
   if [ "$NAS_BUILD_MODE" = "remote" ]; then
@@ -280,7 +279,7 @@ if [ "$DEPLOY_ONLY" = false ]; then
 
       step "Transferring images to NAS"
       TARBALL="/tmp/zeny-images-$TIMESTAMP.tar"
-      docker save zeny-api:latest zeny-web:latest zeny-backoffice:latest -o "$TARBALL"
+      docker save zeny-api:latest zeny-web:latest -o "$TARBALL"
       info "Images saved to $TARBALL ($(du -h "$TARBALL" | cut -f1))"
 
       nas_scp "$TARBALL" "$NAS_USER@$NAS_HOST:$NAS_DEPLOY_PATH/images/"

@@ -268,7 +268,7 @@ if [ "$FILES_ONLY" = false ]; then
 
   # Stop API to prevent writes during restore
   run_on_nas "cd $NAS_DEPLOY_PATH && \
-    docker compose -f docker-compose.nas.yml stop api web backoffice" || true
+    docker compose -f docker-compose.nas.yml stop api web" || true
 
   # Drop and recreate database, then restore
   run_on_nas "cd $NAS_DEPLOY_PATH && \

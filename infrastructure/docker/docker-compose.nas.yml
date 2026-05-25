@@ -21,10 +21,9 @@
 #   Redis:       256MB  / 0.25 CPU
 #   Meilisearch: 512MB  / 0.5  CPU
 #   API:         1024MB / 1.0  CPU
-#   Web:         512MB  / 0.5  CPU
-#   Backoffice:  512MB  / 0.5  CPU
+#   Web (incl. /backoffice/*): 512MB / 0.5 CPU
 #   ─────────────────────────────────
-#   Total max:   ~3.9GB / 4.0  CPU
+#   Total max:   ~3.4GB / 3.5  CPU
 # =============================================================================
 
 services:
