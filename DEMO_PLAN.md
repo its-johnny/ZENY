@@ -73,7 +73,9 @@ All services must be running on Johnny's laptop:
 | Mailhog | (via Docker) | http://localhost:8025 | 8025 |
 | API (Phoenix) | `bash run_in_api.sh mix phx.server` or `.\scripts\start-local.ps1` | http://localhost:4000 | 4000 |
 | Web | `pnpm exec nx run web:dev` or `.\scripts\start-local.ps1` | http://localhost:3000 | 3000 |
-| Backoffice | `pnpm exec nx run backoffice:dev` or `.\scripts\start-local.ps1` | http://localhost:3001 | 3001 |
+| Backoffice (unified web) | `.\scripts\start-local.ps1` or `pnpm exec nx run web:dev` | http://localhost:3000/backoffice | 3000 |
+| TFG demo (all-in-one) | `.\scripts\start_demo.ps1` | see `docs/DEMO_START.md` | — |
+| Expo (mobile-demo) | `pnpm exec nx run mobile-demo:start -- --dev-client --host lan` | Expo Metro | 8081+ |
 | Expo (consumer) | `pnpm --dir apps/mobile-user exec expo start --port 8081 --dev-client` | http://localhost:8081 | 8081 |
 | Expo (manager) | `pnpm --dir apps/mobile-manager exec expo start --port 8082 --dev-client` | http://localhost:8082 | 8082 |
 
