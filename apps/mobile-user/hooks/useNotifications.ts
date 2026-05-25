@@ -32,7 +32,7 @@ export function useNotifications(): UseNotificationsResult {
     // In Expo Go (SDK 53+) push notifications are unavailable on Android and
     // the native module throws on access. Skip the entire setup there.
     if (IS_EXPO_GO) {
-      console.info(
+      console.warn(
         '[Notifications] Running inside Expo Go — push notifications disabled. ' +
           'Use a development build to enable them.',
       );

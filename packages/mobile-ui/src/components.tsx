@@ -7,8 +7,6 @@ import {
   TextInput as RNTextInput,
   Image,
   Platform,
-  ViewStyle,
-  TextStyle,
   ActivityIndicator,
   Animated,
   ViewProps,
@@ -17,15 +15,16 @@ import {
 import { BlurView } from 'expo-blur';
 import { TOKENS } from './tokens';
 
-export type StyleProp<T> = any;
-
 const BlurViewComponent = BlurView as any;
+type ViewStyleProp = React.ComponentProps<typeof View>['style'];
+type TextStyleProp = RNTextProps['style'];
+type TextInputStyleProp = React.ComponentProps<typeof RNTextInput>['style'];
 
 
 // --- SCREEN ---
 export interface ScreenProps extends Omit<ViewProps, 'style'> {
   children?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function Screen({ children, style, ...rest }: ScreenProps) {
@@ -35,7 +34,7 @@ export function Screen({ children, style, ...rest }: ScreenProps) {
 // --- SURFACE ---
 export interface SurfaceProps extends Omit<ViewProps, 'style'> {
   children?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
   opaque?: boolean;
 }
 
@@ -50,7 +49,7 @@ export function Surface({ children, style, opaque = false, ...rest }: SurfacePro
 // --- GLASS SURFACE ---
 export interface GlassSurfaceProps extends Omit<ViewProps, 'style'> {
   children?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
   intensity?: number;
 }
 
@@ -75,7 +74,7 @@ export function GlassSurface({ children, style, intensity = 25, ...rest }: Glass
 // --- TEXT ---
 export interface TextProps extends Omit<RNTextProps, 'style'> {
   children?: React.ReactNode;
-  style?: StyleProp<TextStyle>;
+  style?: TextStyleProp;
   variant?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'title';
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   color?: keyof typeof TOKENS.colors;
@@ -118,8 +117,8 @@ export interface ButtonProps {
   onPress?: () => void;
   children: React.ReactNode;
   variant?: 'neon' | 'glass' | 'outline' | 'danger';
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
+  style?: ViewStyleProp;
+  textStyle?: TextStyleProp;
   loading?: boolean;
 }
 
@@ -175,7 +174,7 @@ export interface InputProps {
   value?: string;
   onChangeText?: (text: string) => void;
   secureTextEntry?: boolean;
-  style?: StyleProp<ViewStyle>;
+  style?: TextInputStyleProp;
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
 }
 
@@ -212,7 +211,7 @@ export function Input({
 export interface BadgeProps {
   label: string;
   type?: 'success' | 'error' | 'warning' | 'info' | 'neon';
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function Badge({ label, type = 'info', style }: BadgeProps) {
@@ -264,7 +263,7 @@ export interface EmptyStateProps {
   description: string;
   icon?: React.ReactNode;
   action?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function EmptyState({ title, description, icon, action, style }: EmptyStateProps) {
@@ -288,7 +287,7 @@ export function EmptyState({ title, description, icon, action, style }: EmptySta
 
 // --- SKELETON ---
 export interface SkeletonProps {
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
   width?: number | string;
   height?: number | string;
   borderRadius?: number;
@@ -337,7 +336,7 @@ export interface ListRowProps {
   value?: string;
   icon?: React.ReactNode;
   onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function ListRow({ title, subtitle, value, icon, onPress, style }: ListRowProps) {
@@ -375,7 +374,7 @@ export interface MetricCardProps {
   value: string | number;
   change?: string;
   trend?: 'up' | 'down' | 'neutral';
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function MetricCard({ title, value, change, trend, style }: MetricCardProps) {
@@ -412,7 +411,7 @@ export interface EventCardProps {
   venue: string;
   imageUrl?: string | null;
   onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function EventCard({ title, date, venue, imageUrl, onPress, style }: EventCardProps) {
@@ -451,7 +450,7 @@ export interface TicketCardProps {
   holder: string;
   code: string;
   status: 'ACTIVE' | 'USED' | 'CANCELLED';
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function TicketCard({ title, date, holder, code, status, style }: TicketCardProps) {
@@ -514,7 +513,7 @@ export interface ScannerStatusProps {
   isOnline: boolean;
   pendingSyncCount: number;
   lastSyncTime?: string;
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyleProp;
 }
 
 export function ScannerStatus({ isOnline, pendingSyncCount, lastSyncTime, style }: ScannerStatusProps) {

@@ -68,7 +68,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
  * @returns null (push notifications disabled)
  */
 export async function registerForPushNotifications(): Promise<string | null> {
-  console.info(
+  console.warn(
     '[Notifications] Remote push notifications are disabled. ' +
       'Configure Firebase (google-services.json) to enable them.',
   );
