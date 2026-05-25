@@ -6,7 +6,7 @@ chcp 65001 >nul 2>&1
 ::  ZENY — Windows Native Dev Manager  (v2)
 ::  Requires: Docker Desktop, Elixir (native), Node.js, pnpm
 ::
-::  Apps:  API :4000  Web :3000  Backoffice :3001
+::  Apps:  API :4000  Web :3000  (/backoffice/* on web)  Mobile-demo (Expo)
 ::         Mobile-User (Expo)   Mobile-Manager (Expo)
 ::
 ::  Usage:
@@ -26,7 +26,7 @@ set "DOCKER_COMPOSE=%REPO_ROOT%\infrastructure\docker\docker-compose.yml"
 
 :: ── Bootstrap: dirs + empty log files (so tail never errors) ─
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
-for %%F in (startup api api-setup web backoffice mobile-user mobile-manager docker quality codegen test) do (
+for %%F in (startup api api-setup web mobile-demo mobile-user mobile-manager docker quality codegen test) do (
     if not exist "%LOG_DIR%\%%F.log" type nul > "%LOG_DIR%\%%F.log"
 )
 
@@ -249,26 +249,21 @@ goto :main
     exit /b 0
 
 :: ════════════════════════════════════════════════════════════
-::  BACKOFFICE  (Next.js :3001)
+::  MOBILE-DEMO  (Expo TFG)
 :: ════════════════════════════════════════════════════════════
 
-:backoffice_start
-    call :port_in_use 3001
-    if "!_PORT_USED!"=="1" (
-        call :log WARN "Port 3001 already bound — Backoffice may already be running. Skipping."
-        exit /b 0
-    )
-    call :log STEP "Starting Backoffice (new window)..."
+:mobile_demo_start
+    call :log STEP "Starting mobile-demo Expo (new window)..."
     call :check_node
-    if %ERRORLEVEL% neq 0 exit /b 1
-    start "ZENY Backoffice :3001" cmd /k ^
-        "title ZENY Backoffice :3001 && cd /d "%REPO_ROOT%" && ^
-         pnpm exec nx run backoffice:dev 2>&1 | powershell -NoProfile -Command ^"$input | Tee-Object -FilePath '%LOG_DIR%\backoffice.log'^""
-    call :log INFO "Backoffice → http://localhost:3001"
+    if %ERRORLEVEL% neq 0 exit /b 0
+    start "ZENY Mobile-Demo" cmd /k ^
+        "title ZENY Mobile-Demo && cd /d "%REPO_ROOT%" && ^
+         pnpm exec nx run mobile-demo:start -- --dev-client --host lan 2>&1 | powershell -NoProfile -Command ^"$input | Tee-Object -FilePath '%LOG_DIR%\mobile-demo.log'^""
+    call :log INFO "Expo mobile-demo started (scan QR on device)."
     exit /b 0
 
 :: ════════════════════════════════════════════════════════════
-::  MOBILE  (Expo)
+::  MOBILE  (Expo legacy)
 :: ════════════════════════════════════════════════════════════
 
 :mobile_user_start
@@ -312,11 +307,10 @@ goto :main
     )
     echo.
     echo %BOLD%  ── App Processes ────────────────────────────────────────%RESET%
-    for %%P in (4000 3000 3001) do (
+    for %%P in (4000 3000) do (
         set "_lbl="
         if "%%P"=="4000" set "_lbl=API (Phoenix)    "
         if "%%P"=="3000" set "_lbl=Web (Next.js)    "
-        if "%%P"=="3001" set "_lbl=Backoffice        "
         call :port_in_use %%P
         if "!_PORT_USED!"=="1" (
             echo   %GREEN%●%RESET%  !_lbl!  :%%P  running
@@ -331,7 +325,8 @@ goto :main
     echo   %CYAN%Health%RESET%           http://localhost:4000/health
     echo   %CYAN%Metrics%RESET%          http://localhost:4000/metrics
     echo   %CYAN%Web%RESET%              http://localhost:3000
-    echo   %CYAN%Backoffice%RESET%       http://localhost:3001
+    echo   %CYAN%Backoffice%RESET%       http://localhost:3000/backoffice
+    echo   %CYAN%TFG demo%RESET%         .\scripts\start_demo.ps1
     echo   %CYAN%Mailhog%RESET%          http://localhost:8025
     echo   %CYAN%Meilisearch%RESET%      http://localhost:7700
     echo   %CYAN%Prometheus%RESET%       http://localhost:9090
@@ -388,8 +383,8 @@ goto :main
             "title ZENY Log: Web && powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\web.log' -Wait^""
     )
     if "%_lc%"=="3" (
-        start "ZENY Log: Backoffice" cmd /k ^
-            "title ZENY Log: Backoffice && powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\backoffice.log' -Wait^""
+        start "ZENY Log: Mobile-Demo" cmd /k ^
+            "title ZENY Log: Mobile-Demo && powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\mobile-demo.log' -Wait^""
     )
     if "%_lc%"=="4" (
         start "ZENY Log: Docker" cmd /k ^
@@ -454,7 +449,7 @@ goto :main
 :open_urls
     start "" "http://localhost:4000/graphiql"
     start "" "http://localhost:3000"
-    start "" "http://localhost:3001"
+    start "" "http://localhost:3000/backoffice"
     start "" "http://localhost:8025"
     start "" "http://localhost:7700"
     start "" "http://localhost:3002"
@@ -481,7 +476,7 @@ if /i "%~1"=="gates"   call :run_quality_gates & goto :eof
 :menu
 call :show_status
 echo %BOLD%  ── Start / Stop ─────────────────────────────────────────%RESET%
-echo   %CYAN%[1]%RESET%  Full start   (Docker + API setup + Web + Backoffice)
+echo   %CYAN%[1]%RESET%  Full start   (Docker + API setup + Web)
 echo   %CYAN%[2]%RESET%  Full stop    (close all windows + Docker)
 echo   %CYAN%[3]%RESET%  Restart all
 echo.
@@ -491,9 +486,10 @@ echo   %CYAN%[6]%RESET%  Restart Docker only
 echo.
 echo   %CYAN%[7]%RESET%  Start Phoenix API       :4000
 echo   %CYAN%[8]%RESET%  Start Next.js Web       :3000
-echo   %CYAN%[9]%RESET%  Start Backoffice        :3001
+echo   %CYAN%[9]%RESET%  Start Mobile-Demo       (Expo TFG)
 echo   %CYAN%[A]%RESET%  Start Mobile-User       (Expo)
 echo   %CYAN%[B]%RESET%  Start Mobile-Manager    (Expo)
+echo   %CYAN%[T]%RESET%  TFG demo stack          (start_demo.ps1)
 echo.
 echo %BOLD%  ── Tools ────────────────────────────────────────────────%RESET%
 echo   %CYAN%[C]%RESET%  Run API setup           (deps + DB migrate)
@@ -517,7 +513,8 @@ if /i "%CHOICE%"=="5" call :docker_down & goto :menu
 if /i "%CHOICE%"=="6" call :docker_restart & goto :menu
 if /i "%CHOICE%"=="7" call :api_start & goto :menu
 if /i "%CHOICE%"=="8" call :web_start & goto :menu
-if /i "%CHOICE%"=="9" call :backoffice_start & goto :menu
+if /i "%CHOICE%"=="9" call :mobile_demo_start & goto :menu
+if /i "%CHOICE%"=="T" powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO_ROOT%\scripts\start_demo.ps1" & goto :menu
 if /i "%CHOICE%"=="A" call :mobile_user_start & goto :menu
 if /i "%CHOICE%"=="B" call :mobile_manager_start & goto :menu
 if /i "%CHOICE%"=="C" call :api_setup & goto :menu
@@ -544,7 +541,6 @@ goto :menu
     call :api_setup
     call :api_start
     call :web_start
-    call :backoffice_start
     call :log INFO "All services started."
     call :show_status
     goto :menu
@@ -554,7 +550,6 @@ goto :menu
     call :log INFO "Closing app windows..."
     taskkill /fi "WindowTitle eq ZENY API*"        /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Web*"        /f >nul 2>&1
-    taskkill /fi "WindowTitle eq ZENY Backoffice*" /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Mobile*"     /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Log*"        /f >nul 2>&1
     call :docker_down

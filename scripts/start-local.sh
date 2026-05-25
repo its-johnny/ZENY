@@ -205,20 +205,6 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Start Backoffice app (Next.js, port 3001)
-# ---------------------------------------------------------------------------
-step "Starting Backoffice app (port 3001)"
-
-if port_in_use 3001; then
-  warn "Port 3001 already in use — Backoffice may already be running"
-else
-  cd "$REPO_ROOT"
-  nohup pnpm exec nx run backoffice:dev >> "$LOG_DIR/backoffice.log" 2>&1 &
-  echo $! > "$PID_DIR/backoffice.pid"
-  info "Backoffice starting in background (PID: $!)"
-fi
-
-# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo ""
@@ -230,7 +216,7 @@ echo "  ${BOLD}Services:${RESET}"
 echo "    API (Phoenix):    http://localhost:4000"
 echo "    GraphiQL:         http://localhost:4000/graphiql"
 echo "    Web:              http://localhost:3000"
-echo "    Backoffice:       http://localhost:3001"
+echo "    Backoffice:       http://localhost:3000/backoffice"
 echo ""
 echo "  ${BOLD}Infrastructure:${RESET}"
 echo "    PostgreSQL:       localhost:5432"
@@ -244,7 +230,8 @@ echo ""
 echo "  ${BOLD}Logs:${RESET}"
 echo "    API:              $LOG_DIR/api.log"
 echo "    Web:              $LOG_DIR/web.log"
-echo "    Backoffice:       $LOG_DIR/backoffice.log"
+echo ""
+echo "  ${BOLD}TFG demo:${RESET} ./scripts/start_demo.sh"
 echo ""
 echo "  ${BOLD}Stop all:${RESET}"
 echo "    ./start.sh down"

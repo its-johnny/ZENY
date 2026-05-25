@@ -8,7 +8,7 @@ set "LOG_DIR=%REPO_ROOT%\logs"
 set "DOCKER_COMPOSE=%REPO_ROOT%\infrastructure\docker\docker-compose.yml"
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
-for %%F in (startup api api-setup web backoffice mobile-user mobile-manager docker quality codegen test) do (
+for %%F in (startup api api-setup web mobile-demo mobile-user mobile-manager docker quality codegen test) do (
     if not exist "%LOG_DIR%\%%F.log" type nul > "%LOG_DIR%\%%F.log"
 )
 
@@ -190,14 +190,12 @@ goto :main
     call :log INFO "Web started → http://localhost:3000"
     exit /b 0
 
-:backoffice_start
-    call :port_in_use 3001
-    if "!_PORT_USED!"=="1" ( call :log WARN "Port 3001 already in use — skipping backoffice." & exit /b 0 )
+:mobile_demo_start
     call :check_node
     if %ERRORLEVEL% neq 0 exit /b 1
-    start "ZENY Backoffice :3001" cmd /k ^
-        "title ZENY Backoffice :3001 && cd /d "%REPO_ROOT%" && pnpm exec nx run backoffice:dev 2>&1 | powershell -NoProfile -Command ^"$input | Tee-Object -FilePath '%LOG_DIR%\backoffice.log'^""
-    call :log INFO "Backoffice started → http://localhost:3001"
+    start "ZENY Mobile-Demo" cmd /k ^
+        "title ZENY Mobile-Demo && cd /d "%REPO_ROOT%" && pnpm exec nx run mobile-demo:start -- --dev-client --host lan 2>&1 | powershell -NoProfile -Command ^"$input | Tee-Object -FilePath '%LOG_DIR%\mobile-demo.log'^""
+    call :log INFO "Mobile-demo Expo started."
     exit /b 0
 
 :mobile_user_start
@@ -241,7 +239,7 @@ goto :main
     echo.
     echo %BOLD%  ── Mode ───────────────────────────────────────────────────%RESET%
     echo   %CYAN%API runtime objetivo%RESET%  WSL2 ^(%WSL_REPO%^)
-    echo   %CYAN%Web/Backoffice runtime%RESET% Windows native
+    echo   %CYAN%Web runtime%RESET%         Windows native (incl. /backoffice/*)
     echo.
     echo %BOLD%  ── Docker Services ────────────────────────────────────────%RESET%
     for %%S in (postgres redis meilisearch mailhog prometheus grafana jaeger) do (
@@ -254,11 +252,10 @@ goto :main
     )
     echo.
     echo %BOLD%  ── App Ports ───────────────────────────────────────────────%RESET%
-    for %%P in (4000 3000 3001) do (
+    for %%P in (4000 3000) do (
         set "_lbl="
         if "%%P"=="4000" set "_lbl=API (WSL)"
         if "%%P"=="3000" set "_lbl=Web"
-        if "%%P"=="3001" set "_lbl=Backoffice"
         call :port_in_use %%P
         if "!_PORT_USED!"=="1" (
             if "%%P"=="4000" (
@@ -277,7 +274,8 @@ goto :main
     echo   Health:     http://localhost:4000/health
     echo   Metrics:    http://localhost:4000/metrics
     echo   Web:        http://localhost:3000
-    echo   Backoffice: http://localhost:3001
+    echo   Backoffice: http://localhost:3000/backoffice
+    echo   TFG demo:   .\scripts\start_demo.ps1
     echo   Mailhog:    http://localhost:8025
     echo   Meili:      http://localhost:7700
     echo   Prometheus: http://localhost:9090
@@ -297,7 +295,7 @@ goto :main
     echo %BOLD%  ── Log Viewer ──────────────────────────────────────────────%RESET%
     echo   [1] API log file follow ^(from WSL tee^)
     echo   [2] Web log follow
-    echo   [3] Backoffice log follow
+    echo   [3] Mobile-demo log follow
     echo   [4] Docker all logs follow
     echo   [5] Docker postgres
     echo   [6] Docker redis
@@ -308,7 +306,7 @@ goto :main
     set /p "_lc=  Choose: "
     if "%_lc%"=="1" start "ZENY Log: API" cmd /k "powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\api.log' -Wait^""
     if "%_lc%"=="2" start "ZENY Log: Web" cmd /k "powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\web.log' -Wait^""
-    if "%_lc%"=="3" start "ZENY Log: Backoffice" cmd /k "powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\backoffice.log' -Wait^""
+    if "%_lc%"=="3" start "ZENY Log: Mobile-Demo" cmd /k "powershell -NoProfile -Command ^"Get-Content -Path '%LOG_DIR%\mobile-demo.log' -Wait^""
     if "%_lc%"=="4" start "ZENY Log: Docker" cmd /k "docker compose -f "%DOCKER_COMPOSE%" logs -f --tail=100"
     if "%_lc%"=="5" start "ZENY Log: postgres" cmd /k "docker logs -f zeny-postgres"
     if "%_lc%"=="6" start "ZENY Log: redis" cmd /k "docker logs -f zeny-redis"
@@ -328,7 +326,7 @@ goto :main
 :open_urls
     start "" "http://localhost:4000/graphiql"
     start "" "http://localhost:3000"
-    start "" "http://localhost:3001"
+    start "" "http://localhost:3000/backoffice"
     start "" "http://localhost:8025"
     start "" "http://localhost:7700"
     start "" "http://localhost:3002"
@@ -342,7 +340,6 @@ goto :main
     call :api_setup
     call :api_start
     call :web_start
-    call :backoffice_start
     call :log INFO "Full start complete."
     goto :menu
 
@@ -350,7 +347,6 @@ goto :main
     call :log STEP "Stopping app windows + docker..."
     taskkill /fi "WindowTitle eq ZENY API*" /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Web*" /f >nul 2>&1
-    taskkill /fi "WindowTitle eq ZENY Backoffice*" /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Mobile*" /f >nul 2>&1
     taskkill /fi "WindowTitle eq ZENY Log*" /f >nul 2>&1
     call :docker_down
@@ -374,15 +370,16 @@ if /i "%~1"=="gates"   call :run_quality_gates & goto :eof
 :menu
 call :show_status
 echo %BOLD%  ── Actions ─────────────────────────────────────────────────────%RESET%
-echo   [1] Full start  ^(Docker + API setup + Web + Backoffice^)
+echo   [1] Full start  ^(Docker + API setup + Web^)
 echo   [2] Full stop
 echo   [3] Restart all
 echo   [4] Start Docker only
 echo   [5] Stop Docker only
 echo   [6] Start API ^(WSL^)
 echo   [7] Start Web
-echo   [8] Start Backoffice
+echo   [8] Start Mobile-Demo
 echo   [9] Start Mobile User
+echo   [T] TFG demo (start_demo.ps1)
 echo   [A] Start Mobile Manager
 echo   [B] API setup only
 echo   [C] Quality gates
@@ -401,7 +398,8 @@ if /i "%CHOICE%"=="4" call :docker_up & goto :menu
 if /i "%CHOICE%"=="5" call :docker_down & goto :menu
 if /i "%CHOICE%"=="6" call :api_start & goto :menu
 if /i "%CHOICE%"=="7" call :web_start & goto :menu
-if /i "%CHOICE%"=="8" call :backoffice_start & goto :menu
+if /i "%CHOICE%"=="8" call :mobile_demo_start & goto :menu
+if /i "%CHOICE%"=="T" powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO_ROOT%\scripts\start_demo.ps1" & goto :menu
 if /i "%CHOICE%"=="9" call :mobile_user_start & goto :menu
 if /i "%CHOICE%"=="A" call :mobile_manager_start & goto :menu
 if /i "%CHOICE%"=="B" call :api_setup & goto :menu

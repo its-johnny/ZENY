@@ -270,19 +270,6 @@ if (Test-PortInUse 3000) {
 }
 
 # ---------------------------------------------------------------------------
-# Start Backoffice app (Next.js, port 3001)
-# ---------------------------------------------------------------------------
-Write-Step "Starting Backoffice app (port 3001)"
-
-if (Test-PortInUse 3001) {
-  Write-Warn "Port 3001 already in use - Backoffice may already be running"
-} else {
-  $boCmd = "Set-Location '$RepoRoot'; pnpm exec nx run backoffice:dev 2>&1 | Tee-Object -FilePath '$LogDir\backoffice.log'"
-  Start-Process powershell -ArgumentList @("-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $boCmd) -WindowStyle Normal
-  Write-Ok "Backoffice starting in new window"
-}
-
-# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host ""
@@ -294,7 +281,7 @@ Write-Host "  Services:" -ForegroundColor White
 Write-Host "    API (Phoenix):    http://localhost:4000"
 Write-Host "    GraphiQL:         http://localhost:4000/graphiql"
 Write-Host "    Web:              http://localhost:3000"
-Write-Host "    Backoffice:       http://localhost:3001"
+Write-Host "    Backoffice:       http://localhost:3000/backoffice"
 Write-Host ""
 Write-Host "  Infrastructure:" -ForegroundColor White
 Write-Host "    PostgreSQL:       localhost:5432"
@@ -308,8 +295,10 @@ Write-Host ""
 Write-Host "  Logs:" -ForegroundColor White
 Write-Host "    API:              $LogDir\api.log"
 Write-Host "    Web:              $LogDir\web.log"
-Write-Host "    Backoffice:       $LogDir\backoffice.log"
 Write-Host "    Docker:           $LogDir\docker.log"
+Write-Host ""
+Write-Host "  TFG demo (API + web + mobile-demo):" -ForegroundColor White
+Write-Host "    .\scripts\start_demo.ps1"
 Write-Host ""
 Write-Host "  Stop all:" -ForegroundColor White
 Write-Host "    .\start.ps1 -Command down"

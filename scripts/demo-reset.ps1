@@ -317,8 +317,9 @@ Write-Host ""
 Write-Host "  Next steps:" -ForegroundColor Cyan
 Write-Host "    1. Start all services:  .\scripts\start-local.ps1" -ForegroundColor White
 Write-Host "    2. Open web:            http://localhost:3000" -ForegroundColor White
-Write-Host "    3. Open backoffice:     http://localhost:3001" -ForegroundColor White
-Write-Host "    4. Open GraphiQL:       http://localhost:4000/graphiql" -ForegroundColor White
+Write-Host "    3. Open backoffice:     http://localhost:3000/backoffice" -ForegroundColor White
+Write-Host "    4. TFG demo stack:      .\scripts\start_demo.ps1" -ForegroundColor White
+Write-Host "    5. Open GraphiQL:       http://localhost:4000/graphiql" -ForegroundColor White
 Write-Host ""
 Write-Host "  Logs: $LogDir\demo-reset.log" -ForegroundColor DarkGray
 Write-Host ""

@@ -6,7 +6,7 @@ LOG_DIR="$REPO_ROOT/logs"
 DOCKER_COMPOSE="$REPO_ROOT/infrastructure/docker/docker-compose.yml"
 PID_DIR="$REPO_ROOT/tmp/pids"
 mkdir -p "$LOG_DIR" "$PID_DIR"
-touch "$LOG_DIR"/{startup,docker,api,web,backoffice,mobile-user,mobile-manager,api-setup,quality,codegen,test}.log
+touch "$LOG_DIR"/{startup,docker,api,web,mobile-demo,mobile-user,mobile-manager,api-setup,quality,codegen,test}.log
 
 RED=""; GREEN=""; YELLOW=""; CYAN=""; MAGENTA=""; BOLD=""; DIM=""; RESET=""
 if command -v tput >/dev/null 2>&1 && [ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]; then
@@ -72,8 +72,8 @@ api_start() { check_elixir || return 1; is_running api 4000 && { log WARN "API a
 api_stop() { stop_bg api; }
 web_start() { check_node || return 1; is_running web 3000 && { log WARN "Web already running."; return 0; }; start_bg web "$LOG_DIR/web.log" "cd '$REPO_ROOT' && pnpm exec nx run web:dev"; }
 web_stop() { stop_bg web; }
-backoffice_start() { check_node || return 1; is_running backoffice 3001 && { log WARN "Backoffice already running."; return 0; }; start_bg backoffice "$LOG_DIR/backoffice.log" "cd '$REPO_ROOT' && pnpm exec nx run backoffice:dev"; }
-backoffice_stop() { stop_bg backoffice; }
+mobile_demo_start() { check_node || return 1; start_bg mobile-demo "$LOG_DIR/mobile-demo.log" "cd '$REPO_ROOT' && pnpm exec nx run mobile-demo:start -- --dev-client --host lan"; }
+mobile_demo_stop() { stop_bg mobile-demo; }
 mobile_user_start() { check_node || return 1; start_bg mobile-user "$LOG_DIR/mobile-user.log" "cd '$REPO_ROOT' && pnpm exec nx run mobile-user:start"; }
 mobile_manager_start() { check_node || return 1; start_bg mobile-manager "$LOG_DIR/mobile-manager.log" "cd '$REPO_ROOT' && pnpm exec nx run mobile-manager:start"; }
 mobile_user_stop() { stop_bg mobile-user; }
@@ -94,11 +94,12 @@ show_status() {
   echo; echo "${BOLD}Apps${RESET}"
   echo " - API :4000        $(is_running api 4000 && echo running || echo stopped)"
   echo " - Web :3000        $(is_running web 3000 && echo running || echo stopped)"
-  echo " - Backoffice :3001 $(is_running backoffice 3001 && echo running || echo stopped)"
+  echo " - Mobile-Demo $(is_running mobile-demo 0 && echo running || echo stopped)"
   echo; echo "${BOLD}URLs${RESET}"
   echo " - http://localhost:4000/graphiql"
   echo " - http://localhost:3000"
-  echo " - http://localhost:3001"
+  echo " - http://localhost:3000/backoffice"
+  echo " - TFG demo: ./scripts/start_demo.sh"
   echo " - http://localhost:8025"
   echo " - http://localhost:7700"
   echo " - http://localhost:9090  (Prometheus)"
@@ -112,22 +113,22 @@ show_status() {
 }
 
 show_logs() {
-  echo; echo "[1] api [2] web [3] backoffice [4] docker [5] startup [0] back"
+  echo; echo "[1] api [2] web [3] mobile-demo [4] docker [5] startup [0] back"
   read -r -p "Choose: " c
   case "$c" in
     1) tail -f "$LOG_DIR/api.log" ;;
     2) tail -f "$LOG_DIR/web.log" ;;
-    3) tail -f "$LOG_DIR/backoffice.log" ;;
+    3) tail -f "$LOG_DIR/mobile-demo.log" ;;
     4) docker compose -f "$DOCKER_COMPOSE" logs -f --tail=100 ;;
     5) less "$LOG_DIR/startup.log" ;;
     *) ;;
   esac
 }
 
-open_urls() { opener="xdg-open"; [[ "$OSTYPE" == darwin* ]] && opener="open"; "$opener" "http://localhost:4000/graphiql" >/dev/null 2>&1 & "$opener" "http://localhost:3000" >/dev/null 2>&1 & "$opener" "http://localhost:3001" >/dev/null 2>&1 & "$opener" "http://localhost:3002" >/dev/null 2>&1 & "$opener" "http://localhost:16686" >/dev/null 2>&1 & }
+open_urls() { opener="xdg-open"; [[ "$OSTYPE" == darwin* ]] && opener="open"; "$opener" "http://localhost:4000/graphiql" >/dev/null 2>&1 & "$opener" "http://localhost:3000" >/dev/null 2>&1 & "$opener" "http://localhost:3000/backoffice" >/dev/null 2>&1 & "$opener" "http://localhost:3002" >/dev/null 2>&1 & "$opener" "http://localhost:16686" >/dev/null 2>&1 & }
 
-full_start() { check_docker || return 1; docker_up; api_setup; api_start; web_start; backoffice_start; show_status; }
-full_stop() { api_stop; web_stop; backoffice_stop; mobile_user_stop; mobile_manager_stop; docker_down; }
+full_start() { check_docker || return 1; docker_up; api_setup; api_start; web_start; show_status; }
+full_stop() { api_stop; web_stop; mobile_demo_stop; mobile_user_stop; mobile_manager_stop; docker_down; }
 full_restart() { full_stop; full_start; }
 
 menu() {
@@ -135,14 +136,16 @@ menu() {
     show_status
     echo "[1] Full start [2] Full stop [3] Restart"
     echo "[4] Docker up [5] Docker down [6] Docker restart"
-    echo "[7] API start [8] API stop [9] Web start [10] Web stop [11] Backoffice start [12] Backoffice stop"
-    echo "[13] Mobile User [14] Mobile Manager [B] API setup [C] Gates [D] Open URLs [E] test [F] test-fast [G] codegen [H] db-reset [L] logs [Q] quit"
+    echo "[7] API start [8] API stop [9] Web start [10] Web stop"
+    echo "[11] Mobile-Demo [12] Mobile User [13] Mobile Manager [T] TFG demo script"
+    echo "[B] API setup [C] Gates [D] Open URLs [E] test [F] test-fast [G] codegen [H] db-reset [L] logs [Q] quit"
     read -r -p "Choose: " choice
     case "${choice^^}" in
       1) full_start ;; 2) full_stop ;; 3) full_restart ;;
       4) docker_up ;; 5) docker_down ;; 6) docker_restart ;;
       7) api_start ;; 8) api_stop ;; 9) web_start ;; 10) web_stop ;;
-      11) backoffice_start ;; 12) backoffice_stop ;; 13) mobile_user_start ;; 14) mobile_manager_start ;;
+      11) mobile_demo_start ;; 12) mobile_user_start ;; 13) mobile_manager_start ;;
+      T|t) "$REPO_ROOT/scripts/start_demo.sh" ;;
       B) api_setup ;; C) run_quality_gates ;; D) open_urls ;; E) api_test ;; F) api_test_fast ;; G) codegen ;; H) db_reset ;; L) show_logs ;;
       Q) exit 0 ;; *) echo "Unknown option." ;;
     esac

@@ -15,7 +15,7 @@ $script:WslLogDir = ""
 
 function Ensure-Logs {
   New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-  @("startup","api","api-setup","web","backoffice","mobile-user","mobile-manager","docker","quality","codegen","test") | ForEach-Object {
+  @("startup","api","api-setup","web","mobile-demo","mobile-user","mobile-manager","docker","quality","codegen","test") | ForEach-Object {
     $file = Join-Path $LogDir "$_.log"
     if (-not (Test-Path $file)) { New-Item -ItemType File -Path $file | Out-Null }
   }
@@ -232,9 +232,8 @@ function Web-Start {
   Start-LiveWindow "ZENY Web :3000" "Set-Location '$RepoRoot'; pnpm exec nx run web:dev 2>&1 | Tee-Object -FilePath '$LogDir\web.log'"
 }
 
-function Backoffice-Start {
-  if (Port-InUse 3001) { Write-Log "WARN" "Backoffice ya esta en :3001"; return }
-  Start-LiveWindow "ZENY Backoffice :3001" "Set-Location '$RepoRoot'; pnpm exec nx run backoffice:dev 2>&1 | Tee-Object -FilePath '$LogDir\backoffice.log'"
+function MobileDemo-Start {
+  Start-LiveWindow "ZENY Mobile-Demo" "Set-Location '$RepoRoot'; pnpm exec nx run mobile-demo:start -- --dev-client --host lan 2>&1 | Tee-Object -FilePath '$LogDir\mobile-demo.log'"
 }
 
 function MobileUser-Start {
@@ -253,11 +252,10 @@ function Full-Start {
   Api-Setup
   Api-Start
   Web-Start
-  Backoffice-Start
 }
 
 function Full-Stop {
-  @("ZENY API*","ZENY Web*","ZENY Backoffice*","ZENY Mobile*","ZENY Log*") | ForEach-Object {
+  @("ZENY API*","ZENY Web*","ZENY Mobile*","ZENY Log*") | ForEach-Object {
     taskkill /fi "WindowTitle eq $_" /f *> $null
   }
   Docker-Down
@@ -273,14 +271,14 @@ function Show-Status {
   Write-Host "Apps (proceso + ruta):" -ForegroundColor Cyan
   Show-AppInfoLine (Get-AppRuntimeInfo "API" 4000 @("run_in_api.sh mix phx.server","mix phx.server"))
   Show-AppInfoLine (Get-AppRuntimeInfo "Web" 3000 @("nx run web:dev"))
-  Show-AppInfoLine (Get-AppRuntimeInfo "Backoffice" 3001 @("nx run backoffice:dev"))
+  Show-AppInfoLine (Get-AppRuntimeInfo "Mobile-Demo" 0 @("nx run mobile-demo:start"))
   Show-AppInfoLine (Get-AppRuntimeInfo "Mobile-User" 0 @("nx run mobile-user:start"))
   Show-AppInfoLine (Get-AppRuntimeInfo "Mobile-Manager" 0 @("nx run mobile-manager:start"))
   Write-Host ""
   Write-Host "Logs:" -ForegroundColor Cyan
   Write-Host (" - {0}" -f (Join-Path $LogDir "api.log"))
   Write-Host (" - {0}" -f (Join-Path $LogDir "web.log"))
-  Write-Host (" - {0}" -f (Join-Path $LogDir "backoffice.log"))
+  Write-Host (" - {0}" -f (Join-Path $LogDir "mobile-demo.log"))
   Write-Host (" - {0}" -f (Join-Path $LogDir "docker.log"))
   Write-Host ""
   Write-Host "URLs:" -ForegroundColor Cyan
@@ -289,7 +287,8 @@ function Show-Status {
   Write-Host "  Health:     http://localhost:4000/health"
   Write-Host "  Metrics:    http://localhost:4000/metrics"
   Write-Host "  Web:        http://localhost:3000"
-  Write-Host "  Backoffice: http://localhost:3001"
+  Write-Host "  Backoffice: http://localhost:3000/backoffice"
+  Write-Host "  Demo:       .\scripts\start_demo.ps1"
   Write-Host "  Mailhog:    http://localhost:8025"
   Write-Host "  Meili:      http://localhost:7700"
   Write-Host "  Prometheus: http://localhost:9090"
@@ -299,12 +298,12 @@ function Show-Status {
 
 function Show-LogsMenu {
   Write-Host ""
-  Write-Host "[1] API live   [2] Web live   [3] Backoffice live"
+  Write-Host "[1] API live   [2] Web live   [3] Mobile-demo live"
   Write-Host "[4] Docker live [5] startup.log [0] Volver"
   $c = Read-Host "Choose"
   if ($c -eq "1") { Start-LiveWindow "ZENY Log API" "Get-Content -Path '$LogDir\api.log' -Wait" }
   if ($c -eq "2") { Start-LiveWindow "ZENY Log Web" "Get-Content -Path '$LogDir\web.log' -Wait" }
-  if ($c -eq "3") { Start-LiveWindow "ZENY Log Backoffice" "Get-Content -Path '$LogDir\backoffice.log' -Wait" }
+  if ($c -eq "3") { Start-LiveWindow "ZENY Log Mobile-Demo" "Get-Content -Path '$LogDir\mobile-demo.log' -Wait" }
   if ($c -eq "4") { Start-LiveWindow "ZENY Log Docker" "docker compose -f '$DockerCompose' logs -f --tail=100" }
   if ($c -eq "5") { Get-Content -Path (Join-Path $LogDir "startup.log") }
 }
@@ -321,8 +320,8 @@ function Run-Menu {
     Write-Host ""
     Write-Host "[*] [1] Full start   [2] Full stop   [3] Restart" -ForegroundColor Cyan
     Write-Host "[*] [4] Docker up    [5] Docker down"
-    Write-Host "[*] [6] API          [7] Web         [8] Backoffice"
-    Write-Host "[*] [9] Mobile User  [A] Mobile Manager"
+    Write-Host "[*] [6] API          [7] Web         [8] Mobile-Demo"
+    Write-Host "[*] [9] Mobile User  [A] Mobile Manager  [T] TFG demo (start_demo.ps1)"
     Write-Host "[*] [M] Modo (auto/native/wsl)   [D] Diagnostico :4000"
     Write-Host "[*] [L] Logs         [G] Gates       [R] Refresh       [Q] Quit"
     $choice = (Read-Host "Choose").ToUpperInvariant()
@@ -334,9 +333,10 @@ function Run-Menu {
       "5" { Docker-Down }
       "6" { Api-Start }
       "7" { Web-Start }
-      "8" { Backoffice-Start }
+      "8" { MobileDemo-Start }
       "9" { MobileUser-Start }
       "A" { MobileManager-Start }
+      "T" { & (Join-Path $RepoRoot "scripts\start_demo.ps1") }
       "M" {
         $m = (Read-Host "Mode [auto/native/wsl]").ToLowerInvariant()
         if ($m -in @("auto","native","wsl")) {
