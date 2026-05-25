@@ -112,7 +112,7 @@ export async function seedWebAuth(page: Page, tokens: AuthTokens) {
 }
 
 /**
- * Seed auth state for the backoffice app (port 3001).
+ * Seed auth state for the backoffice routes (unified web on port 3000).
  * Loads the app once so its AuthProvider refreshes the planted cookie and
  * performs the admin role guard before each test navigates to admin pages.
  */
