@@ -25,7 +25,7 @@
     "@zeny/totp": "workspace:*",
     "@zeny/types": "workspace:*",
     "expo": "~55.0.26",
-    "expo-clipboard": "^55.0.13",
+    "expo-clipboard": "^56.0.3",
     "expo-constants": "~55.0.16",
     "expo-crypto": "~55.0.15",
     "expo-dev-client": "~55.0.35",
