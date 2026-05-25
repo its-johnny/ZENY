@@ -47,7 +47,7 @@ Esta sección fundamenta la elección de cada tecnología del stack de ZENY, eva
 **Justificación:**
 
 - **Caché de tareas:** Nx cachea resultados de build, test y lint. En CI, solo se ejecutan las tareas afectadas por los cambios, reduciendo tiempos de pipeline.
-- **Grafo de dependencias:** Visualización clara de las relaciones entre `apps/api`, `apps/web`, `apps/mobile-user`, `apps/mobile-manager`, `apps/backoffice` y los paquetes compartidos.
+- **Grafo de dependencias:** Visualización clara de las relaciones entre `apps/api`, la web unificada (`apps/web`), `apps/mobile-user`, `apps/mobile-manager` y los paquetes compartidos.
 - **Generadores:** Scaffolding consistente para nuevas aplicaciones y bibliotecas.
 - **Soporte multi-lenguaje:** A diferencia de Turborepo, Nx soporta proyectos Elixir junto a TypeScript en el mismo workspace.
 
@@ -150,7 +150,7 @@ Esta sección fundamenta la elección de cada tecnología del stack de ZENY, eva
 
 ### ADR-002: GraphQL con Absinthe como interfaz primaria
 
-**Contexto:** Cuatro aplicaciones cliente (web, backoffice, mobile-user, mobile-manager) con necesidades de datos diferentes consumen la misma API.
+**Contexto:** La web unificada y las dos aplicaciones móviles tienen necesidades de datos diferentes y consumen la misma API.
 
 **Decisión:** GraphQL como interfaz única para todas las operaciones CRUD y consultas. REST reservado exclusivamente para webhooks de proveedores externos y endpoints del escáner.
 
@@ -201,7 +201,7 @@ Esta sección fundamenta la elección de cada tecnología del stack de ZENY, eva
 
 ### ADR-006: Monorepo Nx con paquetes compartidos
 
-**Contexto:** Cinco aplicaciones (API, web, backoffice, mobile-user, mobile-manager) comparten tipos, componentes UI, cliente GraphQL y configuración.
+**Contexto:** El API, la web unificada y las dos aplicaciones móviles comparten tipos, componentes UI, cliente GraphQL y configuración.
 
 **Decisión:** Monorepo gestionado con Nx. Paquetes compartidos: `@zeny/ui` (componentes React), `@zeny/types` (interfaces TypeScript), `@zeny/api-client` (Apollo Client + operaciones tipadas), `@zeny/config` (ESLint, Prettier, TSConfig), `@zeny/totp` (helpers criptográficos del escáner).
 

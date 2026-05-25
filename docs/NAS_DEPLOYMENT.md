@@ -54,8 +54,7 @@ curl https://api.your-domain.com/health
 A single-node Docker Compose deployment of the full ZENY platform:
 
 - **API** — Elixir/Phoenix backend with GraphQL
-- **Web** — Next.js public site and user dashboard
-- **Backoffice** — Next.js admin panel
+- **Web** — unified Next.js public site, user dashboard, and `/backoffice/*` admin panel
 - **PostgreSQL** — Primary database
 - **Redis** — Caching and rate limiting
 - **Meilisearch** — Full-text search engine
@@ -80,10 +79,10 @@ A single-node Docker Compose deployment of the full ZENY platform:
 │  │         Automatic HTTPS + HTTP/3 support             │    │
 │  └───────┬──────────────┬──────────────┬───────────────┘    │
 │          │              │              │                      │
-│  ┌───────▼───┐  ┌──────▼──────┐  ┌───▼──────────┐         │
-│  │    Web    │  │     API     │  │  Backoffice   │         │
-│  │  :3000   │  │    :4000    │  │    :3001      │         │
-│  └───────────┘  └──────┬──────┘  └──────────────┘         │
+│  ┌───────▼────────────┐  ┌──────▼──────┐                  │
+│  │ Unified Web        │  │     API     │                  │
+│  │ :3000 + /backoffice│  │    :4000    │                  │
+│  └────────────────────┘  └──────┬──────┘                  │
 │                         │                                    │
 │          ┌──────────────┼──────────────┐                    │
 │          │              │              │                      │
@@ -151,9 +150,8 @@ Based on the Docker Compose resource limits:
 | Redis | 0.25 cores | 256 MB |
 | Meilisearch | 0.5 cores | 512 MB |
 | API | 1.0 core | 1024 MB |
-| Web | 0.5 cores | 512 MB |
-| Backoffice | 0.5 cores | 512 MB |
-| **Total** | **4.0 cores** | **3.9 GB** |
+| Web | 0.75 cores | 768 MB |
+| **Total** | **3.75 cores** | **3.65 GB** |
 
 ---
 
@@ -452,7 +450,7 @@ curl -s https://api.yourdomain.com/health | jq .
 curl -sI https://zeny.yourdomain.com | head -5
 # Expected: HTTP/2 200
 
-# Check backoffice
+# Check backoffice namespace or admin alias
 curl -sI https://admin.zeny.yourdomain.com | head -5
 # Expected: HTTP/2 200
 ```
@@ -569,7 +567,7 @@ Old backups are automatically pruned by the backup script.
 ```bash
 # Stop services (except database)
 docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
-  stop api web backoffice
+  stop api web
 
 # Restore database
 docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \

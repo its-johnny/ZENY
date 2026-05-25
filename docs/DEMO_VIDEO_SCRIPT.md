@@ -96,7 +96,7 @@
 
 ### 08:30 – 09:30 | Backoffice — Panel de administración
 
-- Abrir `http://localhost:3001` (Backoffice)
+- Abrir `http://localhost:3000/backoffice` (Backoffice)
 - Hacer login con credenciales de SUPERADMIN
 - Mostrar el Dashboard con métricas generales
 - Navegar a la sección de Usuarios (paginación, búsqueda, filtros por rol)
@@ -145,7 +145,7 @@ bash run_in_api.sh mix phx.server
 | App | URL | Comando |
 |-----|-----|---------|
 | Web | `http://localhost:3000` | `pnpm exec nx run web:dev` |
-| Backoffice | `http://localhost:3001` | `pnpm exec nx run backoffice:dev` |
+| Backoffice | `http://localhost:3000/backoffice` | servido por `web:dev` |
 
 ### Credenciales preparadas
 
@@ -165,7 +165,7 @@ bash run_in_api.sh mix phx.server
 - [ ] Docker services healthy (`docker compose ps`)
 - [ ] API responde en `http://localhost:4000/health`
 - [ ] Web carga correctamente en `http://localhost:3000`
-- [ ] Backoffice carga correctamente en `http://localhost:3001`
+- [ ] Backoffice carga correctamente en `http://localhost:3000/backoffice`
 - [ ] Mailhog accesible en `http://localhost:8025`
 - [ ] Meilisearch indexado (eventos visibles en búsqueda)
 - [ ] Stripe CLI configurado (si se usa webhook local): `stripe listen --forward-to http://localhost:4000/api/v1/webhooks/stripe`

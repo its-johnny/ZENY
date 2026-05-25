@@ -44,8 +44,7 @@ Before work:
 ## Repo Map
 
 - `apps/api`: Elixir/Phoenix API, GraphQL, scanner REST, webhooks
-- `apps/web`: Next.js public site and dashboard
-- `apps/backoffice`: Next.js administrative backoffice
+- `apps/web`: unified Next.js public site, dashboard, and `/backoffice/*` admin area
 - `apps/mobile-user`: Expo consumer app
 - `apps/mobile-manager`: Expo manager and scanner app
 - `packages/ui`: shared React UI
@@ -74,7 +73,6 @@ Frontend and workspace commands:
 
 ```bash
 pnpm exec nx run web:dev
-pnpm exec nx run backoffice:dev
 pnpm exec nx affected --target=lint
 pnpm exec nx affected --target=typecheck
 pnpm exec nx affected --target=test
@@ -91,8 +89,7 @@ docker compose -f infrastructure/docker/docker-compose.yml down
 Service URLs:
 - API: `http://localhost:4000`
 - GraphiQL: `http://localhost:4000/graphiql`
-- Web: `http://localhost:3000`
-- Backoffice: `http://localhost:3001`
+- Web and backoffice: `http://localhost:3000` (`/backoffice/*` for admin)
 - Mailhog: `http://localhost:8025`
 - Meilisearch: `http://localhost:7700`
 - Jaeger UI: `http://localhost:16686`
@@ -192,5 +189,5 @@ Skills must be concise:
 ## Operating Style
 
 Read first, then act decisively. Prefer existing patterns, keep edits scoped, and surface spec conflicts.
-Current focus is backend completion. Apps/web are functional checkpoints, not final products; QR, TOTP tickets, scanner mode, offline validation, and polished app/web UX remain pending.
+Current focus is final TFG delivery: polished web visual verification, mobile deployment readiness, scanner demo confidence, and documentation consistency.
 Tracked tool folders are `.kiro`, `.vscode`, `.cursor`, `.opencode`, `.codex`, `.agents`, and `.github`; local caches stay ignored.

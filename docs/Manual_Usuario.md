@@ -532,14 +532,14 @@ Esta sección describe cómo utilizar el panel de administración (backoffice) d
 
 #### URL del Backoffice
 
-El panel de administración se encuentra en una URL separada de la plataforma principal:
+El panel de administración se encuentra dentro de la plataforma web unificada:
 
 | Entorno | URL |
 | ------- | --- |
-| **Desarrollo local** | `http://localhost:3001` |
-| **Producción** | `https://admin.zeny.es` |
+| **Desarrollo local** | `http://localhost:3000/backoffice` |
+| **Producción** | `https://zeny.es/backoffice` o alias administrativo apuntando a la web |
 
-> **Importante:** El backoffice es una aplicación independiente de la web pública (`zeny.es`). No se accede desde el menú de usuario normal.
+> **Importante:** El backoffice ya no es una aplicación independiente. Comparte sesión con la web y queda protegido por el namespace `/backoffice/*`.
 
 #### Roles con acceso
 
@@ -1082,7 +1082,7 @@ Además del estado binario (operativo/caído), el panel muestra:
 
 ---
 
-### 4.4 Backoffice (apps/backoffice)
+### 4.4 Backoffice (`apps/web` → `/backoffice/*`)
 
 #### 4.4.1 Dashboard
 

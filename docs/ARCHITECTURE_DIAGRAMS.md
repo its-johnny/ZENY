@@ -32,7 +32,7 @@ graph TB
     %% Relationships
     Consumer -->|Browses events, buys tickets<br/>via mobile app & web| ZENY
     Manager -->|Manages events, scans tickets<br/>via manager app & web| ZENY
-    Admin -->|Administers platform<br/>via backoffice| ZENY
+    Admin -->|Administers platform<br/>via /backoffice in web| ZENY
 
     ZENY -->|Processes payments| Stripe
     ZENY -->|Processes payments| Redsys
@@ -71,8 +71,7 @@ graph TB
         subgraph "Client Applications"
             MobileUser[Mobile User App<br/>Expo / React Native<br/>Consumer ticket app]
             MobileManager[Mobile Manager App<br/>Expo / React Native<br/>Scanner + event mgmt]
-            Web[Web Platform<br/>Next.js 14+<br/>Public site + dashboard]
-            Backoffice[Backoffice<br/>Next.js 14+<br/>Admin panel]
+            Web[Unified Web Platform<br/>Next.js App Router<br/>Public + dashboard + /backoffice]
         end
 
         %% API Layer
@@ -111,7 +110,7 @@ graph TB
     Consumer --> Web
     Manager --> MobileManager
     Manager --> Web
-    Admin --> Backoffice
+    Admin --> Web
 
     %% Client to API
     MobileUser -->|GraphQL over HTTPS| API
@@ -119,7 +118,6 @@ graph TB
     MobileManager -->|GraphQL + REST| API
     MobileManager -->|WebSocket| Channels
     Web -->|GraphQL over HTTPS| API
-    Backoffice -->|GraphQL over HTTPS| API
 
     %% Shared packages usage
     MobileUser -.->|uses| UI
@@ -127,7 +125,6 @@ graph TB
     MobileManager -.->|uses| TOTP
     Web -.->|uses| UI
     Web -.->|uses| ApiClient
-    Backoffice -.->|uses| UI
 
     %% API to Data
     API --> Postgres
@@ -151,7 +148,7 @@ graph TB
     classDef package fill:#85BBF0,color:#000,stroke:#5D99C6
 
     class Consumer,Manager,Admin person
-    class MobileUser,MobileManager,Web,Backoffice,API,Channels,ObanWorkers container
+    class MobileUser,MobileManager,Web,API,Channels,ObanWorkers container
     class Postgres,Redis,Meilisearch,ObjectStore datastore
     class Stripe,Twilio,EmailSvc,OAuth external
     class UI,Types,ApiClient,TOTP,Config package
@@ -290,8 +287,7 @@ graph TB
         end
 
         subgraph "Host Processes (pnpm/Nx)"
-            WebDev[Next.js Web<br/>localhost:3000<br/>HMR enabled]
-            BackofficeDev[Next.js Backoffice<br/>localhost:3001<br/>HMR enabled]
+            WebDev[Next.js Web<br/>localhost:3000<br/>Public + dashboard + /backoffice]
             MobileUser[Expo Mobile User<br/>localhost:8081<br/>Metro bundler]
             MobileManager[Expo Mobile Manager<br/>localhost:8082<br/>Metro bundler]
         end
@@ -302,7 +298,6 @@ graph TB
     end
 
     WebDev -->|GraphQL| APIContainer
-    BackofficeDev -->|GraphQL| APIContainer
     MobileUser -->|GraphQL| APIContainer
     MobileManager -->|GraphQL| APIContainer
 
@@ -320,7 +315,7 @@ graph TB
 
     class APIContainer,MailhogContainer container
     class PGContainer,RedisContainer,MeiliContainer,MinioContainer datastore
-    class WebDev,BackofficeDev,MobileUser,MobileManager host
+    class WebDev,MobileUser,MobileManager host
     class Jaeger observability
 ```
 
@@ -340,8 +335,7 @@ graph TB
 
         subgraph "Application Containers (Docker)"
             API[Phoenix API<br/>Port 4000<br/>2 replicas]
-            Web[Next.js Web<br/>Port 3000<br/>SSR mode]
-            BackofficeNAS[Next.js Backoffice<br/>Port 3001<br/>SSR mode]
+            Web[Next.js Web<br/>Port 3000<br/>SSR + /backoffice]
         end
 
         subgraph "Data Containers (Docker)"
@@ -364,7 +358,7 @@ graph TB
     Cloudflare -->|HTTPS| Caddy
 
     Caddy -->|zeny.es/*| Web
-    Caddy -->|backoffice.zeny.es/*| BackofficeNAS
+    Caddy -->|backoffice.zeny.es/* optional alias| Web
     Caddy -->|api.zeny.es/*| API
 
     API --> PG
@@ -373,7 +367,6 @@ graph TB
     API --> NASVolume
 
     Web -->|GraphQL| API
-    BackofficeNAS -->|GraphQL| API
 
     Prometheus --> API
     Prometheus --> PG
@@ -387,7 +380,7 @@ graph TB
 
     class Users internet
     class Cloudflare,Caddy proxy
-    class API,Web,BackofficeNAS app
+    class API,Web app
     class PG,Redis,Meili,NASVolume data
     class Prometheus,Grafana monitoring
 ```
@@ -420,8 +413,7 @@ graph TB
             end
 
             subgraph "Frontend Pods"
-                WebPod[Next.js Web Pod<br/>SSR]
-                BOPod[Next.js Backoffice Pod<br/>SSR]
+                WebPod[Next.js Web Pod<br/>SSR + /backoffice]
             end
 
             subgraph "Search Pods"
@@ -462,7 +454,7 @@ graph TB
     ALB -->|/api, /graphql| APIPod2
     ALB -->|/api, /graphql| APIPodN
     ALB -->|zeny.es| WebPod
-    ALB -->|backoffice.zeny.es| BOPod
+    ALB -->|backoffice.zeny.es optional alias| WebPod
 
     APIPod1 --> RDS
     APIPod1 --> ElastiCache
@@ -484,7 +476,6 @@ graph TB
     APIPod1 -.->|logs| CloudWatch
 
     WebPod -->|GraphQL| APIPod1
-    BOPod -->|GraphQL| APIPod1
 
     classDef internet fill:#08427B,color:#fff,stroke:#052E56
     classDef edge fill:#F5A623,color:#000,stroke:#C4841D
@@ -495,7 +486,7 @@ graph TB
 
     class Users internet
     class CDN,WAF,ALB edge
-    class APIPod1,APIPod2,APIPodN,ObanPod1,ObanPod2,WebPod,BOPod,MeiliPod pod
+    class APIPod1,APIPod2,APIPodN,ObanPod1,ObanPod2,WebPod,MeiliPod pod
     class RDS,ElastiCache,S3Bucket managed
     class PromAWS,GrafanaAWS,JaegerAWS,CloudWatch observability
     class SES,SecretsManager,ECR,Stripe,TwilioAWS support

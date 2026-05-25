@@ -78,9 +78,8 @@ Cada servicio tiene límites explícitos que previenen el consumo descontrolado:
 | Redis | 0,25 | 256 MB |
 | Meilisearch | 0,5 | 512 MB |
 | API (Phoenix) | 1,0 | 1024 MB |
-| Web (Next.js) | 0,5 | 512 MB |
-| Backoffice | 0,5 | 512 MB |
-| **Total** | **4,0** | **~3,9 GB** |
+| Web unificado (Next.js) | 0,75 | 768 MB |
+| **Total** | **3,75** | **~3,65 GB** |
 
 Estos límites garantizan que la plataforma no degrade otros servicios del NAS y que el consumo energético se mantenga predecible.
 
@@ -186,7 +185,7 @@ Esto elimina el consumo energético de comunicaciones de red en tiempo real dura
 ## 6. Compromisos Futuros
 
 1. **Monitorización del consumo real:** Integrar métricas de consumo energético del NAS (vía SNMP o API del fabricante) en el dashboard de Grafana.
-2. **Modo eco programado:** Apagar servicios no críticos (Meilisearch, backoffice) en horarios sin actividad.
+2. **Modo eco programado:** Apagar servicios no críticos como Meilisearch en horarios sin actividad.
 3. **Green hosting para producción:** Si se migra a la nube, priorizar regiones con energía 100 % renovable.
 4. **Optimización continua de imágenes:** Evaluar Alpine vs. distroless para reducir aún más el tamaño de las imágenes Docker.
 

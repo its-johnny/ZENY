@@ -309,8 +309,7 @@ QR presentado ──▶ Extraer ticket_id + event_id
 | Property-based tests (StreamData) | **70** últimos documentados |
 | Tests E2E (Playwright) | **27/27** en checkpoint previo; dry run final pendiente |
 | Cobertura backend | **68.8%** última medición; objetivo 80% |
-| Cobertura web | **80.0%** última medición |
-| Cobertura backoffice | **94.3%** última medición |
+| Cobertura web unificada | **80.0% web + 94.3% legacy backoffice** en la última medición previa a la unificación |
 | Cobertura mobile-user | **95.6%** última medición |
 | Cobertura mobile-manager | **100%** última medición |
 
@@ -318,7 +317,7 @@ QR presentado ──▶ Extraer ticket_id + event_id
 
 - **Property-based**: invariantes criptográficas (TOTP, hashes)
 - **Integración**: flujos GraphQL full-stack (HTTP → plugs → Absinthe → DB)
-- **E2E**: Playwright para web + backoffice (auth, eventos, companies)
+- **E2E**: Playwright para web unificada, incluyendo `/backoffice/*` (auth, eventos, companies)
 - **CI gates**: compile --warnings-as-errors, credo --strict, tests
 
 ---
