@@ -2,7 +2,19 @@
 
 Chuleta operativa para levantar, probar y desplegar la demo unificada `apps/mobile-demo`.
 
+Arranque completo (API + web + backoffice en `:3000` + esta app): ver [`DEMO_START.md`](DEMO_START.md).
+
 ## Local Demo
+
+Arranque completo TFG (API + web + mobile-demo + cuentas al final):
+
+```powershell
+.\scripts\start_demo.ps1
+```
+
+```bash
+./scripts/start_demo.sh
+```
 
 Reset completo de demo:
 
@@ -10,7 +22,7 @@ Reset completo de demo:
 .\scripts\demo-reset.ps1 -Force
 ```
 
-Arranque local completo:
+Arranque local (solo infra + API + web, sin Expo):
 
 ```powershell
 .\scripts\start-local.ps1
