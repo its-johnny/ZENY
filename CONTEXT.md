@@ -56,6 +56,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ### Frontend Apps (`apps/`)
 
 - **Current focus**: Final TFG delivery. The standalone backoffice is removed; admin functionality lives in `apps/web` under `/backoffice/*`. Remaining work is demo confidence, visual verification, mobile deployment readiness, and documentation consistency.
+- **Unified mobile demo app**: `apps/mobile-demo` has been added as the new one-shot Expo demo app. It leaves `apps/mobile-user` and `apps/mobile-manager` untouched as archive/reference apps, and combines consumer flows (auth, events, mock purchase, tickets/QR) with role-gated manager/scanner flows. Manager access is based on `currentUser.companyRoles` (`MANAGER` or `COMPANY_ADMIN`), not `globalRole`. Mock purchase is server-backed: `PURCHASE_TICKETS_MUTATION` creates the order and the app confirms it through `/api/v1/webhooks/stripe` with a mock `payment_intent.succeeded` payload. `apps/mobile-demo` and `apps/web` now include global API health banners that warn when the local Phoenix backend is down.
 - **Phase 6 frontend checkpoint ✅**: Historical local E2E suite was green on Windows/WSL dev services before unification: `pnpm exec playwright test` → 27/27 (web 10/10 + backoffice 17/17). Re-run the unified web E2E flow before final delivery.
 - **`apps/web`**: Implemented and E2E-verified (task 39 ✅).
   - Next.js 14+ App Router with route groups: `(auth)`, `(public)`, `(dashboard)`, `(account)`
@@ -69,6 +70,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
   - Security utilities: CSRF protection (`lib/security/csrf.ts`), input sanitization (`lib/security/sanitize.ts`)
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
+- **`apps/mobile-demo`**: New Expo SDK 55 demo app. Uses `@zeny/api-client`, `@zeny/mobile-ui`, SecureStore-backed auth, local runtime URL profiles (`localhost`, `10.0.2.2`, LAN IP), server-backed Stripe mock checkout, ticket QR display, manager gate, and scanner code reused from `apps/mobile-manager` with API/WS URLs derived from runtime config. It polls `/health` and shows an accessible "Backend apagado" banner if the API is not reachable.
   - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
 - **Backoffice (Removed/Deprecated ✅)**: Standalone admin backoffice has been completely migrated and unified inside the `web` application under the `/backoffice/*` scope. All admin routes, tables, state hooks, and custom layouts now run natively within `apps/web`.
 ### Backoffice & Web Critical Bug Fixes (May 2026)
