@@ -348,7 +348,7 @@ Status: pending (only if Phase 19 features are implemented)
 
 ## Changelog
 
-- **2026-05-24**: Phase F completed — successfully executed the shadow backoffice migration by unifying all admin routes, layouts, and translations into `apps/web` under `/backoffice/*`. Standalone `apps/backoffice` completely deleted.
+- **2026-05-24**: Phase F completed — successfully executed the shadow backoffice migration by unifying all admin routes, layouts, and translations into `apps/web` under `/backoffice/*`. The standalone admin workspace was completely deleted.
 - **2026-05-24**: Final cutover pass — removed legacy backoffice Docker/Kubernetes/script references and updated TFG-facing documentation to describe the unified `apps/web` `/backoffice/*` architecture.
 - **2026-05-20**: Phase 17 mobile rewrite — fixed @noble/ciphers ESM issue (8 scanner property tests now pass), created P15 notification routing test, added Reanimated animations (scanner + QR rotation), centralized haptic feedback modules, accessibility pass (announcements, labels, 44x44 touch targets). All 16 property tests passing. mobile-manager: 11 suites/41 tests ✅. mobile-user: 16 suites/87 tests ✅. Both typecheck clean.
 - **2026-05-10**: Backend dependency migration — Phoenix 1.8.7, Absinthe 1.10.2, Oban 2.22.1, Bandit 1.11, Swoosh 1.25.1, Image 0.67. Oban v14 migration applied. Credo --strict clean (3 pre-existing issues fixed). All gates green: compile, credo, 1203 tests/0 failures.

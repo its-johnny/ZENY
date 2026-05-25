@@ -70,7 +70,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
   - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
-- **`apps/backoffice` (Removed/Deprecated ✅)**: Standalone admin backoffice has been completely migrated and unified inside the `web` application under the `/backoffice/*` scope. All admin routes, tables, state hooks, and custom layouts now run natively within `apps/web`.
+- **Backoffice (Removed/Deprecated ✅)**: Standalone admin backoffice has been completely migrated and unified inside the `web` application under the `/backoffice/*` scope. All admin routes, tables, state hooks, and custom layouts now run natively within `apps/web`.
 ### Backoffice & Web Critical Bug Fixes (May 2026)
 
 We successfully diagnosed and resolved a suite of critical integration, authentication, and pagination issues:
@@ -97,12 +97,12 @@ We have fully implemented the unified session persistence, secure authentication
 
 ### Phase F: Shadow Backoffice Migration into Web (May 2026)
 
-We have fully executed the "Shadow and Delete" migration of `apps/backoffice` into the Next.js `apps/web` application:
-1. **Route Migration**: Migrated all administrative pages (`dashboard`, `users`, `users/[id]`, `companies`, `companies/[id]`, `events`, `events/[id]`, `audit-logs`, `unauthorized`) from `apps/backoffice/app/(admin)/` to `apps/web/app/(backoffice)/backoffice/` under the physical `/backoffice/*` segment scope.
+We have fully executed the "Shadow and Delete" migration of the standalone admin app into the Next.js `apps/web` application:
+1. **Route Migration**: Migrated all administrative pages (`dashboard`, `users`, `users/[id]`, `companies`, `companies/[id]`, `events`, `events/[id]`, `audit-logs`, `unauthorized`) from the legacy admin route group to `apps/web/app/(backoffice)/backoffice/` under the physical `/backoffice/*` segment scope.
 2. **Components & Layouts**: Relocated and integrated all custom backoffice components (`components/backoffice/**`) and state modules (`lib/backoffice/**`) natively within the `web` application.
 3. **Translation Unification**: Merged all administrative internationalization files (English and Spanish) into the unified messages files (`apps/web/messages/en.json` and `es.json`) to streamline translation management.
 4. **Clean Verification**: Fixed all unused variables and code style warnings in the migrated files to achieve a 100% clean check. Runs of `pnpm exec nx run web:lint` and `pnpm --filter web run typecheck` both pass successfully with zero warnings and zero errors.
-5. **Standalone Removal**: Deleted the standalone `apps/backoffice` workspace completely, completing the final phase of the consolidation process.
+5. **Standalone Removal**: Deleted the standalone admin workspace completely, completing the final phase of the consolidation process.
 
 ### Infrastructure (`infrastructure/`)
 

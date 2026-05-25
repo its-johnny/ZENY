@@ -67,7 +67,7 @@ This document outlines the step-by-step trackable tasks for the complete unifica
 - [x] Create route files under `apps/web/app/(backoffice)/backoffice/` matching users, companies, events, and audit logs
 - [x] Migrate component elements and replace deprecated backend client imports with `@zeny/api-client` typed hooks
 - [x] Merge backoffice-specific translation files (`en.json`, `es.json`) into the unified web translation scopes without overwriting legacy values
-- [x] Confirm that the legacy standalone `apps/backoffice` project runs properly in parallel on port 3001 before final deletion
+- [x] Confirm that the legacy standalone admin project runs properly in parallel before final deletion
 
 ### Phase G: Web Liquid Glass Redesign
 - [x] Revamp public discovery homepage, event details, and dashboard landing pages using Liquid Glass specs
@@ -85,8 +85,8 @@ This document outlines the step-by-step trackable tasks for the complete unifica
 - [x] Enforce the manual dispatch convention (`on: [workflow_dispatch]`) exclusively
 
 ### Phase J: Infra Cutover And Backoffice Deletion
-- [x] Verify that the shadow `/backoffice/*` namespace achieves 100% feature and aesthetic parity against port 3001
-- [x] Safely delete the `apps/backoffice/` folder and legacy docker/deployment scripts
+- [x] Verify that the shadow `/backoffice/*` namespace achieves 100% feature and aesthetic parity against the legacy standalone admin surface
+- [x] Safely delete the legacy standalone admin folder and legacy docker/deployment scripts
 - [x] Remove independent backoffice references from root dependencies, project lists, local scripts, and ingress routing rules
 
 ### Phase K: Documentation, Diagrams, Manuals
