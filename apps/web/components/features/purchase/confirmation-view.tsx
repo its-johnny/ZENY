@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2, XCircle, Loader2, AlertCircle } from 'lucide-react';
-import { MY_ORDERS_QUERY } from '@zeny/api-client';
+import { ORDER_QUERY } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 
 interface Order {
@@ -17,8 +17,8 @@ interface Order {
   tickets: { id: string; status: string }[];
 }
 
-interface MyOrdersData {
-  myOrders: Order[];
+interface OrderData {
+  order: Order | null;
 }
 
 const POLL_INTERVAL_MS = 2000;
@@ -36,8 +36,8 @@ export function ConfirmationView({ orderId }: ConfirmationViewProps) {
   const t = useTranslations('purchase');
   const [elapsed, setElapsed] = useState(0);
 
-  const { data, refetch } = useQuery<MyOrdersData>(MY_ORDERS_QUERY, {
-    variables: { limit: 50 },
+  const { data, refetch, stopPolling } = useQuery<OrderData>(ORDER_QUERY, {
+    variables: { id: orderId },
     pollInterval: POLL_INTERVAL_MS,
     notifyOnNetworkStatusChange: true,
   });
@@ -48,11 +48,19 @@ export function ConfirmationView({ orderId }: ConfirmationViewProps) {
     return () => clearInterval(id);
   }, []);
 
-  const order = data?.myOrders.find((o: Order) => o.id === orderId);
+  const order = data?.order ?? undefined;
   const status = order?.status ?? 'pending';
   const isPaid = status === 'paid';
   const isFailed = status === 'failed' || status === 'expired';
   const timedOut = elapsed >= POLL_TIMEOUT_MS;
+
+  // Stop polling once the order reaches a terminal state so we don't keep
+  // hammering the API after the purchase is confirmed (or has failed).
+  useEffect(() => {
+    if (isPaid || isFailed) {
+      stopPolling();
+    }
+  }, [isPaid, isFailed, stopPolling]);
 
   if (isPaid) {
     return (

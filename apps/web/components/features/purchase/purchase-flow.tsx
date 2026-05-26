@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import {
+  CONFIRM_DEMO_ORDER_MUTATION,
   EVENT_QUERY,
   EVENT_TICKET_TYPES_QUERY,
   PURCHASE_TICKETS_MUTATION,
@@ -44,8 +45,17 @@ interface PurchaseResult {
   purchaseTickets: PurchaseOrder;
 }
 
+interface ConfirmDemoOrderResult {
+  confirmDemoOrder: { id: string; status: string };
+}
+
 const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
 const stripePromise = STRIPE_PUBLISHABLE_KEY ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
+
+// DEMO checkout: skip Stripe entirely and confirm the order via the backend
+// `confirmDemoOrder` mutation. Active when explicitly enabled or whenever no
+// Stripe publishable key is configured (the typical demo setup).
+const DEMO_CHECKOUT = process.env.NEXT_PUBLIC_DEMO_MODE === 'true' || !stripePromise;
 
 function isOnSale(tt: TicketType): boolean {
   const now = Date.now();
@@ -65,7 +75,8 @@ interface PurchaseFlowProps {
 export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
   const t = useTranslations('purchase');
   const router = useRouter();
-  const { accessToken } = useAuthStore();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const authReady = useAuthStore((state) => state.authReady);
   const isAuthenticated = !!accessToken;
 
   const [step, setStep] = useState<'select' | 'pay'>('select');
@@ -79,6 +90,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
     variables: { eventId },
   });
   const [purchase] = useMutation<PurchaseResult>(PURCHASE_TICKETS_MUTATION);
+  const [confirmDemoOrder] = useMutation<ConfirmDemoOrderResult>(CONFIRM_DEMO_ORDER_MUTATION);
 
   const ticketTypes = data?.eventTicketTypes ?? [];
 
@@ -113,6 +125,18 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
 
       // Free orders are auto-paid by the backend.
       if (placed.totalAmount === 0 || placed.status === 'paid') {
+        router.replace(`/purchase/${placed.id}/confirmation`);
+        return;
+      }
+
+      // DEMO checkout: confirm the order on the server without Stripe.
+      if (DEMO_CHECKOUT) {
+        const { data: confirmData } = await confirmDemoOrder({
+          variables: { orderId: placed.id },
+        });
+        if (confirmData?.confirmDemoOrder?.status !== 'paid') {
+          throw new Error(t('errorGeneric'));
+        }
         router.replace(`/purchase/${placed.id}/confirmation`);
         return;
       }
@@ -269,7 +293,17 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
       )}
 
       <div className="sticky bottom-0 -mx-4 sm:-mx-6 border-t border-border bg-background px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-        {!isAuthenticated ? (
+        {!authReady ? (
+          // Wait for the session bootstrap to finish before deciding whether the
+          // user is logged in; otherwise a logged-in user briefly sees "log in".
+          <div
+            role="status"
+            aria-live="polite"
+            className="h-10 w-full animate-pulse rounded-md bg-foreground/5"
+          >
+            <span className="sr-only">{t('loading')}</span>
+          </div>
+        ) : !isAuthenticated ? (
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full">
             <div className="flex items-center gap-2 text-foreground-secondary">
               <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />
