@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation'; // Next.js standard hook
 import { useTranslations } from 'next-intl';
 import { DashboardHeaderActions } from './dashboard-header-actions';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { 
   LayoutDashboard, 
   Compass, 
@@ -58,7 +57,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </Link>
             )}
             <DashboardHeaderActions />
-            <ThemeToggle />
           </div>
         </nav>
       </header>
