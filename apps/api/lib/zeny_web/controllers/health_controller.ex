@@ -7,12 +7,16 @@ defmodule ZenyWeb.HealthController do
   """
 
   alias Ecto.Adapters.SQL
+  alias Zeny.Tickets
 
   def index(conn, _params) do
     health_status = %{
       status: "healthy",
       timestamp: DateTime.utc_now() |> DateTime.to_iso8601(),
-      services: check_services()
+      services: check_services(),
+      capabilities: %{
+        demo_checkout: Tickets.demo_mode?()
+      }
     }
 
     status_code = if all_services_healthy?(health_status.services), do: 200, else: 503

@@ -176,5 +176,24 @@ defmodule ZenyWeb.HealthControllerTest do
       response = json_response(conn, :ok)
       assert Map.has_key?(response["services"], "meilisearch")
     end
+
+    test "response always contains top-level capabilities field", %{conn: conn} do
+      conn = get(conn, ~p"/health")
+      response = json_response(conn, :ok)
+      assert Map.has_key?(response, "capabilities")
+    end
+
+    test "capabilities includes demo_checkout boolean", %{conn: conn} do
+      conn = get(conn, ~p"/health")
+      response = json_response(conn, :ok)
+      assert is_boolean(response["capabilities"]["demo_checkout"])
+    end
+
+    test "demo_checkout reflects application config", %{conn: conn} do
+      conn = get(conn, ~p"/health")
+      response = json_response(conn, :ok)
+      expected = Application.get_env(:zeny, :demo_mode, false) == true
+      assert response["capabilities"]["demo_checkout"] == expected
+    end
   end
 end
