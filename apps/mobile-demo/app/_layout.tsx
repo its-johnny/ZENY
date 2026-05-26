@@ -1,6 +1,8 @@
+import '@/lib/api/mobile-fetch';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { useAuthStore } from '@/lib/auth/token-store';
@@ -40,10 +42,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <I18nextProvider i18n={i18n}>
-      <ApolloClientProvider>
-        <RootNavigator />
-      </ApolloClientProvider>
-    </I18nextProvider>
+    <SafeAreaProvider>
+      <I18nextProvider i18n={i18n}>
+        <ApolloClientProvider>
+          <RootNavigator />
+        </ApolloClientProvider>
+      </I18nextProvider>
+    </SafeAreaProvider>
   );
 }

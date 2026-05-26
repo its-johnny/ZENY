@@ -1,5 +1,6 @@
 import { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen, TOKENS } from '@zeny/mobile-ui';
 import { ApiStatusBanner } from '@/components/api-status-banner';
 import { AnimatedOrbs } from '@/components/animated-orbs';
@@ -13,12 +14,14 @@ interface AppShellProps extends PropsWithChildren {
 }
 
 export function AppShell({ children, withOrbs = true }: AppShellProps) {
+  const insets = useSafeAreaInsets();
+
   return (
     <Screen style={styles.screen}>
       {withOrbs && <AnimatedOrbs variant="shell" />}
       <View pointerEvents="none" style={styles.refractionBandTop} />
       <View pointerEvents="none" style={styles.refractionBandBottom} />
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingTop: insets.top + TOKENS.spacing.sm }]}>
         <ApiStatusBanner />
         <View style={styles.body}>{children}</View>
       </View>

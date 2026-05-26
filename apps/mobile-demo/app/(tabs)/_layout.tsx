@@ -2,11 +2,14 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TOKENS } from '@zeny/mobile-ui';
 import { canUseManagerMode } from '@/lib/auth/roles';
 import { useAuthStore } from '@/lib/auth/token-store';
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const tabBarBottomInset = Math.max(insets.bottom, 8);
   const user = useAuthStore((state) => state.user);
   const isHydrated = useAuthStore((state) => state.isHydrated);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -39,9 +42,9 @@ export default function TabsLayout() {
           backgroundColor: 'rgba(10,10,15,0.92)',
           borderTopColor: 'rgba(255,255,255,0.08)',
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 64,
+          height: 56 + tabBarBottomInset,
           paddingTop: 6,
-          paddingBottom: 8,
+          paddingBottom: tabBarBottomInset,
         },
         tabBarActiveTintColor: TOKENS.colors.cyan,
         tabBarInactiveTintColor: TOKENS.colors.textMuted,
