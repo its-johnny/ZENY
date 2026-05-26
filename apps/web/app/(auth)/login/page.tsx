@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, startTransition, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -32,7 +32,7 @@ import {
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const t = useTranslations('auth');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -78,7 +78,9 @@ export default function LoginPage() {
           ? resolveSafePostLoginPath(mappedUser, next)
           : getDefaultPostLoginPath(mappedUser);
 
-        router.push(destination);
+        startTransition(() => {
+          router.push(destination);
+        });
       } catch {
         setServerError(t('sessionSetupFailed'));
       }
@@ -189,5 +191,30 @@ export default function LoginPage() {
         </span>
       </CardFooter>
     </Card>
+  );
+}
+
+function LoginPageFallback() {
+  const t = useTranslations('auth');
+  return (
+    <Card className="w-full max-w-md bg-background-card border-border">
+      <CardHeader>
+        <CardTitle className="text-2xl text-foreground">{t('signIn')}</CardTitle>
+        <CardDescription className="text-foreground-secondary">
+          {t('enterCredentials')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="h-40 animate-pulse rounded-md bg-background-surface" aria-hidden="true" />
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginPageFallback />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }
