@@ -36,11 +36,23 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: TOKENS.colors.background },
         headerTintColor: TOKENS.colors.white,
         tabBarStyle: {
-          backgroundColor: 'rgba(10,10,15,0.96)',
-          borderTopColor: TOKENS.colors.border,
+          backgroundColor: 'rgba(10,10,15,0.92)',
+          borderTopColor: 'rgba(255,255,255,0.08)',
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
         tabBarActiveTintColor: TOKENS.colors.cyan,
         tabBarInactiveTintColor: TOKENS.colors.textMuted,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          letterSpacing: 0.3,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 4,
+        },
       }}
     >
       <Tabs.Screen

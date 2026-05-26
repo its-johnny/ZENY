@@ -2,8 +2,10 @@ import { FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@apollo/client/react';
 import { MY_TICKETS_QUERY } from '@zeny/api-client';
-import { Text, TicketCard, TOKENS } from '@zeny/mobile-ui';
+import { Badge, TicketCard, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
+import { ScreenHeader } from '@/components/screen-header';
+import { FadeInView } from '@/components/fade-in-view';
 import { StateView } from '@/components/state-view';
 
 interface TicketNode {
@@ -38,36 +40,77 @@ export default function TicketsScreen() {
   if (error && tickets.length === 0) {
     return (
       <AppShell>
-        <StateView title="No se pudieron cargar tus tickets" description="Comprueba la sesion y la API local." actionLabel="Reintentar" onAction={() => void refetch()} />
+        <StateView
+          title="No se pudieron cargar tus tickets"
+          description="Comprueba la sesion y la API local."
+          detail={error.message}
+          actionLabel="Reintentar"
+          onAction={() => void refetch()}
+        />
       </AppShell>
     );
   }
 
+  const activeCount = tickets.filter(
+    (t) => normalizeTicketStatus(t.status) === 'ACTIVE',
+  ).length;
+
   return (
     <AppShell>
-      <Text variant="xxl" weight="bold" accessibilityRole="header">Mis tickets</Text>
+      <ScreenHeader
+        eyebrow="Tu cartera"
+        title="Mis tickets"
+        description={
+          tickets.length > 0
+            ? `${activeCount} activos · ${tickets.length} en total.`
+            : 'Aun no tienes tickets. Compra una entrada demo.'
+        }
+        badge={
+          tickets.length > 0 ? (
+            <Badge label={`${tickets.length} TICKETS`} type="neon" />
+          ) : undefined
+        }
+      />
+
       <FlatList
         data={tickets}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refetch()} tintColor={TOKENS.colors.cyan} />}
-        ListEmptyComponent={<StateView title="Aun no tienes tickets" description="Compra una entrada demo desde Eventos." />}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Abrir ticket de ${item.event?.title ?? 'evento'}`}
-            hitSlop={8}
-            onPress={() => router.push(`/ticket/${item.id}`)}
-          >
-            <TicketCard
-              title={item.event?.title ?? 'Evento'}
-              date={item.event?.startDate ? new Date(item.event.startDate).toLocaleDateString('es-ES') : 'Fecha pendiente'}
-              holder={item.ticketType?.name ?? 'Entrada'}
-              code={item.qrCodeHash ?? item.id}
-              status={normalizeTicketStatus(item.status)}
-              style={styles.ticket}
-            />
-          </Pressable>
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={() => void refetch()}
+            tintColor={TOKENS.colors.cyan}
+          />
+        }
+        ListEmptyComponent={
+          <StateView
+            title="Aun no tienes tickets"
+            description="Compra una entrada demo desde Eventos."
+          />
+        }
+        renderItem={({ item, index }) => (
+          <FadeInView index={index}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ticket de ${item.event?.title ?? 'evento'}`}
+              hitSlop={8}
+              onPress={() => router.push(`/ticket/${item.id}`)}
+            >
+              <TicketCard
+                title={item.event?.title ?? 'Evento'}
+                date={
+                  item.event?.startDate
+                    ? new Date(item.event.startDate).toLocaleDateString('es-ES')
+                    : 'Fecha pendiente'
+                }
+                holder={item.ticketType?.name ?? 'Entrada'}
+                code={item.qrCodeHash ?? item.id}
+                status={normalizeTicketStatus(item.status)}
+                style={styles.ticket}
+              />
+            </Pressable>
+          </FadeInView>
         )}
       />
     </AppShell>

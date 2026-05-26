@@ -2,12 +2,22 @@ import { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Screen, TOKENS } from '@zeny/mobile-ui';
 import { ApiStatusBanner } from '@/components/api-status-banner';
+import { AnimatedOrbs } from '@/components/animated-orbs';
 
-export function AppShell({ children }: PropsWithChildren) {
+interface AppShellProps extends PropsWithChildren {
+  /**
+   * When `true` (default) shows the animated liquid-glass orbs as a backdrop.
+   * Set to `false` on screens that need a calmer surface (e.g. scanner camera).
+   */
+  withOrbs?: boolean;
+}
+
+export function AppShell({ children, withOrbs = true }: AppShellProps) {
   return (
     <Screen style={styles.screen}>
-      <View style={styles.refractionBandTop} />
-      <View style={styles.refractionBandBottom} />
+      {withOrbs && <AnimatedOrbs variant="shell" />}
+      <View pointerEvents="none" style={styles.refractionBandTop} />
+      <View pointerEvents="none" style={styles.refractionBandBottom} />
       <View style={styles.content}>
         <ApiStatusBanner />
         <View style={styles.body}>{children}</View>
@@ -35,8 +45,8 @@ const styles = StyleSheet.create({
     left: -64,
     right: -64,
     height: 120,
-    backgroundColor: 'rgba(6, 182, 212, 0.09)',
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(6, 182, 212, 0.07)',
+    borderColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     transform: [{ rotate: '-7deg' }],
   },
@@ -46,8 +56,8 @@ const styles = StyleSheet.create({
     left: -80,
     right: -80,
     height: 104,
-    backgroundColor: 'rgba(192, 38, 211, 0.08)',
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(192, 38, 211, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
     transform: [{ rotate: '6deg' }],
   },

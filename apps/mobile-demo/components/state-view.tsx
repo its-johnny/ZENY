@@ -5,14 +5,24 @@ import { A11yButton } from './a11y-button';
 interface Props {
   title: string;
   description?: string;
+  detail?: string;
   loading?: boolean;
   actionLabel?: string;
   onAction?: () => void;
 }
 
-export function StateView({ title, description, loading = false, actionLabel, onAction }: Props) {
+export function StateView({
+  title,
+  description,
+  detail,
+  loading = false,
+  actionLabel,
+  onAction,
+}: Props) {
+  const accessibilityLabel = [title, description, detail].filter(Boolean).join('. ');
+
   return (
-    <GlassSurface style={styles.surface} accessible accessibilityLabel={description ? `${title}. ${description}` : title}>
+    <GlassSurface style={styles.surface} accessible accessibilityLabel={accessibilityLabel}>
       {loading && <ActivityIndicator color={TOKENS.colors.cyan} />}
       <Text variant="lg" weight="bold" style={styles.title}>
         {title}
@@ -20,6 +30,11 @@ export function StateView({ title, description, loading = false, actionLabel, on
       {description ? (
         <Text variant="sm" color="textSecondary" style={styles.description}>
           {description}
+        </Text>
+      ) : null}
+      {detail ? (
+        <Text variant="xs" color="textSecondary" style={styles.detail} selectable>
+          {detail}
         </Text>
       ) : null}
       {actionLabel && onAction ? (
@@ -42,6 +57,10 @@ const styles = StyleSheet.create({
   },
   description: {
     textAlign: 'center',
+  },
+  detail: {
+    textAlign: 'center',
+    fontFamily: 'monospace',
   },
   action: {
     alignSelf: 'stretch',

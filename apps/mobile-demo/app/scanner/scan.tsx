@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { Camera, useCameraDevice, useCodeScanner } from 'react-native-vision-camera';
@@ -33,13 +33,18 @@ export default function ScanScreen() {
   const [manualPayload, setManualPayload] = useState('');
   const [busy, setBusy] = useState(false);
   const [hasPermission, setHasPermission] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const scanLockRef = useRef(false);
   const device = useCameraDevice('back');
   const copy = resultCopy(scanner.lastResult);
 
   useEffect(() => {
     void scanner.hydrate();
-    void Camera.requestCameraPermission().then((permission) => setHasPermission(permission === 'granted'));
+    void Camera.requestCameraPermission().then((permission) => {
+      const granted = permission === 'granted';
+      setHasPermission(granted);
+      setPermissionDenied(!granted);
+    });
     return NetInfo.addEventListener((state) => {
       const next: Connectivity = state.isConnected && state.isInternetReachable !== false ? 'online' : 'offline';
       scanner.setConnectivity(next);
@@ -84,7 +89,7 @@ export default function ScanScreen() {
   const cameraReady = useMemo(() => hasPermission && device, [hasPermission, device]);
 
   return (
-    <AppShell>
+    <AppShell withOrbs={false}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text variant="xxl" weight="bold" accessibilityRole="header">Scanner</Text>
@@ -105,8 +110,19 @@ export default function ScanScreen() {
             <Camera style={styles.camera} device={device} isActive={!busy} codeScanner={codeScanner} />
           ) : (
             <View style={styles.cameraFallback}>
-              <Text variant="lg" weight="bold">Camara no disponible</Text>
-              <Text variant="sm" color="textSecondary" style={styles.centerText}>Usa el campo manual para pegar el payload del QR.</Text>
+              <Text variant="lg" weight="bold">
+                {permissionDenied ? 'Permiso de camara denegado' : 'Camara no disponible'}
+              </Text>
+              <Text variant="sm" color="textSecondary" style={styles.centerText}>
+                {permissionDenied
+                  ? 'Activa el acceso a la camara en Ajustes del dispositivo para escanear QR. Tambien puedes pegar el payload manualmente.'
+                  : 'Usa el campo manual para pegar el payload del QR.'}
+              </Text>
+              {permissionDenied ? (
+                <A11yButton label="Abrir ajustes" onPress={() => void Linking.openSettings()} variant="glass">
+                  Abrir ajustes
+                </A11yButton>
+              ) : null}
             </View>
           )}
         </GlassSurface>
