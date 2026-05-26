@@ -118,7 +118,8 @@ Pasada de robustez sobre `apps/api`, `apps/web` y `apps/mobile-demo` para asegur
 - Cooldown de 2.5s en el escaneo por cámara para no procesar el mismo QR dos veces.
 - Caché cifrado del escáner movido a SQLite (`expo-sqlite`); SecureStore solo guarda token y metadatos.
 - Validación offline de QR ahora comprueba TOTP con el `totpSecret` dentro del caché AES-256-GCM antes de aceptar el hash; screenshots caducados devuelven `stale_totp`.
-- Pantallas sensibles de ticket QR y escáner usan `expo-screen-capture` para bloquear screenshots/recording mientras están montadas.
+- Pantallas sensibles de ticket QR y escáner usan `expo-screen-capture` para bloquear screenshots/recording mientras están montadas; `mobile-user` también protege el detalle de ticket QR.
+- Pasada i18n pre-demo: se limpiaron literales visibles en backoffice web, scanner manager y ticket QR mobile-user; los catálogos ES/EN quedan completos.
 - Límite de cantidad de compra por `available` (y tope de 10).
 
 **Checklist pre-demo**: arrancar Postgres + Redis + (Meili) antes que web/app; `DEMO_MODE=true` en la API; re-seed para reactivar tokens FEST01/NEON01/TEAT01 hoy; `.env` web con `NEXT_PUBLIC_API_URL` correcto (Stripe no necesario en demo); IP LAN o `adb reverse tcp:4000 tcp:4000` para HTTP y WS.
