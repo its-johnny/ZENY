@@ -20,6 +20,7 @@ Las apps antiguas no se eliminan ni se consideran fuente principal de la demo. Q
 - Acceso manager condicionado por `currentUser.companyRoles`.
 - Activacion de scanner con token separado.
 - Validacion online/offline de tickets.
+- Viewfinder de escaneo (linea animada) y rechazo claro de QRs ajenos (no ZENY).
 - Sync posterior de scans pendientes.
 
 La compra no usa Stripe en `mobile-demo`. Con `DEMO_MODE=true` en el API, la app crea la orden con `PURCHASE_TICKETS_MUTATION` y confirma con `confirmDemoOrder` (GraphQL). Comprobar `GET /health` → `capabilities.demo_checkout: true`.
@@ -66,11 +67,13 @@ Secciones a revisar:
 
 ## Cuentas Y Flujo Demo Recomendado
 
-1. Levantar API, web y seeds demo.
-2. Entrar como `javier.moreno@gmail.com` / `User123!`.
-3. Comprar una entrada demo.
-4. Abrir el ticket y mostrar QR.
-5. Entrar como `pablo.ruiz@nochesdeverano.es` / `Manager123!`.
-6. Activar scanner con `FEST01`.
-7. Escanear el QR del ticket comprado.
-8. Cortar red para explicar modo offline y cola de sync.
+1. Levantar API, web y seeds demo (`.\scripts\start_demo.ps1`).
+2. Configurar movil: `.\scripts\mobile-wifi.ps1` o USB + adb reverse (ver `DEMO_CUENTAS_Y_COMANDOS.md`).
+3. Entrar como `user@zeny.es` / `User123!`.
+4. Comprar una entrada demo.
+5. Abrir el ticket y mostrar QR (TOTP ~30 s).
+6. Entrar como `manager@zeny.es` / `Manager123!`.
+7. Activar scanner con `FEST01`.
+8. Escanear el QR del ticket comprado (viewfinder verde/cyan).
+9. Probar QR ajeno (opcional): mensaje "NO ES ENTRADA ZENY".
+10. Cortar red para modo offline y cola de sync.

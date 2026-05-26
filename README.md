@@ -18,7 +18,7 @@
 | Manager / escáner | `manager@zeny.es` | `Manager123!` |
 | Superadmin | `admin@zeny.es` | `Admin123!` |
 
-Token escáner: `FEST01`. Guías: [`docs/DEMO_CUENTAS_Y_COMANDOS.md`](docs/DEMO_CUENTAS_Y_COMANDOS.md), [`docs/DEMO_START.md`](docs/DEMO_START.md). Memoria y guiones: [`.tfg/`](.tfg/).
+Token escáner: `FEST01`. Guías: [`docs/DEMO_CUENTAS_Y_COMANDOS.md`](docs/DEMO_CUENTAS_Y_COMANDOS.md) (deploy solo, Wi‑Fi/USB, troubleshooting), [`docs/DEMO_START.md`](docs/DEMO_START.md). Memoria y guiones: [`.tfg/`](.tfg/).
 
 **Estado:** plataforma funcional para demo — compra (`confirmDemoOrder` con `DEMO_MODE=true`), tickets con QR TOTP rotativo, escáner online/offline, web unificada + backoffice en `:3000`, app [`apps/mobile-demo`](apps/mobile-demo).
 

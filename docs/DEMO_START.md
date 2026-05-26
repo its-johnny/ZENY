@@ -73,8 +73,15 @@ bash run_in_api.sh mix phx.server
 
 ```bash
 pnpm exec nx run web:dev
-pnpm exec nx run mobile-demo:start -- --dev-client --host lan
+pnpm exec nx run mobile-demo:start -- --dev-client --host lan --clear
 ```
+
+### Movil fisico (Windows)
+
+- **Wi-Fi (sin cable):** `.\scripts\mobile-wifi.ps1` — actualiza `.env` y puente API en LAN.
+- **USB:** `.env` con `localhost:4000` + `adb reverse tcp:4000 tcp:4000` + puente WSL.
+
+Detalle completo: [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
 
 ## NAS / producción
 

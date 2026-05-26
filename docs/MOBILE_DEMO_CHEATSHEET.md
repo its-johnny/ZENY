@@ -46,9 +46,11 @@ pnpm exec nx run web:dev
 Mobile demo:
 
 ```bash
-pnpm exec nx run mobile-demo:start -- --dev-client --host lan
+pnpm exec nx run mobile-demo:start -- --dev-client --host lan --clear
 pnpm --filter mobile-demo start -- --dev-client --host lan
 ```
+
+Guia deploy solo: [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
 
 ## URLs
 
@@ -79,12 +81,21 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:4000/graphql
 EXPO_PUBLIC_WS_URL=ws://10.0.2.2:4000
 ```
 
-Telefono fisico en LAN:
+Telefono fisico en LAN (recomendado — sin cable):
+
+```powershell
+.\scripts\mobile-wifi.ps1
+pnpm exec nx run mobile-demo:start -- --dev-client --host lan --clear
+```
+
+O manualmente en `apps/mobile-demo/.env`:
 
 ```env
 EXPO_PUBLIC_API_URL=http://<LAN-IP>:4000/graphql
 EXPO_PUBLIC_WS_URL=ws://<LAN-IP>:4000
 ```
+
+Comprobar en el movil: `http://<LAN-IP>:4000/health`. Firewall: puertos **4000** y **8081** (Metro).
 
 Android USB con ADB (`C:\platform-tools`):
 
@@ -94,7 +105,9 @@ adb reverse tcp:4000 tcp:4000
 adb reverse tcp:8081 tcp:8081
 ```
 
-Si la API corre en WSL2 desde Windows, ejecutar `scripts/start-local.ps1` como Administrador para configurar el port-forward de `4000`.
+En `.env` del movil USB usa `localhost:4000` (no la IP LAN). La API en WSL requiere `scripts/wsl-api-bridge.mjs` (lo levanta `start_demo.ps1` o `mobile-wifi.ps1`).
+
+APK debug local: `pnpm exec nx run mobile-demo:android` → `apps/mobile-demo/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Cuentas Demo
 
@@ -114,6 +127,8 @@ Scanner tokens:
 - Teatro: `TEAT01`
 - NEON Club: `NEON01`
 - Basketball: `WIZK01`
+
+Scanner UX (mobile-demo): viewfinder con linea animada; QRs ajenos (URL, supermercado) → **NO ES ENTRADA ZENY**; tickets ZENY validos/invalidos con haptics. Re-seed el dia de la demo para tokens activos.
 
 ## Verificacion
 

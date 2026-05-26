@@ -57,12 +57,13 @@
 
 **Objetivo:** Validación de ticket en tiempo real con conexión a internet.
 
-1. Abrir la app mobile-manager o usar la interfaz de escáner
+1. Abrir la app **`mobile-demo`** (tab Manager → scanner)
 2. Activar el escáner con el token `FEST01`
-3. Mostrar que se conecta al Phoenix Channel (`scanner:EVENT_ID`)
+3. Mostrar viewfinder con línea de escaneo y conexión al Phoenix Channel (`scanner:EVENT_ID`)
 4. Escanear el ticket del paso anterior (QR actual)
-5. Mostrar resultado: **pantalla verde — "VÁLIDO"** con datos del asistente
-6. Mencionar: "Se ha generado un registro en el audit log automáticamente"
+5. Mostrar resultado: **VÁLIDO** con datos del asistente
+6. (Opcional) Escanear un QR ajeno → **NO ES ENTRADA ZENY**
+7. Mencionar: "Se ha generado un registro en el audit log automáticamente"
 
 **Narración sugerida:**
 > "El escáner verifica el ámbito del evento, el código TOTP y el estado del ticket. Validación online en menos de 100ms. Cada escaneo queda registrado en el audit log inmutable."
