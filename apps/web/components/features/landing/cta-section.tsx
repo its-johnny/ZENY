@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@zeny/ui';
+import { LandingPulseButton } from './landing-motion';
 
 export function CtaSection() {
   const t = useTranslations('home');
@@ -29,9 +30,11 @@ export function CtaSection() {
         <p className="text-lg text-foreground-secondary">
           {t('ctaSubtitle')}
         </p>
-        <Button asChild size="lg" className="rounded-full px-10 text-base">
-          <Link href="/register">{t('ctaButton')}</Link>
-        </Button>
+        <LandingPulseButton className="inline-flex justify-center">
+          <Button asChild size="lg" className="rounded-full px-10 text-base">
+            <Link href="/register">{t('ctaButton')}</Link>
+          </Button>
+        </LandingPulseButton>
       </div>
     </section>
   );

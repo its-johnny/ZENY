@@ -37,6 +37,12 @@ export function HeroSection() {
       </div>
 
       <div className="mx-auto max-w-4xl text-center space-y-8">
+        <div className="flex justify-center">
+          <div className="relative h-16 w-16 overflow-hidden rounded-2xl border border-glass-border bg-glass-bg flex items-center justify-center">
+            <img src="/zenylogo.png" alt="ZENY" className="h-10 w-10 object-contain" />
+          </div>
+        </div>
+
         {/* Title */}
         <div className="space-y-4">
           <h1
