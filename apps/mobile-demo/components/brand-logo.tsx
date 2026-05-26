@@ -35,6 +35,6 @@ const styles = StyleSheet.create({
     borderRadius: TOKENS.radii.lg,
     borderWidth: 1,
     borderColor: TOKENS.colors.borderActive,
-    backgroundColor: TOKENS.colors.surface,
+    backgroundColor: TOKENS.colors.cardBackgroundOpaque,
   },
 });
