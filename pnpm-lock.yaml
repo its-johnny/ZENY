@@ -104,6 +104,9 @@ importers:
       expo-router:
         specifier: ~55.0.16
         version: 55.0.16(a5cbc2d84453bb4b115992a3bdd6b1a4)
+      expo-screen-capture:
+        specifier: ~55.0.14
+        version: 55.0.14(expo@55.0.26)(react@19.2.0)
       expo-secure-store:
         specifier: ~55.0.13
         version: 55.0.14(expo@55.0.26)
@@ -273,6 +276,9 @@ importers:
       expo-router:
         specifier: ~55.0.16
         version: 55.0.16(a5cbc2d84453bb4b115992a3bdd6b1a4)
+      expo-screen-capture:
+        specifier: ~55.0.14
+        version: 55.0.14(expo@55.0.26)(react@19.2.0)
       expo-secure-store:
         specifier: ~55.0.13
         version: 55.0.14(expo@55.0.26)
@@ -5294,6 +5300,12 @@ packages:
         optional: true
       react-server-dom-webpack:
         optional: true
+
+  expo-screen-capture@55.0.14:
+    resolution: {integrity: sha512-R9IcHvsl+sD7YAO9K1VDcu88MLJWJ+Z6IzJZP7ZX5470P6cvLWt54gNgCtNRG/nCUVY26bfHuE7rqQrOwtYHyw==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
 
   expo-secure-store@55.0.14:
     resolution: {integrity: sha512-OKp9pDiTa4kgChop8+pTRJGBPhkJUcAxP5c6JbivNr4bmx3I+gKmAj1ov4KOXkY95TpWdHO+GQ4+0BgSY2P3JQ==}
@@ -14399,6 +14411,11 @@ snapshots:
       - '@types/react-dom'
       - expo-font
       - supports-color
+
+  expo-screen-capture@55.0.14(expo@55.0.26)(react@19.2.0):
+    dependencies:
+      expo: 55.0.26(@babel/core@7.29.7)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.11)(expo-router@55.0.16)(react-dom@19.2.0(react@19.2.0))(react-native-worklets@0.8.3(@babel/core@7.29.7)(@react-native/metro-config@0.85.3(@babel/core@7.29.7))(react-native@0.83.6(@babel/core@7.29.7)(@react-native/metro-config@0.85.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.0))(react@19.2.0))(react-native@0.83.6(@babel/core@7.29.7)(@react-native/metro-config@0.85.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+      react: 19.2.0
 
   expo-secure-store@55.0.14(expo@55.0.26):
     dependencies:

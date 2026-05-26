@@ -34,6 +34,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useScanner, type ScanResult } from '@/lib/scanner/store';
 import { hapticCodeDetected, hapticScanResult, hapticButtonPress, hapticCriticalAction } from '@/lib/haptics/feedback';
+import { useSecureScreen } from '@/lib/security/use-secure-screen';
 import { Screen, Text, GlassSurface, Badge, Button, TOKENS } from '@zeny/mobile-ui';
 
 const RESULT_DISMISS_MS = 2000;
@@ -41,6 +42,7 @@ const RESCAN_DEBOUNCE_MS = 1500;
 
 export default function ScanScreen() {
   const { t } = useTranslation();
+  useSecureScreen('zeny-manager-scanner');
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back');
   const [torch, setTorch] = useState<'off' | 'on'>('off');
@@ -522,4 +524,3 @@ const styles = StyleSheet.create({
   bannerText: { letterSpacing: 0.5 },
   dismissHint: { marginTop: TOKENS.spacing.lg, letterSpacing: 0.5, opacity: 0.8 },
 });
-

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@apollo/client/react';
+import { useTranslation } from 'react-i18next';
 import QRCode from 'react-native-qrcode-svg';
 import { TICKET_QUERY } from '@zeny/api-client';
 import { Badge, GlassSurface, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { StateView } from '@/components/state-view';
+import { useSecureScreen } from '@/lib/security/use-secure-screen';
 
 interface TicketDetailData {
   ticket?: {
@@ -24,6 +26,8 @@ interface TicketDetailData {
 
 export default function TicketDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, i18n } = useTranslation();
+  useSecureScreen('zeny-ticket-qr');
   const { data, loading, refetch } = useQuery<TicketDetailData>(TICKET_QUERY, { variables: { id } });
   const ticket = data?.ticket;
   const [now, setNow] = useState(Date.now());
@@ -43,50 +47,56 @@ export default function TicketDetailScreen() {
     return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000));
   }, [expiresAt, now]);
 
-  if (loading && !ticket) return <AppShell><StateView title="Cargando ticket" loading /></AppShell>;
-  if (!ticket) return <AppShell><StateView title="Ticket no encontrado" /></AppShell>;
+  if (loading && !ticket) return <AppShell><StateView title={t('ticket.loading')} loading /></AppShell>;
+  if (!ticket) return <AppShell><StateView title={t('ticket.notFound')} /></AppShell>;
 
   const active = ticket.status === 'ACTIVE' || ticket.status === 'VALID';
+  const locale = i18n.language === 'en' ? 'en-US' : 'es-ES';
 
   return (
     <AppShell>
       <ScrollView contentContainerStyle={styles.content}>
-        <GlassSurface style={styles.pass} accessible accessibilityLabel={`Ticket para ${ticket.event.title}`}>
+        <GlassSurface style={styles.pass} accessible accessibilityLabel={t('ticket.passA11y', { title: ticket.event.title })}>
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text variant="xl" weight="bold" numberOfLines={2}>{ticket.event.title}</Text>
-              <Text variant="xs" color="cyan" weight="semibold">CRYPTOGRAPHIC DIGITAL PASS</Text>
+              <Text variant="xs" color="cyan" weight="semibold">{t('ticket.passType')}</Text>
             </View>
-            <Badge label={active ? 'VALIDO' : ticket.status} type={active ? 'success' : 'warning'} />
+            <Badge label={active ? t('ticket.status.valid') : ticket.status} type={active ? 'success' : 'warning'} />
           </View>
 
           <View style={styles.detail}>
-            <Text variant="xs" color="textMuted">ENTRADA</Text>
+            <Text variant="xs" color="textMuted">{t('ticket.typeLabel')}</Text>
             <Text variant="sm" weight="bold">{ticket.ticketType.name}</Text>
           </View>
           <View style={styles.detail}>
-            <Text variant="xs" color="textMuted">FECHA</Text>
-            <Text variant="sm" color="textSecondary">{new Date(ticket.event.startDate).toLocaleString('es-ES')}</Text>
+            <Text variant="xs" color="textMuted">{t('ticket.dateLabel')}</Text>
+            <Text variant="sm" color="textSecondary">{new Date(ticket.event.startDate).toLocaleString(locale)}</Text>
           </View>
           <View style={styles.detail}>
-            <Text variant="xs" color="textMuted">VENUE</Text>
+            <Text variant="xs" color="textMuted">{t('ticket.venueLabel')}</Text>
             <Text variant="sm" color="textSecondary">{ticket.event.venue.name}</Text>
           </View>
 
-          <View style={styles.qrSection} accessible accessibilityLabel="Codigo QR dinamico del ticket">
+          <View style={styles.qrSection} accessible accessibilityLabel={t('ticket.qrA11y')}>
             {ticket.currentQrPayload?.payload ? (
               <>
                 <View style={styles.qrBox}>
                   <QRCode value={ticket.currentQrPayload.payload} size={210} backgroundColor="#FFFFFF" color="#000000" />
                 </View>
-                <Text variant="sm" color="cyan" weight="bold">Ensena este QR en la puerta</Text>
+                <Text variant="sm" color="cyan" weight="bold">{t('ticket.showAtDoor')}</Text>
                 <View style={styles.countdown}>
                   <ActivityIndicator color={TOKENS.colors.cyan} />
-                  <Text variant="xs" color="textSecondary">Rota en {secondsLeft}s</Text>
+                  <Text variant="xs" color="textSecondary">{t('ticket.rotatesIn', { seconds: secondsLeft })}</Text>
                 </View>
               </>
             ) : (
-              <StateView title="QR no disponible" description="Refresca el ticket cuando tengas conexion." actionLabel="Refrescar" onAction={() => void refetch()} />
+              <StateView
+                title={t('ticket.qrUnavailable')}
+                description={t('ticket.refreshWhenOnline')}
+                actionLabel={t('ticket.refresh')}
+                onAction={() => void refetch()}
+              />
             )}
           </View>
         </GlassSurface>

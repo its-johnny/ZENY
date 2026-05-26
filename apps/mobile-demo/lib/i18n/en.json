@@ -46,5 +46,60 @@
     "demoDisabled": "Demo checkout is disabled on the API. Set DEMO_MODE=true on the backend.",
     "stripeNotSupported": "This demo app does not implement Stripe. Set DEMO_MODE=true on the API.",
     "loadingTickets": "Loading tickets"
+  },
+  "ticket": {
+    "loading": "Loading ticket",
+    "notFound": "Ticket not found",
+    "passA11y": "Ticket for {{title}}",
+    "passType": "CRYPTOGRAPHIC DIGITAL PASS",
+    "status": {
+      "valid": "VALID"
+    },
+    "typeLabel": "TICKET",
+    "dateLabel": "DATE",
+    "venueLabel": "VENUE",
+    "qrA11y": "Dynamic ticket QR code",
+    "showAtDoor": "Show this QR at the door",
+    "rotatesIn": "Rotates in {{seconds}}s",
+    "qrUnavailable": "QR unavailable",
+    "refreshWhenOnline": "Refresh the ticket when you have a connection.",
+    "refresh": "Refresh"
+  },
+  "scanner": {
+    "title": "Scanner",
+    "ready": "READY",
+    "readyHint": "Scan or paste a demo QR.",
+    "resultValid": "VALID",
+    "resultValidOffline": "VALID OFFLINE",
+    "resultAlreadyUsed": "ALREADY USED",
+    "resultNotInCache": "NOT IN CACHE",
+    "resultInvalid": "INVALID",
+    "resultHolder": "{{tier}} · {{holder}}",
+    "notInCacheHint": "Unknown ticket for this event.",
+    "validationFailed": "Could not validate the QR.",
+    "errorTitle": "Scanner error",
+    "noActiveEvent": "No active event",
+    "cameraA11y": "Camera for scanning tickets",
+    "cameraDenied": "Camera permission denied",
+    "cameraUnavailable": "Camera unavailable",
+    "cameraDeniedHint": "Enable camera access in device settings to scan QRs. You can also paste the payload manually.",
+    "manualFallbackHint": "Use the manual field to paste the QR payload.",
+    "openSettings": "Open settings",
+    "manualValidation": "Manual validation",
+    "validateManual": "Validate manual QR",
+    "validating": "Validating...",
+    "syncPending": "Sync pending scans",
+    "sync": "Sync",
+    "deactivate": "Deactivate scanner",
+    "deactivateShort": "Deactivate",
+    "invalidReason": {
+      "no_active_scanner": "Reactivate the scanner to continue.",
+      "malformed_qr": "The QR code is not valid.",
+      "wrong_event": "This ticket belongs to a different event.",
+      "no_cache": "No validation cache. Reactivate the scanner.",
+      "rejected": "The server rejected this ticket.",
+      "token_revoked": "Scanner token was revoked.",
+      "stale_totp": "Expired QR. Ask the attendee to open their ticket in the app."
+    }
   }
 }
