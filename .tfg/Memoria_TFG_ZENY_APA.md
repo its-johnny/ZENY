@@ -10,22 +10,6 @@
 
 ---
 
-## Nota de formato para exportación a PDF
-
-Este documento está redactado en Markdown para ser exportado manualmente a PDF. Para ajustarlo a las bases del proyecto, la exportación final debe aplicar las siguientes reglas:
-
-- Formato de página: DIN-A4.
-- Fuente: Arial 11 pt.
-- Interlineado: 1,5.
-- Márgenes: superior, inferior y derecho 2,5 cm; izquierdo 3 cm.
-- Alineación: texto justificado.
-- Numeración: páginas numeradas en el pie de página.
-- Índice: generado automáticamente por el editor o conversor utilizado.
-- Citas y referencias: estilo APA 7. edición.
-- Anexos: máximo 10 páginas en la memoria principal; el resto de recursos pueden entregarse como documentos independientes dentro de `.tfg`.
-
----
-
 ## Declaración de originalidad y autoría
 
 El presente proyecto ha sido concebido como una solución original para resolver problemas reales del sector de ticketing de eventos en vivo: duplicación de entradas, validación deficiente en entornos sin conectividad, fragmentación entre plataformas web y móviles, y falta de trazabilidad operativa. La memoria no pretende ser un repositorio de código; para eso ya está el proyecto, con su historia y sus decisiones técnicas. Los fragmentos técnicos se describen de forma conceptual, con diagramas, tablas, decisiones de arquitectura y referencias a componentes, evitando reproducir código fuente completo. El código se mantiene en el repositorio del proyecto y la memoria resume el razonamiento técnico, los resultados obtenidos, las dificultades encontradas y las decisiones adoptadas.
