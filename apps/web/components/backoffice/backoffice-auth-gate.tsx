@@ -31,7 +31,7 @@ export function BackofficeAuthGate({ children }: BackofficeAuthGateProps) {
   // If not authenticated or not backoffice-authorized, show a premium loading indicator
   if (!accessToken || !canAccessBackoffice(user)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-white">
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
         <div className="flex flex-col items-center space-y-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm text-zinc-400 tracking-wider">Verificando credenciales...</p>

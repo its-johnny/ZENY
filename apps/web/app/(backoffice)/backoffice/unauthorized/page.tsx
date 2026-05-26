@@ -23,32 +23,30 @@ export default function UnauthorizedPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-zinc-950 px-4 py-12 text-white overflow-hidden">
-      {/* Background Neon Glows */}
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground overflow-hidden">
       <div className="absolute top-1/4 left-1/4 h-96 w-96 rounded-full bg-violet-600/10 blur-[128px]" />
       <div className="absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-rose-600/10 blur-[128px]" />
 
-      <div className="relative w-full max-w-lg rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] p-8 md:p-12 text-center shadow-2xl">
-        {/* Glow Header Accent */}
+      <div className="relative w-full max-w-lg rounded-2xl glass-panel p-8 md:p-12 text-center shadow-2xl">
         <div className="absolute top-0 left-1/2 h-[2px] w-1/2 -translate-x-1/2 bg-gradient-to-r from-transparent via-violet-500 to-transparent" />
 
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 shadow-inner">
           <ShieldAlert className="h-8 w-8" />
         </div>
 
-        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent">
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
           {t('unauthorized')}
         </h1>
 
-        <p className="mt-4 text-base text-zinc-400 leading-relaxed">
+        <p className="mt-4 text-base text-foreground-secondary leading-relaxed">
           {t('unauthorizedMessage')}
         </p>
 
         {user && (
-          <div className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white/[0.02] px-4 py-2 border border-white/[0.05]">
+          <div className="mt-6 inline-flex items-center gap-2 rounded-lg bg-foreground/[0.02] px-4 py-2 border border-glass-border">
             <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-            <span className="text-xs text-zinc-400">
-              Conectado como <strong className="text-zinc-200">{user.email}</strong> ({user.globalRole || user.role})
+            <span className="text-xs text-foreground-secondary">
+              Conectado como <strong className="text-foreground">{user.email}</strong> ({user.globalRole || user.role})
             </span>
           </div>
         )}
@@ -57,7 +55,7 @@ export default function UnauthorizedPage() {
           <Button
             asChild
             variant="outline"
-            className="w-full sm:w-auto flex items-center gap-2 bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.08] hover:text-white transition-all text-zinc-300"
+            className="w-full sm:w-auto flex items-center gap-2 bg-foreground/[0.02] border-glass-border hover:bg-foreground/10 hover:text-foreground transition-all text-foreground-secondary"
           >
             <Link href="/backoffice/dashboard">
               <ArrowLeft className="h-4 w-4" />
