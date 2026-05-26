@@ -94,7 +94,7 @@ describe('CompanyForm — edit mode', () => {
     expect(screen.getByDisplayValue('Acme Events')).toBeInTheDocument();
     expect(screen.getByDisplayValue('contact@acme.com')).toBeInTheDocument();
     expect(screen.getByDisplayValue('https://acme.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 
   it('shows success message after saving', async () => {
@@ -119,7 +119,7 @@ describe('CompanyForm — edit mode', () => {
         <CompanyForm company={existingCompany} />
       </MockedProvider>
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(screen.getByText(/changes saved/i)).toBeInTheDocument();
     });

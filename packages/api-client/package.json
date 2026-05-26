@@ -16,8 +16,9 @@
     "@graphql-codegen/cli": "^7.0.0",
     "@graphql-codegen/client-preset": "^6.0.0",
     "@types/node": "^25.6.2",
-    "@types/react": "^19.2.14",
+    "@types/react": "19.2.14",
     "eslint": "^9.39.4",
+    "react": "19.2.0",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {

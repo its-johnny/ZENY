@@ -49,7 +49,16 @@
   "pnpm": {
     "overrides": {
       "@expo/metro-runtime": "55.0.11",
-      "react": "19.2.0"
+      "react": "19.2.0",
+      "react-dom": "19.2.0",
+      "@types/react": "19.2.14",
+      "@types/react-dom": "19.2.3"
+    },
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "react": "19.2.0",
+        "react-dom": "19.2.0"
+      }
     },
     "onlyBuiltDependencies": [
       "dtrace-provider"

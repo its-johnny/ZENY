@@ -15,7 +15,8 @@
     "expo-blur": "~14.0.3"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14",
+    "@types/react": "19.2.14",
+    "react": "19.2.0",
     "typescript": "^5.9.3"
   }
 }

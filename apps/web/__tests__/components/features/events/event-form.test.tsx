@@ -105,6 +105,6 @@ describe('EventForm', () => {
     expect(screen.getByDisplayValue('Jazz Night')).toBeInTheDocument();
     expect(screen.getByDisplayValue('A smooth evening')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Music')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 });

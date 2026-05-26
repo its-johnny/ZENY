@@ -15,7 +15,20 @@ const config = {
   },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    '^next-intl$': '<rootDir>/test-utils/next-intl.mock.ts',
   },
 };
 
-module.exports = createJestConfig(config);
+module.exports = async () => {
+  const nextConfig = await createJestConfig(config)();
+  return {
+    ...nextConfig,
+    moduleNameMapper: {
+      ...nextConfig.moduleNameMapper,
+      '^next-intl$': '<rootDir>/test-utils/next-intl.mock.ts',
+    },
+    transformIgnorePatterns: [
+      '/node_modules/(?!(next-intl|use-intl|@formatjs|intl-messageformat)/)',
+    ],
+  };
+};

@@ -31,10 +31,13 @@ describe('EventCard', () => {
     expect(screen.getByText('A great outdoor festival')).toBeInTheDocument();
   });
 
-  it('renders venue name and address when provided', () => {
+  it('renders venue name and includes address in accessible label when provided', () => {
     render(<EventCard {...baseProps} venueName="Main Stage" venueAddress="123 Main St" />);
     expect(screen.getByText(/Main Stage/)).toBeInTheDocument();
-    expect(screen.getByText(/123 Main St/)).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('123 Main St'),
+    );
   });
 
   it('links to the correct event detail URL', () => {
