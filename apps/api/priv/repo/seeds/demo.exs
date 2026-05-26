@@ -1074,7 +1074,22 @@ Logger.info("  ✓ 8 paid orders with 10 active tickets created")
 
 Logger.info("🔑 Seeding scanner tokens...")
 
+# Demo scanner tokens must be active *today* regardless of when the seed runs.
+# We always activate them for a window starting one hour ago and lasting a week,
+# and the re-seed updates the window (and un-revokes) on tokens that already exist
+# so a fresh `mix seed.demo` on demo day never leaves a token "not active yet".
+scanner_valid_from = DateTime.add(now, -3600, :second) |> DateTime.truncate(:second)
+scanner_valid_until = DateTime.add(now, 7 * 86_400, :second) |> DateTime.truncate(:second)
+
 find_or_create_scanner_token = fn(event_id, label, attrs) ->
+  raw_token = Map.get(attrs, :raw_token, "DEMO#{String.slice(label, 0, 2) |> String.upcase()}")
+
+  demo_window = %{
+    valid_from: scanner_valid_from,
+    valid_until: scanner_valid_until,
+    revoked_at: nil
+  }
+
   case Repo.one(
     from st in ScannerToken,
     where: st.event_id == ^event_id and st.label == ^label,
@@ -1082,7 +1097,6 @@ find_or_create_scanner_token = fn(event_id, label, attrs) ->
   ) do
     nil ->
       # Generate a deterministic token for demo (so it's reproducible)
-      raw_token = Map.get(attrs, :raw_token, "DEMO#{String.slice(label, 0, 2) |> String.upcase()}")
       salt = Application.get_env(:zeny, :scanner_token_salt, "zeny_scanner_salt")
       token_hash = :crypto.hash(:sha256, String.upcase(raw_token) <> salt) |> Base.encode16(case: :lower)
 
@@ -1097,7 +1111,14 @@ find_or_create_scanner_token = fn(event_id, label, attrs) ->
       {scanner_token, raw_token}
 
     scanner_token ->
-      {scanner_token, nil}
+      # Refresh the validity window (and clear any revocation) so re-running the
+      # seed reactivates existing demo tokens for the current day.
+      scanner_token =
+        scanner_token
+        |> Ecto.Changeset.change(demo_window)
+        |> Repo.update!()
+
+      {scanner_token, raw_token}
   end
 end
 
@@ -1105,8 +1126,8 @@ end
 {_st_festival_main, raw_festival_main} = find_or_create_scanner_token.(e1.id, "Festival — Puerta Principal", %{
   label: "Festival — Puerta Principal",
   entrance_zone: "main",
-  valid_from: at_time.(21, 16, 0),
-  valid_until: at_time.(23, 6, 0),
+  valid_from: scanner_valid_from,
+  valid_until: scanner_valid_until,
   created_by_id: carlos.id,
   raw_token: "FEST01"
 })
@@ -1115,8 +1136,8 @@ end
 {_st_festival_vip, raw_festival_vip} = find_or_create_scanner_token.(e1.id, "Festival — Acceso VIP", %{
   label: "Festival — Acceso VIP",
   entrance_zone: "vip",
-  valid_from: at_time.(21, 16, 0),
-  valid_until: at_time.(23, 6, 0),
+  valid_from: scanner_valid_from,
+  valid_until: scanner_valid_until,
   created_by_id: carlos.id,
   raw_token: "FEST02"
 })
@@ -1125,8 +1146,8 @@ end
 {_st_teatro, raw_teatro} = find_or_create_scanner_token.(e2.id, "Teatro — Entrada Principal", %{
   label: "Teatro — Entrada Principal",
   entrance_zone: "main",
-  valid_from: at_time.(7, 19, 0),
-  valid_until: at_time.(7, 23, 0),
+  valid_from: scanner_valid_from,
+  valid_until: scanner_valid_until,
   created_by_id: elena.id,
   raw_token: "TEAT01"
 })
@@ -1135,8 +1156,8 @@ end
 {_st_neon, raw_neon} = find_or_create_scanner_token.(e4.id, "NEON — Puerta Principal", %{
   label: "NEON — Puerta Principal",
   entrance_zone: "main",
-  valid_from: at_time.(14, 22, 0),
-  valid_until: at_time.(15, 8, 0),
+  valid_from: scanner_valid_from,
+  valid_until: scanner_valid_until,
   created_by_id: lucia.id,
   raw_token: "NEON01"
 })
@@ -1145,8 +1166,8 @@ end
 {_st_basket, _raw_basket} = find_or_create_scanner_token.(e6.id, "WiZink — Acceso General", %{
   label: "WiZink — Acceso General",
   entrance_zone: "main",
-  valid_from: at_time.(18, 19, 0),
-  valid_until: at_time.(18, 23, 30),
+  valid_from: scanner_valid_from,
+  valid_until: scanner_valid_until,
   created_by_id: miguel.id,
   raw_token: "WIZK01"
 })
