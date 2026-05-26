@@ -444,20 +444,39 @@ export function EventCard({ title, date, venue, imageUrl, onPress, style }: Even
 }
 
 // --- TICKET CARD ---
+export interface TicketCardLabels {
+  holderLabel: string;
+  codeLabel: string;
+  statusActive: string;
+  statusUsed: string;
+  statusCancelled: string;
+}
+
+const DEFAULT_TICKET_CARD_LABELS: TicketCardLabels = {
+  holderLabel: 'TICKET HOLDER',
+  codeLabel: 'CODE',
+  statusActive: 'Active',
+  statusUsed: 'Scanned',
+  statusCancelled: 'Cancelled',
+};
+
 export interface TicketCardProps {
   title: string;
   date: string;
   holder: string;
   code: string;
   status: 'ACTIVE' | 'USED' | 'CANCELLED';
+  labels?: TicketCardLabels;
   style?: ViewStyleProp;
 }
 
-export function TicketCard({ title, date, holder, code, status, style }: TicketCardProps) {
+export function TicketCard({ title, date, holder, code, status, labels, style }: TicketCardProps) {
+  const l = labels ?? DEFAULT_TICKET_CARD_LABELS;
+
   const statusLabels = {
-    ACTIVE: 'Active',
-    USED: 'Scanned',
-    CANCELLED: 'Cancelled',
+    ACTIVE: l.statusActive,
+    USED: l.statusUsed,
+    CANCELLED: l.statusCancelled,
   };
 
   const statusTypes: Record<string, 'success' | 'info' | 'error'> = {
@@ -489,7 +508,7 @@ export function TicketCard({ title, date, holder, code, status, style }: TicketC
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View>
           <Text variant="xs" color="textMuted">
-            TICKET HOLDER
+            {l.holderLabel}
           </Text>
           <Text variant="sm" weight="semibold" style={{ marginTop: 2 }}>
             {holder}
@@ -497,7 +516,7 @@ export function TicketCard({ title, date, holder, code, status, style }: TicketC
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text variant="xs" color="textMuted">
-            CODE
+            {l.codeLabel}
           </Text>
           <Text variant="sm" weight="bold" color="magenta" style={{ marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
             {code}
