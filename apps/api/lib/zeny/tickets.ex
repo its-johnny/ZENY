@@ -114,37 +114,45 @@ defmodule Zeny.Tickets do
     limit = min(Map.get(opts, :first, 20), 100)
     after_cursor = Map.get(opts, :after)
 
-    after_id =
-      case after_cursor do
-        nil ->
-          nil
+    paginate_orders(from(o in Order, order_by: [desc: o.id]), after_cursor, limit)
+  end
 
-        cursor ->
-          # A malformed cursor (e.g. tampered query string) must not crash the
-          # request with a 500; treat it as "no cursor" instead.
-          case Base.decode64(cursor) do
-            {:ok, decoded} -> decoded
-            :error -> nil
-          end
-      end
+  @doc """
+  Lists orders for a single event with cursor-based pagination.
+  Used by the backoffice event detail view (`eventOrders` query).
+  """
+  @spec list_event_orders(binary(), map()) :: {[Order.t()], boolean()}
+  def list_event_orders(event_id, opts \\ %{}) do
+    limit = min(Map.get(opts, :first, 20), 100)
+    after_cursor = Map.get(opts, :after)
 
     query =
       from o in Order,
+        where: o.event_id == ^event_id,
         order_by: [desc: o.id]
 
+    paginate_orders(query, after_cursor, limit)
+  end
+
+  defp paginate_orders(query, after_cursor, limit) do
     query =
-      if after_id do
-        # For descending cursor sorting: o.id < after_id (or similar)
-        # We can also do a simple check. Since UUIDs aren't strictly ordered,
-        # filtering by o.id < after_id provides a consistent cursor, or we can just fetch.
-        where(query, [o], o.id < ^after_id)
-      else
-        query
+      case decode_order_cursor(after_cursor) do
+        nil -> query
+        after_id -> where(query, [o], o.id < ^after_id)
       end
 
     results = query |> limit(^(limit + 1)) |> Repo.all()
     has_next = length(results) > limit
     {Enum.take(results, limit), has_next}
+  end
+
+  defp decode_order_cursor(nil), do: nil
+
+  defp decode_order_cursor(cursor) do
+    case Base.decode64(cursor) do
+      {:ok, decoded} -> decoded
+      :error -> nil
+    end
   end
 
   @doc """

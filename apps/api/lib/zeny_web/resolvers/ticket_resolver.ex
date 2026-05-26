@@ -72,6 +72,48 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
 
   def get_order(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
+  def event_orders(_parent, %{event_id: event_id} = args, %{context: %{current_user: user}}) do
+    case Events.get_event(event_id) do
+      nil ->
+        {:error, :not_found}
+
+      event ->
+        if Authorization.has_permission?(user, event.company_id, "MANAGER") do
+          opts = %{
+            first: Map.get(args, :first, 20),
+            after: Map.get(args, :after)
+          }
+
+          {orders, has_next} = Tickets.list_event_orders(event_id, opts)
+
+          orders =
+            Repo.preload(orders, [:user, tickets: :ticket_type])
+
+          edges =
+            Enum.map(orders, fn order ->
+              %{node: order, cursor: Base.encode64(order.id)}
+            end)
+
+          {:ok,
+           %{
+             edges: edges,
+             page_info: %{
+               has_next_page: has_next,
+               end_cursor:
+                 case List.last(edges) do
+                   nil -> nil
+                   edge -> edge.cursor
+                 end
+             }
+           }}
+        else
+          {:error, :unauthorized}
+        end
+    end
+  end
+
+  def event_orders(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
   def scanner_tokens(_parent, %{event_id: event_id}, %{context: %{current_user: user}}) do
     case Events.get_event(event_id) do
       nil ->
