@@ -47,6 +47,12 @@ defmodule Demo.Helpers do
   alias Zeny.Accounts.User
   alias Zeny.Repo
 
+  def sync_demo_password(user, password) do
+    user
+    |> User.password_changeset(%{password: password})
+    |> Repo.update!()
+  end
+
   def find_or_create_user(email, attrs) do
     case Repo.get_by(User, email: email) do
       nil ->
@@ -172,7 +178,39 @@ david = Demo.Helpers.find_or_create_user("david.hernandez@yahoo.es", %{
 })
 Demo.Helpers.set_avatar(david, "https://ui-avatars.com/api/?name=David+Hernández&background=14B8A6&color=fff&size=200")
 
-Logger.info("  ✓ 10 users created")
+# Memorable TFG demo accounts (@zeny.es)
+admin_es =
+  Demo.Helpers.find_or_create_user("admin@zeny.es", %{
+    email: "admin@zeny.es",
+    username: "admin_zeny_es",
+    password: "Admin1234!"
+  })
+  |> Demo.Helpers.sync_demo_password("Admin1234!")
+
+admin_es = Demo.Helpers.set_role(admin_es, "SUPERADMIN")
+Demo.Helpers.set_avatar(admin_es, "https://ui-avatars.com/api/?name=Admin+ZENY&background=7B2FBE&color=fff&size=200")
+
+manager_es =
+  Demo.Helpers.find_or_create_user("manager@zeny.es", %{
+    email: "manager@zeny.es",
+    username: "manager_zeny",
+    password: "Manager1234!"
+  })
+  |> Demo.Helpers.sync_demo_password("Manager1234!")
+
+Demo.Helpers.set_avatar(manager_es, "https://ui-avatars.com/api/?name=Manager+ZENY&background=6366F1&color=fff&size=200")
+
+user_es =
+  Demo.Helpers.find_or_create_user("user@zeny.es", %{
+    email: "user@zeny.es",
+    username: "user_zeny",
+    password: "User1234!"
+  })
+  |> Demo.Helpers.sync_demo_password("User1234!")
+
+Demo.Helpers.set_avatar(user_es, "https://ui-avatars.com/api/?name=Usuario+ZENY&background=64748B&color=fff&size=200")
+
+Logger.info("  ✓ 13 users created (incl. memorable @zeny.es accounts)")
 
 
 # ---------------------------------------------------------------------------
@@ -257,6 +295,9 @@ assign_role_if_missing.(pablo.id, company_noches.id, "MANAGER")
 
 # Ana is MANAGER at Teatro Lope de Vega
 assign_role_if_missing.(ana.id, company_teatro.id, "MANAGER")
+
+# Memorable manager account for TFG demo (FEST01 festival)
+assign_role_if_missing.(manager_es.id, company_noches.id, "MANAGER")
 
 Logger.info("  ✓ Company roles assigned")
 
@@ -990,6 +1031,14 @@ order_javier_festival = find_or_create_order.(javier.id, e1.id, %{
 })
 _t1 = create_tickets_for_order.(order_javier_festival, javier.id, tt_festival_general, e1.id, 2)
 
+# --- Order: memorable demo user (user@zeny.es) — 1 festival ticket ---
+order_user_es_festival = find_or_create_order.(user_es.id, e1.id, %{
+  total_amount: 7500,
+  currency: "EUR",
+  payment_provider: "demo"
+})
+_t_user_es = create_tickets_for_order.(order_user_es_festival, user_es.id, tt_festival_general, e1.id, 1)
+
 # --- Order 2: Sofía buys VIP for the Festival ---
 order_sofia_festival = find_or_create_order.(sofia.id, e1.id, %{
   total_amount: 18000,
@@ -1185,8 +1234,7 @@ Logger.info("""
 ║                    🎉 ZENY Demo Seed Complete!                  ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║                                                                  ║
-║  👤 Users:          10 (1 admin, 1 support, 4 company admins,  ║
-║                         2 managers, 3 regular users)             ║
+║  👤 Users:          13 (incl. admin/manager/user @zeny.es)      ║
 ║  🏢 Companies:       4 (music, theater, sports, nightclub)      ║
 ║  📍 Venues:          7 (festival, theaters, arena, park, club)  ║
 ║  🎫 Events:         19 (12 published, 3 draft, 4 archived)     ║
@@ -1196,8 +1244,12 @@ Logger.info("""
 ║  🔑 Scanner Tokens:  5 (for festival, theater, club, arena)    ║
 ║                                                                  ║
 ╠══════════════════════════════════════════════════════════════════╣
-║  Credentials (all passwords):                                    ║
+║  Credentials (TFG memorable — use in live demo):                 ║
+║    user@zeny.es                       / User1234!               ║
+║    manager@zeny.es                    / Manager1234!            ║
+║    admin@zeny.es                      / Admin1234!              ║
 ║                                                                  ║
+║  Other accounts:                                                 ║
 ║  SUPERADMIN:  admin@zeny.app          / Admin123!               ║
 ║  SUPPORT:     soporte@zeny.app        / Admin123!               ║
 ║                                                                  ║
