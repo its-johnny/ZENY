@@ -2,8 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import {
   checkApiHealth,
   checkApiHealthWithRetry,
+  fetchApiHealthSnapshot,
   getApiHealthUrl,
   normalizeApiBaseUrl,
+  parseApiCapabilities,
 } from '../../../lib/api/health';
 
 describe('normalizeApiBaseUrl', () => {
@@ -17,6 +19,39 @@ describe('normalizeApiBaseUrl', () => {
 
   it('builds the health endpoint without duplicating path segments', () => {
     expect(getApiHealthUrl('http://localhost:4000/graphql')).toBe('http://localhost:4000/health');
+  });
+});
+
+describe('parseApiCapabilities', () => {
+  it('reads demo_checkout from the health payload', () => {
+    expect(
+      parseApiCapabilities({
+        capabilities: { demo_checkout: true },
+      }).demoCheckout,
+    ).toBe(true);
+  });
+
+  it('defaults to false when capabilities are missing', () => {
+    expect(parseApiCapabilities({ status: 'healthy' }).demoCheckout).toBe(false);
+  });
+});
+
+describe('fetchApiHealthSnapshot', () => {
+  it('parses capabilities even when the health endpoint returns 503', async () => {
+    const fetcher = async () =>
+      ({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          capabilities: { demo_checkout: true },
+          services: { api: { status: 'healthy' } },
+        }),
+      }) as Response;
+
+    const snapshot = await fetchApiHealthSnapshot('http://localhost:4000/health', fetcher);
+
+    expect(snapshot.result.status).toBe('offline');
+    expect(snapshot.capabilities.demoCheckout).toBe(true);
   });
 });
 

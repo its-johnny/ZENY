@@ -550,7 +550,7 @@
     "total": "Total · {count} entradas",
     "continueToPayment": "Continuar al pago",
     "confirmDemoCheckout": "Confirmar compra demo",
-    "errorDemoDisabled": "La compra demo está desactivada. Activa NEXT_PUBLIC_DEMO_MODE=true en la web y DEMO_MODE=true en la API.",
+    "errorDemoDisabled": "La compra demo está desactivada en la API. Activa DEMO_MODE=true en el backend.",
     "loginRequired": "Inicia sesión o regístrate para comprar entradas",
     "loginBtn": "Iniciar sesión",
     "registerBtn": "Registrarse",

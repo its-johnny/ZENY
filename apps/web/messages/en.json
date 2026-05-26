@@ -550,7 +550,7 @@
     "total": "Total · {count} tickets",
     "continueToPayment": "Continue to payment",
     "confirmDemoCheckout": "Confirm demo purchase",
-    "errorDemoDisabled": "Demo checkout is disabled. Set NEXT_PUBLIC_DEMO_MODE=true on web and DEMO_MODE=true on the API.",
+    "errorDemoDisabled": "Demo checkout is disabled on the API. Set DEMO_MODE=true on the backend.",
     "loginRequired": "Log in or sign up to purchase tickets",
     "loginBtn": "Log in",
     "registerBtn": "Sign up",

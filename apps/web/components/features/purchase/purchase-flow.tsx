@@ -16,7 +16,7 @@ import {
 import { Button } from '@zeny/ui';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth/token-store';
-import { isDemoCheckoutEnabled } from '@/lib/config/demo-checkout';
+import { useApiHealthStore } from '@/lib/api/health-store';
 import { CheckoutForm } from './checkout-form';
 
 interface TicketType {
@@ -64,6 +64,51 @@ function formatPrice(cents: number, currency: string) {
   return `${(cents / 100).toFixed(2)} ${currency}`;
 }
 
+function isDemoCheckoutDisabledError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const message = err.message.toLowerCase();
+  if (message.includes('demo checkout is disabled') || message.includes('demo_disabled')) {
+    return true;
+  }
+  if (
+    'graphQLErrors' in err &&
+    Array.isArray((err as { graphQLErrors: { message?: string }[] }).graphQLErrors)
+  ) {
+    return (err as { graphQLErrors: { message?: string }[] }).graphQLErrors.some((e) => {
+      const graphQlMessage = (e.message ?? '').toLowerCase();
+      return (
+        graphQlMessage.includes('demo checkout is disabled') ||
+        graphQlMessage.includes('demo_disabled')
+      );
+    });
+  }
+  return false;
+}
+
+type ConfirmDemoOrderFn = (options: {
+  variables: { orderId: string };
+}) => Promise<{ data?: ConfirmDemoOrderResult | null }>;
+
+async function confirmDemoPurchase(
+  confirmDemoOrder: ConfirmDemoOrderFn,
+  orderId: string,
+  t: ReturnType<typeof useTranslations<'purchase'>>,
+) {
+  try {
+    const { data: confirmData } = await confirmDemoOrder({
+      variables: { orderId },
+    });
+    if (confirmData?.confirmDemoOrder?.status?.toLowerCase() !== 'paid') {
+      throw new Error(t('errorGeneric'));
+    }
+  } catch (err) {
+    if (isDemoCheckoutDisabledError(err)) {
+      throw new Error(t('errorDemoDisabled'));
+    }
+    throw err;
+  }
+}
+
 interface PurchaseFlowProps {
   eventId: string;
 }
@@ -87,6 +132,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
   });
   const [purchase] = useMutation<PurchaseResult>(PURCHASE_TICKETS_MUTATION);
   const [confirmDemoOrder] = useMutation<ConfirmDemoOrderResult>(CONFIRM_DEMO_ORDER_MUTATION);
+  const demoCheckoutUi = useApiHealthStore((state) => state.capabilities.demoCheckout);
 
   const ticketTypes = data?.eventTicketTypes ?? [];
 
@@ -125,28 +171,18 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
         return;
       }
 
-      // DEMO checkout: confirm the order on the server without Stripe.
-      if (isDemoCheckoutEnabled()) {
-        const { data: confirmData } = await confirmDemoOrder({
-          variables: { orderId: placed.id },
-        });
-        if (confirmData?.confirmDemoOrder?.status?.toLowerCase() !== 'paid') {
-          throw new Error(t('errorGeneric'));
+      if (placed.clientSecret) {
+        if (!stripePromise) {
+          throw new Error(t('stripeNotConfigured'));
         }
-        router.replace(`/purchase/${placed.id}/confirmation`);
+        setOrder(placed);
+        setStep('pay');
         return;
       }
 
-      if (!stripePromise) {
-        throw new Error(t('errorDemoDisabled'));
-      }
-
-      if (!placed.clientSecret) {
-        throw new Error(t('errorMissingClientSecret'));
-      }
-
-      setOrder(placed);
-      setStep('pay');
+      // Pending order without clientSecret: backend is in demo mode.
+      await confirmDemoPurchase(confirmDemoOrder, placed.id, t);
+      router.replace(`/purchase/${placed.id}/confirmation`);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('errorGeneric'));
     } finally {
@@ -198,7 +234,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
   }
 
   const eventTitle = (eventData as { event?: { title: string } } | undefined)?.event?.title;
-  const checkoutLabel = isDemoCheckoutEnabled() ? t('confirmDemoCheckout') : t('continueToPayment');
+  const checkoutLabel = demoCheckoutUi ? t('confirmDemoCheckout') : t('continueToPayment');
 
   return (
     <div>

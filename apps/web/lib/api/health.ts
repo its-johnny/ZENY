@@ -16,6 +16,26 @@ const DEFAULT_PLATFORM_HEALTH: PlatformHealthState = {
   meilisearch: 'down',
 };
 
+export interface ApiCapabilities {
+  demoCheckout: boolean;
+}
+
+export const DEFAULT_API_CAPABILITIES: ApiCapabilities = {
+  demoCheckout: false,
+};
+
+export function parseApiCapabilities(data: unknown): ApiCapabilities {
+  if (!data || typeof data !== 'object' || !('capabilities' in data)) {
+    return DEFAULT_API_CAPABILITIES;
+  }
+
+  const capabilities = (data as { capabilities?: { demo_checkout?: unknown } }).capabilities;
+
+  return {
+    demoCheckout: capabilities?.demo_checkout === true,
+  };
+}
+
 export function resolveServiceStatus(s?: { status?: string }): ServiceStatus {
   if (s?.status === 'healthy') return 'operational';
   if (s?.status === 'unhealthy') return 'degraded';
@@ -130,6 +150,24 @@ export async function checkApiHealthWithRetry(
 export interface ApiHealthSnapshot {
   result: ApiHealthResult;
   services: PlatformHealthState;
+  capabilities: ApiCapabilities;
+}
+
+async function readHealthPayload(
+  response: Response,
+): Promise<{ services: PlatformHealthState; capabilities: ApiCapabilities }> {
+  try {
+    const data: unknown = await response.json();
+    return {
+      services: parsePlatformHealth(data),
+      capabilities: parseApiCapabilities(data),
+    };
+  } catch {
+    return {
+      services: DEFAULT_PLATFORM_HEALTH,
+      capabilities: DEFAULT_API_CAPABILITIES,
+    };
+  }
 }
 
 export async function fetchApiHealthSnapshot(
@@ -158,6 +196,8 @@ export async function fetchApiHealthSnapshot(
     }
 
     if (!response.ok) {
+      const { services, capabilities } = await readHealthPayload(response);
+
       return {
         result: {
           status: 'offline',
@@ -165,17 +205,12 @@ export async function fetchApiHealthSnapshot(
           reason: `Health check returned ${response.status}`,
           checkedAt: Date.now(),
         },
-        services: DEFAULT_PLATFORM_HEALTH,
+        services,
+        capabilities,
       };
     }
 
-    let services = DEFAULT_PLATFORM_HEALTH;
-    try {
-      const data: unknown = await response.json();
-      services = parsePlatformHealth(data);
-    } catch {
-      services = DEFAULT_PLATFORM_HEALTH;
-    }
+    const { services, capabilities } = await readHealthPayload(response);
 
     return {
       result: {
@@ -184,6 +219,7 @@ export async function fetchApiHealthSnapshot(
         checkedAt: Date.now(),
       },
       services,
+      capabilities,
     };
   } catch (error) {
     if (timeoutId) {
@@ -197,6 +233,7 @@ export async function fetchApiHealthSnapshot(
         checkedAt: Date.now(),
       },
       services: DEFAULT_PLATFORM_HEALTH,
+      capabilities: DEFAULT_API_CAPABILITIES,
     };
   }
 }

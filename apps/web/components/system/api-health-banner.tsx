@@ -31,6 +31,7 @@ export function ApiHealthBanner() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const setBannerStatus = useApiHealthStore((s) => s.setBannerStatus);
   const setServices = useApiHealthStore((s) => s.setServices);
+  const setCapabilities = useApiHealthStore((s) => s.setCapabilities);
   const setServicesLoading = useApiHealthStore((s) => s.setServicesLoading);
 
   const applyResult = useCallback(
@@ -55,6 +56,7 @@ export function ApiHealthBanner() {
         const snapshot = await fetchApiHealthSnapshotWithRetry(HEALTH_URL);
         if (active()) {
           setServices(snapshot.services);
+          setCapabilities(snapshot.capabilities);
         }
         return snapshot.result;
       } finally {
@@ -64,7 +66,7 @@ export function ApiHealthBanner() {
         }
       }
     },
-    [setServices, setServicesLoading],
+    [setCapabilities, setServices, setServicesLoading],
   );
 
   const refresh = useCallback(async () => {
