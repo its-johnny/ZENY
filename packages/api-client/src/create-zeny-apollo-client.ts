@@ -27,6 +27,10 @@ export interface ZenyApolloClientConfig {
   refreshOnBearerUnauthenticated?: boolean;
   onUnauthorized?: () => void;
   cachePolicies?: TypePolicies;
+  /** Merged into every GraphQL request (e.g. a mobile app User-Agent). */
+  defaultHeaders?: Record<string, string>;
+  /** Optional fetch override (e.g. mobile debug wrapper). */
+  fetch?: typeof fetch;
 }
 
 /**
@@ -77,7 +81,19 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
 
   const httpLink = new HttpLink({
     uri: normalizedUrl,
-    fetch: fetchWithAbortGuard,
+    fetch: config.fetch ?? fetchWithAbortGuard,
+  });
+
+  const defaultHeaders = config.defaultHeaders ?? {};
+
+  const headersLink = new ApolloLink((operation, forward) => {
+    operation.setContext(({ headers = {} }: { headers: Record<string, string> }) => ({
+      headers: {
+        ...defaultHeaders,
+        ...headers,
+      },
+    }));
+    return forward(operation);
   });
 
   const authLink = new ApolloLink((operation, forward) => {
@@ -226,7 +242,7 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
   };
 
   return new ApolloClient({
-    link: from([refreshLink, authLink, httpLink]),
+    link: from([refreshLink, authLink, headersLink, httpLink]),
     cache: new InMemoryCache({
       typePolicies: mergedTypePolicies,
     }),
