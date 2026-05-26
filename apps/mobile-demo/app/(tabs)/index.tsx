@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { FadeInView } from '@/components/fade-in-view';
 import { StateView } from '@/components/state-view';
 import { useNetworkStatus } from '@/lib/hooks/use-network-status';
+import { useTabScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 interface EventNode {
   id: string;
@@ -25,6 +26,7 @@ interface EventsData {
 
 export default function EventsScreen() {
   const isOnline = useNetworkStatus();
+  const tabScrollPadding = useTabScrollPadding();
   const [searchQuery, setSearchQuery] = useState('');
   const { data, loading, error, refetch } = useQuery<EventsData>(EVENTS_QUERY, {
     variables: { first: 20 },
@@ -99,7 +101,7 @@ export default function EventsScreen() {
       <FlatList
         data={events}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, tabScrollPadding]}
         refreshControl={
           <RefreshControl
             refreshing={loading}
@@ -132,6 +134,5 @@ const styles = StyleSheet.create({
   list: {
     gap: TOKENS.spacing.md,
     paddingTop: TOKENS.spacing.md,
-    paddingBottom: TOKENS.spacing.xl,
   },
 });

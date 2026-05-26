@@ -10,8 +10,10 @@ import { runtimeConfig } from '@/lib/config/runtime';
 import { useDemoCheckoutCapability } from '@/lib/hooks/use-api-health';
 import { canUseManagerMode } from '@/lib/auth/roles';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { useTabScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 export default function AccountScreen() {
+  const tabScrollPadding = useTabScrollPadding();
   const { t } = useTranslation();
   const { user, logout } = useAuthStore();
   const { demoCheckout } = useDemoCheckoutCapability();
@@ -31,7 +33,7 @@ export default function AccountScreen() {
 
   return (
     <AppShell>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, tabScrollPadding]}>
         <ScreenHeader
           eyebrow={t('account.eyebrow')}
           title={t('account.title')}

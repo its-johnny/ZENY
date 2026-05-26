@@ -22,8 +22,11 @@ interface TicketTypesData {
   eventTicketTypes?: { id: string; name: string; price: number; currency: string; available: number }[];
 }
 
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
+
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const safeScrollPadding = useSafeScrollPadding();
   const { data, loading } = useQuery<EventDetailData>(EVENT_QUERY, { variables: { id } });
   const { data: ticketData } = useQuery<TicketTypesData>(EVENT_TICKET_TYPES_QUERY, { variables: { eventId: id } });
   const event = data?.event;
@@ -35,7 +38,7 @@ export default function EventDetailScreen() {
 
   return (
     <AppShell>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, safeScrollPadding]}>
         <GlassSurface style={styles.hero} accessible accessibilityLabel={`Evento ${event.title}`}>
           <Badge label={event.category ?? 'EVENTO'} type="neon" />
           <Text variant="xxl" weight="bold">{event.title}</Text>

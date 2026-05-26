@@ -24,7 +24,11 @@ export default function TabsLayout() {
 
   if (!isHydrated || !isAuthenticated) {
     return (
-      <View style={styles.gate} accessible accessibilityLabel="Comprobando sesion">
+      <View
+        style={[styles.gate, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
+        accessible
+        accessibilityLabel="Comprobando sesion"
+      >
         <ActivityIndicator color={TOKENS.colors.cyan} size="large" />
         <Text variant="sm" color="textSecondary">
           Comprobando sesion

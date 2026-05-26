@@ -11,6 +11,7 @@ import { StateView } from '@/components/state-view';
 import { canUseManagerMode } from '@/lib/auth/roles';
 import { useAuthStore } from '@/lib/auth/token-store';
 import { useScanner } from '@/lib/scanner/store';
+import { useTabScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 interface ManagerEvent {
   id: string;
@@ -27,6 +28,7 @@ interface ManagerEventsData {
 }
 
 export default function ManagerScreen() {
+  const tabScrollPadding = useTabScrollPadding();
   const user = useAuthStore((state) => state.user);
   const scanner = useScanner();
   const { data, loading, refetch } = useQuery<ManagerEventsData>(MY_COMPANY_EVENTS_QUERY, {
@@ -103,7 +105,7 @@ export default function ManagerScreen() {
         <FlatList
           data={events}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tabScrollPadding]}
           onRefresh={() => void refetch()}
           refreshing={loading}
           ListEmptyComponent={
@@ -148,6 +150,5 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: TOKENS.spacing.md,
-    paddingBottom: TOKENS.spacing.xl,
   },
 });

@@ -9,6 +9,7 @@ import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { useScanner, type Connectivity, type ScanResult } from '@/lib/scanner/store';
 import { useSecureScreen } from '@/lib/security/use-secure-screen';
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 // Ignore re-reads of the *same* QR within this window. VisionCamera fires
 // onCodeScanned for every frame a code is visible, so without a cooldown a
@@ -54,6 +55,7 @@ export default function ScanScreen() {
   const lastScannedValueRef = useRef<string | null>(null);
   const lastScannedAtRef = useRef(0);
   const device = useCameraDevice('back');
+  const safeScrollPadding = useSafeScrollPadding();
   const copy = resultCopy(scanner.lastResult, t);
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function ScanScreen() {
 
   return (
     <AppShell withOrbs={false}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, safeScrollPadding]}>
         <View style={styles.header}>
           <Text variant="xxl" weight="bold" accessibilityRole="header">{t('scanner.title')}</Text>
           <Badge label={scanner.connectivity.toUpperCase()} type={scanner.connectivity === 'online' ? 'success' : 'warning'} />

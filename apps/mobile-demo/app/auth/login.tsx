@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { GlassSurface, Input, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
@@ -8,10 +7,11 @@ import { A11yButton } from '@/components/a11y-button';
 import { BrandLogo, BrandTitle } from '@/components/brand-logo';
 import { runtimeConfig } from '@/lib/config/runtime';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 export default function LoginScreen() {
   const login = useAuthStore((state) => state.login);
-  const insets = useSafeAreaInsets();
+  const safeScrollPadding = useSafeScrollPadding(TOKENS.spacing.md);
   const [email, setEmail] = useState('user@zeny.es');
   const [password, setPassword] = useState('User123!');
   const [submitting, setSubmitting] = useState(false);
@@ -33,10 +33,7 @@ export default function LoginScreen() {
     <AppShell>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
         <ScrollView
-          contentContainerStyle={[
-            styles.scroll,
-            { paddingBottom: Math.max(insets.bottom, TOKENS.spacing.lg) + TOKENS.spacing.md },
-          ]}
+          contentContainerStyle={[styles.scroll, safeScrollPadding]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.brand} accessible accessibilityRole="header">

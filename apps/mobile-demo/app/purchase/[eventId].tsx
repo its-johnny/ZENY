@@ -14,6 +14,7 @@ import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { StateView } from '@/components/state-view';
 import { useDemoCheckoutCapability } from '@/lib/hooks/use-api-health';
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 interface TicketType {
   id: string;
@@ -76,6 +77,7 @@ export default function PurchaseScreen() {
   const [confirmDemoOrder] = useMutation<ConfirmDemoOrderData>(CONFIRM_DEMO_ORDER_MUTATION);
   const client = useApolloClient();
   const ticketTypes: TicketType[] = data?.eventTicketTypes ?? [];
+  const safeScrollPadding = useSafeScrollPadding();
 
   const total = useMemo(() => {
     return ticketTypes.reduce((sum, ticket) => sum + ticket.price * (quantities[ticket.id] ?? 0), 0);
@@ -145,7 +147,7 @@ export default function PurchaseScreen() {
 
   return (
     <AppShell>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, safeScrollPadding]}>
         <Text variant="xxl" weight="bold" accessibilityRole="header">
           {t('purchase.title')}
         </Text>

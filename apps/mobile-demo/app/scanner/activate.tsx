@@ -7,10 +7,12 @@ import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { ScannerApiError } from '@/lib/scanner/api';
 import { useScanner } from '@/lib/scanner/store';
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 export default function ActivateScannerScreen() {
   const { t } = useTranslation();
   const { activate, hydrate, meta, initialising } = useScanner();
+  const safeScrollPadding = useSafeScrollPadding();
   const [token, setToken] = useState('FEST01'); // manager@zeny.es — Noches de Verano Festival
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,7 +41,7 @@ export default function ActivateScannerScreen() {
 
   return (
     <AppShell>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, safeScrollPadding]}>
         <Text variant="xxl" weight="bold" accessibilityRole="header">{t('scannerActivate.title')}</Text>
         <GlassSurface style={styles.card}>
           <Text variant="sm" color="textSecondary">

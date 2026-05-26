@@ -5,9 +5,11 @@ import { GlassSurface, Input, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 export default function RegisterScreen() {
   const register = useAuthStore((state) => state.register);
+  const safeScrollPadding = useSafeScrollPadding();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +35,10 @@ export default function RegisterScreen() {
   return (
     <AppShell>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.scroll, safeScrollPadding]}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text variant="xxl" weight="bold" accessibilityRole="header">Crear cuenta</Text>
           <GlassSurface style={styles.card}>
             <Text variant="xs" weight="semibold" color="textSecondary">USUARIO</Text>
