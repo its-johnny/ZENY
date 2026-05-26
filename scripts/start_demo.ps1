@@ -178,6 +178,14 @@ if ($WslIp -and (Test-IsAdmin)) {
   Set-WslPortForwarding -WslIp $WslIp
 } elseif ($WslIp) {
   Write-Warn "Run as Administrator to auto-configure port 4000 forwarding from Windows to WSL"
+  Write-Step "Starting WSL API bridge (127.0.0.1:4000 -> WSL, no admin required)"
+  if (-not (Test-PortInUse 4000)) {
+    $bridgeCmd = "`$env:ZENY_WSL_API_HOST='$WslIp'; node '$RepoRoot\scripts\wsl-api-bridge.mjs'"
+    Start-Process powershell -ArgumentList @("-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $bridgeCmd) -WindowStyle Minimized
+    Write-Ok "API bridge starting (required for adb reverse on physical Android)"
+  } else {
+    Write-Warn "Port 4000 already in use — bridge or portproxy may already be running"
+  }
 }
 
 Write-Step "Starting Docker Compose"
