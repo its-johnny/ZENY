@@ -13,7 +13,7 @@
 #   .\scripts\demo-reset.ps1 -Force       # Skip confirmation prompt
 #   .\scripts\demo-reset.ps1 -Help        # Show help
 #
-# See: PROBLEMS.md P4
+# Use when a demo needs a clean Docker, database, and seed state.
 # =============================================================================
 
 param(

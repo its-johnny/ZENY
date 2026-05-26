@@ -22,7 +22,7 @@ defmodule Mix.Tasks.Search.Reindex do
   - Meilisearch must be running (default: http://localhost:7700)
   - Database must be migrated and seeded
 
-  See: PROBLEMS.md P10
+  Run this after demo seeding if the search index was not updated by workers.
   """
 
   use Mix.Task

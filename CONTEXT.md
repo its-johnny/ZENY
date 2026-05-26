@@ -117,6 +117,8 @@ Pasada de robustez sobre `apps/api`, `apps/web` y `apps/mobile-demo` para asegur
 - Error de `join` del canal de escáner marca `degraded` (sigue activo con caché offline) en vez de desactivar la activación.
 - Cooldown de 2.5s en el escaneo por cámara para no procesar el mismo QR dos veces.
 - Caché cifrado del escáner movido a SQLite (`expo-sqlite`); SecureStore solo guarda token y metadatos.
+- Validación offline de QR ahora comprueba TOTP con el `totpSecret` dentro del caché AES-256-GCM antes de aceptar el hash; screenshots caducados devuelven `stale_totp`.
+- Pantallas sensibles de ticket QR y escáner usan `expo-screen-capture` para bloquear screenshots/recording mientras están montadas.
 - Límite de cantidad de compra por `available` (y tope de 10).
 
 **Checklist pre-demo**: arrancar Postgres + Redis + (Meili) antes que web/app; `DEMO_MODE=true` en la API; re-seed para reactivar tokens FEST01/NEON01/TEAT01 hoy; `.env` web con `NEXT_PUBLIC_API_URL` correcto (Stripe no necesario en demo); IP LAN o `adb reverse tcp:4000 tcp:4000` para HTTP y WS.
@@ -265,7 +267,7 @@ We have fully executed the "Shadow and Delete" migration of the standalone admin
 
 - **`MY_COMPANY_EVENTS_QUERY`**: Backed by the `myCompanyEvents` resolver (Task 90 ✅). Returns events across all companies the authenticated user manages with cursor pagination.
 - **`MY_COMPANY_QUERY`**: Backed by the `myCompany` resolver (Task 90 ✅). Returns the user's primary company with the nested `managers` list.
-- **QR scanner UI**: Scanner backend (REST + Channel + crypto) is complete. Mobile UI screen with `react-native-vision-camera` + offline cache decryption is implemented. Animations (`lib/animations/scanner.ts`), centralized haptics (`lib/haptics/feedback.ts`), and accessibility (announcements, 44x44 touch targets) are wired in `scan.tsx`.
+- **QR scanner UI**: Scanner backend (REST + Channel + crypto) is complete. Mobile UI screen with `react-native-vision-camera` + offline cache decryption is implemented. Offline scans validate both hash membership and QR TOTP freshness from the encrypted cache secret. Animations (`lib/animations/scanner.ts`), centralized haptics (`lib/haptics/feedback.ts`), screenshot protection, and accessibility (announcements, 44x44 touch targets) are wired in `scan.tsx`.
 - **venueId field in create form**: Create event screen uses a raw UUID input for venueId — needs a venue picker (dropdown/search) once venue listing is wired.
 - **Environment config**: Apollo client URL falls back to `localhost:4000`. Set `EXPO_PUBLIC_API_URL` in `.env`.
 
