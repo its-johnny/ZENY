@@ -1,21 +1,41 @@
 'use client';
 
-import { useRef, useSyncExternalStore, type ComponentType } from 'react';
+import { useRef, type ComponentType } from 'react';
 import { useTranslations } from 'next-intl';
 import { ShieldCheck, Zap, WifiOff } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 
 interface FeatureDefinition {
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   titleKey: 'featureSecure' | 'featureInstant' | 'featureOffline';
   descKey: 'featureSecureDesc' | 'featureInstantDesc' | 'featureOfflineDesc';
+  tagKey: 'featureTagSecurity' | 'featureTagPerformance' | 'featureTagAvailability';
   accent: 'violet' | 'magenta' | 'cyan';
 }
 
 const features: FeatureDefinition[] = [
-  { icon: ShieldCheck, titleKey: 'featureSecure', descKey: 'featureSecureDesc', accent: 'violet' },
-  { icon: Zap, titleKey: 'featureInstant', descKey: 'featureInstantDesc', accent: 'magenta' },
-  { icon: WifiOff, titleKey: 'featureOffline', descKey: 'featureOfflineDesc', accent: 'cyan' },
+  {
+    icon: ShieldCheck,
+    titleKey: 'featureSecure',
+    descKey: 'featureSecureDesc',
+    tagKey: 'featureTagSecurity',
+    accent: 'violet',
+  },
+  {
+    icon: Zap,
+    titleKey: 'featureInstant',
+    descKey: 'featureInstantDesc',
+    tagKey: 'featureTagPerformance',
+    accent: 'magenta',
+  },
+  {
+    icon: WifiOff,
+    titleKey: 'featureOffline',
+    descKey: 'featureOfflineDesc',
+    tagKey: 'featureTagAvailability',
+    accent: 'cyan',
+  },
 ];
 
 const accentMap = {
@@ -39,28 +59,6 @@ const accentMap = {
   },
 } as const;
 
-function subscribeToReducedMotion(onStoreChange: () => void) {
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  media.addEventListener('change', onStoreChange);
-  return () => media.removeEventListener('change', onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot,
-  );
-}
-
 export function FeaturesSection() {
   const t = useTranslations('home');
 
@@ -75,7 +73,7 @@ export function FeaturesSection() {
         <div className="text-center mb-14 space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full px-3.5 py-1 glass-panel border border-glass-border text-[11px] font-semibold tracking-widest uppercase text-foreground-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan" />
-            Por qué elegir ZENY
+            {t('featuresEyebrow')}
           </div>
           <h2
             id="features-heading"
@@ -86,7 +84,7 @@ export function FeaturesSection() {
             </span>
           </h2>
           <p className="max-w-2xl mx-auto text-foreground-secondary text-base sm:text-lg">
-            Una experiencia premium con la confianza de un sistema diseñado para escalar.
+            {t('featuresSubtitle')}
           </p>
         </div>
 
@@ -98,6 +96,7 @@ export function FeaturesSection() {
               title={t(feature.titleKey)}
               description={t(feature.descKey)}
               index={index}
+              tag={t(feature.tagKey)}
             />
           ))}
         </div>
@@ -110,11 +109,12 @@ interface FeatureCardProps {
   feature: FeatureDefinition;
   title: string;
   description: string;
+  tag: string;
   index: number;
 }
 
-function FeatureCard({ feature, title, description, index }: FeatureCardProps) {
-  const reducedMotion = useReducedMotion();
+function FeatureCard({ feature, title, description, tag, index }: FeatureCardProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const accent = accentMap[feature.accent];
   const Icon = feature.icon;
@@ -184,7 +184,7 @@ function FeatureCard({ feature, title, description, index }: FeatureCardProps) {
 
           <div className="pt-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-foreground-secondary/60 transition-colors duration-300 group-hover:text-neon-cyan">
             <span className="h-px w-6 bg-current opacity-60" />
-            <span>{['Seguridad', 'Rendimiento', 'Disponibilidad'][index]}</span>
+            <span>{tag}</span>
           </div>
         </div>
       </div>

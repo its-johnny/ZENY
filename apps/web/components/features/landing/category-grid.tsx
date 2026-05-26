@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useSyncExternalStore, type ComponentType } from 'react';
+import { type ComponentType } from 'react';
 import { useTranslations } from 'next-intl';
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 import {
   Music,
   Trophy,
@@ -11,6 +12,7 @@ import {
   Cpu,
   Briefcase,
   Sparkles,
+  ArrowRight,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { AnimatedOrbs } from './animated-orbs';
@@ -93,31 +95,9 @@ const categories: CategoryDefinition[] = [
   },
 ];
 
-function subscribeToReducedMotion(onStoreChange: () => void) {
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  media.addEventListener('change', onStoreChange);
-  return () => media.removeEventListener('change', onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot,
-  );
-}
-
 export function CategoryGrid() {
   const t = useTranslations('home');
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <section
@@ -130,7 +110,7 @@ export function CategoryGrid() {
         <div className="text-center mb-14 space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full px-3.5 py-1 glass-panel border border-glass-border text-[11px] font-semibold tracking-widest uppercase text-foreground-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-magenta" />
-            Catálogo
+            {t('categoriesEyebrow')}
           </div>
           <h2
             id="categories-heading"
@@ -151,6 +131,7 @@ export function CategoryGrid() {
               label={t(category.translationKey)}
               index={index}
               reducedMotion={reducedMotion}
+              exploreLabel={t('categoryExplore')}
             />
           ))}
         </ul>
@@ -164,9 +145,10 @@ interface CategoryCardProps {
   label: string;
   index: number;
   reducedMotion: boolean;
+  exploreLabel: string;
 }
 
-function CategoryCard({ category, label, index, reducedMotion }: CategoryCardProps) {
+function CategoryCard({ category, label, index, reducedMotion, exploreLabel }: CategoryCardProps) {
   const Icon = category.icon;
   const Wrapper = reducedMotion ? 'li' : motion.li;
   const motionProps = reducedMotion
@@ -186,11 +168,11 @@ function CategoryCard({ category, label, index, reducedMotion }: CategoryCardPro
     <Wrapper {...motionProps}>
       <Link
         href={`/events?category=${category.key}`}
-        className="block group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-2xl"
-        aria-label={label}
+        className="block group rounded-2xl border-2 border-glass-border bg-background/40 transition-all duration-300 hover:border-primary/55 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        aria-label={`${label} — ${exploreLabel}`}
       >
         <div
-          className="relative h-full rounded-2xl liquid-glass liquid-glass-hover overflow-hidden"
+          className="relative h-full rounded-[calc(1rem-2px)] liquid-glass liquid-glass-hover overflow-hidden"
           style={{ ['--category-shadow' as string]: category.shadow }}
         >
           <div
@@ -210,8 +192,9 @@ function CategoryCard({ category, label, index, reducedMotion }: CategoryCardPro
             <span className="text-sm font-semibold text-foreground transition-colors duration-300 group-hover:text-foreground">
               {label}
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-foreground-secondary/60">
-              Explorar
+            <span className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary transition-colors group-hover:border-primary/60 group-hover:bg-primary/20">
+              {exploreLabel}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </span>
           </div>
         </div>

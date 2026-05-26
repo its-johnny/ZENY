@@ -32,7 +32,7 @@ export function CtaSection() {
             <div className="flex justify-center">
               <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 glass-panel border border-glass-border text-[11px] font-semibold tracking-widest uppercase text-foreground-secondary">
                 <Sparkles className="h-3.5 w-3.5 text-magenta animate-pulse-glow" aria-hidden />
-                Lanza tu próximo evento
+                {t('ctaEyebrow')}
               </div>
             </div>
 

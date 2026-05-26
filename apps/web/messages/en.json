@@ -373,7 +373,29 @@
     "featureOfflineDesc": "Tickets work even without internet connection",
     "ctaTitle": "Ready to experience live events?",
     "ctaSubtitle": "Join thousands of fans discovering amazing events every day.",
-    "ctaButton": "Get Started Free"
+    "ctaButton": "Get Started Free",
+    "liveBadge": "Live platform · Fraud-resistant",
+    "statTicketsIssued": "tickets issued",
+    "statProducers": "event producers",
+    "statGlobalSupport": "global support",
+    "searchSubmit": "Search",
+    "featuresEyebrow": "Why choose ZENY",
+    "featuresSubtitle": "A premium experience backed by a platform built to scale.",
+    "featureTagSecurity": "Security",
+    "featureTagPerformance": "Performance",
+    "featureTagAvailability": "Availability",
+    "featuredEyebrow": "What's happening",
+    "categoriesEyebrow": "Catalog",
+    "categoryExplore": "Explore",
+    "ctaEyebrow": "Launch your next event"
+  },
+  "apiHealth": {
+    "offlineTitle": "Backend offline",
+    "offlineDescription": "The web app cannot connect to the API at <url></url>. Start Phoenix on localhost:4000 for login, events, and purchases.",
+    "statusCode": "Status {code}",
+    "noResponse": "No response",
+    "retry": "Retry",
+    "retryAriaLabel": "Retry API connection"
   },
   "events": {
     "title": "Events",
@@ -856,5 +878,12 @@
     "errorId": "Error ID: {id}",
     "unauthorizedMessage": "You do not have permission to access this page.",
     "sessionExpired": "Your session has expired. Please sign in again."
+  },
+  "cookieConsent": {
+    "title": "We use cookies",
+    "description": "ZENY uses essential cookies for sign-in, security, and saving your preferred language. With your consent we may also enable optional analytics cookies to improve the service.",
+    "learnMore": "Learn more",
+    "essentialOnly": "Essential only",
+    "acceptAll": "Accept all"
   }
 }

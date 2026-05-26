@@ -373,7 +373,29 @@
     "featureOfflineDesc": "Las entradas funcionan incluso sin conexión a internet",
     "ctaTitle": "¿Listo para vivir eventos en directo?",
     "ctaSubtitle": "Únete a miles de fans que descubren eventos increíbles cada día.",
-    "ctaButton": "Empieza Gratis"
+    "ctaButton": "Empieza Gratis",
+    "liveBadge": "Plataforma en vivo · Resistente al fraude",
+    "statTicketsIssued": "entradas emitidas",
+    "statProducers": "productoras",
+    "statGlobalSupport": "soporte global",
+    "searchSubmit": "Buscar",
+    "featuresEyebrow": "Por qué elegir ZENY",
+    "featuresSubtitle": "Una experiencia premium con la confianza de un sistema diseñado para escalar.",
+    "featureTagSecurity": "Seguridad",
+    "featureTagPerformance": "Rendimiento",
+    "featureTagAvailability": "Disponibilidad",
+    "featuredEyebrow": "Lo que está pasando",
+    "categoriesEyebrow": "Catálogo",
+    "categoryExplore": "Explorar",
+    "ctaEyebrow": "Lanza tu próximo evento"
+  },
+  "apiHealth": {
+    "offlineTitle": "Backend apagado",
+    "offlineDescription": "La web no puede conectar con la API en <url></url>. Arranca Phoenix en localhost:4000 para login, eventos y compras.",
+    "statusCode": "Estado {code}",
+    "noResponse": "Sin respuesta",
+    "retry": "Reintentar",
+    "retryAriaLabel": "Reintentar conexión con la API"
   },
   "events": {
     "title": "Eventos",
@@ -856,5 +878,12 @@
     "errorId": "ID del error: {id}",
     "unauthorizedMessage": "No tienes permiso para acceder a esta página.",
     "sessionExpired": "Tu sesión ha expirado. Inicia sesión de nuevo."
+  },
+  "cookieConsent": {
+    "title": "Usamos cookies",
+    "description": "ZENY utiliza cookies esenciales para el inicio de sesión, la seguridad y guardar tu idioma preferido. Si lo aceptas, también podremos activar cookies analíticas opcionales para mejorar el servicio.",
+    "learnMore": "Más información",
+    "essentialOnly": "Solo esenciales",
+    "acceptAll": "Aceptar todas"
   }
 }

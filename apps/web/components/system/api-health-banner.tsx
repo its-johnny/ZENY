@@ -2,7 +2,8 @@
 
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchApiHealthSnapshotWithRetry,
   getApiHealthUrl,
@@ -10,28 +11,7 @@ import {
   type ApiHealthStatus,
 } from '@/lib/api/health';
 import { useApiHealthStore } from '@/lib/api/health-store';
-
-function subscribeToReducedMotion(onStoreChange: () => void) {
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  media.addEventListener('change', onStoreChange);
-  return () => media.removeEventListener('change', onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot,
-  );
-}
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 
 interface ApiHealthState {
   status: ApiHealthStatus;
@@ -44,6 +24,7 @@ const HEALTH_URL = getApiHealthUrl(process.env.NEXT_PUBLIC_API_URL);
 const POLL_INTERVAL_MS = 15000;
 
 export function ApiHealthBanner() {
+  const t = useTranslations('apiHealth');
   const [health, setHealth] = useState<ApiHealthState>({ status: 'checking' });
   const [refreshing, setRefreshing] = useState(false);
   const inFlightRef = useRef(false);
@@ -123,7 +104,9 @@ export function ApiHealthBanner() {
     };
   }, [applyResult, runCheck]);
 
-  const reason = health.statusCode ? `Estado ${health.statusCode}` : health.reason ?? 'Sin respuesta';
+  const reason = health.statusCode
+    ? t('statusCode', { code: health.statusCode })
+    : (health.reason ?? t('noResponse'));
 
   return (
     <AnimatePresence>
@@ -142,11 +125,13 @@ export function ApiHealthBanner() {
             <div className="flex min-w-0 gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold">Backend apagado</p>
+                <p className="text-sm font-semibold">{t('offlineTitle')}</p>
                 <p className="text-sm text-white/78">
-                  La web no puede conectar con la API en{' '}
-                  <span className="break-all font-medium text-white">{HEALTH_URL}</span>. Arranca Phoenix en
-                  localhost:4000 para login, eventos y compras.
+                  {t.rich('offlineDescription', {
+                    url: () => (
+                      <span className="break-all font-medium text-white">{HEALTH_URL}</span>
+                    ),
+                  })}
                 </p>
                 <p className="text-xs text-amber-200">{reason}</p>
               </div>
@@ -155,11 +140,11 @@ export function ApiHealthBanner() {
               type="button"
               onClick={() => void refresh()}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-amber-200"
-              aria-label="Reintentar conexion con la API"
+              aria-label={t('retryAriaLabel')}
               disabled={refreshing}
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-              Reintentar
+              {t('retry')}
             </button>
           </div>
         </motion.div>
