@@ -15,7 +15,9 @@ export interface ZenyApolloClientConfig {
   setAccessToken: (token: string | null) => void;
   refreshAccessToken: () => Promise<string>;
   /** When set, refreshLink waits before attempting silent refresh (avoids duplicate refresh calls). */
-  waitForAuthBootstrap?: () => Promise<unknown>;
+  waitForAuthBootstrap?: () => Promise<'authenticated' | 'anonymous' | void>;
+  /** True only when the HttpOnly `zeny_refresh_token` cookie exists (not backoffice). */
+  hasWebRefreshCookie?: () => boolean;
   onUnauthorized?: () => void;
   cachePolicies?: TypePolicies;
 }
@@ -38,12 +40,25 @@ export function normalizeGraphqlUrl(rawUrl?: string): string {
  * We return a never-resolving Promise for AbortErrors so Apollo can clean up
  * silently — all other errors still propagate normally.
  */
+function isAbortLikeError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const normalized = error.message.toLowerCase();
+  return (
+    error.name === 'AbortError' ||
+    normalized.includes('user aborted') ||
+    normalized.includes('aborted')
+  );
+}
+
 export function fetchWithAbortGuard(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
   return fetch(input, init).catch((err: unknown) => {
-    if (err instanceof Error && err.name === 'AbortError') {
+    if (isAbortLikeError(err)) {
       return new Promise<Response>(() => {}); // silent cleanup
     }
     throw err;
@@ -88,23 +103,36 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
         if (cancelled) return;
         retrySub = forward(operation).subscribe({
           next: (r) => { if (!cancelled) observer.next(r); },
-          error: (e) => { if (!cancelled) observer.error(e); },
+          error: (e) => {
+            if (cancelled || isAbortLikeError(e)) {
+              if (!cancelled) observer.complete();
+              return;
+            }
+            observer.error(e);
+          },
           complete: () => { if (!cancelled) observer.complete(); },
         });
       };
 
       const start = async () => {
+        let session: 'authenticated' | 'anonymous' | void = undefined;
         if (config.waitForAuthBootstrap) {
-          await config.waitForAuthBootstrap();
+          session = await config.waitForAuthBootstrap();
         }
 
         const currentToken = config.getAccessToken();
-        if (!currentToken && operation.operationName !== 'RefreshToken') {
+        const canUseWebRefresh = config.hasWebRefreshCookie?.() ?? false;
+
+        if (
+          canUseWebRefresh &&
+          !currentToken &&
+          operation.operationName !== 'RefreshToken'
+        ) {
           try {
             const newToken = await config.refreshAccessToken();
             config.setAccessToken(newToken);
           } catch {
-            // No refresh cookie or expired session: continue anonymously
+            // No valid web refresh session: continue anonymously
           }
         }
 
@@ -130,6 +158,12 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
               return;
             }
 
+            if (!canUseWebRefresh || (session === 'anonymous' && !config.getAccessToken())) {
+              observer.next(response);
+              observer.complete();
+              return;
+            }
+
             try {
               const tokenNow = config.getAccessToken();
               if (tokenAtStart === null && tokenNow) {
@@ -148,14 +182,26 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
               observer.complete();
             }
           },
-          error: (e) => { if (!cancelled) observer.error(e); },
+          error: (e) => {
+            if (cancelled || isAbortLikeError(e)) {
+              if (!cancelled) observer.complete();
+              return;
+            }
+            observer.error(e);
+          },
           complete: () => {
             // completed by inner link
           },
         });
       };
 
-      void start();
+      void start().catch((error: unknown) => {
+        if (cancelled || isAbortLikeError(error)) {
+          if (!cancelled) observer.complete();
+          return;
+        }
+        observer.error(error);
+      });
 
       return () => {
         cancelled = true;
