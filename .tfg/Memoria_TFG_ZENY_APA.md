@@ -929,6 +929,29 @@ sequenceDiagram
 
 Las apps `mobile-user` y `mobile-manager` no se arrancan automáticamente en `start_demo`; son el producto ideal documentado en código y tests Jest. La demo oral prioriza `mobile-demo` por unificar comprador y escáner con los mismos contratos GraphQL y REST que el backend expone en producción de laboratorio.
 
+## 7.11 Modo DEMO de compra (sin pasarela de pago)
+
+Para la defensa en vivo, las compras (web y `mobile-demo`) operan en **modo DEMO**: el usuario "paga" sin pasar por Stripe. Es la decisión más robusta y aislada para una demostración presencial, donde depender de una red externa, claves de Stripe y verificación de firma de webhook introduce puntos de fallo innecesarios.
+
+**Explicación técnica:** existe un flag `config :zeny, :demo_mode` (variable de entorno `DEMO_MODE`, activado por defecto en el entorno de desarrollo). Cuando está activo:
+
+- El backend expone la mutación GraphQL `confirmDemoOrder(orderId)`, que reutiliza la misma lógica corregida de `Zeny.Tickets.confirm_payment/2`: comprueba que el pedido pertenece al usuario autenticado y está `pending` y no expirado, lo marca como `paid`, activa los tickets y emite el broadcast al caché de los escáneres. Si `demo_mode` está desactivado, la mutación devuelve error y se mantiene intacto el flujo real de Stripe (PaymentIntent + webhook firmado).
+- La creación de la orden omite la llamada a Stripe (`maybe_create_payment_intent`), de modo que no se requiere `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` ni `clientSecret`.
+- La web (`purchase-flow.tsx`) detecta el modo demo y, tras crear el pedido, invoca `confirmDemoOrder` y navega a la confirmación, que consulta el pedido por id (`order(id)`) y deja de sondear al alcanzar un estado terminal. El móvil (`app/purchase/[eventId].tsx`) hace lo propio en lugar del antiguo webhook mock firmado.
+
+**Explicación sencilla:** en la demo, pulsar "pagar" confirma la compra al instante de forma segura y reproducible, sin tarjetas ni servicios externos. El flujo real de pago con Stripe sigue implementado y documentado; simplemente se desactiva durante la defensa con un interruptor.
+
+## 7.12 Endurecimiento previo a la defensa (auditoría de robustez)
+
+Antes de la entrega se realizó una pasada de auditoría sobre los tres frentes (API, web y `mobile-demo`) para eliminar fragilidades que pudieran romper la demostración. Los cambios más relevantes:
+
+- **Tokens de escáner siempre activos hoy:** el seed de demo usa una ventana de validez relativa al momento de ejecución y el re-seed reactiva tokens existentes, evitando el error "token no activo todavía".
+- **Resiliencia de dependencias:** el rate limiting falla en modo abierto si Redis no está disponible; el webhook responde `503` (para reintento) si no puede encolar el trabajo; los cursores de paginación toleran valores malformados sin provocar errores 500.
+- **Integridad de la compra:** la confirmación de pago exige pedido `pending` no expirado, y se libera el stock si falla la creación del intento de pago, evitando pagos confirmados sin tickets.
+- **Sesiones estables:** la clave RS256 de desarrollo se persiste para no invalidar sesiones al reiniciar la API, y el refresco de JWT funciona también en móvil (token en almacenamiento seguro).
+- **Escáner tolerante a red:** un fallo de conexión del canal en tiempo real degrada el estado (sigue validando con la caché offline cifrada) en lugar de desactivar el escáner; se añade un *cooldown* anti-doble-escaneo y la caché cifrada se almacena en SQLite.
+- **Web coherente:** corrección de la condición de carrera de sesión que expulsaba a usuarios autenticados, ruta de detalle de ticket con QR, paginación "cargar más" que acumula resultados sin duplicados, y normalización de URLs de GraphQL/OAuth.
+
 # 8. Backend en profundidad
 
 ## 8.1 Visión general

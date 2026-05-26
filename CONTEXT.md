@@ -56,7 +56,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
 ### Frontend Apps (`apps/`)
 
 - **Current focus**: Final TFG delivery. The standalone backoffice is removed; admin functionality lives in `apps/web` under `/backoffice/*`. Remaining work is demo confidence, visual verification, mobile deployment readiness, and documentation consistency.
-- **Unified mobile demo app**: `apps/mobile-demo` has been added as the new one-shot Expo demo app. It leaves `apps/mobile-user` and `apps/mobile-manager` untouched as archive/reference apps, and combines consumer flows (auth, events, mock purchase, tickets/QR) with role-gated manager/scanner flows. Manager access is based on `currentUser.companyRoles` (`MANAGER` or `COMPANY_ADMIN`), not `globalRole`. Mock purchase is server-backed: `PURCHASE_TICKETS_MUTATION` creates the order and the app confirms it through `/api/v1/webhooks/stripe` with a mock `payment_intent.succeeded` payload. `apps/mobile-demo` and `apps/web` now include global API health banners that warn when the local Phoenix backend is down. Android dev builds set `usesCleartextTraffic: true` for local HTTP; login/register show the ZENY logo and surface GraphQL/network errors; Cuenta documents USB (`adb reverse`) vs WiFi (LAN IP in `.env`).
+- **Unified mobile demo app**: `apps/mobile-demo` has been added as the new one-shot Expo demo app. It leaves `apps/mobile-user` and `apps/mobile-manager` untouched as archive/reference apps, and combines consumer flows (auth, events, mock purchase, tickets/QR) with role-gated manager/scanner flows. Manager access is based on `currentUser.companyRoles` (`MANAGER` or `COMPANY_ADMIN`), not `globalRole`. DEMO purchase is server-backed: `PURCHASE_TICKETS_MUTATION` creates the order and the app confirms it through the `confirmDemoOrder(orderId)` GraphQL mutation (no Stripe, no signed webhook). The legacy signed mock-webhook path (`mock-checkout.ts`) is no longer used. `apps/mobile-demo` and `apps/web` now include global API health banners that warn when the local Phoenix backend is down. Android dev builds set `usesCleartextTraffic: true` for local HTTP; login/register show the ZENY logo and surface GraphQL/network errors; Cuenta documents USB (`adb reverse`) vs WiFi (LAN IP in `.env`).
 - **Web marketing landing (May 2026)**: `/` is a marketing landing composed from `components/features/landing/*` (hero, features, featured events, categories, CTA) with `framer-motion` animations and `prefers-reduced-motion` respect. Event catalog browsing lives at `/events`. `/backoffice` redirects to `/backoffice/dashboard`. API health polling uses a 10s timeout, one immediate retry, anti-overlap guards, and friendly timeout messages (no raw `AbortError`). Light theme overrides glass/nav tokens in `globals.css`; `ThemeToggle` shows Claro/Oscuro/Sistema labels.
 - **Web + mobile-demo polish pass (May 2026)**: Dashboard/backoffice/public surfaces use `text-foreground` / `bg-foreground/*` tokens instead of hardcoded `text-white` (gradients and the amber health banner keep fixed white for contrast). Jest transforms `next-intl`/`use-intl` ESM; `/api/auth/refresh` uses 15s timeout in dev (8s prod) with slow-path logging. Dev-only `unhandledrejection` filter silences Apollo `AbortError` and localhost `network error`/`Failed to fetch`. `AuthProvider` runs at most one silent refresh per page load (`refreshAttemptedRef`). `EventCardSkeleton` is shared between landing and `/events`. Health banner uses local `matchMedia` reduced-motion hook (not Framer's `useReducedMotion`, which logs a console warning). Shared `useApiHealthStore` dedupes `/health` polling for backoffice dashboard. Backoffice dashboard GraphQL uses `cache-and-network`. Landing sections with reduced motion render static wrappers when `prefers-reduced-motion` is on. `apps/mobile-demo` `StateView` accepts `detail` for GraphQL errors; scanner shows camera-permission guidance + settings shortcut. `apps/web` pins `react`/`react-dom` to `19.2.0` matching the workspace override.
 - **Phase 6 frontend checkpoint ✅**: Historical local E2E suite was green on Windows/WSL dev services before unification: `pnpm exec playwright test` → 27/27 (web 10/10 + backoffice 17/17). Re-run the unified web E2E flow before final delivery.
@@ -72,7 +72,7 @@ All 11 phases complete. The Elixir/Phoenix API has:
   - Security utilities: CSRF protection (`lib/security/csrf.ts`), input sanitization (`lib/security/sanitize.ts`)
 - **`apps/mobile-user`**: Scaffolded (task 40 ✅). Expo SDK 52, Expo Router v4. Auth (login/register + SecureStore), home screen, search, event detail, tickets list, ticket detail, profile edit.
 - **`apps/mobile-manager`**: Scaffolded and implemented (task 41 ✅). Expo SDK 52, Expo Router v4. Auth (login + SecureStore), events list with publish/archive actions, event detail with inline edit, create event form, company detail with manager list, profile + logout. Token store tests included.
-- **`apps/mobile-demo`**: New Expo SDK 55 demo app. Uses `@zeny/api-client`, `@zeny/mobile-ui`, SecureStore-backed auth, local runtime URL profiles (`localhost`, `10.0.2.2`, LAN IP), server-backed Stripe mock checkout, ticket QR display, manager gate, and scanner code reused from `apps/mobile-manager` with API/WS URLs derived from runtime config. It polls `/health` and shows an accessible "Backend apagado" banner if the API is not reachable.
+- **`apps/mobile-demo`**: New Expo SDK 55 demo app. Uses `@zeny/api-client`, `@zeny/mobile-ui`, SecureStore-backed auth, local runtime URL profiles (`localhost`, `10.0.2.2`, LAN IP), DEMO checkout via `confirmDemoOrder`, ticket QR display, manager gate, and scanner code reused from `apps/mobile-manager` with API/WS URLs derived from runtime config. It polls `/health` and shows an accessible "Backend apagado" banner if the API is not reachable.
   - `MY_COMPANY_EVENTS_QUERY` and `MY_COMPANY_QUERY` added to `@zeny/api-client`.
 - **Backoffice (Removed/Deprecated ✅)**: Standalone admin backoffice has been completely migrated and unified inside the `web` application under the `/backoffice/*` scope. All admin routes, tables, state hooks, and custom layouts now run natively within `apps/web`.
 ### Backoffice & Web Critical Bug Fixes (May 2026)
@@ -87,6 +87,39 @@ We successfully diagnosed and resolved a suite of critical integration, authenti
 4. **Users / Companies "Cargar más" Cursor Pagination & Key Duplication**: Updated Ecto query sorting in `apps/api/lib/zeny/accounts.ex`, `apps/api/lib/zeny/companies.ex`, and `apps/api/lib/zeny/tickets.ex` to sort strictly by primary key `id` (ascending or descending). This guarantees perfect determinism for opaque cursor pagination filters and completely eliminates duplicate key React errors or skipped items.
 5. **Backoffice Company & User Creation**: Migrated premium glassmorphic slide-over modal dialogs with inline validation into `apps/web/app/(backoffice)/backoffice/companies/page.tsx` and `apps/web/app/(backoffice)/backoffice/users/page.tsx`. Superadmins can create companies and users directly from the tables.
 6. **Next.js Web Navbar Session Reactivity**: Updated `apps/web/app/(public)/header.tsx` to read user states dynamically from the Zustand `useAuthStore` store. When logged in, the navbar now seamlessly replaces the static "Iniciar sesión" button with the user's username and a link to their custom ticket `/dashboard`.
+
+### Auditoría de bugs pre-TFG + Modo DEMO de compra (26 May 2026)
+
+Pasada de robustez sobre `apps/api`, `apps/web` y `apps/mobile-demo` para asegurar la demo en vivo del TFG. Cambios funcionales:
+
+**Modo DEMO de compra (sin Stripe)**
+- Flag `config :zeny, :demo_mode` (env `DEMO_MODE`, activado por defecto en `dev`). Mutación GraphQL `confirmDemoOrder(orderId)` (resolver `TicketResolver.confirm_demo_order/3`) que reutiliza `Zeny.Tickets.confirm_payment/2` para marcar el pedido `paid`, activar tickets y emitir el broadcast al caché de escáner. Solo confirma pedidos `pending` del usuario autenticado; con `demo_mode` desactivado devuelve error y se mantiene Stripe. `"demo"` añadido a `@valid_providers` en `Order`. Nueva query `order(id)` para la pantalla de confirmación.
+- Web: `purchase-flow.tsx` detecta modo demo (sin `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_DEMO_MODE=true`) y llama `confirmDemoOrder` tras crear el pedido, sin Stripe Elements. `confirmation-view.tsx` usa `ORDER_QUERY` por id y detiene el polling al alcanzar estado terminal.
+- Móvil: `app/purchase/[eventId].tsx` usa `confirmDemoOrder` en lugar del webhook mock firmado.
+
+**Backend (fixes)**
+- `seeds/demo.exs`: tokens de escáner con ventana relativa a `now` (`now-1h` … `now+7d`) y el re-seed reactiva tokens existentes (evita `401 "not active yet"`).
+- `webhook_controller.ex`: responde `503` (en vez de `200`) si falla `Oban.insert`, para que el proveedor reintente.
+- `tickets.ex confirm_payment/2`: exige `status == "pending"` y `expires_at > now`; rollback y liberación de stock si falla la creación del PaymentIntent; broadcast de tickets activados al canal de escáner.
+- `RateLimit` plug: fail-open con `try/rescue` si Redis no está disponible.
+- `key_fetcher.ex`: persiste la clave RS256 de dev/test en `priv/keys/` para no invalidar sesiones al reiniciar (ignorada por git).
+- Rescate de cursores `Base.decode64`/`Integer.parse` en `tickets.ex`, `companies.ex`, `accounts.ex` y `event_resolver.ex` (cursor malformado ya no provoca 500).
+
+**Web (fixes)**
+- `auth-provider.tsx`: elimina el `setAuthReady(true)` prematuro (lo controla el bootstrap de sesión); evita expulsiones a `/login`.
+- Ruta `/tickets/[id]` creada (detalle + QR con `qrcode`) para evitar 404 desde el dashboard.
+- Paginación: `updateQuery` explícito en `order-list`, `venue-manager` y `events/page` (append en vez de reemplazo). `cache-policies.ts` vaciado: las políticas anteriores apuntaban a typenames inexistentes (`UsersConnection`/`EventsConnection`) y un merge a nivel `edges` no funciona sin `keyArgs` de Query; `updateQuery` queda como única fuente de verdad (sin duplicados en usuarios).
+- Normalización de URLs: `events/[id]` usa `normalizeGraphqlUrl` y `login` usa `normalizeApiBaseUrl` (evita `/graphql/graphql` y `/graphql/auth/google`).
+
+**Móvil (fixes)**
+- Refresh de JWT: `createZenyApolloClient` admite `refreshOnBearerUnauthenticated` (mobile-demo lo activa) para refrescar con token en SecureStore.
+- `hydrate()` solo cierra sesión ante errores de auth reales (401/UNAUTHENTICATED), no ante errores de red.
+- Error de `join` del canal de escáner marca `degraded` (sigue activo con caché offline) en vez de desactivar la activación.
+- Cooldown de 2.5s en el escaneo por cámara para no procesar el mismo QR dos veces.
+- Caché cifrado del escáner movido a SQLite (`expo-sqlite`); SecureStore solo guarda token y metadatos.
+- Límite de cantidad de compra por `available` (y tope de 10).
+
+**Checklist pre-demo**: arrancar Postgres + Redis + (Meili) antes que web/app; `DEMO_MODE=true` en la API; re-seed para reactivar tokens FEST01/NEON01/TEAT01 hoy; `.env` web con `NEXT_PUBLIC_API_URL` correcto (Stripe no necesario en demo); IP LAN o `adb reverse tcp:4000 tcp:4000` para HTTP y WS.
 
 ### Phase E: Unified Auth & Session Flow (May 2026)
 
