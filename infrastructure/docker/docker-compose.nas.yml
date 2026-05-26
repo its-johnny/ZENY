@@ -2,36 +2,40 @@
 # ZENY — NAS-Optimized Production Deployment (Single-Node)
 # Requirement: 52.4 — Environment separation for NAS hardware
 #
-# Optimized for home NAS deployment (Synology, QNAP, or generic Linux).
-# Uses Caddy as reverse proxy with automatic HTTPS via Let's Encrypt.
+# Optimized for home NAS deployment (UGREEN DXP, Synology, QNAP, or generic Linux).
+# Uses Cloudflare Tunnel by default so no inbound router ports are required.
 #
 # Usage:
 #   docker compose -f infrastructure/docker/docker-compose.nas.yml \
-#     --env-file infrastructure/docker/.env.nas up -d
+#     --env-file .env.nas up -d
 #
 # Prerequisites:
 #   - Docker and Docker Compose v2 installed on NAS
-#   - Ports 80 and 443 forwarded to NAS from router
-#   - DNS A records pointing domains to NAS public IP
-#   - .env.nas file with all required variables (see .env.nas.example)
+#   - Cloudflare-managed domain and Tunnel token
+#   - No router port forwarding for the default tunnel deployment
+#   - .env.nas file at the repository root with all required variables
 #
 # Resource Budget (fits 4-8GB RAM NAS):
-#   Caddy:       128MB  / 0.25 CPU
+#   cloudflared: 128MB  / 0.25 CPU
+#   Caddy:       128MB  / 0.25 CPU (optional port-forward profile)
 #   PostgreSQL:  1024MB / 1.0  CPU
 #   Redis:       256MB  / 0.25 CPU
 #   Meilisearch: 512MB  / 0.5  CPU
 #   API:         1024MB / 1.0  CPU
 #   Web (incl. /backoffice/*): 512MB / 0.5 CPU
 #   ─────────────────────────────────
-#   Total max:   ~3.4GB / 3.5  CPU
+#   Total max:   ~3.5GB / 3.75 CPU
 # =============================================================================
 
 services:
   # ---------------------------------------------------------------------------
-  # Reverse Proxy — Caddy with automatic HTTPS (Let's Encrypt)
-  # Only service exposed to host network (ports 80/443)
+  # Optional Reverse Proxy — Caddy with automatic HTTPS (Let's Encrypt)
+  # Enable only for legacy port-forward deployments:
+  #   docker compose --profile port-forward up -d
   # ---------------------------------------------------------------------------
   caddy:
+    profiles:
+      - port-forward
     image: caddy:2-alpine
     container_name: zeny-nas-caddy
     restart: unless-stopped
@@ -62,6 +66,35 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      - zeny-nas
+
+  # ---------------------------------------------------------------------------
+  # Cloudflare Tunnel — default edge connector with no inbound NAS ports
+  # Public hostnames are configured in Cloudflare Zero Trust:
+  #   zeny.example.com     -> http://web:3000
+  #   api.zeny.example.com -> http://api:4000
+  # ---------------------------------------------------------------------------
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: zeny-nas-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN is required}
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
     depends_on:
       api:
         condition: service_healthy
@@ -161,7 +194,7 @@ services:
       - zeny-nas
 
   # ---------------------------------------------------------------------------
-  # Application Services (not exposed to host — Caddy proxies)
+  # Application Services (not exposed to host — Cloudflare Tunnel proxies)
   # ---------------------------------------------------------------------------
   api:
     build:
@@ -250,7 +283,7 @@ services:
       - zeny-nas
 
 # =============================================================================
-# Networks — Single bridge, only Caddy exposed to host
+# Networks — Single bridge, no default inbound host ports
 # =============================================================================
 networks:
   zeny-nas:
