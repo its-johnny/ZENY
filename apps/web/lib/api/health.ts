@@ -1,5 +1,41 @@
 export type ApiHealthStatus = 'checking' | 'online' | 'offline';
 
+export type ServiceStatus = 'operational' | 'degraded' | 'down';
+
+export interface PlatformHealthState {
+  api: ServiceStatus;
+  database: ServiceStatus;
+  redis: ServiceStatus;
+  meilisearch: ServiceStatus;
+}
+
+const DEFAULT_PLATFORM_HEALTH: PlatformHealthState = {
+  api: 'down',
+  database: 'down',
+  redis: 'down',
+  meilisearch: 'down',
+};
+
+export function resolveServiceStatus(s?: { status?: string }): ServiceStatus {
+  if (s?.status === 'healthy') return 'operational';
+  if (s?.status === 'unhealthy') return 'degraded';
+  return 'down';
+}
+
+export function parsePlatformHealth(data: unknown): PlatformHealthState {
+  const services =
+    data && typeof data === 'object' && 'services' in data
+      ? (data as { services?: Record<string, { status?: string }> }).services
+      : undefined;
+
+  return {
+    api: resolveServiceStatus(services?.api),
+    database: resolveServiceStatus(services?.database),
+    redis: resolveServiceStatus(services?.redis),
+    meilisearch: resolveServiceStatus(services?.meilisearch),
+  };
+}
+
 export interface ApiHealthResult {
   status: Exclude<ApiHealthStatus, 'checking'>;
   statusCode?: number;
@@ -89,4 +125,91 @@ export async function checkApiHealthWithRetry(
   }
 
   return checkApiHealth(healthUrl, fetcher, timeoutMs);
+}
+
+export interface ApiHealthSnapshot {
+  result: ApiHealthResult;
+  services: PlatformHealthState;
+}
+
+export async function fetchApiHealthSnapshot(
+  healthUrl: string,
+  fetcher: ApiHealthFetcher = fetch,
+  timeoutMs = HEALTH_TIMEOUT_MS,
+): Promise<ApiHealthSnapshot> {
+  const controller = typeof AbortController === 'undefined' ? undefined : new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  if (controller) {
+    timeoutId = setTimeout(() => {
+      controller.abort('timeout');
+    }, timeoutMs);
+  }
+
+  try {
+    const response = await fetcher(healthUrl, {
+      cache: 'no-store',
+      method: 'GET',
+      signal: controller?.signal,
+    });
+
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
+    if (!response.ok) {
+      return {
+        result: {
+          status: 'offline',
+          statusCode: response.status,
+          reason: `Health check returned ${response.status}`,
+          checkedAt: Date.now(),
+        },
+        services: DEFAULT_PLATFORM_HEALTH,
+      };
+    }
+
+    let services = DEFAULT_PLATFORM_HEALTH;
+    try {
+      const data: unknown = await response.json();
+      services = parsePlatformHealth(data);
+    } catch {
+      services = DEFAULT_PLATFORM_HEALTH;
+    }
+
+    return {
+      result: {
+        status: 'online',
+        statusCode: response.status,
+        checkedAt: Date.now(),
+      },
+      services,
+    };
+  } catch (error) {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
+    return {
+      result: {
+        status: 'offline',
+        reason: getErrorMessage(error),
+        checkedAt: Date.now(),
+      },
+      services: DEFAULT_PLATFORM_HEALTH,
+    };
+  }
+}
+
+export async function fetchApiHealthSnapshotWithRetry(
+  healthUrl: string,
+  fetcher: ApiHealthFetcher = fetch,
+  timeoutMs = HEALTH_TIMEOUT_MS,
+): Promise<ApiHealthSnapshot> {
+  const first = await fetchApiHealthSnapshot(healthUrl, fetcher, timeoutMs);
+  if (first.result.status === 'online') {
+    return first;
+  }
+
+  return fetchApiHealthSnapshot(healthUrl, fetcher, timeoutMs);
 }

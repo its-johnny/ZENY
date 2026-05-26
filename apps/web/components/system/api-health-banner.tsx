@@ -1,14 +1,37 @@
 'use client';
 
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  checkApiHealthWithRetry,
+  fetchApiHealthSnapshotWithRetry,
   getApiHealthUrl,
   type ApiHealthResult,
   type ApiHealthStatus,
 } from '@/lib/api/health';
+import { useApiHealthStore } from '@/lib/api/health-store';
+
+function subscribeToReducedMotion(onStoreChange: () => void) {
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  media.addEventListener('change', onStoreChange);
+  return () => media.removeEventListener('change', onStoreChange);
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function getReducedMotionServerSnapshot() {
+  return false;
+}
+
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
+}
 
 interface ApiHealthState {
   status: ApiHealthStatus;
@@ -24,11 +47,18 @@ export function ApiHealthBanner() {
   const [health, setHealth] = useState<ApiHealthState>({ status: 'checking' });
   const [refreshing, setRefreshing] = useState(false);
   const inFlightRef = useRef(false);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const setBannerStatus = useApiHealthStore((s) => s.setBannerStatus);
+  const setServices = useApiHealthStore((s) => s.setServices);
+  const setServicesLoading = useApiHealthStore((s) => s.setServicesLoading);
 
-  const applyResult = useCallback((result: ApiHealthResult) => {
-    setHealth(result);
-  }, []);
+  const applyResult = useCallback(
+    (result: ApiHealthResult) => {
+      setHealth(result);
+      setBannerStatus(result.status);
+    },
+    [setBannerStatus],
+  );
 
   const runCheck = useCallback(async (): Promise<ApiHealthResult | null> => {
     if (inFlightRef.current) {
@@ -36,12 +66,16 @@ export function ApiHealthBanner() {
     }
 
     inFlightRef.current = true;
+    setServicesLoading(true);
     try {
-      return await checkApiHealthWithRetry(HEALTH_URL);
+      const snapshot = await fetchApiHealthSnapshotWithRetry(HEALTH_URL);
+      setServices(snapshot.services);
+      return snapshot.result;
     } finally {
       inFlightRef.current = false;
+      setServicesLoading(false);
     }
-  }, []);
+  }, [setServices, setServicesLoading]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
