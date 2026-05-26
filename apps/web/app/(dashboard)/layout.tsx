@@ -24,7 +24,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
-    { href: '/events', label: t('events'), icon: Compass },
+    { href: '/manage/events', label: t('events'), icon: Compass },
     { href: '/companies', label: t('companies'), icon: Building2 },
     { href: '/venues', label: t('venues'), icon: MapPin },
     { href: '/profile', label: t('profile'), icon: User },

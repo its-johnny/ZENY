@@ -346,7 +346,7 @@ export default function EventDetailPage() {
         title={t('publishConfirmTitle')}
         description={t('publishConfirmDescription')}
         confirmLabel={tEvents('publish')}
-        onConfirm={() => void publishEvent({ variables: { id: event.id } })}
+          onConfirm={() => void publishEvent({ variables: { eventId: event.id } })}
         loading={publishLoading}
       />
 
@@ -358,7 +358,7 @@ export default function EventDetailPage() {
         description={t('archiveConfirmDescription')}
         confirmLabel={tEvents('archive')}
         variant="destructive"
-        onConfirm={() => void archiveEvent({ variables: { id: event.id } })}
+          onConfirm={() => void archiveEvent({ variables: { eventId: event.id } })}
         loading={archiveLoading}
       />
     </DetailView>
@@ -464,7 +464,7 @@ function EventEditForm({
     setServerError(null);
     void updateEvent({
       variables: {
-        id: event.id,
+        eventId: event.id,
         input: {
           title: values.title,
           description: values.description || null,

@@ -86,6 +86,7 @@ export default function CreateEventScreen() {
     try {
       const result = await createEvent({
         variables: {
+          companyId,
           input: {
             title: data.title,
             description: data.description || null,

@@ -145,7 +145,7 @@ export default function EventsPage() {
     });
 
     const result = await executeBulkAction(ids, identifiers, (id) =>
-      publishEvent({ variables: { id } }),
+      publishEvent({ variables: { eventId: id } }),
     );
 
     setSelectedIds(new Set());
@@ -161,7 +161,7 @@ export default function EventsPage() {
     });
 
     const result = await executeBulkAction(ids, identifiers, (id) =>
-      archiveEvent({ variables: { id } }),
+      archiveEvent({ variables: { eventId: id } }),
     );
 
     setSelectedIds(new Set());

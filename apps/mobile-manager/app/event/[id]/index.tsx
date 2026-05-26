@@ -88,7 +88,7 @@ export default function EventDetailScreen() {
   const onSave = async (formData: UpdateForm) => {
     try {
       await updateEvent({
-        variables: { id, input: { title: formData.title, description: formData.description } },
+        variables: { eventId: id, input: { title: formData.title, description: formData.description } },
       });
       await refetch();
       Alert.alert(t('events.saved'), t('events.savedSuccess'));
@@ -99,7 +99,7 @@ export default function EventDetailScreen() {
 
   const handlePublish = async () => {
     try {
-      await publishEvent({ variables: { id } });
+      await publishEvent({ variables: { eventId: id } });
       await refetch();
     } catch {
       Alert.alert(t('common.error'), t('events.publishError'));
@@ -114,7 +114,7 @@ export default function EventDetailScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await archiveEvent({ variables: { id } });
+            await archiveEvent({ variables: { eventId: id } });
             await refetch();
           } catch {
             Alert.alert(t('common.error'), t('events.archiveError'));

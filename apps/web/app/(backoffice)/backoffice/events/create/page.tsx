@@ -138,7 +138,6 @@ export default function CreateEventPage() {
       title: data.title,
       startDate: data.startDate,
       endDate: data.endDate,
-      companyId: data.companyId,
       venueId: data.venueId,
     };
 
@@ -150,7 +149,7 @@ export default function CreateEventPage() {
       input.category = data.category;
     }
 
-    await createEvent({ variables: { input } });
+    await createEvent({ variables: { companyId: data.companyId, input } });
   };
 
   return (

@@ -126,7 +126,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
     if (isEditing) {
       updateEvent({
         variables: {
-          id: event.id,
+          eventId: event.id,
           input: {
             title: data.title,
             description: data.description || null,
@@ -141,8 +141,8 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
     } else {
       createEvent({
         variables: {
+          companyId,
           input: {
-            companyId,
             title: data.title,
             description: data.description || null,
             category: data.category || null,
@@ -150,7 +150,7 @@ export function EventForm({ companyId, event, onSuccess }: EventFormProps) {
             startDate: new Date(data.startDate).toISOString(),
             endDate: new Date(data.endDate).toISOString(),
             venueId: data.venueId,
-          },
+          }
         },
       });
     }

@@ -66,8 +66,8 @@ export const EVENT_QUERY = gql`
 `;
 
 export const CREATE_EVENT_MUTATION = gql`
-  mutation CreateEvent($input: CreateEventInput!) {
-    createEvent(input: $input) {
+  mutation CreateEvent($companyId: ID!, $input: CreateEventInput!) {
+    createEvent(companyId: $companyId, input: $input) {
       id
       title
       visibility
@@ -78,8 +78,8 @@ export const CREATE_EVENT_MUTATION = gql`
 `;
 
 export const UPDATE_EVENT_MUTATION = gql`
-  mutation UpdateEvent($id: ID!, $input: UpdateEventInput!) {
-    updateEvent(id: $id, input: $input) {
+  mutation UpdateEvent($eventId: ID!, $input: UpdateEventInput!) {
+    updateEvent(eventId: $eventId, input: $input) {
       id
       title
       description
@@ -94,8 +94,8 @@ export const UPDATE_EVENT_MUTATION = gql`
 `;
 
 export const PUBLISH_EVENT_MUTATION = gql`
-  mutation PublishEvent($id: ID!) {
-    publishEvent(id: $id) {
+  mutation PublishEvent($eventId: ID!) {
+    publishEvent(eventId: $eventId) {
       id
       visibility
     }
@@ -103,8 +103,8 @@ export const PUBLISH_EVENT_MUTATION = gql`
 `;
 
 export const ARCHIVE_EVENT_MUTATION = gql`
-  mutation ArchiveEvent($id: ID!) {
-    archiveEvent(id: $id) {
+  mutation ArchiveEvent($eventId: ID!) {
+    archiveEvent(eventId: $eventId) {
       id
       visibility
     }
