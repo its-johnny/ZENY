@@ -22,15 +22,6 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
   def get_ticket(_parent, %{id: id}, %{context: %{current_user: user}}) do
     with {:ok, ticket_id} <- resolve_ticket_id(id),
          ticket when not is_nil(ticket) <- Tickets.get_ticket(ticket_id) do
-      # #region agent log
-      debug_agent_log(%{
-        hypothesisId: "H1",
-        location: "ticket_resolver.ex:get_ticket",
-        message: "ticket lookup",
-        data: %{input_id_prefix: String.slice(id, 0, 24), resolved_id: ticket_id, owner_match: ticket.user_id == user.id}
-      })
-      # #endregion
-
       case ticket do
         %{user_id: uid} when uid == user.id ->
           {:ok, Repo.preload(ticket, ticket_type: :event)}
@@ -302,19 +293,5 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
       {:ok, %{type: :ticket, id: internal_id}} -> {:ok, internal_id}
       _ -> {:ok, id}
     end
-  end
-
-  defp debug_agent_log(payload) do
-    path = Path.expand("../../../../debug-474749.log", __DIR__)
-
-    line =
-      payload
-      |> Map.put(:timestamp, System.system_time(:millisecond))
-      |> Map.put(:sessionId, "474749")
-      |> Jason.encode!()
-
-    File.write!(path, line <> "\n", [:append])
-  rescue
-    _ -> :ok
   end
 end

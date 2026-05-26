@@ -52,12 +52,6 @@ export default function TicketDetailScreen() {
   const ticketActive = ticket ? isTicketActive(ticket.status) : false;
 
   useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7510/ingest/d8ceb3f0-9bfc-4842-bf7a-b285a4ecba20',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'474749'},body:JSON.stringify({sessionId:'474749',hypothesisId:'H1',location:'ticket/[id].tsx',message:'ticket detail query state',data:{ticketIdPrefix:ticketId?.slice(0,24),loading,hasTicket:Boolean(ticket),errorMessage:error?.message??null,graphQLErrorCount:error?.graphQLErrors?.length??0},timestamp:Date.now(),runId:'ticket-detail'})}).catch(()=>{});
-    // #endregion
-  }, [ticketId, loading, ticket, error]);
-
-  useEffect(() => {
     if (!ticketActive) return;
     const poll = setInterval(() => void refetch(), 3000);
     return () => clearInterval(poll);
