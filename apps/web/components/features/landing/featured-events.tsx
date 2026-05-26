@@ -40,6 +40,8 @@ export function FeaturedEvents() {
         filter: { visibility: 'PUBLISHED' },
         first: 6,
       },
+      fetchPolicy: 'cache-and-network',
+      nextFetchPolicy: 'cache-first',
     },
   );
 
@@ -77,9 +79,16 @@ export function FeaturedEvents() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-56 rounded-lg bg-background-card animate-pulse border border-border"
+                className="h-[280px] glass-panel rounded-2xl p-6 flex flex-col justify-between animate-pulse border border-glass-border"
                 aria-hidden="true"
-              />
+              >
+                <div className="space-y-4">
+                  <div className="h-5 w-16 rounded-full bg-foreground/10" />
+                  <div className="h-7 w-3/4 rounded-md bg-foreground/10" />
+                  <div className="h-4 w-full rounded-md bg-foreground/5" />
+                </div>
+                <div className="h-4 w-1/2 rounded-md bg-foreground/5" />
+              </div>
             ))}
           </div>
         ) : events.length > 0 ? (
