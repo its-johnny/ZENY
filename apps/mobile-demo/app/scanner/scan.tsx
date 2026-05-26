@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
+import * as Haptics from 'expo-haptics';
 import { Camera, useCameraDevice, useCodeScanner } from 'react-native-vision-camera';
 import { useTranslation } from 'react-i18next';
 import { Badge, GlassSurface, Input, ScannerStatus, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
+import { ScannerViewfinder } from '@/components/scanner-viewfinder';
 import { useScanner, type Connectivity, type ScanResult } from '@/lib/scanner/store';
 import { useSecureScreen } from '@/lib/security/use-secure-screen';
 import { useSafeScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
@@ -34,10 +36,11 @@ function resultCopy(
     return { title: t('scanner.resultNotInCache'), description: t('scanner.notInCacheHint'), type: 'error' };
   }
   if (result.kind === 'invalid') {
+    const isForeign = result.reason === 'foreign_qr';
     return {
-      title: t('scanner.resultInvalid'),
+      title: isForeign ? t('scanner.resultForeignQr') : t('scanner.resultInvalid'),
       description: t(`scanner.invalidReason.${result.reason}`, { defaultValue: result.reason }),
-      type: 'error',
+      type: isForeign ? 'warning' : 'error',
     };
   }
   return { title: t('scanner.ready'), description: t('scanner.readyHint'), type: 'info' };
@@ -87,9 +90,20 @@ export default function ScanScreen() {
     scanLockRef.current = true;
     setBusy(true);
     try {
-      await scanner.scan(payload);
+      const result = await scanner.scan(payload);
       setManualPayload('');
+
+      if (result.kind === 'valid') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else if (result.kind === 'already_used') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else if (result.kind === 'invalid' && result.reason === 'foreign_qr') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else if (result.kind !== 'idle') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
     } catch (error) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const message = error instanceof Error ? error.message : t('scanner.validationFailed');
       Alert.alert(t('scanner.errorTitle'), message);
     } finally {
@@ -136,7 +150,9 @@ export default function ScanScreen() {
 
         <GlassSurface style={styles.cameraWrap} accessible accessibilityLabel={t('scanner.cameraA11y')}>
           {cameraReady && device ? (
-            <Camera style={styles.camera} device={device} isActive={!busy} codeScanner={codeScanner} />
+            <ScannerViewfinder scanning={!busy} hint={t('scanner.viewfinderHint')}>
+              <Camera style={styles.camera} device={device} isActive={!busy} codeScanner={codeScanner} />
+            </ScannerViewfinder>
           ) : (
             <View style={styles.cameraFallback}>
               <Text variant="lg" weight="bold">

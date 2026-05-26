@@ -71,6 +71,7 @@
       "cancelled": "Cancelled"
     }
   },
+  "scannerActivate": {
     "title": "Activate scanner",
     "demoHint": "Enter a demo token such as FEST01, FEST02, TEAT01, NEON01, or WIZK01.",
     "activating": "Activating...",
@@ -113,6 +114,8 @@
     "resultAlreadyUsed": "ALREADY USED",
     "resultNotInCache": "NOT IN CACHE",
     "resultInvalid": "INVALID",
+    "resultForeignQr": "NOT A ZENY TICKET",
+    "viewfinderHint": "Point at the ZENY ticket QR code",
     "resultHolder": "{{tier}} · {{holder}}",
     "notInCacheHint": "Unknown ticket for this event.",
     "validationFailed": "Could not validate the QR.",
@@ -133,7 +136,8 @@
     "deactivateShort": "Deactivate",
     "invalidReason": {
       "no_active_scanner": "Reactivate the scanner to continue.",
-      "malformed_qr": "The QR code is not valid.",
+      "malformed_qr": "This looks like a ZENY code but is incomplete or corrupted.",
+      "foreign_qr": "This QR is not from ZENY (e.g. a store or web link). Scan the attendee's ticket in the app.",
       "wrong_event": "This ticket belongs to a different event.",
       "no_cache": "No validation cache. Reactivate the scanner.",
       "rejected": "The server rejected this ticket.",

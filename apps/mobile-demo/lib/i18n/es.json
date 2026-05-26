@@ -71,6 +71,7 @@
       "cancelled": "Cancelado"
     }
   },
+  "scannerActivate": {
     "title": "Activar escáner",
     "demoHint": "Introduce un token demo como FEST01, FEST02, TEAT01, NEON01 o WIZK01.",
     "activating": "Activando...",
@@ -113,6 +114,8 @@
     "resultAlreadyUsed": "YA USADO",
     "resultNotInCache": "NO ESTA EN CACHE",
     "resultInvalid": "INVÁLIDO",
+    "resultForeignQr": "NO ES ENTRADA ZENY",
+    "viewfinderHint": "Apunta al código QR del ticket ZENY",
     "resultHolder": "{{tier}} · {{holder}}",
     "notInCacheHint": "Ticket desconocido para este evento.",
     "validationFailed": "No se pudo validar el QR.",
@@ -133,7 +136,8 @@
     "deactivateShort": "Desactivar",
     "invalidReason": {
       "no_active_scanner": "Reactiva el scanner para continuar.",
-      "malformed_qr": "El código QR no es válido.",
+      "malformed_qr": "El código parece de ZENY pero está incompleto o dañado.",
+      "foreign_qr": "Este QR no pertenece a ZENY (por ejemplo, de una tienda o un enlace web). Escanea el ticket en la app del asistente.",
       "wrong_event": "Esta entrada es de otro evento.",
       "no_cache": "Sin caché de validación. Reactiva el scanner.",
       "rejected": "El servidor rechazó la entrada.",

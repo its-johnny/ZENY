@@ -39,6 +39,7 @@ import {
 } from './local-log';
 import { connectScannerChannel, type ScannerChannelHandle } from './channel';
 import { getMasterKey } from './master-key';
+import { parseZenyQrPayload } from './parse-qr-payload';
 
 export type ScanResult =
   | { kind: 'idle' }
@@ -107,20 +108,14 @@ interface QrPayload {
 }
 
 function tryParseQr(payload: string): QrPayload | null {
-  try {
-    const parsed = JSON.parse(payload);
-    if (
-      typeof parsed?.ticketId === 'string' &&
-      typeof parsed?.eventId === 'string' &&
-      typeof parsed?.totp === 'string' &&
-      /^\d{6}$/.test(parsed.totp)
-    ) {
-      return parsed as QrPayload;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  const parsed = parseZenyQrPayload(payload);
+  return parsed.ok ? parsed.payload : null;
+}
+
+function rejectReasonForQr(payload: string): string {
+  const parsed = parseZenyQrPayload(payload);
+  if (parsed.ok) return 'malformed_qr';
+  return parsed.reason;
 }
 
 export const useScanner = create<ScannerState>()((set, get) => ({
@@ -216,7 +211,7 @@ export const useScanner = create<ScannerState>()((set, get) => ({
 
     const parsed = tryParseQr(qrPayload);
     if (!parsed) {
-      const result: ScanResult = { kind: 'invalid', reason: 'malformed_qr' };
+      const result: ScanResult = { kind: 'invalid', reason: rejectReasonForQr(qrPayload) };
       set({ lastResult: result });
       return result;
     }
