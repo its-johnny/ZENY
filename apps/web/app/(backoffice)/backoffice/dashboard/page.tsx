@@ -8,7 +8,7 @@ import {
 } from '@zeny/api-client';
 import { ErrorDisplay } from '@/components/backoffice/error-display';
 import { useLoadingTimeout } from '@/lib/backoffice/hooks/use-loading-timeout';
-import { useCallback, useEffect, useState } from 'react';
+import { useApiHealthStore, type PlatformHealthState } from '@/lib/api/health-store';
 import { motion } from 'framer-motion';
 import {
   Users,
@@ -80,14 +80,7 @@ interface RecentActivityData {
   recentOrders: { edges: { node: RecentOrder }[] };
 }
 
-type ServiceStatus = 'operational' | 'degraded' | 'down';
-
-interface HealthState {
-  api: ServiceStatus;
-  database: ServiceStatus;
-  redis: ServiceStatus;
-  meilisearch: ServiceStatus;
-}
+type ServiceStatus = PlatformHealthState[keyof PlatformHealthState];
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -112,81 +105,6 @@ function formatCurrency(amount: number, currency: string): string {
     currency,
     minimumFractionDigits: 2,
   }).format(amount / 100);
-}
-
-// ---------------------------------------------------------------------------
-// Health Check Hook with 15s timeout
-// ---------------------------------------------------------------------------
-
-function useHealthCheck() {
-  const [health, setHealth] = useState<HealthState>({
-    api: 'down',
-    database: 'down',
-    redis: 'down',
-    meilisearch: 'down',
-  });
-  const [loading, setLoading] = useState(true);
-
-  const fetchHealth = useCallback(async () => {
-    setLoading(true);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      let apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-      if (apiUrl.endsWith('/graphql')) {
-        apiUrl = apiUrl.replace(/\/graphql$/, '');
-      }
-      const res = await fetch(`${apiUrl}/health`, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
-      if (!res.ok) {
-        setHealth({
-          api: 'down',
-          database: 'down',
-          redis: 'down',
-          meilisearch: 'down',
-        });
-        return;
-      }
-
-      const data = await res.json();
-      const services = data.services ?? {};
-
-      const resolveStatus = (s?: { status?: string }): ServiceStatus => {
-        if (s?.status === 'healthy') return 'operational';
-        if (s?.status === 'unhealthy') return 'degraded';
-        return 'down';
-      };
-
-      setHealth({
-        api: resolveStatus(services.api),
-        database: resolveStatus(services.database),
-        redis: resolveStatus(services.redis),
-        meilisearch: resolveStatus(services.meilisearch),
-      });
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        // Timeout
-      } else {
-        setHealth({
-          api: 'down',
-          database: 'down',
-          redis: 'down',
-          meilisearch: 'down',
-        });
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchHealth();
-  }, [fetchHealth]);
-
-  return { health, loading, refetch: fetchHealth };
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +162,10 @@ function OrderStatusBadge({ status }: Readonly<{ status: string }>) {
 // Health Section Component (High density glass panel)
 // ---------------------------------------------------------------------------
 
-function HealthSection({ health, loading }: Readonly<{ health: HealthState; loading: boolean }>) {
+function HealthSection({
+  health,
+  loading,
+}: Readonly<{ health: PlatformHealthState; loading: boolean }>) {
   const t = useTranslations('backofficeDashboard');
 
   const services = [
@@ -487,15 +408,16 @@ export default function DashboardPage() {
 
   const { data: statsData, loading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<DashboardStatsData>(
     DASHBOARD_STATS_WITH_TRENDS_QUERY,
-    { fetchPolicy: 'network-only' }
+    { fetchPolicy: 'cache-and-network' }
   );
 
   const { data: activityData, loading: activityLoading, error: activityError, refetch: refetchActivity } = useQuery<RecentActivityData>(
     DASHBOARD_RECENT_ACTIVITY_QUERY,
-    { fetchPolicy: 'network-only' }
+    { fetchPolicy: 'cache-and-network' }
   );
 
-  const { health, loading: healthLoading } = useHealthCheck();
+  const health = useApiHealthStore((s) => s.services);
+  const healthLoading = useApiHealthStore((s) => s.servicesLoading);
 
   const timedOut = useLoadingTimeout(statsLoading || activityLoading);
 
