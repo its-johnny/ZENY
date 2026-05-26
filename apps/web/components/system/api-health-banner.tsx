@@ -60,40 +60,53 @@ export function ApiHealthBanner() {
     [setBannerStatus],
   );
 
-  const runCheck = useCallback(async (): Promise<ApiHealthResult | null> => {
-    if (inFlightRef.current) {
-      return null;
-    }
+  const runCheck = useCallback(
+    async (active: () => boolean): Promise<ApiHealthResult | null> => {
+      if (inFlightRef.current) {
+        return null;
+      }
 
-    inFlightRef.current = true;
-    setServicesLoading(true);
-    try {
-      const snapshot = await fetchApiHealthSnapshotWithRetry(HEALTH_URL);
-      setServices(snapshot.services);
-      return snapshot.result;
-    } finally {
-      inFlightRef.current = false;
-      setServicesLoading(false);
-    }
-  }, [setServices, setServicesLoading]);
+      inFlightRef.current = true;
+      if (active()) {
+        setServicesLoading(true);
+      }
+      try {
+        const snapshot = await fetchApiHealthSnapshotWithRetry(HEALTH_URL);
+        if (active()) {
+          setServices(snapshot.services);
+        }
+        return snapshot.result;
+      } finally {
+        inFlightRef.current = false;
+        if (active()) {
+          setServicesLoading(false);
+        }
+      }
+    },
+    [setServices, setServicesLoading],
+  );
 
   const refresh = useCallback(async () => {
+    let active = true;
     setRefreshing(true);
     try {
-      const result = await runCheck();
-      if (result) {
+      const result = await runCheck(() => active);
+      if (active && result) {
         applyResult(result);
       }
     } finally {
-      setRefreshing(false);
+      if (active) {
+        setRefreshing(false);
+      }
     }
   }, [applyResult, runCheck]);
 
   useEffect(() => {
     let active = true;
+    const isActive = () => active;
 
     const run = async () => {
-      const result = await runCheck();
+      const result = await runCheck(isActive);
       if (active && result) {
         applyResult(result);
       }

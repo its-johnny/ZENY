@@ -80,7 +80,7 @@ export async function checkApiHealth(
 
   if (controller) {
     timeoutId = setTimeout(() => {
-      controller.abort('timeout');
+      controller.abort();
     }, timeoutMs);
   }
 
@@ -142,7 +142,7 @@ export async function fetchApiHealthSnapshot(
 
   if (controller) {
     timeoutId = setTimeout(() => {
-      controller.abort('timeout');
+      controller.abort();
     }, timeoutMs);
   }
 
