@@ -47,7 +47,30 @@
     "stripeNotSupported": "This demo app does not implement Stripe. Set DEMO_MODE=true on the API.",
     "loadingTickets": "Loading tickets"
   },
-  "scannerActivate": {
+  "tickets": {
+    "eyebrow": "Your wallet",
+    "title": "My tickets",
+    "loading": "Loading tickets",
+    "loadErrorTitle": "Could not load your tickets",
+    "loadErrorDescription": "Check your session and the local API.",
+    "retry": "Retry",
+    "summary": "{{active}} active · {{total}} total.",
+    "emptyHint": "You have no tickets yet. Buy a demo ticket.",
+    "countBadge": "{{count}} TICKETS",
+    "emptyTitle": "No tickets yet",
+    "emptyDescription": "Buy a demo ticket from Events.",
+    "openA11y": "Open ticket for {{title}}",
+    "eventFallback": "Event",
+    "datePending": "Date pending",
+    "typeFallback": "Ticket",
+    "holderLabel": "HOLDER",
+    "codeLabel": "CODE",
+    "status": {
+      "active": "Active",
+      "used": "Scanned",
+      "cancelled": "Cancelled"
+    }
+  },
     "title": "Activate scanner",
     "demoHint": "Enter a demo token such as FEST01, FEST02, TEAT01, NEON01, or WIZK01.",
     "activating": "Activating...",
@@ -58,10 +81,18 @@
   "ticket": {
     "loading": "Loading ticket",
     "notFound": "Ticket not found",
+    "invalidLink": "Invalid ticket link.",
+    "loadErrorDescription": "Could not load ticket details. Check your session and the API.",
+    "venuePending": "Venue to be confirmed",
     "passA11y": "Ticket for {{title}}",
     "passType": "CRYPTOGRAPHIC DIGITAL PASS",
     "status": {
-      "valid": "VALID"
+      "valid": "VALID",
+      "active": "ACTIVE",
+      "used": "USED",
+      "cancelled": "CANCELLED",
+      "pending": "PENDING",
+      "refunded": "REFUNDED"
     },
     "typeLabel": "TICKET",
     "dateLabel": "DATE",

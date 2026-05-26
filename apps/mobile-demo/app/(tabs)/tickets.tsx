@@ -1,12 +1,14 @@
 import { FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@apollo/client/react';
-import { MY_TICKETS_QUERY } from '@zeny/api-client';
+import { useTranslation } from 'react-i18next';
+import { MY_TICKETS_QUERY, flattenMyTickets, formatTicketDisplayCode } from '@zeny/api-client';
 import { Badge, TicketCard, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { ScreenHeader } from '@/components/screen-header';
 import { FadeInView } from '@/components/fade-in-view';
 import { StateView } from '@/components/state-view';
+import { useTabScrollPadding } from '@/lib/hooks/use-safe-scroll-padding';
 
 interface TicketNode {
   id: string;
@@ -17,34 +19,48 @@ interface TicketNode {
 }
 
 interface MyTicketsData {
-  myTickets?: TicketNode[];
+  myTickets?: {
+    edges?: Array<{ node: TicketNode } | null> | null;
+  } | null;
 }
 
 function normalizeTicketStatus(status: string): 'ACTIVE' | 'USED' | 'CANCELLED' {
-  if (status === 'USED' || status === 'VALIDATED') return 'USED';
-  if (status === 'CANCELLED' || status === 'REVOKED') return 'CANCELLED';
+  const normalized = status.toUpperCase();
+  if (normalized === 'USED' || normalized === 'VALIDATED') return 'USED';
+  if (normalized === 'CANCELLED' || normalized === 'REVOKED' || normalized === 'REFUNDED') return 'CANCELLED';
   return 'ACTIVE';
 }
 
 export default function TicketsScreen() {
+  const { t, i18n } = useTranslation();
+  const tabScrollPadding = useTabScrollPadding();
   const { data, loading, error, refetch } = useQuery<MyTicketsData>(MY_TICKETS_QUERY, {
-    variables: { limit: 50, offset: 0 },
+    variables: { first: 50 },
     notifyOnNetworkStatusChange: true,
   });
-  const tickets: TicketNode[] = data?.myTickets ?? [];
+  const tickets: TicketNode[] = flattenMyTickets(data?.myTickets);
+  const locale = i18n.language === 'en' ? 'en-US' : 'es-ES';
+
+  const cardLabels = {
+    holderLabel: t('tickets.holderLabel'),
+    codeLabel: t('tickets.codeLabel'),
+    statusActive: t('tickets.status.active'),
+    statusUsed: t('tickets.status.used'),
+    statusCancelled: t('tickets.status.cancelled'),
+  };
 
   if (loading && tickets.length === 0) {
-    return <AppShell><StateView title="Cargando tickets" loading /></AppShell>;
+    return <AppShell><StateView title={t('tickets.loading')} loading /></AppShell>;
   }
 
   if (error && tickets.length === 0) {
     return (
       <AppShell>
         <StateView
-          title="No se pudieron cargar tus tickets"
-          description="Comprueba la sesion y la API local."
+          title={t('tickets.loadErrorTitle')}
+          description={t('tickets.loadErrorDescription')}
           detail={error.message}
-          actionLabel="Reintentar"
+          actionLabel={t('tickets.retry')}
           onAction={() => void refetch()}
         />
       </AppShell>
@@ -52,22 +68,22 @@ export default function TicketsScreen() {
   }
 
   const activeCount = tickets.filter(
-    (t) => normalizeTicketStatus(t.status) === 'ACTIVE',
+    (item) => normalizeTicketStatus(item.status) === 'ACTIVE',
   ).length;
 
   return (
     <AppShell>
       <ScreenHeader
-        eyebrow="Tu cartera"
-        title="Mis tickets"
+        eyebrow={t('tickets.eyebrow')}
+        title={t('tickets.title')}
         description={
           tickets.length > 0
-            ? `${activeCount} activos · ${tickets.length} en total.`
-            : 'Aun no tienes tickets. Compra una entrada demo.'
+            ? t('tickets.summary', { active: activeCount, total: tickets.length })
+            : t('tickets.emptyHint')
         }
         badge={
           tickets.length > 0 ? (
-            <Badge label={`${tickets.length} TICKETS`} type="neon" />
+            <Badge label={t('tickets.countBadge', { count: tickets.length })} type="neon" />
           ) : undefined
         }
       />
@@ -75,7 +91,7 @@ export default function TicketsScreen() {
       <FlatList
         data={tickets}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, tabScrollPadding]}
         refreshControl={
           <RefreshControl
             refreshing={loading}
@@ -85,28 +101,29 @@ export default function TicketsScreen() {
         }
         ListEmptyComponent={
           <StateView
-            title="Aun no tienes tickets"
-            description="Compra una entrada demo desde Eventos."
+            title={t('tickets.emptyTitle')}
+            description={t('tickets.emptyDescription')}
           />
         }
         renderItem={({ item, index }) => (
           <FadeInView index={index}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Abrir ticket de ${item.event?.title ?? 'evento'}`}
+              accessibilityLabel={t('tickets.openA11y', { title: item.event?.title ?? t('tickets.eventFallback') })}
               hitSlop={8}
               onPress={() => router.push(`/ticket/${item.id}`)}
             >
               <TicketCard
-                title={item.event?.title ?? 'Evento'}
+                title={item.event?.title ?? t('tickets.eventFallback')}
                 date={
                   item.event?.startDate
-                    ? new Date(item.event.startDate).toLocaleDateString('es-ES')
-                    : 'Fecha pendiente'
+                    ? new Date(item.event.startDate).toLocaleDateString(locale)
+                    : t('tickets.datePending')
                 }
-                holder={item.ticketType?.name ?? 'Entrada'}
-                code={item.qrCodeHash ?? item.id}
+                holder={item.ticketType?.name ?? t('tickets.typeFallback')}
+                code={formatTicketDisplayCode(item.id)}
                 status={normalizeTicketStatus(item.status)}
+                labels={cardLabels}
                 style={styles.ticket}
               />
             </Pressable>
@@ -121,7 +138,6 @@ const styles = StyleSheet.create({
   list: {
     gap: TOKENS.spacing.md,
     paddingTop: TOKENS.spacing.md,
-    paddingBottom: TOKENS.spacing.xl,
   },
   ticket: {
     minHeight: 140,

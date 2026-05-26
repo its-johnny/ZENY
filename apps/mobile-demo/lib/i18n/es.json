@@ -47,7 +47,30 @@
     "stripeNotSupported": "Esta app demo no implementa Stripe. Activa DEMO_MODE=true en la API.",
     "loadingTickets": "Cargando entradas"
   },
-  "scannerActivate": {
+  "tickets": {
+    "eyebrow": "Tu cartera",
+    "title": "Mis tickets",
+    "loading": "Cargando tickets",
+    "loadErrorTitle": "No se pudieron cargar tus tickets",
+    "loadErrorDescription": "Comprueba la sesion y la API local.",
+    "retry": "Reintentar",
+    "summary": "{{active}} activos · {{total}} en total.",
+    "emptyHint": "Aun no tienes tickets. Compra una entrada demo.",
+    "countBadge": "{{count}} TICKETS",
+    "emptyTitle": "Aun no tienes tickets",
+    "emptyDescription": "Compra una entrada demo desde Eventos.",
+    "openA11y": "Abrir ticket de {{title}}",
+    "eventFallback": "Evento",
+    "datePending": "Fecha pendiente",
+    "typeFallback": "Entrada",
+    "holderLabel": "TITULAR",
+    "codeLabel": "CODIGO",
+    "status": {
+      "active": "Activo",
+      "used": "Escaneado",
+      "cancelled": "Cancelado"
+    }
+  },
     "title": "Activar escáner",
     "demoHint": "Introduce un token demo como FEST01, FEST02, TEAT01, NEON01 o WIZK01.",
     "activating": "Activando...",
@@ -58,10 +81,18 @@
   "ticket": {
     "loading": "Cargando ticket",
     "notFound": "Ticket no encontrado",
+    "invalidLink": "Enlace de ticket no valido.",
+    "loadErrorDescription": "No se pudo cargar el detalle. Comprueba la sesion y la API.",
+    "venuePending": "Recinto por confirmar",
     "passA11y": "Ticket para {{title}}",
     "passType": "PASE DIGITAL CRIPTOGRÁFICO",
     "status": {
-      "valid": "VÁLIDO"
+      "valid": "VALIDO",
+      "active": "ACTIVO",
+      "used": "USADO",
+      "cancelled": "CANCELADO",
+      "pending": "PENDIENTE",
+      "refunded": "REEMBOLSADO"
     },
     "typeLabel": "ENTRADA",
     "dateLabel": "FECHA",
