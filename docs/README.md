@@ -16,7 +16,7 @@ Complete documentation index for the ZENY ticketing platform — a TFG (Trabajo 
 | Manual Técnico | [`docs/Manual_Tecnico.md`](./Manual_Tecnico.md) | System architecture, data models, auth flows, deployment, configuration |
 | Manual de Usuario | [`docs/Manual_Usuario.md`](./Manual_Usuario.md) | User guide: registration, ticket purchase, scanning, event management |
 | Technical Report | [`docs/TECHNICAL_REPORT.md`](./TECHNICAL_REPORT.md) | Technology choices, ADRs, security model, performance characteristics |
-| Presentation | [`docs/PRESENTATION.md`](./PRESENTATION.md) | Presentation materials and demo script |
+| Presentation | [`docs/PRESENTATION.md`](./PRESENTATION.md) | Marp slide deck (export with `pnpm presentation:pdf` → `docs/pdf/ZENY_TFG_Presentation.pdf`) |
 | Demo Script | [`docs/DEMO_SCRIPT.md`](./DEMO_SCRIPT.md) | Step-by-step walkthrough for the live demo |
 
 ### Developer Guides

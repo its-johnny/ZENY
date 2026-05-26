@@ -2805,19 +2805,20 @@ A pesar del alto grado de cumplimiento de los objetivos, el proyecto presenta la
 
 ### 10.5 Trabajo Futuro
 
-Las siguientes funcionalidades están planificadas como Phase 19 del roadmap y quedan fuera del alcance del TFG, pero representan la evolución natural de la plataforma:
+Las siguientes funcionalidades están planificadas como **Phase 19** del roadmap (`.kiro/specs/core-platform-foundation/tasks.md`) y quedan fuera del alcance del TFG. Versión académica ampliada en `.tfg/Memoria_TFG_ZENY_APA.md` §17.4.
 
-| Funcionalidad | Descripción | Complejidad |
-|---|---|---|
-| **Marketplace Fan-to-Fan** | Reventa de entradas entre usuarios con anti-scalping integrado (precio máximo: original + 10%). Elimina el mercado negro manteniendo la trazabilidad criptográfica del ticket TOTP. | Alta |
-| **Funciones sociales** | Sistema de amigos, grupos y feed de actividad. Permite ver qué amigos asisten a un evento y compartir experiencias. | Media |
-| **Integraciones musicales** | Conexión con Spotify y Apple Music para recomendaciones de eventos basadas en hábitos de escucha del usuario. | Media |
-| **Dashboards analíticos** | Paneles de métricas para organizadores: ventas en tiempo real, demografía de asistentes, comparativas entre eventos, predicciones de demanda. | Media |
-| **Marketplace de merchandising** | Venta de productos oficiales por evento (camisetas, pósters, ediciones limitadas) integrada en el flujo de compra de entradas. | Media |
-| **Selección de asientos** | Soporte para recintos con butacas numeradas: mapa interactivo, selección visual, precios por zona. Requiere extensión del modelo de venues. | Alta |
-| **Prototipo NFC wallet** | Validación de entradas mediante NFC (tap-to-enter) como alternativa al escaneo QR. Requiere investigación de compatibilidad con dispositivos Android/iOS. | Alta |
+| ID | Línea de producto | Descripción | Complejidad |
+|---|---|---|---|
+| **122** | Marketplace fan-to-fan | Reventa de **entradas** entre usuarios. **Precio máximo = precio original** (sin especulación). Nuevo secreto TOTP al transferir. No confundir con Artists Marketplace. | Alta |
+| **123** | Social gamificado | Grupos para ir juntos a eventos; niveles de amistad; gamificación de asistencia en grupo (logros, rachas). | Media-alta |
+| **124** | Música y recomendaciones | Spotify/Apple Music; recomendaciones por historial. Complementa Colaboraciones. | Media |
+| **128a** | Colaboraciones | Acuerdos con **plataformas de streaming**, **festivales** y **artistas**: descubrimiento cruzado, venta enlazada, campañas. | Alta |
+| **125** | Analítica y marketing | Dashboard organizador; campañas email, promos, early access. | Media |
+| **126a** | Zonas de recinto | Elegir **grada, pista, VIP**, etc. (categorías de acceso), no mapa butaca a butaca. | Media |
+| **126b** | Artists Marketplace | Artistas venden **su merchandising** de forma centralizada. | Media-alta |
+| **127** | Cartera / Wallet ZENY | Cartera **NFC digital** online/offline y/o **pulseras físicas** con wallet vinculado; menos dependencia de móvil, tarjeta o efectivo; fallback QR en puerta. | Alta |
 
-Estas funcionalidades se priorizan según el valor para el usuario final y la complejidad técnica. El marketplace fan-to-fan y las funciones sociales son las de mayor impacto potencial en la diferenciación competitiva de ZENY.
+Estas líneas son roadmap de producto, no resultados del TFG. El núcleo entregado sigue siendo ticketing, scanner offline y demo (fases 1–18).
 
 ### 10.6 Conclusiones Personales
 

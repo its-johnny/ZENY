@@ -1,5 +1,9 @@
 # Entrega TFG ZENY
 
+**Autores:** Jonathan Martinez Pullana y Manuel Cerezo Galisteo  
+**Tutor:** Jose Antonio Agredano Parra  
+**Defensa:** 1 y 2 de junio de 2026
+
 Esta carpeta contiene los documentos nuevos de entrega academica solicitados para el Proyecto Intermodular / TFG. La memoria canonica de entrega es `.tfg/Memoria_TFG_ZENY_APA.md`. Los documentos existentes en `docs/` se conservan como documentacion tecnica e historica del repositorio y no se consideran la version final de entrega.
 
 ## Archivos principales nuevos
@@ -28,7 +32,9 @@ Esta carpeta contiene los documentos nuevos de entrega academica solicitados par
 |---|---|---|
 | Portada | Cubierto | Inicio de `Memoria_TFG_ZENY_APA.md` |
 | Indice automatizable | Cubierto | Seccion `Indice` con nota de generacion automatica |
-| Resumen 200-300 palabras | Cubierto | Seccion `Resumen` verificada: 273 palabras |
+| Resumen 200-300 palabras | Cubierto | Seccion `Resumen`: **210 palabras** (26 mayo 2026) |
+| Pruebas E2E y cobertura | Cubierto | Capitulo 13 (Playwright 27, matriz por sistema); cap. 14.8 |
+| Demo TFG (`start_demo`, `mobile-demo`) | Cubierto | Cap. 7.10, 10.10-10.12, anexo D.2 |
 | Abstract en ingles | Cubierto | Seccion `Abstract` |
 | Glosario ES/EN | Cubierto | Seccion `Glosario bilingue` |
 | Planteamiento y justificacion | Cubierto | Capitulos 1 y 2 |

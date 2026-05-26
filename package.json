@@ -21,7 +21,10 @@
     "e2e": "pnpm exec playwright test",
     "e2e:web": "pnpm exec playwright test --project=web",
     "e2e:ui": "pnpm exec playwright test --ui",
-    "docs:pdf": "bash scripts/generate-docs-pdf.sh"
+    "docs:pdf": "bash scripts/generate-docs-pdf.sh",
+    "presentation:pdf": "pnpm exec marp docs/PRESENTATION.md --pdf --no-stdin -o docs/pdf/ZENY_TFG_Presentation.pdf",
+    "presentation:html": "pnpm exec marp docs/PRESENTATION.md --html --no-stdin -o docs/pdf/ZENY_TFG_Presentation.html",
+    "presentation:pptx": "pnpm exec marp docs/PRESENTATION.md --pptx --no-stdin -o docs/pdf/ZENY_TFG_Presentation.pptx"
   },
   "repository": {
     "type": "git",
@@ -36,6 +39,7 @@
   },
   "homepage": "https://github.com/its-johnny/ZENY#readme",
   "devDependencies": {
+    "@marp-team/marp-cli": "^4.2.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.59.1",
     "eas-cli": "^18.13.0",
