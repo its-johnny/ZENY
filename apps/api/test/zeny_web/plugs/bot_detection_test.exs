@@ -147,6 +147,17 @@ defmodule ZenyWeb.Plugs.BotDetectionTest do
     assert result.status == 403
   end
 
+  test "okhttp User-Agent with X-ZENY-Client passes through" do
+    conn =
+      conn(:get, "/")
+      |> put_req_header("user-agent", "okhttp/4.10.0")
+      |> put_req_header("x-zeny-client", "ZENY-Mobile-Demo/1.0 (React Native)")
+
+    result = call_plug(conn)
+
+    refute result.halted
+  end
+
   # ---------------------------------------------------------------------------
   # 4. Legitimate User-Agents pass through
   # ---------------------------------------------------------------------------

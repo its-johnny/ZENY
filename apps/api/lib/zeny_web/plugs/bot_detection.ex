@@ -6,6 +6,9 @@ defmodule ZenyWeb.Plugs.BotDetection do
   - Have a missing or empty User-Agent header
   - Match known bot/scraper User-Agent patterns (curl, wget, python-requests, etc.)
 
+  Official mobile apps identify via `User-Agent` or `X-ZENY-Client` headers starting
+  with `ZENY-` (Android React Native uses okhttp and cannot override User-Agent).
+
   Blocked requests receive a 403 Forbidden response and the connection is halted.
   All blocked requests are logged via `Logger.warning/1` for monitoring.
 
@@ -29,17 +32,27 @@ defmodule ZenyWeb.Plugs.BotDetection do
       conn
     else
       user_agent = conn |> get_req_header("user-agent") |> List.first() || ""
+      zeny_client = conn |> get_req_header("x-zeny-client") |> List.first() || ""
 
-      if suspicious_user_agent?(user_agent) do
-        Logger.warning("BotDetection: blocked request with User-Agent: #{inspect(user_agent)}")
+      cond do
+        trusted_mobile_client?(user_agent, zeny_client) ->
+          conn
 
-        conn
-        |> send_resp(403, "Forbidden")
-        |> halt()
-      else
-        conn
+        suspicious_user_agent?(user_agent) ->
+          Logger.warning("BotDetection: blocked request with User-Agent: #{inspect(user_agent)}")
+
+          conn
+          |> send_resp(403, "Forbidden")
+          |> halt()
+
+        true ->
+          conn
       end
     end
+  end
+
+  defp trusted_mobile_client?(user_agent, zeny_client) do
+    String.match?(user_agent, ~r/^ZENY-/i) or String.match?(zeny_client, ~r/^ZENY-/i)
   end
 
   defp suspicious_user_agent?(""), do: true
