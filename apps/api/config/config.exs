@@ -122,6 +122,11 @@ config :zeny,
   stripe_publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY") || "pk_test_placeholder",
   stripe_mock_mode: System.get_env("STRIPE_MOCK_MODE") == "true"
 
+# DEMO mode: when enabled, purchases skip Stripe entirely and are confirmed via
+# the `confirmDemoOrder` GraphQL mutation. Used for live TFG demos so the
+# checkout flow never depends on Stripe being reachable.
+config :zeny, :demo_mode, System.get_env("DEMO_MODE") == "true"
+
 # Configure scanner crypto (See SCANNER_BEHAVIOUR.md §3, §10)
 config :zeny,
   scanner_token_salt: System.get_env("SCANNER_TOKEN_SALT") || "zeny_scanner_salt_dev",

@@ -29,6 +29,12 @@ defmodule ZenyWeb.Schema.Queries.TicketQueries do
       resolve &TicketResolver.my_orders/3
     end
 
+    @desc "Get a specific order by ID (owner only)"
+    field :order, :order do
+      arg :id, non_null(:id)
+      resolve &TicketResolver.get_order/3
+    end
+
     @desc "Get scanner tokens for an event (managers only)"
     field :scanner_tokens, list_of(non_null(:scanner_token_type)) do
       arg :event_id, non_null(:id)

@@ -62,6 +62,16 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
 
   def my_orders(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
+  def get_order(_parent, %{id: id}, %{context: %{current_user: user}}) do
+    case Tickets.get_order(id) do
+      nil -> {:error, :not_found}
+      %{user_id: uid} = order when uid == user.id -> {:ok, Repo.preload(order, :tickets)}
+      _order -> {:error, :unauthorized}
+    end
+  end
+
+  def get_order(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
   def scanner_tokens(_parent, %{event_id: event_id}, %{context: %{current_user: user}}) do
     case Events.get_event(event_id) do
       nil ->
@@ -181,6 +191,21 @@ defmodule ZenyWeb.Resolvers.TicketResolver do
   end
 
   def cancel_ticket(_parent, _args, _resolution), do: {:error, :unauthenticated}
+
+  def confirm_demo_order(_parent, %{order_id: order_id}, %{context: %{current_user: user}}) do
+    case Tickets.confirm_demo_order(user, order_id) do
+      {:ok, order} -> {:ok, Repo.preload(order, :tickets)}
+      {:error, :demo_disabled} -> {:error, "Demo checkout is disabled"}
+      {:error, :not_found} -> {:error, "Order not found"}
+      {:error, :unauthorized} -> {:error, :unauthorized}
+      {:error, :already_paid} -> {:error, "Order is already paid"}
+      {:error, :not_pending} -> {:error, "Order can no longer be paid"}
+      {:error, :expired} -> {:error, "Order reservation expired"}
+      {:error, %Ecto.Changeset{} = changeset} -> {:error, changeset}
+    end
+  end
+
+  def confirm_demo_order(_parent, _args, _resolution), do: {:error, :unauthenticated}
 
   def create_scanner_token(_parent, %{event_id: event_id, input: input}, %{
         context: %{current_user: user}

@@ -29,6 +29,10 @@ config :zeny, ZenyWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :zeny, dev_routes: true
 
+# Enable DEMO checkout in development so the purchase flow works end-to-end
+# without Stripe. Set DEMO_MODE=false explicitly to test the real Stripe path.
+config :zeny, :demo_mode, System.get_env("DEMO_MODE") != "false"
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :console, format: "[$level] $message\n"
 

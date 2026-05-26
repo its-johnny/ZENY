@@ -116,8 +116,16 @@ defmodule Zeny.Tickets do
 
     after_id =
       case after_cursor do
-        nil -> nil
-        cursor -> Base.decode64!(cursor)
+        nil ->
+          nil
+
+        cursor ->
+          # A malformed cursor (e.g. tampered query string) must not crash the
+          # request with a 500; treat it as "no cursor" instead.
+          case Base.decode64(cursor) do
+            {:ok, decoded} -> decoded
+            :error -> nil
+          end
       end
 
     query =
@@ -183,9 +191,23 @@ defmodule Zeny.Tickets do
     tickets = create_ticket_records(tickets_attrs, order, user, event_id, total_amount)
     order = maybe_mark_free_order_paid(order, total_amount)
     if total_amount == 0, do: schedule_confirmation_email(order.id)
-    order_with_intent = maybe_create_payment_intent(order, total_amount, currency)
+
+    # In DEMO mode we never touch Stripe: the order stays pending and the
+    # `confirmDemoOrder` mutation confirms it. In normal mode we create a
+    # Stripe PaymentIntent (real or mock) so the client can pay.
+    order_with_intent =
+      if demo_mode?() do
+        order
+      else
+        maybe_create_payment_intent(order, total_amount, currency)
+      end
+
     %{order_with_intent | tickets: tickets}
   end
+
+  @doc false
+  @spec demo_mode?() :: boolean()
+  def demo_mode?, do: Application.get_env(:zeny, :demo_mode, false) == true
 
   defp maybe_create_payment_intent(order, 0, _currency), do: order
 
@@ -209,12 +231,15 @@ defmodule Zeny.Tickets do
         Map.put(persisted, :client_secret, secret)
 
       {:error, reason} ->
+        # Abort the whole purchase: without a client_secret the user cannot pay,
+        # and we must not leave reserved stock + pending tickets behind. Rolling
+        # back releases the atomic reservation made earlier in this transaction.
         Logger.warning(
           "Stripe PaymentIntent creation failed for order #{order.id}: #{inspect(reason)}. " <>
-            "Order remains in pending state without a client_secret."
+            "Rolling back purchase to release reserved stock."
         )
 
-        order
+        Repo.rollback(:payment_intent_failed)
     end
   end
 
@@ -270,7 +295,8 @@ defmodule Zeny.Tickets do
   Activates all pending tickets in the order and enqueues a confirmation email.
   """
   @spec confirm_payment(binary(), map()) ::
-          {:ok, Order.t()} | {:error, :not_found | :already_paid | Ecto.Changeset.t()}
+          {:ok, Order.t()}
+          | {:error, :not_found | :already_paid | :not_pending | :expired | Ecto.Changeset.t()}
   def confirm_payment(order_id, payment_attrs) do
     case get_order(order_id) do
       nil ->
@@ -279,33 +305,116 @@ defmodule Zeny.Tickets do
       %{status: "paid"} ->
         {:error, :already_paid}
 
+      # Only a pending order can be confirmed. A failed/expired/refunded order
+      # may have already released its reserved stock (via OrderExpirationWorker),
+      # so marking it "paid" would leave the buyer without active tickets.
+      %{status: status} when status != "pending" ->
+        {:error, :not_pending}
+
       order ->
-        result =
-          Repo.transaction(fn ->
-            updated_order =
-              order
-              |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "paid"}))
-              |> Repo.update!()
-
-            from(t in Ticket, where: t.order_id == ^order.id and t.status == "pending")
-            |> Repo.update_all(
-              set: [
-                status: "active",
-                updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
-              ]
-            )
-
-            updated_order
-          end)
-
-        case result do
-          {:ok, updated_order} ->
-            schedule_confirmation_email(updated_order.id)
-            {:ok, updated_order}
-
-          error ->
-            error
+        if order_expired?(order) do
+          {:error, :expired}
+        else
+          do_confirm_payment(order, payment_attrs)
         end
+    end
+  end
+
+  defp do_confirm_payment(order, payment_attrs) do
+    result =
+      Repo.transaction(fn ->
+        updated_order =
+          order
+          |> Order.payment_changeset(Map.merge(payment_attrs, %{status: "paid"}))
+          |> Repo.update!()
+
+        from(t in Ticket, where: t.order_id == ^order.id and t.status == "pending")
+        |> Repo.update_all(
+          set: [
+            status: "active",
+            updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+          ]
+        )
+
+        updated_order
+      end)
+
+    case result do
+      {:ok, updated_order} ->
+        schedule_confirmation_email(updated_order.id)
+        # Push the freshly activated tickets to any connected scanners so their
+        # pre-loaded caches recognise them without a manual full refresh.
+        broadcast_tickets_added(updated_order)
+        {:ok, updated_order}
+
+      error ->
+        error
+    end
+  end
+
+  defp order_expired?(%{expires_at: nil}), do: false
+
+  defp order_expired?(%{expires_at: expires_at}) do
+    DateTime.compare(DateTime.utc_now(), expires_at) == :gt
+  end
+
+  defp broadcast_tickets_added(order) do
+    from(t in Ticket,
+      where: t.order_id == ^order.id and t.status == "active",
+      preload: [:user, :ticket_type]
+    )
+    |> Repo.all()
+    |> Enum.each(fn ticket ->
+      event_id = ticket.ticket_type.event_id
+
+      entry = %{
+        hash: compute_ticket_hash(ticket.id, event_id),
+        tierName: ticket.ticket_type.name,
+        holderName: truncate_name(ticket.user),
+        isTransferred: Map.get(ticket.metadata || %{}, "transferred", false)
+      }
+
+      ZenyWeb.ScannerChannel.broadcast_ticket_added(event_id, entry)
+    end)
+
+    :ok
+  end
+
+  @doc """
+  Confirms an order in DEMO mode without going through Stripe.
+
+  Reuses `confirm_payment/2` (marking the order paid and activating tickets)
+  but is only available when `config :zeny, :demo_mode` is enabled and the
+  order belongs to the requesting user. Used by the web and mobile demo
+  checkout so a live demo never depends on Stripe being reachable.
+  """
+  @spec confirm_demo_order(struct(), binary()) ::
+          {:ok, Order.t()}
+          | {:error,
+             :demo_disabled
+             | :not_found
+             | :unauthorized
+             | :already_paid
+             | :not_pending
+             | :expired
+             | Ecto.Changeset.t()}
+  def confirm_demo_order(user, order_id) do
+    if demo_mode?() do
+      case get_order(order_id) do
+        nil ->
+          {:error, :not_found}
+
+        %{user_id: uid} when uid != user.id ->
+          {:error, :unauthorized}
+
+        _order ->
+          confirm_payment(order_id, %{
+            payment_provider: "demo",
+            payment_id: "demo_#{order_id}"
+          })
+      end
+    else
+      {:error, :demo_disabled}
     end
   end
 

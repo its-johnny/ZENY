@@ -42,6 +42,12 @@ defmodule ZenyWeb.Schema.Mutations.TicketMutations do
       resolve &TicketResolver.cancel_ticket/3
     end
 
+    @desc "Confirm an order in DEMO mode without Stripe (requires DEMO_MODE)"
+    field :confirm_demo_order, :order do
+      arg :order_id, non_null(:id)
+      resolve &TicketResolver.confirm_demo_order/3
+    end
+
     @desc "Create a scanner token for an event (managers only)"
     field :create_scanner_token, :scanner_token_with_value do
       arg :event_id, non_null(:id)

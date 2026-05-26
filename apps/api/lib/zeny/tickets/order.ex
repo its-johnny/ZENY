@@ -16,7 +16,7 @@ defmodule Zeny.Tickets.Order do
 
   @valid_statuses ~w(pending paid failed refunded expired)
   @valid_currencies ~w(EUR USD GBP)
-  @valid_providers ~w(stripe redsys paypal free)
+  @valid_providers ~w(stripe redsys paypal free demo)
 
   schema "orders" do
     field :total_amount, :integer, default: 0
