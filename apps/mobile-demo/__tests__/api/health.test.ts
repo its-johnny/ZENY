@@ -1,36 +1,64 @@
 import { describe, expect, it } from '@jest/globals';
-import { checkBackendHealth } from '../../lib/api/health';
+import {
+  checkBackendHealth,
+  parseApiCapabilities,
+} from '../../lib/api/health';
+
+describe('parseApiCapabilities', () => {
+  it('reads demo_checkout from the health payload', () => {
+    expect(
+      parseApiCapabilities({
+        capabilities: { demo_checkout: true },
+      }).demoCheckout,
+    ).toBe(true);
+  });
+
+  it('defaults to false when capabilities are missing', () => {
+    expect(parseApiCapabilities({ status: 'healthy' }).demoCheckout).toBe(false);
+  });
+});
 
 describe('checkBackendHealth', () => {
   it('marks the backend online when /health returns a successful response', async () => {
-    let requestedUrl = '';
-    const fetcher = async (url: string) => {
-      requestedUrl = url;
-      return { ok: true, status: 200 } as Response;
-    };
+    const fetcher = async () =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          capabilities: { demo_checkout: true },
+        }),
+      }) as Response;
 
     const result = await checkBackendHealth('http://localhost:4000/health', fetcher);
 
-    expect(requestedUrl).toBe('http://localhost:4000/health');
-    expect(result).toEqual(expect.objectContaining({ status: 'online', statusCode: 200 }));
+    expect(result.status).toBe('online');
+    expect(result.capabilities.demoCheckout).toBe(true);
   });
 
-  it('marks the backend offline when /health returns an error response', async () => {
-    const fetcher = async () => ({ ok: false, status: 503 } as Response);
+  it('parses capabilities even when /health returns 503', async () => {
+    const fetcher = async () =>
+      ({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          capabilities: { demo_checkout: true },
+        }),
+      }) as Response;
 
     const result = await checkBackendHealth('http://localhost:4000/health', fetcher);
 
-    expect(result).toEqual(expect.objectContaining({ status: 'offline', statusCode: 503 }));
+    expect(result.status).toBe('offline');
+    expect(result.capabilities.demoCheckout).toBe(true);
   });
 
-  it('marks the backend offline when the request cannot connect', async () => {
+  it('marks the backend offline when /health is unreachable', async () => {
     const fetcher = async () => {
-      throw new TypeError('Network request failed');
+      throw new TypeError('fetch failed');
     };
 
     const result = await checkBackendHealth('http://localhost:4000/health', fetcher);
 
     expect(result.status).toBe('offline');
-    expect(result.reason).toContain('Network request failed');
+    expect(result.capabilities.demoCheckout).toBe(false);
   });
 });

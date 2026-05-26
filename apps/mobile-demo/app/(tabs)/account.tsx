@@ -7,12 +7,14 @@ import { ScreenHeader } from '@/components/screen-header';
 import { FadeInView } from '@/components/fade-in-view';
 import { A11yButton } from '@/components/a11y-button';
 import { runtimeConfig } from '@/lib/config/runtime';
+import { useDemoCheckoutCapability } from '@/lib/hooks/use-api-health';
 import { canUseManagerMode } from '@/lib/auth/roles';
 import { useAuthStore } from '@/lib/auth/token-store';
 
 export default function AccountScreen() {
   const { t } = useTranslation();
   const { user, logout } = useAuthStore();
+  const { demoCheckout } = useDemoCheckoutCapability();
   const isManager = canUseManagerMode(user);
 
   const onLogout = async () => {
@@ -78,9 +80,7 @@ export default function AccountScreen() {
               {t('account.wsUrl', { url: runtimeConfig.wsUrl })}
             </Text>
             <Text variant="sm" color="textSecondary">
-              {runtimeConfig.demoCheckoutEnabled
-                ? t('account.demoCheckoutOn')
-                : t('account.demoCheckoutOff')}
+              {demoCheckout ? t('account.demoCheckoutOn') : t('account.demoCheckoutOff')}
             </Text>
             <Text variant="xs" color="textSecondary">
               {t('account.androidUsbHint')}

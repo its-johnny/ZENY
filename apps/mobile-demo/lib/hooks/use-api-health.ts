@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { checkBackendHealth, type BackendHealthResult, type BackendHealthStatus } from '@/lib/api/health';
+import {
+  checkBackendHealth,
+  DEFAULT_API_CAPABILITIES,
+  type ApiCapabilities,
+  type BackendHealthResult,
+  type BackendHealthStatus,
+} from '@/lib/api/health';
 import { runtimeConfig } from '@/lib/config/runtime';
 
 interface ApiHealthState {
@@ -7,6 +13,7 @@ interface ApiHealthState {
   statusCode?: number;
   reason?: string;
   checkedAt?: number;
+  capabilities: ApiCapabilities;
   refresh: () => Promise<void>;
 }
 
@@ -15,6 +22,7 @@ const POLL_INTERVAL_MS = 15000;
 export function useApiHealth(healthUrl = runtimeConfig.healthUrl): ApiHealthState {
   const [health, setHealth] = useState<Omit<ApiHealthState, 'refresh'>>({
     status: 'checking',
+    capabilities: DEFAULT_API_CAPABILITIES,
   });
 
   const applyResult = useCallback((result: BackendHealthResult) => {
@@ -49,5 +57,16 @@ export function useApiHealth(healthUrl = runtimeConfig.healthUrl): ApiHealthStat
   return {
     ...health,
     refresh,
+  };
+}
+
+export function useDemoCheckoutCapability(healthUrl = runtimeConfig.healthUrl): {
+  demoCheckout: boolean;
+  loading: boolean;
+} {
+  const { capabilities, status } = useApiHealth(healthUrl);
+  return {
+    demoCheckout: capabilities.demoCheckout,
+    loading: status === 'checking',
   };
 }

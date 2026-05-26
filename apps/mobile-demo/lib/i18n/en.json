@@ -21,8 +21,8 @@
     "consumerMode": "CONSUMER",
     "logout": "Log out",
     "logoutA11y": "Log out",
-    "demoCheckoutOn": "Demo checkout: enabled (confirmDemoOrder, no Stripe)",
-    "demoCheckoutOff": "Demo checkout: disabled (set EXPO_PUBLIC_DEMO_MODE=true)",
+    "demoCheckoutOn": "Demo checkout: enabled on the API (confirmDemoOrder, no Stripe)",
+    "demoCheckoutOff": "Demo checkout: disabled on the API (DEMO_MODE=false)",
     "graphqlUrl": "GraphQL: {{url}}",
     "restUrl": "REST: {{url}}",
     "wsUrl": "WS: {{url}}",
@@ -37,12 +37,14 @@
     "add": "Add {{name}}",
     "total": "Total",
     "confirm": "Confirm demo purchase",
+    "continuePayment": "Continue to payment",
     "confirming": "Confirming…",
     "confirmA11y": "Confirm demo purchase",
     "failedTitle": "Demo purchase failed",
     "noOrder": "Could not create the order",
     "confirmFailed": "Could not confirm the demo purchase",
-    "demoDisabled": "Demo checkout is disabled. Set EXPO_PUBLIC_DEMO_MODE=true and restart Metro.",
+    "demoDisabled": "Demo checkout is disabled on the API. Set DEMO_MODE=true on the backend.",
+    "stripeNotSupported": "This demo app does not implement Stripe. Set DEMO_MODE=true on the API.",
     "loadingTickets": "Loading tickets"
   }
 }
