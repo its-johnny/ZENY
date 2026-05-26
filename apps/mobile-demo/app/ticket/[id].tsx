@@ -28,10 +28,20 @@ export default function TicketDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   useSecureScreen('zeny-ticket-qr');
-  const { data, loading, refetch } = useQuery<TicketDetailData>(TICKET_QUERY, { variables: { id } });
+  const { data, loading, refetch } = useQuery<TicketDetailData>(TICKET_QUERY, {
+    variables: { id },
+    fetchPolicy: 'cache-and-network',
+  });
   const ticket = data?.ticket;
   const [now, setNow] = useState(Date.now());
   const expiresAt = ticket?.currentQrPayload?.expiresAt;
+  const ticketActive = ticket?.status === 'ACTIVE' || ticket?.status === 'VALID';
+
+  useEffect(() => {
+    if (!ticketActive) return;
+    const poll = setInterval(() => void refetch(), 3000);
+    return () => clearInterval(poll);
+  }, [ticketActive, refetch]);
 
   useEffect(() => {
     const timer = setInterval(() => {

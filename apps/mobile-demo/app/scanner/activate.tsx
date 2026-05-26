@@ -11,7 +11,7 @@ import { useScanner } from '@/lib/scanner/store';
 export default function ActivateScannerScreen() {
   const { t } = useTranslation();
   const { activate, hydrate, meta, initialising } = useScanner();
-  const [token, setToken] = useState('FEST01');
+  const [token, setToken] = useState('FEST01'); // manager@zeny.es — Noches de Verano Festival
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {

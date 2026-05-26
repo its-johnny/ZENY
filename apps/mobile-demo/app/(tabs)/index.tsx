@@ -1,8 +1,9 @@
+import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@apollo/client/react';
 import { EVENTS_QUERY } from '@zeny/api-client';
-import { Badge, EventCard, Text, TOKENS } from '@zeny/mobile-ui';
+import { Badge, EventCard, Input, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { ScreenHeader } from '@/components/screen-header';
 import { FadeInView } from '@/components/fade-in-view';
@@ -24,11 +25,22 @@ interface EventsData {
 
 export default function EventsScreen() {
   const isOnline = useNetworkStatus();
+  const [searchQuery, setSearchQuery] = useState('');
   const { data, loading, error, refetch } = useQuery<EventsData>(EVENTS_QUERY, {
     variables: { first: 20 },
     notifyOnNetworkStatusChange: true,
   });
-  const events: EventNode[] = data?.events?.edges?.map((edge: { node: EventNode }) => edge.node) ?? [];
+  const allEvents: EventNode[] =
+    data?.events?.edges?.map((edge: { node: EventNode }) => edge.node) ?? [];
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const events = useMemo(() => {
+    if (!normalizedQuery) return allEvents;
+    return allEvents.filter((event) => {
+      const title = event.title.toLowerCase();
+      const venue = (event.venue?.name ?? '').toLowerCase();
+      return title.includes(normalizedQuery) || venue.includes(normalizedQuery);
+    });
+  }, [allEvents, normalizedQuery]);
 
   if (loading && events.length === 0) {
     return <AppShell><StateView title="Cargando eventos" loading /></AppShell>;
@@ -54,8 +66,10 @@ export default function EventsScreen() {
         eyebrow="Descubre"
         title="Eventos"
         description={
-          events.length > 0
-            ? `${events.length} experiencias listas para descubrir.`
+          allEvents.length > 0
+            ? normalizedQuery
+              ? `${events.length} de ${allEvents.length} eventos coinciden con tu búsqueda.`
+              : `${allEvents.length} experiencias listas para descubrir.`
             : 'Ejecuta las seeds demo para ver eventos.'
         }
         badge={
@@ -71,6 +85,16 @@ export default function EventsScreen() {
           Sin red: mostrando cache si Apollo la tiene disponible.
         </Text>
       )}
+
+      <Input
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        placeholder="Buscar evento o venue..."
+        autoCapitalize="none"
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+        accessibilityLabel="Buscar eventos"
+      />
 
       <FlatList
         data={events}
