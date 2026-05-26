@@ -11,7 +11,7 @@ interface EventDetailPageProps {
 // already includes the `/graphql` suffix (as in .env.example).
 const GRAPHQL_URL = normalizeGraphqlUrl(process.env.NEXT_PUBLIC_API_URL);
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://zeny.app';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://zeny.es';
 
 async function fetchEvent(id: string) {
   try {

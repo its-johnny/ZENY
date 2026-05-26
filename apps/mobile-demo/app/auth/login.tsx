@@ -11,7 +11,7 @@ import { useAuthStore } from '@/lib/auth/token-store';
 export default function LoginScreen() {
   const login = useAuthStore((state) => state.login);
   const [email, setEmail] = useState('user@zeny.es');
-  const [password, setPassword] = useState('User1234!');
+  const [password, setPassword] = useState('User123!');
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async () => {

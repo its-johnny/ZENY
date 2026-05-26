@@ -118,8 +118,8 @@ export default function EventDetailScreen() {
             try {
               await Share.share({
                 title: event.title,
-                message: `${event.title} — https://zeny.app/events/${id}`,
-                url: `https://zeny.app/events/${id}`,
+                message: `${event.title} — https://zeny.es/events/${id}`,
+                url: `https://zeny.es/events/${id}`,
               });
             } catch {
               // User cancelled or share failed
