@@ -23,6 +23,7 @@ defmodule ZenyWeb.Plugs.RateLimit do
   @behaviour Plug
 
   import Plug.Conn
+  require Logger
 
   alias Zeny.Auth.Tokens
 
@@ -46,7 +47,7 @@ defmodule ZenyWeb.Plugs.RateLimit do
 
     rate_limiter = Application.get_env(:zeny, :rate_limiter_module, Zeny.RateLimiter)
 
-    case rate_limiter.hit(key, window, limit) do
+    case safe_hit(rate_limiter, key, window, limit) do
       {:allow, count} ->
         reset_at = System.os_time(:second) + div(window, 1000)
 
@@ -62,7 +63,30 @@ defmodule ZenyWeb.Plugs.RateLimit do
         |> put_resp_header("retry-after", to_string(retry_after))
         |> send_resp(429, "Rate limit exceeded")
         |> halt()
+
+      :error ->
+        # Backing store (Redis) is unavailable. Fail open so a missing
+        # dependency never takes the whole API down — losing rate limiting
+        # temporarily is preferable to returning 500 on every request.
+        conn
     end
+  end
+
+  # Wraps the rate limiter so a Redis outage (raise or process exit) degrades
+  # gracefully to "allow" instead of crashing the request pipeline.
+  defp safe_hit(rate_limiter, key, window, limit) do
+    rate_limiter.hit(key, window, limit)
+  rescue
+    error ->
+      Logger.warning("Rate limiter unavailable, allowing request: #{inspect(error)}")
+      :error
+  catch
+    kind, reason ->
+      Logger.warning(
+        "Rate limiter crashed (#{inspect(kind)}), allowing request: #{inspect(reason)}"
+      )
+
+      :error
   end
 
   # Returns {identifier_string, effective_limit} based on auth status.
