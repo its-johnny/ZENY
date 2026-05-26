@@ -89,11 +89,29 @@ adb reverse tcp:8081 tcp:8081
 ## Cosas a tener en cuenta
 
 1. Re-seed el día de la demo (tokens `FEST01` relativos a “hoy”).
-2. Móvil: IP LAN en `apps/mobile-demo/.env` o `adb reverse`.
-3. Dev client obligatorio (no Expo Go).
-4. Tras re-seed, contraseñas se normalizan con `sync_demo_password`.
-5. Ticket → `USED` tras escaneo en ~3 s (polling).
-6. Plan B: `docs/demo-qr-codes/` y `docs/DEMO_VIDEO_SCRIPT.md`.
+2. **Móvil por USB (recomendado en demo):**
+   - En `apps/mobile-demo/.env` usa **`http://localhost:4000/graphql`** y **`ws://localhost:4000`** (no la IP LAN).
+   - La API corre en **WSL**; `adb reverse` llega a Windows, no a WSL directamente. Arranca el puente:
+     ```powershell
+     $wslIp = (wsl -e hostname -I).Trim().Split(' ')[0]
+     $env:ZENY_WSL_API_HOST = $wslIp
+     node scripts/wsl-api-bridge.mjs
+     ```
+     (o usa `.\scripts\start_demo.ps1`, que lo levanta automáticamente).
+   - Tras conectar el cable: `adb reverse tcp:4000 tcp:4000` y `adb reverse tcp:8081 tcp:8081`.
+   - Comprueba desde el móvil: `adb shell curl -s http://127.0.0.1:4000/health` → `healthy` (no "Empty reply").
+3. **Móvil por Wi‑Fi (sin cable, recomendado en demo móvil):**
+   - Móvil y PC en la **misma red Wi‑Fi**.
+   - Ejecuta **`.\scripts\mobile-wifi.ps1`** (actualiza `.env` con tu IP LAN y arranca el puente en `0.0.0.0:4000`).
+   - Reinicia Metro: `pnpm exec nx run mobile-demo:start -- --dev-client --host lan --clear`.
+   - Comprueba en el móvil (navegador): `http://<IP-PC>:4000/health` → `healthy`.
+   - Si no conecta, abre el puerto **4000** en el firewall de Windows (red privada).
+   - **No necesitas** `adb reverse` en Wi‑Fi.
+4. Dev client obligatorio (no Expo Go). Metro: `pnpm exec nx run mobile-demo:start -- --dev-client --host lan`.
+5. Tras re-seed, contraseñas se normalizan con `sync_demo_password` (`Admin123!` / `Manager123!` / `User123!`).
+6. Ticket → `USED` tras escaneo en ~3 s (polling).
+7. **UI móvil:** tab bar y botones inferiores respetan safe area (gestos Android). Si el banner “Backend apagado” aparece, suele ser cable suelto (USB) o API/puente caídos — en Wi‑Fi usa `mobile-wifi.ps1`.
+8. Plan B: `docs/demo-qr-codes/` y `docs/DEMO_VIDEO_SCRIPT.md`.
 
 ## Readiness
 
