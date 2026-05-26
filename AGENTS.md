@@ -190,4 +190,4 @@ Skills must be concise:
 
 Read first, then act decisively. Prefer existing patterns, keep edits scoped, and surface spec conflicts.
 Current focus is final TFG delivery: polished web visual verification, mobile deployment readiness, scanner demo confidence, and documentation consistency.
-Tracked tool folders are `.kiro`, `.vscode`, `.cursor`, `.opencode`, `.codex`, `.agents`, and `.github`; local caches stay ignored.
+Tracked tool folders are `.kiro`, `.vscode`, `.cursor`, `.codex`, `.agents`, and `.github`; local caches stay ignored.
