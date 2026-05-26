@@ -56,6 +56,9 @@ defmodule ZenyWeb.ScannerControllerTest do
       assert {:ok, decoded} = Jason.decode(plaintext)
       assert decoded["eventId"] == event.id
       assert is_binary(decoded["pepper"])
+      assert [%{"totpSecret" => totp_secret}] = decoded["entries"]
+      assert is_binary(totp_secret)
+      assert totp_secret != ""
     end
 
     test "rejects unknown token", %{conn: conn} do

@@ -135,6 +135,7 @@ jest.mock('expo-sqlite', () => {
 import { computeTicketHash, type DecryptedCache } from '@/lib/scanner/cache';
 import { useScanner } from '@/lib/scanner/store';
 import { clearAll } from '@/lib/scanner/local-log';
+import { FIXED_TOTP_SECRET, validTotp } from './__helpers__/scanner-mocks';
 
 const FIXED_PEPPER = 'test-pepper-123';
 
@@ -148,6 +149,7 @@ function makeCache(eventId: string, entries: { ticketId: string; tierName: strin
     entranceZone: null,
     entries: entries.map((t) => ({
       hash: computeTicketHash(t.ticketId, eventId, FIXED_PEPPER),
+      totpSecret: FIXED_TOTP_SECRET,
       tierName: t.tierName,
       holderName: t.holderName,
       isTransferred: false,
@@ -200,7 +202,7 @@ describe('Property 1: Idempotencia de escaneo (offline)', () => {
             pendingCount: 0,
           });
 
-          const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+          const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
           const first = await useScanner.getState().scan(qr);
           const second = await useScanner.getState().scan(qr);
 

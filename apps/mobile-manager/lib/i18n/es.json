@@ -171,7 +171,8 @@
       "wrong_event": "Esta entrada es de otro evento.",
       "no_cache": "Sin cache de validación. Reactiva el escáner.",
       "rejected": "El servidor rechazó la entrada.",
-      "token_revoked": "El token del escáner fue revocado."
+      "token_revoked": "El token del escáner fue revocado.",
+      "stale_totp": "QR caducado. Pide al asistente que abra su ticket en la app."
     }
   },
   "scannerTokens": {

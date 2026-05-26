@@ -94,6 +94,7 @@ hash = SHA-256( ticket_id + event_id + server_secret_pepper )
 ```typescript
 interface TicketHashEntry {
   hash: string; // SHA-256(ticket_id + event_id + pepper)
+  totpSecret: string; // Base32 ticket secret, only inside the AES-256-GCM cache plaintext
   tierName: string; // "General Admission" | "VIP" | "Early Bird" etc.
   holderName: string; // Truncated for privacy: "J. García"
   seat?: string; // "Row C - Seat 14" — only if assigned seating
@@ -116,7 +117,7 @@ interface ScannerHashCache {
 
 ### Cache Size
 
-- ~200–300 bytes per entry (hash + metadata)
+- ~250–350 bytes per entry (hash + TOTP secret + metadata)
 - 10,000 ticket event ≈ ~2–3 MB — trivial to store and load
 - Cache is compressed (gzip) in transit and at rest
 
@@ -137,8 +138,9 @@ interface ScannerHashCache {
 { ticketId: string, eventId: string, totp: string }
 ```
 
-TOTP rotates every 30 seconds (used for online validation).
-For offline hash validation, only `ticketId` and `eventId` are needed.
+TOTP rotates every 30 seconds. Online and offline validation both reject stale
+codes with ±1 window drift. Offline mode reads the ticket `totpSecret` from the
+encrypted cache plaintext; it is never exposed outside that cache envelope.
 
 ### Validation Decision Tree
 
@@ -158,7 +160,10 @@ Staff points camera at attendee's QR code
   └─────────────────────────────────────────────────────┘
   ┌─────────────────────────────────────────────────────┐
   │ 🟡 DEGRADED / 🔴 OFFLINE                           │
-  │   → Check hash against local cache:                 │
+  │   → Check hash and TOTP against local cache:        │
+  │                                                     │
+  │   FOUND in cache + TOTP stale                       │
+  │     → Show INVALID screen                           │
   │                                                     │
   │   FOUND in cache + NOT in local used log            │
   │     → Write to local used log (SQLite)              │
@@ -315,6 +320,8 @@ Target performance:
 
 - Hash cache: AES-256-GCM encrypted in SecureStore — unreadable outside app
 - Server pepper: never transmitted directly — embedded inside encrypted cache blob
+- Ticket TOTP secrets: embedded only inside the encrypted cache blob for offline
+  screenshot protection; never logged or shown in UI
 - Scanner token: hashed in DB — DB breach does not expose valid tokens
 - Token scoped to event + time window — cannot reuse outside validity
 - Token revocation: < 1 second from Manager Mode, via Phoenix Channel
@@ -358,6 +365,6 @@ GET  /api/scanner/cache/refresh
 | Token revoked mid-event                  | Phoenix Channel `token:revoked` — scanner exits gracefully     |
 | Event capacity reached                   | Scanner notified via channel — can still scan, manager decides |
 | Cache not found for ticket               | `NOT_IN_CACHE` → manual check offered                          |
-| Device clock skewed                      | Server-side TOTP allows ±1 window drift (60s tolerance)        |
+| Device clock skewed                      | Online/offline TOTP allows ±1 window drift (60s tolerance)     |
 | App killed mid-scan                      | Local SQLite log preserved — sync resumes on next open         |
 | New tickets added after cache download   | Phoenix Channel `ticket:added` — cache patched live            |

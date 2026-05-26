@@ -18,6 +18,11 @@ const META_KEY = 'zeny_scanner_meta_v1';
 
 export interface TicketHashEntry {
   hash: string;
+  /**
+   * Base32 TOTP secret from the encrypted cache. Offline validation checks the
+   * scanned QR against this secret so screenshots expire after rotation.
+   */
+  totpSecret?: string;
   tierName: string;
   holderName: string;
   seat?: string;

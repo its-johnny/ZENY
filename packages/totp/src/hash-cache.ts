@@ -10,6 +10,11 @@
 
 export interface TicketHashEntry {
   hash: string;
+  /**
+   * Base32 TOTP secret used by offline scanners to reject stale screenshots.
+   * It must only be distributed through the encrypted scanner cache/channel.
+   */
+  totpSecret?: string;
   tierName: string;
   holderName: string;
   seat?: string;

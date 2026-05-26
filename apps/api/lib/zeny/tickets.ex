@@ -377,6 +377,9 @@ defmodule Zeny.Tickets do
 
       entry = %{
         hash: compute_ticket_hash(ticket.id, event_id),
+        # Sent only to scanners authenticated on the event channel. Scanners
+        # need the secret to reject stale QR screenshots while offline.
+        totpSecret: ticket.totp_secret_encrypted,
         tierName: ticket.ticket_type.name,
         holderName: truncate_name(ticket.user),
         isTransferred: Map.get(ticket.metadata || %{}, "transferred", false)
@@ -828,6 +831,9 @@ defmodule Zeny.Tickets do
 
         %{
           hash: compute_ticket_hash(ticket.id, scanner_token.event_id),
+          # This secret is only included inside the AES-256-GCM cache
+          # plaintext. Offline scanners use it to validate QR freshness.
+          totpSecret: ticket.totp_secret_encrypted,
           tierName: ticket.ticket_type.name,
           holderName: truncate_name(ticket.user),
           isTransferred: Map.get(ticket.metadata, "transferred", false)

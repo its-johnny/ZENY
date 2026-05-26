@@ -7,18 +7,25 @@
  * generators and store/cache fixtures.
  */
 import * as fc from 'fast-check';
+import { generateTOTP } from '@zeny/totp';
 import type { DecryptedCache, TicketHashEntry } from '@/lib/scanner/cache';
 
 export const FIXED_PEPPER = 'test-pepper-deterministic';
+export const FIXED_TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 
 const HEX_64_ARB = fc.stringMatching(/^[0-9a-f]{64}$/);
 
 export const ticketEntryArb: fc.Arbitrary<TicketHashEntry> = fc.record({
   hash: HEX_64_ARB,
+  totpSecret: fc.constant(FIXED_TOTP_SECRET),
   tierName: fc.string({ minLength: 1, maxLength: 16 }),
   holderName: fc.string({ minLength: 1, maxLength: 32 }),
   isTransferred: fc.boolean(),
 });
+
+export function validTotp(): string {
+  return generateTOTP(FIXED_TOTP_SECRET);
+}
 
 export function makeDecryptedCache(
   eventId: string,
@@ -44,5 +51,5 @@ export const qrPayloadArb = (eventId: string): fc.Arbitrary<{ ticketId: string; 
   fc.uuid().map((ticketId) => ({
     ticketId,
     eventId,
-    payload: JSON.stringify({ ticketId, eventId, totp: '123456' }),
+    payload: JSON.stringify({ ticketId, eventId, totp: validTotp() }),
   }));

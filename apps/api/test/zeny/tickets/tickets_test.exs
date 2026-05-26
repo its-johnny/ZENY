@@ -671,6 +671,9 @@ defmodule Zeny.TicketsTest do
       assert is_list(decoded["entries"])
       assert length(decoded["entries"]) == 1
       assert is_binary(decoded["pepper"])
+      assert [%{"totpSecret" => totp_secret}] = decoded["entries"]
+      assert is_binary(totp_secret)
+      assert totp_secret != ""
     end
 
     test "wrong key fails authentication" do

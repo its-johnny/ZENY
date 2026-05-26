@@ -171,7 +171,8 @@
       "wrong_event": "This ticket belongs to a different event.",
       "no_cache": "No validation cache. Reactivate the scanner.",
       "rejected": "The server rejected this ticket.",
-      "token_revoked": "Scanner token was revoked."
+      "token_revoked": "Scanner token was revoked.",
+      "stale_totp": "Expired QR. Ask the attendee to open their ticket in the app."
     }
   },
   "scannerTokens": {

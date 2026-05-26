@@ -16,6 +16,7 @@ export interface ScannerChannelEvents {
   ticketInvalidated?: (payload: { hash: string }) => void;
   ticketAdded?: (entry: {
     hash: string;
+    totpSecret?: string;
     tierName: string;
     holderName: string;
     isTransferred?: boolean;

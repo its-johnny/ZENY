@@ -6,6 +6,7 @@
  */
 import { create } from 'zustand';
 import * as Crypto from 'expo-crypto';
+import { verifyTOTP } from '@zeny/totp';
 import {
   computeTicketHash,
   decryptCache,
@@ -371,6 +372,12 @@ async function offlineScan(
     return result;
   }
 
+  if (!isOfflineTotpFresh(payload.totp, entry)) {
+    const result: ScanResult = { kind: 'invalid', reason: 'stale_totp' };
+    set({ lastResult: result });
+    return result;
+  }
+
   const used = await findUsed(hash);
   if (used) {
     const result: ScanResult = {
@@ -470,6 +477,7 @@ function subscribeChannel(
             ...cache.entries,
             {
               hash: entry.hash,
+              totpSecret: entry.totpSecret,
               tierName: entry.tierName,
               holderName: entry.holderName,
               isTransferred: entry.isTransferred ?? false,
@@ -488,4 +496,9 @@ function subscribeChannel(
       set({ connectivity: 'degraded' });
     },
   });
+}
+
+function isOfflineTotpFresh(code: string, entry: TicketHashEntry): boolean {
+  if (!entry.totpSecret) return false;
+  return verifyTOTP(code, entry.totpSecret, 1).valid;
 }

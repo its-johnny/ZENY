@@ -96,6 +96,7 @@ import {
 } from '@/lib/scanner/cache';
 import { useScanner } from '@/lib/scanner/store';
 import { clearAll } from '@/lib/scanner/local-log';
+import { FIXED_TOTP_SECRET, validTotp } from './__helpers__/scanner-mocks';
 
 const PEPPER = 'channel-pepper';
 
@@ -170,14 +171,14 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
         await clearAll();
         const hash = computeTicketHash(ticketId, eventId, PEPPER);
         const cache = buildCache(eventId, [
-          { hash, tierName: 'GA', holderName: 'Anon', isTransferred: false },
+          { hash, totpSecret: FIXED_TOTP_SECRET, tierName: 'GA', holderName: 'Anon', isTransferred: false },
         ]);
         useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
         // Simulate Phoenix Channel event
         applyTicketInvalidated(hash);
 
-        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+        const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('not_in_cache');
@@ -197,12 +198,13 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
         const hash = computeTicketHash(ticketId, eventId, PEPPER);
         applyTicketAdded({
           hash,
+          totpSecret: FIXED_TOTP_SECRET,
           tierName: 'GA',
           holderName: 'New Holder',
           isTransferred: false,
         });
 
-        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+        const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('valid');
@@ -235,6 +237,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
           await clearAll();
           const initialEntries: TicketHashEntry[] = ticketIds.map((tid) => ({
             hash: computeTicketHash(tid, eventId, PEPPER),
+            totpSecret: FIXED_TOTP_SECRET,
             tierName: 'GA',
             holderName: 'Anon',
             isTransferred: false,
@@ -252,7 +255,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
               applyTicketInvalidated(hash);
               expectedHashes.delete(hash);
             } else {
-              applyTicketAdded({ hash, tierName: 'GA', holderName: 'Anon', isTransferred: false });
+              applyTicketAdded({ hash, totpSecret: FIXED_TOTP_SECRET, tierName: 'GA', holderName: 'Anon', isTransferred: false });
               expectedHashes.add(hash);
             }
           }
@@ -260,7 +263,7 @@ describe('Property 10: Consistencia de caché ante eventos del canal', () => {
           // For each ticket, scanning should match expected membership.
           for (const ticketId of ticketIds) {
             const hash = computeTicketHash(ticketId, eventId, PEPPER);
-            const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+            const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
             const result = await useScanner.getState().scan(qr);
 
             if (expectedHashes.has(hash)) {

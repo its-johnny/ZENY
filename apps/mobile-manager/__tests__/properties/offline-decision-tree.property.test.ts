@@ -6,8 +6,9 @@
  * Para estados de caché y QR payloads arbitrarios, en modo offline:
  *   - hash en caché + no usado → kind: 'valid' (offline: true)
  *   - hash en caché + en used_tickets → kind: 'already_used'
+ *   - hash en caché + TOTP caducado → kind: 'invalid' / stale_totp
  *   - hash NO en caché → kind: 'not_in_cache'
- * No es posible ningún otro resultado en este modo.
+ * No es posible ningún otro resultado en este modo cuando el QR es vigente.
  */
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import * as fc from 'fast-check';
@@ -99,6 +100,7 @@ jest.mock('expo-sqlite', () => {
 import { computeTicketHash, type DecryptedCache } from '@/lib/scanner/cache';
 import { useScanner } from '@/lib/scanner/store';
 import { clearAll, recordUsed } from '@/lib/scanner/local-log';
+import { FIXED_TOTP_SECRET, validTotp } from './__helpers__/scanner-mocks';
 
 const FIXED_PEPPER = 'test-pepper-tree';
 
@@ -112,6 +114,7 @@ function buildCache(eventId: string, entries: { ticketId: string; tierName: stri
     entranceZone: null,
     entries: entries.map((t) => ({
       hash: computeTicketHash(t.ticketId, eventId, FIXED_PEPPER),
+      totpSecret: FIXED_TOTP_SECRET,
       tierName: t.tierName,
       holderName: t.holderName,
       isTransferred: false,
@@ -154,7 +157,7 @@ describe('Property 3: Árbol de decisión offline', () => {
         const cache = buildCache(eventId, [{ ticketId, tierName: 'GA', holderName: 'Anon' }]);
         useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+        const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('valid');
@@ -176,7 +179,7 @@ describe('Property 3: Árbol de decisión offline', () => {
 
         useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-        const qr = JSON.stringify({ ticketId, eventId, totp: '123456' });
+        const qr = JSON.stringify({ ticketId, eventId, totp: validTotp() });
         const result = await useScanner.getState().scan(qr);
 
         expect(result.kind).toBe('already_used');
@@ -197,7 +200,7 @@ describe('Property 3: Árbol de decisión offline', () => {
           const cache = buildCache(eventId, [{ ticketId: ticketIdInCache, tierName: 'GA', holderName: 'Anon' }]);
           useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-          const qr = JSON.stringify({ ticketId: ticketIdNotInCache, eventId, totp: '123456' });
+          const qr = JSON.stringify({ ticketId: ticketIdNotInCache, eventId, totp: validTotp() });
           const result = await useScanner.getState().scan(qr);
 
           expect(result.kind).toBe('not_in_cache');
@@ -226,13 +229,29 @@ describe('Property 3: Árbol de decisión offline', () => {
 
           useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
 
-          const qr = JSON.stringify({ ticketId: scannedTicketId, eventId, totp: '123456' });
+          const qr = JSON.stringify({ ticketId: scannedTicketId, eventId, totp: validTotp() });
           const result = await useScanner.getState().scan(qr);
 
           expect(['valid', 'already_used', 'not_in_cache']).toContain(result.kind);
         },
       ),
       { numRuns: 30 },
+    );
+  });
+
+  it('hash in cache + stale TOTP → invalid/stale_totp', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.uuid(), fc.uuid(), async (ticketId, eventId) => {
+        await clearAll();
+        const cache = buildCache(eventId, [{ ticketId, tierName: 'GA', holderName: 'Anon' }]);
+        useScanner.setState({ meta: META(eventId), cache, connectivity: 'offline' });
+
+        const qr = JSON.stringify({ ticketId, eventId, totp: '000000' });
+        const result = await useScanner.getState().scan(qr);
+
+        expect(result).toEqual({ kind: 'invalid', reason: 'stale_totp' });
+      }),
+      { numRuns: 20 },
     );
   });
 
