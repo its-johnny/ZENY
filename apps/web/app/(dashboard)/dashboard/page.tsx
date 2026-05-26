@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY, MY_TICKETS_QUERY } from '@zeny/api-client';
+import { CURRENT_USER_QUERY, MY_COMPANY_EVENTS_QUERY, MY_TICKETS_QUERY, flattenMyTickets } from '@zeny/api-client';
 import { Button } from '@zeny/ui';
 import {
   CalendarPlus,
@@ -69,15 +69,15 @@ export default function DashboardPage() {
   });
 
   const { data: ticketsData, loading: ticketsLoading } = useQuery<{
-    myTickets: TicketNode[];
+    myTickets: { edges: Array<{ node: TicketNode } | null> };
   }>(MY_TICKETS_QUERY, {
-    variables: { limit: 5 },
+    variables: { first: 5 },
   });
 
   const user = userData?.currentUser;
   const companies = user?.companyRoles ?? [];
   const events = eventsData?.myCompanyEvents?.edges ?? [];
-  const myTickets = ticketsData?.myTickets ?? [];
+  const myTickets = flattenMyTickets(ticketsData?.myTickets);
 
   if (userLoading) {
     return (

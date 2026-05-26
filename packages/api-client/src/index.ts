@@ -10,4 +10,5 @@ export * from './operations/companies';
 export * from './operations/events';
 export * from './operations/venues';
 export * from './operations/tickets';
+export * from './relay-ticket-id';
 export * from './operations/admin';

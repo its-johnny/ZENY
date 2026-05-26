@@ -2,7 +2,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
-import { MY_TICKETS_QUERY } from '@zeny/api-client';
+import { MY_TICKETS_QUERY, flattenMyTickets } from '@zeny/api-client';
 import { Screen, Text, TicketCard, TOKENS } from '@zeny/mobile-ui';
 
 interface Ticket {
@@ -13,17 +13,19 @@ interface Ticket {
 }
 
 interface MyTicketsData {
-  myTickets: Ticket[];
+  myTickets?: {
+    edges?: Array<{ node: Ticket } | null> | null;
+  } | null;
 }
 
 export default function TicketsScreen() {
   const { t } = useTranslation();
   const { data, loading } = useQuery<MyTicketsData>(MY_TICKETS_QUERY, {
-    variables: { limit: 50 },
+    variables: { first: 50 },
     fetchPolicy: 'cache-and-network',
   });
 
-  const tickets: Ticket[] = data?.myTickets ?? [];
+  const tickets: Ticket[] = flattenMyTickets(data?.myTickets);
 
   if (loading && tickets.length === 0) {
     return (

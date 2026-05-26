@@ -82,36 +82,50 @@ export const CONFIRM_DEMO_ORDER_MUTATION = gql`
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the current user's tickets. The backend resolver returns a flat
- * list (not a Relay connection), so the response shape is `myTickets: [...]`.
+ * Returns the current user's tickets as a Relay connection (`first` / `after`).
  */
 export const MY_TICKETS_QUERY = gql`
-  query MyTickets($limit: Int, $offset: Int) {
-    myTickets(limit: $limit, offset: $offset) {
-      id
-      status
-      qrCodeHash
-      validatedAt
-      ticketType {
-        id
-        name
-        price
-        currency
-      }
-      event {
-        id
-        title
-        startDate
-        venue {
+  query MyTickets($first: Int, $after: String) {
+    myTickets(first: $first, after: $after) {
+      edges {
+        node {
           id
-          name
-          address
+          status
+          qrCodeHash
+          validatedAt
+          ticketType {
+            id
+            name
+            price
+            currency
+          }
+          event {
+            id
+            title
+            startDate
+            venue {
+              id
+              name
+              address
+            }
+          }
+          insertedAt
         }
       }
-      insertedAt
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;
+
+/** Flatten a Relay ticket connection into an array of ticket nodes. */
+export function flattenMyTickets<T>(
+  connection: { edges?: Array<{ node: T } | null> | null } | null | undefined,
+): T[] {
+  return connection?.edges?.map((edge) => edge?.node).filter((node): node is T => node != null) ?? [];
+}
 
 export const TICKET_QUERY = gql`
   query Ticket($id: ID!) {
