@@ -49,7 +49,7 @@ export function ConfirmationView({ orderId }: ConfirmationViewProps) {
   }, []);
 
   const order = data?.order ?? undefined;
-  const status = order?.status ?? 'pending';
+  const status = (order?.status ?? 'pending').toLowerCase();
   const isPaid = status === 'paid';
   const isFailed = status === 'failed' || status === 'expired';
   const timedOut = elapsed >= POLL_TIMEOUT_MS;

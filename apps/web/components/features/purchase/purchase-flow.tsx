@@ -16,6 +16,7 @@ import {
 import { Button } from '@zeny/ui';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { isDemoCheckoutEnabled } from '@/lib/config/demo-checkout';
 import { CheckoutForm } from './checkout-form';
 
 interface TicketType {
@@ -51,11 +52,6 @@ interface ConfirmDemoOrderResult {
 
 const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
 const stripePromise = STRIPE_PUBLISHABLE_KEY ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
-
-// DEMO checkout: skip Stripe entirely and confirm the order via the backend
-// `confirmDemoOrder` mutation. Active when explicitly enabled or whenever no
-// Stripe publishable key is configured (the typical demo setup).
-const DEMO_CHECKOUT = process.env.NEXT_PUBLIC_DEMO_MODE === 'true' || !stripePromise;
 
 function isOnSale(tt: TicketType): boolean {
   const now = Date.now();
@@ -124,21 +120,25 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
       if (!placed) throw new Error('No order returned from server');
 
       // Free orders are auto-paid by the backend.
-      if (placed.totalAmount === 0 || placed.status === 'paid') {
+      if (placed.totalAmount === 0 || placed.status.toLowerCase() === 'paid') {
         router.replace(`/purchase/${placed.id}/confirmation`);
         return;
       }
 
       // DEMO checkout: confirm the order on the server without Stripe.
-      if (DEMO_CHECKOUT) {
+      if (isDemoCheckoutEnabled()) {
         const { data: confirmData } = await confirmDemoOrder({
           variables: { orderId: placed.id },
         });
-        if (confirmData?.confirmDemoOrder?.status !== 'paid') {
+        if (confirmData?.confirmDemoOrder?.status?.toLowerCase() !== 'paid') {
           throw new Error(t('errorGeneric'));
         }
         router.replace(`/purchase/${placed.id}/confirmation`);
         return;
+      }
+
+      if (!stripePromise) {
+        throw new Error(t('errorDemoDisabled'));
       }
 
       if (!placed.clientSecret) {
@@ -197,18 +197,8 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
     );
   }
 
-  if (step === 'pay' && order && !stripePromise) {
-    return (
-      <div className="py-16 text-center" role="alert">
-        <p className="text-foreground-secondary mb-4">{t('stripeNotConfigured')}</p>
-        <Button variant="outline" asChild>
-          <Link href={`/events/${eventId}`}>{t('backToEvent')}</Link>
-        </Button>
-      </div>
-    );
-  }
-
   const eventTitle = (eventData as { event?: { title: string } } | undefined)?.event?.title;
+  const checkoutLabel = isDemoCheckoutEnabled() ? t('confirmDemoCheckout') : t('continueToPayment');
 
   return (
     <div>
@@ -294,8 +284,6 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
 
       <div className="sticky bottom-0 -mx-4 sm:-mx-6 border-t border-border bg-background px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
         {!authReady ? (
-          // Wait for the session bootstrap to finish before deciding whether the
-          // user is logged in; otherwise a logged-in user briefly sees "log in".
           <div
             role="status"
             aria-live="polite"
@@ -327,7 +315,7 @@ export function PurchaseFlow({ eventId }: PurchaseFlowProps) {
               <p className="text-2xl font-bold">{formatPrice(totalCents, currency)}</p>
             </div>
             <Button size="lg" onClick={onCheckout} disabled={totalQty === 0 || submitting}>
-              {submitting ? t('processing') : t('continueToPayment')}
+              {submitting ? t('processing') : checkoutLabel}
             </Button>
           </>
         )}
