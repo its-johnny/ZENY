@@ -124,9 +124,38 @@ defmodule ZenyWeb.Schema.Types.EventTypes do
 
   @desc "A ticket for an event"
   node object :ticket do
-    field :event_id, non_null(:id)
+    field :event_id, non_null(:id) do
+      resolve fn ticket, _, _ ->
+        ticket = Zeny.Repo.preload(ticket, :ticket_type)
+        {:ok, ticket.ticket_type.event_id}
+      end
+    end
+
     field :user_id, non_null(:id)
+
     field :status, non_null(:string)
+
+    field :qr_code_hash, :string
+
+    field :validated_at, :datetime
+
+    field :ticket_type, :ticket_type do
+      resolve fn ticket, _, _ ->
+        {:ok, Zeny.Repo.preload(ticket, :ticket_type).ticket_type}
+      end
+    end
+
+    field :event, :event do
+      resolve fn ticket, _, _ ->
+        ticket = Zeny.Repo.preload(ticket, ticket_type: :event)
+
+        case ticket.ticket_type do
+          nil -> {:ok, nil}
+          %{event: event} -> {:ok, event}
+        end
+      end
+    end
+
     field :inserted_at, non_null(:datetime)
     field :updated_at, non_null(:datetime)
   end

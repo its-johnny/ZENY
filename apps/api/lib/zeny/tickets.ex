@@ -555,7 +555,7 @@ defmodule Zeny.Tickets do
     from(t in Ticket,
       where: t.user_id == ^user_id,
       join: tt in assoc(t, :ticket_type),
-      preload: [ticket_type: tt],
+      preload: [ticket_type: {tt, event: :venue}],
       order_by: [desc: t.inserted_at],
       limit: ^limit,
       offset: ^offset
