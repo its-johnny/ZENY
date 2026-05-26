@@ -24,8 +24,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No refresh token' }, { status: 401 });
   }
 
+  const refreshTimeoutMs = process.env.NODE_ENV !== 'production' ? 15000 : 8000;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  const timeoutId = setTimeout(() => controller.abort(), refreshTimeoutMs);
+  const startedAt = Date.now();
 
   try {
     const { data } = await apolloClient.mutate({
@@ -60,13 +62,23 @@ export async function POST(request: NextRequest) {
       REFRESH_TOKEN_COOKIE_OPTIONS
     );
 
+    const elapsedMs = Date.now() - startedAt;
+    if (process.env.NODE_ENV !== 'production' && elapsedMs > 2000) {
+      console.warn(`[auth/refresh] slow refresh: ${elapsedMs}ms`);
+    }
+
     return response;
   } catch (error) {
+    const elapsedMs = Date.now() - startedAt;
     const isTimeout =
       error instanceof Error &&
       (error.name === 'AbortError' || error.message.includes('aborted'));
-    if (isTimeout && process.env.NODE_ENV !== 'production') {
-      console.warn('[auth/refresh] timed out after 8s');
+    if (process.env.NODE_ENV !== 'production') {
+      if (isTimeout) {
+        console.warn(`[auth/refresh] timed out after ${refreshTimeoutMs}ms`);
+      } else if (elapsedMs > 2000) {
+        console.warn(`[auth/refresh] failed after ${elapsedMs}ms`);
+      }
     }
     return NextResponse.json({ error: 'Refresh failed' }, { status: 401 });
   } finally {
