@@ -47,10 +47,41 @@ defmodule Demo.Helpers do
   alias Zeny.Accounts.User
   alias Zeny.Repo
 
+  def migrate_legacy_zeny_app_accounts do
+    legacy_emails = %{
+      "admin@zeny.app" => "admin@zeny.es",
+      "soporte@zeny.app" => "soporte@zeny.es"
+    }
+
+    Enum.each(legacy_emails, fn {old_email, new_email} ->
+      case Repo.get_by(User, email: old_email) do
+        nil ->
+          :ok
+
+        legacy_user ->
+          case Repo.get_by(User, email: new_email) do
+            nil ->
+              legacy_user
+              |> Ecto.Changeset.change(%{email: new_email})
+              |> Repo.update!()
+
+            _existing ->
+              Repo.delete!(legacy_user)
+          end
+      end
+    end)
+  end
+
   def sync_demo_password(user, password) do
     user
     |> User.password_changeset(%{password: password})
     |> Repo.update!()
+  end
+
+  def seed_user(email, attrs, password) do
+    email
+    |> find_or_create_user(attrs)
+    |> sync_demo_password(password)
   end
 
   def find_or_create_user(email, attrs) do
@@ -88,129 +119,143 @@ defmodule Demo.Helpers do
   end
 end
 
+Demo.Helpers.migrate_legacy_zeny_app_accounts()
+
 # ---------------------------------------------------------------------------
 # 1. Users (Requirement 33.2)
 # ---------------------------------------------------------------------------
 
 Logger.info("👤 Seeding demo users...")
 
-# SUPERADMIN
-admin = Demo.Helpers.find_or_create_user("admin@zeny.app", %{
-  email: "admin@zeny.app",
-  username: "admin_zeny",
-  password: "Admin123!"
-})
+admin_pw = "Admin123!"
+manager_pw = "Manager123!"
+user_pw = "User123!"
+
+# SUPERADMIN (@zeny.es)
+admin =
+  Demo.Helpers.seed_user("admin@zeny.es", %{
+    email: "admin@zeny.es",
+    username: "admin_zeny",
+    password: admin_pw
+  }, admin_pw)
+
 admin = Demo.Helpers.set_role(admin, "SUPERADMIN")
 Demo.Helpers.set_avatar(admin, "https://ui-avatars.com/api/?name=Admin+ZENY&background=7B2FBE&color=fff&size=200")
 
 # SUPPORT
-support = Demo.Helpers.find_or_create_user("soporte@zeny.app", %{
-  email: "soporte@zeny.app",
-  username: "soporte_zeny",
-  password: "Admin123!"
-})
+support =
+  Demo.Helpers.seed_user("soporte@zeny.es", %{
+    email: "soporte@zeny.es",
+    username: "soporte_zeny",
+    password: admin_pw
+  }, admin_pw)
+
 support = Demo.Helpers.set_role(support, "SUPPORT")
 Demo.Helpers.set_avatar(support, "https://ui-avatars.com/api/?name=Soporte+ZENY&background=C026D3&color=fff&size=200")
 
-# Company Admins
-carlos = Demo.Helpers.find_or_create_user("carlos.garcia@nochesdeverano.es", %{
-  email: "carlos.garcia@nochesdeverano.es",
-  username: "carlos_garcia",
-  password: "Admin123!"
-})
+# Company Admins (Admin123!)
+carlos =
+  Demo.Helpers.seed_user("carlos.garcia@nochesdeverano.es", %{
+    email: "carlos.garcia@nochesdeverano.es",
+    username: "carlos_garcia",
+    password: admin_pw
+  }, admin_pw)
+
 Demo.Helpers.set_avatar(carlos, "https://ui-avatars.com/api/?name=Carlos+García&background=1E40AF&color=fff&size=200")
 
-elena = Demo.Helpers.find_or_create_user("elena.martinez@teatrolopevega.es", %{
-  email: "elena.martinez@teatrolopevega.es",
-  username: "elena_martinez",
-  password: "Admin123!"
-})
+elena =
+  Demo.Helpers.seed_user("elena.martinez@teatrolopevega.es", %{
+    email: "elena.martinez@teatrolopevega.es",
+    username: "elena_martinez",
+    password: admin_pw
+  }, admin_pw)
+
 Demo.Helpers.set_avatar(elena, "https://ui-avatars.com/api/?name=Elena+Martínez&background=DC2626&color=fff&size=200")
 
-miguel = Demo.Helpers.find_or_create_user("miguel.lopez@madridsports.es", %{
-  email: "miguel.lopez@madridsports.es",
-  username: "miguel_lopez",
-  password: "Admin123!"
-})
+miguel =
+  Demo.Helpers.seed_user("miguel.lopez@madridsports.es", %{
+    email: "miguel.lopez@madridsports.es",
+    username: "miguel_lopez",
+    password: admin_pw
+  }, admin_pw)
+
 Demo.Helpers.set_avatar(miguel, "https://ui-avatars.com/api/?name=Miguel+López&background=059669&color=fff&size=200")
 
-lucia = Demo.Helpers.find_or_create_user("lucia.fernandez@neonclub.es", %{
-  email: "lucia.fernandez@neonclub.es",
-  username: "lucia_fernandez",
-  password: "Admin123!"
-})
+lucia =
+  Demo.Helpers.seed_user("lucia.fernandez@neonclub.es", %{
+    email: "lucia.fernandez@neonclub.es",
+    username: "lucia_fernandez",
+    password: admin_pw
+  }, admin_pw)
+
 Demo.Helpers.set_avatar(lucia, "https://ui-avatars.com/api/?name=Lucía+Fernández&background=E040FB&color=fff&size=200")
 
-# Managers
-pablo = Demo.Helpers.find_or_create_user("pablo.ruiz@nochesdeverano.es", %{
-  email: "pablo.ruiz@nochesdeverano.es",
-  username: "pablo_ruiz",
-  password: "Admin123!"
-})
+# Managers (Manager123!)
+pablo =
+  Demo.Helpers.seed_user("pablo.ruiz@nochesdeverano.es", %{
+    email: "pablo.ruiz@nochesdeverano.es",
+    username: "pablo_ruiz",
+    password: manager_pw
+  }, manager_pw)
+
 Demo.Helpers.set_avatar(pablo, "https://ui-avatars.com/api/?name=Pablo+Ruiz&background=6366F1&color=fff&size=200")
 
-ana = Demo.Helpers.find_or_create_user("ana.sanchez@teatrolopevega.es", %{
-  email: "ana.sanchez@teatrolopevega.es",
-  username: "ana_sanchez",
-  password: "Admin123!"
-})
+ana =
+  Demo.Helpers.seed_user("ana.sanchez@teatrolopevega.es", %{
+    email: "ana.sanchez@teatrolopevega.es",
+    username: "ana_sanchez",
+    password: manager_pw
+  }, manager_pw)
+
 Demo.Helpers.set_avatar(ana, "https://ui-avatars.com/api/?name=Ana+Sánchez&background=F59E0B&color=fff&size=200")
 
-# Regular users
-javier = Demo.Helpers.find_or_create_user("javier.moreno@gmail.com", %{
-  email: "javier.moreno@gmail.com",
-  username: "javier_moreno",
-  password: "User1234!"
-})
-Demo.Helpers.set_avatar(javier, "https://ui-avatars.com/api/?name=Javier+Moreno&background=64748B&color=fff&size=200")
-
-sofia = Demo.Helpers.find_or_create_user("sofia.diaz@outlook.es", %{
-  email: "sofia.diaz@outlook.es",
-  username: "sofia_diaz",
-  password: "User1234!"
-})
-Demo.Helpers.set_avatar(sofia, "https://ui-avatars.com/api/?name=Sofía+Díaz&background=EC4899&color=fff&size=200")
-
-david = Demo.Helpers.find_or_create_user("david.hernandez@yahoo.es", %{
-  email: "david.hernandez@yahoo.es",
-  username: "david_hernandez",
-  password: "User1234!"
-})
-Demo.Helpers.set_avatar(david, "https://ui-avatars.com/api/?name=David+Hernández&background=14B8A6&color=fff&size=200")
-
-# Memorable TFG demo accounts (@zeny.es)
-admin_es =
-  Demo.Helpers.find_or_create_user("admin@zeny.es", %{
-    email: "admin@zeny.es",
-    username: "admin_zeny_es",
-    password: "Admin1234!"
-  })
-  |> Demo.Helpers.sync_demo_password("Admin1234!")
-
-admin_es = Demo.Helpers.set_role(admin_es, "SUPERADMIN")
-Demo.Helpers.set_avatar(admin_es, "https://ui-avatars.com/api/?name=Admin+ZENY&background=7B2FBE&color=fff&size=200")
-
 manager_es =
-  Demo.Helpers.find_or_create_user("manager@zeny.es", %{
+  Demo.Helpers.seed_user("manager@zeny.es", %{
     email: "manager@zeny.es",
     username: "manager_zeny",
-    password: "Manager1234!"
-  })
-  |> Demo.Helpers.sync_demo_password("Manager1234!")
+    password: manager_pw
+  }, manager_pw)
 
 Demo.Helpers.set_avatar(manager_es, "https://ui-avatars.com/api/?name=Manager+ZENY&background=6366F1&color=fff&size=200")
 
+# Regular users (User123!)
+javier =
+  Demo.Helpers.seed_user("javier.moreno@gmail.com", %{
+    email: "javier.moreno@gmail.com",
+    username: "javier_moreno",
+    password: user_pw
+  }, user_pw)
+
+Demo.Helpers.set_avatar(javier, "https://ui-avatars.com/api/?name=Javier+Moreno&background=64748B&color=fff&size=200")
+
+sofia =
+  Demo.Helpers.seed_user("sofia.diaz@outlook.es", %{
+    email: "sofia.diaz@outlook.es",
+    username: "sofia_diaz",
+    password: user_pw
+  }, user_pw)
+
+Demo.Helpers.set_avatar(sofia, "https://ui-avatars.com/api/?name=Sofía+Díaz&background=EC4899&color=fff&size=200")
+
+david =
+  Demo.Helpers.seed_user("david.hernandez@yahoo.es", %{
+    email: "david.hernandez@yahoo.es",
+    username: "david_hernandez",
+    password: user_pw
+  }, user_pw)
+
+Demo.Helpers.set_avatar(david, "https://ui-avatars.com/api/?name=David+Hernández&background=14B8A6&color=fff&size=200")
+
 user_es =
-  Demo.Helpers.find_or_create_user("user@zeny.es", %{
+  Demo.Helpers.seed_user("user@zeny.es", %{
     email: "user@zeny.es",
     username: "user_zeny",
-    password: "User1234!"
-  })
-  |> Demo.Helpers.sync_demo_password("User1234!")
+    password: user_pw
+  }, user_pw)
 
 Demo.Helpers.set_avatar(user_es, "https://ui-avatars.com/api/?name=Usuario+ZENY&background=64748B&color=fff&size=200")
 
-Logger.info("  ✓ 13 users created (incl. memorable @zeny.es accounts)")
+Logger.info("  ✓ 12 demo users (passwords: Admin123! / Manager123! / User123!)")
 
 
 # ---------------------------------------------------------------------------
@@ -1234,7 +1279,7 @@ Logger.info("""
 ║                    🎉 ZENY Demo Seed Complete!                  ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║                                                                  ║
-║  👤 Users:          13 (incl. admin/manager/user @zeny.es)      ║
+║  👤 Users:          12 (passwords Admin123!/Manager123!/User123!) ║
 ║  🏢 Companies:       4 (music, theater, sports, nightclub)      ║
 ║  📍 Venues:          7 (festival, theaters, arena, park, club)  ║
 ║  🎫 Events:         19 (12 published, 3 draft, 4 archived)     ║
@@ -1244,29 +1289,29 @@ Logger.info("""
 ║  🔑 Scanner Tokens:  5 (for festival, theater, club, arena)    ║
 ║                                                                  ║
 ╠══════════════════════════════════════════════════════════════════╣
-║  Credentials (TFG memorable — use in live demo):                 ║
-║    user@zeny.es                       / User1234!               ║
-║    manager@zeny.es                    / Manager1234!            ║
-║    admin@zeny.es                      / Admin1234!              ║
+║  Passwords: Admin123! | Manager123! | User123!                   ║
 ║                                                                  ║
-║  Other accounts:                                                 ║
-║  SUPERADMIN:  admin@zeny.app          / Admin123!               ║
-║  SUPPORT:     soporte@zeny.app        / Admin123!               ║
+║  Live demo (@zeny.es):                                           ║
+║    user@zeny.es / User123!  |  manager@zeny.es / Manager123!    ║
+║    admin@zeny.es / Admin123!                                     ║
 ║                                                                  ║
-║  Company Admins:                                                 ║
-║    carlos.garcia@nochesdeverano.es    / Admin123!               ║
-║    elena.martinez@teatrolopevega.es   / Admin123!               ║
-║    miguel.lopez@madridsports.es       / Admin123!               ║
-║    lucia.fernandez@neonclub.es        / Admin123!               ║
+║  All accounts:                                                   ║
+║  SUPERADMIN:  admin@zeny.es           / Admin123!               ║
+║  SUPPORT:     soporte@zeny.es       / Admin123!               ║
 ║                                                                  ║
-║  Managers:                                                       ║
-║    pablo.ruiz@nochesdeverano.es       / Admin123!               ║
-║    ana.sanchez@teatrolopevega.es      / Admin123!               ║
+║  Company Admins (Admin123!):                                     ║
+║    carlos.garcia@nochesdeverano.es                              ║
+║    elena.martinez@teatrolopevega.es                             ║
+║    miguel.lopez@madridsports.es                                 ║
+║    lucia.fernandez@neonclub.es                                  ║
 ║                                                                  ║
-║  Regular Users (with purchase history):                          ║
-║    javier.moreno@gmail.com            / User1234!               ║
-║    sofia.diaz@outlook.es              / User1234!               ║
-║    david.hernandez@yahoo.es           / User1234!               ║
+║  Managers (Manager123!):                                         ║
+║    pablo.ruiz@nochesdeverano.es  |  manager@zeny.es            ║
+║    ana.sanchez@teatrolopevega.es                                ║
+║                                                                  ║
+║  Users (User123!):                                               ║
+║    user@zeny.es  |  javier.moreno@gmail.com                     ║
+║    sofia.diaz@outlook.es  |  david.hernandez@yahoo.es           ║
 ║                                                                  ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║  Scanner Tokens (for demo scanning):                             ║

@@ -6,8 +6,8 @@ case Repo.get_by(User, email: "admin@zeny.es") do
     {:ok, user} = Accounts.register_user(%{
       email: "admin@zeny.es",
       username: "admin",
-      password: "Admin1234!",
-      password_confirmation: "Admin1234!"
+      password: "Admin123!",
+      password_confirmation: "Admin123!"
     })
 
     user
