@@ -1,28 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-
-function subscribeToReducedMotion(onStoreChange: () => void) {
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  media.addEventListener('change', onStoreChange);
-  return () => media.removeEventListener('change', onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot,
-  );
-}
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
 
 export type OrbVariant = 'hero' | 'soft' | 'cta';
 
@@ -36,7 +14,7 @@ interface AnimatedOrbsProps {
  * liquid-glass aesthetic. Honours prefers-reduced-motion.
  */
 export function AnimatedOrbs({ variant = 'hero', className = '' }: AnimatedOrbsProps) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const animClass = (cls: string) => (reducedMotion ? '' : cls);
 
   if (variant === 'soft') {
