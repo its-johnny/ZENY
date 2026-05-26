@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 export interface RuntimeConfigInput {
   apiUrl?: string;
   wsUrl?: string;
-  demoMockCheckout?: string | boolean;
+  demoMode?: string | boolean;
   scannerCacheMasterKey?: string;
 }
 
@@ -11,9 +11,9 @@ export interface RuntimeConfig {
   graphqlUrl: string;
   apiBaseUrl: string;
   healthUrl: string;
-  webhookUrl: string;
   wsUrl: string;
-  mockCheckoutEnabled: boolean;
+  /** When true, purchases confirm via the `confirmDemoOrder` GraphQL mutation (no Stripe). */
+  demoCheckoutEnabled: boolean;
   scannerCacheMasterKey: string;
 }
 
@@ -34,9 +34,9 @@ function deriveWsUrl(apiBaseUrl: string): string {
   return apiBaseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
 }
 
-function parseBoolean(value: string | boolean | undefined, fallback = true): boolean {
+function parseBoolean(value: string | boolean | undefined, fallback = false): boolean {
   if (typeof value === 'boolean') return value;
-  if (!value) return fallback;
+  if (value === undefined || value === '') return fallback;
   return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
 }
 
@@ -49,9 +49,8 @@ export function buildRuntimeConfig(input: RuntimeConfigInput = {}): RuntimeConfi
     graphqlUrl,
     apiBaseUrl,
     healthUrl: `${apiBaseUrl}/health`,
-    webhookUrl: `${apiBaseUrl}/api/v1/webhooks/stripe`,
     wsUrl,
-    mockCheckoutEnabled: parseBoolean(input.demoMockCheckout, true),
+    demoCheckoutEnabled: parseBoolean(input.demoMode, false),
     scannerCacheMasterKey: input.scannerCacheMasterKey || DEFAULT_SCANNER_KEY,
   };
 }
@@ -63,9 +62,9 @@ export const runtimeConfig = buildRuntimeConfig({
   wsUrl:
     process.env.EXPO_PUBLIC_WS_URL ??
     (Constants.expoConfig?.extra?.wsUrl as string | undefined),
-  demoMockCheckout:
-    process.env.EXPO_PUBLIC_DEMO_MOCK_CHECKOUT ??
-    (Constants.expoConfig?.extra?.demoMockCheckout as boolean | undefined),
+  demoMode:
+    process.env.EXPO_PUBLIC_DEMO_MODE ??
+    (Constants.expoConfig?.extra?.demoMode as boolean | undefined),
   scannerCacheMasterKey:
     process.env.EXPO_PUBLIC_SCANNER_CACHE_MASTER_KEY ??
     (Constants.expoConfig?.extra?.scannerCacheMasterKey as string | undefined),

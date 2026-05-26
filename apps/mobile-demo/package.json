@@ -52,6 +52,8 @@
     "react-native-svg": "15.15.3",
     "react-native-vision-camera": "^4.6.3",
     "react-native-web": "^0.21.2",
+    "i18next": "^25.2.1",
+    "react-i18next": "^15.5.3",
     "zod": "^4.4.3",
     "zustand": "^5.0.13"
   },

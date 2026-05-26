@@ -1,0 +1,48 @@
+{
+  "common": {
+    "loading": "Cargando…",
+    "error": "Error",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  },
+  "nav": {
+    "event": "Evento",
+    "purchase": "Compra",
+    "ticket": "Entrada",
+    "scannerActivate": "Activar escáner",
+    "scannerScan": "Escáner"
+  },
+  "account": {
+    "eyebrow": "Tu cuenta",
+    "title": "Cuenta",
+    "description": "Sesión, conexión local y modo de demo.",
+    "localConnection": "Conexión local",
+    "managerMode": "MANAGER MODE",
+    "consumerMode": "CONSUMER",
+    "logout": "Cerrar sesión",
+    "logoutA11y": "Cerrar sesión",
+    "demoCheckoutOn": "Compra demo: activada (confirmDemoOrder, sin Stripe)",
+    "demoCheckoutOff": "Compra demo: desactivada (requiere EXPO_PUBLIC_DEMO_MODE=true)",
+    "graphqlUrl": "GraphQL: {{url}}",
+    "restUrl": "REST: {{url}}",
+    "wsUrl": "WS: {{url}}",
+    "androidUsbHint": "Android USB: `adb reverse tcp:4000 tcp:4000` y `adb reverse tcp:8081 tcp:8081`, luego usa localhost en `.env`.",
+    "wifiHint": "WiFi: sustituye localhost por la IP LAN del PC (ej. 192.168.1.10) y permite el puerto 4000 en el firewall."
+  },
+  "purchase": {
+    "title": "Compra demo",
+    "subtitle": "Se crea una orden real y se confirma en modo demo (sin Stripe).",
+    "available": "{{price}} {{currency}} · {{count}} disponibles",
+    "remove": "Quitar {{name}}",
+    "add": "Añadir {{name}}",
+    "total": "Total",
+    "confirm": "Confirmar compra demo",
+    "confirming": "Confirmando…",
+    "confirmA11y": "Confirmar compra demo",
+    "failedTitle": "Compra demo fallida",
+    "noOrder": "No se pudo crear la orden",
+    "confirmFailed": "No se pudo confirmar la compra demo",
+    "demoDisabled": "La compra demo está desactivada. Establece EXPO_PUBLIC_DEMO_MODE=true y reinicia Metro.",
+    "loadingTickets": "Cargando entradas"
+  }
+}

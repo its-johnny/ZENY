@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Badge, GlassSurface, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { ScreenHeader } from '@/components/screen-header';
@@ -10,6 +11,7 @@ import { canUseManagerMode } from '@/lib/auth/roles';
 import { useAuthStore } from '@/lib/auth/token-store';
 
 export default function AccountScreen() {
+  const { t } = useTranslation();
   const { user, logout } = useAuthStore();
   const isManager = canUseManagerMode(user);
 
@@ -29,9 +31,9 @@ export default function AccountScreen() {
     <AppShell>
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader
-          eyebrow="Tu cuenta"
-          title="Cuenta"
-          description="Sesion, conexion local y modo de demo."
+          eyebrow={t('account.eyebrow')}
+          title={t('account.title')}
+          description={t('account.description')}
         />
 
         <FadeInView index={1}>
@@ -52,7 +54,7 @@ export default function AccountScreen() {
               </View>
             </View>
             <Badge
-              label={isManager ? 'MANAGER MODE' : 'CONSUMER'}
+              label={isManager ? t('account.managerMode') : t('account.consumerMode')}
               type={isManager ? 'neon' : 'info'}
             />
           </GlassSurface>
@@ -63,33 +65,35 @@ export default function AccountScreen() {
             <View style={styles.sectionTitle}>
               <View style={[styles.dot, { backgroundColor: TOKENS.colors.cyan }]} />
               <Text variant="md" weight="bold">
-                Conexion local
+                {t('account.localConnection')}
               </Text>
             </View>
             <Text variant="sm" color="textSecondary" selectable>
-              GraphQL: {runtimeConfig.graphqlUrl}
+              {t('account.graphqlUrl', { url: runtimeConfig.graphqlUrl })}
             </Text>
             <Text variant="sm" color="textSecondary" selectable>
-              REST: {runtimeConfig.apiBaseUrl}
+              {t('account.restUrl', { url: runtimeConfig.apiBaseUrl })}
             </Text>
             <Text variant="sm" color="textSecondary" selectable>
-              WS: {runtimeConfig.wsUrl}
+              {t('account.wsUrl', { url: runtimeConfig.wsUrl })}
             </Text>
             <Text variant="sm" color="textSecondary">
-              Mock checkout: {runtimeConfig.mockCheckoutEnabled ? 'activo' : 'desactivado'}
+              {runtimeConfig.demoCheckoutEnabled
+                ? t('account.demoCheckoutOn')
+                : t('account.demoCheckoutOff')}
             </Text>
             <Text variant="xs" color="textSecondary">
-              Android USB: `adb reverse tcp:4000 tcp:4000` y `adb reverse tcp:8081 tcp:8081`, luego usa localhost en `.env`.
+              {t('account.androidUsbHint')}
             </Text>
             <Text variant="xs" color="textSecondary">
-              WiFi: sustituye localhost por la IP LAN del PC (ej. 192.168.1.10) y permite el puerto 4000 en el firewall.
+              {t('account.wifiHint')}
             </Text>
           </GlassSurface>
         </FadeInView>
 
         <FadeInView index={3}>
-          <A11yButton label="Cerrar sesion" onPress={onLogout} variant="danger">
-            Cerrar sesion
+          <A11yButton label={t('account.logoutA11y')} onPress={onLogout} variant="danger">
+            {t('account.logout')}
           </A11yButton>
         </FadeInView>
       </ScrollView>
