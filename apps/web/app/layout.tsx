@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { ClientBoot } from '@/components/system/client-boot';
 import { ApolloClientProvider } from '@/lib/apollo/provider';
 import { AuthProvider } from '@/lib/auth/auth-provider';
 import { ThemeProvider, ThemeScript } from '@/lib/theme';
@@ -9,6 +10,7 @@ import { RouteAnnouncerFix } from '@/lib/utils/route-announcer-fix';
 import { Toaster } from '@/components/ui/toast';
 import { LiquidBackground } from '@/components/shared/liquid-background';
 import { ApiHealthBanner } from '@/components/system/api-health-banner';
+import { CookieConsentBanner } from '@/components/system/cookie-consent-banner';
 import { MotionRoot } from '@/components/system/motion-root';
 import './globals.css';
 
@@ -33,6 +35,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {t('skipToContent')}
         </a>
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <ClientBoot>
           <ApolloClientProvider>
             <AuthProvider>
               <ThemeProvider>
@@ -41,10 +44,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <ApiHealthBanner />
                   <LiquidBackground>{children}</LiquidBackground>
                   <Toaster />
+                  <CookieConsentBanner />
                 </MotionRoot>
               </ThemeProvider>
             </AuthProvider>
           </ApolloClientProvider>
+          </ClientBoot>
         </NextIntlClientProvider>
         {/* Remove role="alert" from Next.js route announcer to prevent
             Playwright strict-mode conflicts with form error alerts.
