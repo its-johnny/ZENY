@@ -2300,6 +2300,38 @@ La documentacion fue otro reto. Documentos historicos pueden quedar desactualiza
 
 Estas decisiones funcionan como ADRs distribuidos. La memoria las recoge para que el tribunal no vea solo el resultado, sino el razonamiento. Un TFG de software no se evalua unicamente por pantallas; se evalua por decisiones, trade-offs, pruebas, limites y capacidad de explicar por que el sistema esta construido asi.
 
+## 15.19 Pase visual liquid-glass, accesibilidad de motion y rendimiento en dev
+
+Durante la fase final de pulido visual (mayo 2026) se aplico una estetica **liquid-glass** (glassmorphism) en la landing publica (`/`), el backoffice (`/backoffice/*`) y la demo movil (`apps/mobile-demo`). Se anadieron utilidades CSS (`liquid-glass`, `gradient-border`, `mesh-gradient`, orbes animados) y animaciones con Framer Motion en web y `Animated` en React Native, respetando `prefers-reduced-motion`.
+
+### Bug de secciones vacias con reduced motion
+
+En landing, las secciones "Por que elegir ZENY" y "Catalogo" quedaban invisibles cuando el sistema tenia activado `prefers-reduced-motion: reduce`. La causa fue usar `motion.div`/`motion.li` con `initial={{ opacity: 0 }}` sin transicion efectiva: el contenido permanecia en opacidad cero. La solucion fue renderizar un `div`/`li` estatico cuando reduced motion esta activo y ajustar `viewport.amount` en `whileInView` para evitar que las tarjetas no entren nunca en viewport.
+
+### Warning de Framer Motion "Reduced Motion enabled"
+
+El hook `useReducedMotion()` de Framer Motion emite un `warnOnce` en consola del navegador aunque `MotionConfig reducedMotion="user"` este configurado, porque ese hook no consulta el contexto global. Se sustituyo en `api-health-banner.tsx` por un hook local con `useSyncExternalStore` + `matchMedia`, alineado con el resto de componentes de landing.
+
+### Lentitud percibida: refresh, backoffice y eventos
+
+En desarrollo Windows/WSL2 se observaron:
+
+- `POST /api/auth/refresh` entre 3 y 8 s (round trip Next.js → Phoenix en WSL).
+- Bucle de reintentos: `AuthProvider` volvia a llamar `fetchRefresh` tras cada 401, amplificando la latencia.
+- `Uncaught TypeError: network error` en `RootLayout` cuando Phoenix estaba caido o el fetch fallaba; el filtro dev solo silenciaba `AbortError`.
+- Dashboard backoffice con `fetchPolicy: 'network-only'` en dos queries GraphQL, ignorando cache en cada visita.
+- Doble polling de `/health`: `ApiHealthBanner` (cada 15 s) y `useHealthCheck` local en el dashboard.
+
+Mitigaciones aplicadas:
+
+1. Timeout de refresh en dev subido a 15 s (8 s en produccion) y log de latencia si supera 2 s.
+2. `refreshAttemptedRef` en `AuthProvider` para un solo intento silencioso por carga de pagina.
+3. Handler `unhandledrejection` ampliado para `Failed to fetch` / `network error` en localhost.
+4. Dashboard: `cache-and-network` en stats y actividad reciente.
+5. Store compartido `useApiHealthStore` alimentado por `ApiHealthBanner` con un unico fetch que parsea servicios (`api`, `database`, `redis`, `meilisearch`); el dashboard consume ese estado sin segundo poller.
+
+Estas medidas mejoran la experiencia en demo local; en produccion el objetivo sigue siendo API <300 ms p99 y refresh estable con cookies httpOnly.
+
 # 16. Sostenibilidad, empleabilidad y criterios transversales
 
 ## 16.1 Sostenibilidad

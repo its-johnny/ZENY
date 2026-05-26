@@ -309,7 +309,7 @@ Status: completed
 - [x] Push notifications gracefully disabled (no Firebase crash)
 - [x] OAuth gracefully disabled (no proxy error)
 - [x] QoL (social sharing, onboarding polish)
-- [x] Final web/mobile-demo polish (light theme tokens, Jest+next-intl, refresh timeout, health banner motion, mobile error detail)
+- [x] Final web/mobile-demo polish (liquid-glass UI, reduced-motion accessibility, Jest+next-intl, dev refresh/health performance fixes, mobile error detail)
 - [x] Final testing (load tests, E2E, security check)
 - [x] TFG documentation (C4 diagrams, technical report, presentation materials)
 
