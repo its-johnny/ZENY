@@ -1,12 +1,14 @@
 import { createZenyApolloClient, setAuthToken } from '@zeny/api-client';
 import { useAuthStore } from '@/lib/auth/token-store';
 import { fetchRefresh } from '@/lib/auth/refresh-lock';
+import { waitForSessionBootstrap } from '@/lib/auth/session-bootstrap';
 
 const graphqlUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
 
 export const webApolloClient = createZenyApolloClient({
   graphqlUrl,
   getAccessToken: () => useAuthStore.getState().accessToken,
+  waitForAuthBootstrap: waitForSessionBootstrap,
   setAccessToken: (token) => {
     setAuthToken(token);
   },
