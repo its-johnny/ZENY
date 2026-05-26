@@ -10,11 +10,19 @@ export interface ApiHealthResult {
 export type ApiHealthFetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const DEFAULT_API_BASE_URL = 'http://localhost:4000';
-const HEALTH_TIMEOUT_MS = 3000;
+export const HEALTH_TIMEOUT_MS = 10000;
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return 'API unavailable';
+  if (error instanceof Error) {
+    if (error.name === 'AbortError') {
+      return 'Tiempo de espera agotado';
+    }
+    if (error.message.includes('aborted')) {
+      return 'Tiempo de espera agotado';
+    }
+    return error.message;
+  }
+  return 'API no disponible';
 }
 
 export function normalizeApiBaseUrl(rawUrl = DEFAULT_API_BASE_URL): string {
@@ -32,9 +40,13 @@ export async function checkApiHealth(
   timeoutMs = HEALTH_TIMEOUT_MS,
 ): Promise<ApiHealthResult> {
   const controller = typeof AbortController === 'undefined' ? undefined : new AbortController();
-  const timeout = controller
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : undefined;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  if (controller) {
+    timeoutId = setTimeout(() => {
+      controller.abort('timeout');
+    }, timeoutMs);
+  }
 
   try {
     const response = await fetcher(healthUrl, {
@@ -43,6 +55,10 @@ export async function checkApiHealth(
       signal: controller?.signal,
     });
 
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
     return {
       status: response.ok ? 'online' : 'offline',
       statusCode: response.status,
@@ -50,14 +66,27 @@ export async function checkApiHealth(
       checkedAt: Date.now(),
     };
   } catch (error) {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
     return {
       status: 'offline',
       reason: getErrorMessage(error),
       checkedAt: Date.now(),
     };
-  } finally {
-    if (timeout) {
-      clearTimeout(timeout);
-    }
   }
+}
+
+export async function checkApiHealthWithRetry(
+  healthUrl: string,
+  fetcher: ApiHealthFetcher = fetch,
+  timeoutMs = HEALTH_TIMEOUT_MS,
+): Promise<ApiHealthResult> {
+  const first = await checkApiHealth(healthUrl, fetcher, timeoutMs);
+  if (first.status === 'online') {
+    return first;
+  }
+
+  return checkApiHealth(healthUrl, fetcher, timeoutMs);
 }

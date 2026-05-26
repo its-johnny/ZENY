@@ -1,5 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { checkApiHealth, getApiHealthUrl, normalizeApiBaseUrl } from '../../../lib/api/health';
+import {
+  checkApiHealth,
+  checkApiHealthWithRetry,
+  getApiHealthUrl,
+  normalizeApiBaseUrl,
+} from '../../../lib/api/health';
 
 describe('normalizeApiBaseUrl', () => {
   it('defaults to the local Phoenix API when no URL is configured', () => {
@@ -33,5 +38,36 @@ describe('checkApiHealth', () => {
 
     expect(result.status).toBe('offline');
     expect(result.reason).toContain('fetch failed');
+  });
+
+  it('maps AbortError to a friendly timeout message', async () => {
+    const fetcher = async () => {
+      const error = new Error('signal is aborted without reason');
+      error.name = 'AbortError';
+      throw error;
+    };
+
+    const result = await checkApiHealth('http://localhost:4000/health', fetcher, 50);
+
+    expect(result.status).toBe('offline');
+    expect(result.reason).toBe('Tiempo de espera agotado');
+  });
+});
+
+describe('checkApiHealthWithRetry', () => {
+  it('retries once when the first attempt fails', async () => {
+    let attempts = 0;
+    const fetcher = async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new TypeError('fetch failed');
+      }
+      return { ok: true, status: 200 } as Response;
+    };
+
+    const result = await checkApiHealthWithRetry('http://localhost:4000/health', fetcher);
+
+    expect(attempts).toBe(2);
+    expect(result.status).toBe('online');
   });
 });

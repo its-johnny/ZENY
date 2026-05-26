@@ -1,8 +1,13 @@
 'use client';
 
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-import { checkApiHealth, getApiHealthUrl, type ApiHealthResult, type ApiHealthStatus } from '@/lib/api/health';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  checkApiHealthWithRetry,
+  getApiHealthUrl,
+  type ApiHealthResult,
+  type ApiHealthStatus,
+} from '@/lib/api/health';
 
 interface ApiHealthState {
   status: ApiHealthStatus;
@@ -17,26 +22,43 @@ const POLL_INTERVAL_MS = 15000;
 export function ApiHealthBanner() {
   const [health, setHealth] = useState<ApiHealthState>({ status: 'checking' });
   const [refreshing, setRefreshing] = useState(false);
+  const inFlightRef = useRef(false);
 
   const applyResult = useCallback((result: ApiHealthResult) => {
     setHealth(result);
   }, []);
 
+  const runCheck = useCallback(async (): Promise<ApiHealthResult | null> => {
+    if (inFlightRef.current) {
+      return null;
+    }
+
+    inFlightRef.current = true;
+    try {
+      return await checkApiHealthWithRetry(HEALTH_URL);
+    } finally {
+      inFlightRef.current = false;
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      applyResult(await checkApiHealth(HEALTH_URL));
+      const result = await runCheck();
+      if (result) {
+        applyResult(result);
+      }
     } finally {
       setRefreshing(false);
     }
-  }, [applyResult]);
+  }, [applyResult, runCheck]);
 
   useEffect(() => {
     let active = true;
 
     const run = async () => {
-      const result = await checkApiHealth(HEALTH_URL);
-      if (active) {
+      const result = await runCheck();
+      if (active && result) {
         applyResult(result);
       }
     };
@@ -50,7 +72,7 @@ export function ApiHealthBanner() {
       active = false;
       window.clearInterval(interval);
     };
-  }, [applyResult]);
+  }, [applyResult, runCheck]);
 
   if (health.status !== 'offline') {
     return null;
@@ -70,7 +92,9 @@ export function ApiHealthBanner() {
           <div className="min-w-0">
             <p className="text-sm font-semibold">Backend apagado</p>
             <p className="text-sm text-white/78">
-              La web no puede conectar con la API en <span className="break-all font-medium text-white">{HEALTH_URL}</span>. Arranca Phoenix en localhost:4000 para login, eventos y compras.
+              La web no puede conectar con la API en{' '}
+              <span className="break-all font-medium text-white">{HEALTH_URL}</span>. Arranca Phoenix en
+              localhost:4000 para login, eventos y compras.
             </p>
             <p className="text-xs text-amber-200">{reason}</p>
           </div>
