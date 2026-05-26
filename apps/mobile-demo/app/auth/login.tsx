@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { GlassSurface, Input, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
+import { BrandLogo, BrandTitle } from '@/components/brand-logo';
 import { runtimeConfig } from '@/lib/config/runtime';
 import { useAuthStore } from '@/lib/auth/token-store';
 
@@ -18,8 +19,9 @@ export default function LoginScreen() {
     try {
       await login(email.trim(), password);
       router.replace('/(tabs)');
-    } catch {
-      Alert.alert('No se pudo iniciar sesion', 'Revisa la API local y las credenciales demo.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error desconocido';
+      Alert.alert('No se pudo iniciar sesion', message);
     } finally {
       setSubmitting(false);
     }
@@ -30,12 +32,13 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.brand} accessible accessibilityRole="header">
-            <GlassSurface style={styles.logo}>
-              <Text variant="title" weight="bold">Z</Text>
-            </GlassSurface>
-            <Text variant="xxl" weight="bold">ZENY Demo</Text>
+            <BrandLogo />
+            <BrandTitle />
             <Text variant="sm" color="textSecondary" style={styles.centerText}>
               Consumer y manager en una sola app conectada a {runtimeConfig.apiBaseUrl}
+            </Text>
+            <Text variant="xs" color="textSecondary" style={styles.centerText}>
+              USB: ejecuta `adb reverse tcp:4000 tcp:4000` y usa localhost. WiFi: pon la IP LAN del PC en `.env` y abre el puerto 4000 en el firewall.
             </Text>
           </View>
 
@@ -69,13 +72,6 @@ const styles = StyleSheet.create({
   brand: {
     alignItems: 'center',
     gap: TOKENS.spacing.sm,
-  },
-  logo: {
-    width: 64,
-    height: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderColor: TOKENS.colors.borderActive,
   },
   centerText: { textAlign: 'center' },
   card: {

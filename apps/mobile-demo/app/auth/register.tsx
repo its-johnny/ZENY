@@ -22,8 +22,9 @@ export default function RegisterScreen() {
     try {
       await register({ email: email.trim(), username: username.trim(), password });
       router.replace('/(tabs)');
-    } catch {
-      Alert.alert('No se pudo registrar', 'La API local no acepto el registro.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error desconocido';
+      Alert.alert('No se pudo registrar', message);
     } finally {
       setSubmitting(false);
     }

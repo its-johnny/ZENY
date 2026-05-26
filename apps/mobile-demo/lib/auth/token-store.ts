@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { CURRENT_USER_QUERY, LOGIN_MUTATION, REGISTER_MUTATION } from '@zeny/api-client';
 import { apolloClient, clearTokens, hydrateAccessToken, persistTokens } from '@/lib/apollo/client';
+import { formatAuthError } from '@/lib/auth/errors';
 
 export interface CompanyRole {
   role: string;
@@ -66,25 +67,37 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   login: async (email: string, password: string) => {
-    const { data } = await apolloClient.mutate<{
-      login: { accessToken: string; refreshToken: string; user: DemoUser };
-    }>({
-      mutation: LOGIN_MUTATION,
-      variables: { input: { email, password } },
-    });
-    if (!data?.login) throw new Error('Login failed');
+    let data: { login: { accessToken: string; refreshToken: string; user: DemoUser } } | null | undefined;
+    try {
+      const result = await apolloClient.mutate<{
+        login: { accessToken: string; refreshToken: string; user: DemoUser };
+      }>({
+        mutation: LOGIN_MUTATION,
+        variables: { input: { email, password } },
+      });
+      data = result.data;
+    } catch (error) {
+      throw new Error(formatAuthError(error));
+    }
+    if (!data?.login) throw new Error('Credenciales invalidas o API sin respuesta');
     await persistTokens(data.login.accessToken, data.login.refreshToken);
     set({ user: data.login.user, isAuthenticated: true, isHydrated: true, isLoading: false });
   },
 
   register: async (input: RegisterInput) => {
-    const { data } = await apolloClient.mutate<{
-      register: { accessToken: string; refreshToken: string; user: DemoUser };
-    }>({
-      mutation: REGISTER_MUTATION,
-      variables: { input },
-    });
-    if (!data?.register) throw new Error('Register failed');
+    let data: { register: { accessToken: string; refreshToken: string; user: DemoUser } } | null | undefined;
+    try {
+      const result = await apolloClient.mutate<{
+        register: { accessToken: string; refreshToken: string; user: DemoUser };
+      }>({
+        mutation: REGISTER_MUTATION,
+        variables: { input },
+      });
+      data = result.data;
+    } catch (error) {
+      throw new Error(formatAuthError(error));
+    }
+    if (!data?.register) throw new Error('No se pudo completar el registro');
     await persistTokens(data.register.accessToken, data.register.refreshToken);
     set({ user: data.register.user, isAuthenticated: true, isHydrated: true, isLoading: false });
   },
