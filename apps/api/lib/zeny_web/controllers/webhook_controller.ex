@@ -58,11 +58,20 @@ defmodule ZenyWeb.WebhookController do
 
     case SignatureVerifier.verify(provider_atom, raw_body, conn.req_headers) do
       {:ok, payload} ->
-        enqueue_job(provider_string, payload)
+        case enqueue_job(provider_string, payload) do
+          :ok ->
+            conn
+            |> put_status(200)
+            |> json(%{received: true})
 
-        conn
-        |> put_status(200)
-        |> json(%{received: true})
+          :error ->
+            # The signature was valid but we could not persist the job (e.g. DB
+            # or Oban unavailable). Respond 503 so the provider retries instead
+            # of silently dropping the payment confirmation.
+            conn
+            |> put_status(503)
+            |> json(%{error: "Webhook accepted but could not be queued; please retry"})
+        end
 
       {:error, :invalid_signature} ->
         Logger.warning("Webhook signature verification failed", provider: provider_string)
@@ -73,6 +82,7 @@ defmodule ZenyWeb.WebhookController do
     end
   end
 
+  @spec enqueue_job(String.t(), map()) :: :ok | :error
   defp enqueue_job(provider, payload) do
     args = %{
       "provider" => provider,
@@ -83,12 +93,15 @@ defmodule ZenyWeb.WebhookController do
     case ProcessWebhookWorker.new(args) |> Oban.insert() do
       {:ok, _job} ->
         Logger.info("Webhook job enqueued", provider: provider)
+        :ok
 
       {:error, reason} ->
         Logger.error("Failed to enqueue webhook job",
           provider: provider,
           reason: inspect(reason)
         )
+
+        :error
     end
   end
 end
