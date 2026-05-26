@@ -1,14 +1,15 @@
 import { Suspense, use } from 'react';
 import type { Metadata } from 'next';
+import { normalizeGraphqlUrl } from '@zeny/api-client';
 import { EventDetail, EventDetailSkeleton } from '@/components/features/events/event-detail';
 
 interface EventDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_API_URL
-  ? `${process.env.NEXT_PUBLIC_API_URL}/graphql`
-  : 'http://localhost:4000/graphql';
+// Normalise so we never end up with `/graphql/graphql` when NEXT_PUBLIC_API_URL
+// already includes the `/graphql` suffix (as in .env.example).
+const GRAPHQL_URL = normalizeGraphqlUrl(process.env.NEXT_PUBLIC_API_URL);
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://zeny.app';
 

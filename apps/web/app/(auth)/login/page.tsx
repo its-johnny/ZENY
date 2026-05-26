@@ -31,6 +31,12 @@ import {
   Input,
 } from '@zeny/ui';
 import { useAuthStore } from '@/lib/auth/token-store';
+import { normalizeApiBaseUrl } from '@/lib/api/health';
+
+// API base without the `/graphql` suffix, so OAuth links resolve to
+// `.../auth/google` and not `.../graphql/auth/google` when NEXT_PUBLIC_API_URL
+// already includes `/graphql` (as in .env.example).
+const API_BASE_URL = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
 
 function LoginPageContent() {
   const t = useTranslations('auth');
@@ -171,10 +177,10 @@ function LoginPageContent() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" type="button" asChild>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/google`}>{t('loginWithGoogle')}</a>
+              <a href={`${API_BASE_URL}/auth/google`}>{t('loginWithGoogle')}</a>
             </Button>
             <Button variant="outline" type="button" asChild>
-              <a href={`${process.env.NEXT_PUBLIC_API_URL}/auth/apple`}>{t('loginWithApple')}</a>
+              <a href={`${API_BASE_URL}/auth/apple`}>{t('loginWithApple')}</a>
             </Button>
           </div>
         </div>

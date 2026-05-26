@@ -115,6 +115,16 @@ export function VenueManager({ companyId }: VenueManagerProps) {
     if (!data?.venues.pageInfo.endCursor) return;
     void fetchMore({
       variables: { after: data.venues.pageInfo.endCursor },
+      // Append the new page instead of replacing the current one.
+      updateQuery: (prev, { fetchMoreResult }) => {
+        if (!fetchMoreResult?.venues) return prev;
+        return {
+          venues: {
+            ...fetchMoreResult.venues,
+            edges: [...(prev.venues?.edges ?? []), ...fetchMoreResult.venues.edges],
+          },
+        };
+      },
     });
   };
 

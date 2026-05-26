@@ -107,7 +107,20 @@ export function OrderList({ eventId }: OrderListProps) {
 
   const handleLoadMore = useCallback(() => {
     if (!pageInfo?.endCursor) return;
-    void fetchMore({ variables: { after: pageInfo.endCursor } });
+    void fetchMore({
+      variables: { after: pageInfo.endCursor },
+      // Append the new page instead of replacing the current one. Without an
+      // explicit merge, fetchMore would overwrite the visible list.
+      updateQuery: (prev, { fetchMoreResult }) => {
+        if (!fetchMoreResult?.eventOrders) return prev;
+        return {
+          eventOrders: {
+            ...fetchMoreResult.eventOrders,
+            edges: [...(prev.eventOrders?.edges ?? []), ...fetchMoreResult.eventOrders.edges],
+          },
+        };
+      },
+    });
   }, [pageInfo, fetchMore]);
 
   const [cancelTicket, { loading: cancelLoading }] = useMutation(CANCEL_TICKET_MUTATION, {

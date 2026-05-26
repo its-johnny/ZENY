@@ -100,6 +100,16 @@ export default function EventsPage() {
     if (!pageInfo?.endCursor) return;
     fetchMore({
       variables: { after: pageInfo.endCursor },
+      // Append the new page instead of replacing the current one.
+      updateQuery: (prev, { fetchMoreResult }) => {
+        if (!fetchMoreResult?.events) return prev;
+        return {
+          events: {
+            ...fetchMoreResult.events,
+            edges: [...(prev.events?.edges ?? []), ...fetchMoreResult.events.edges],
+          },
+        };
+      },
     });
   }, [pageInfo, fetchMore]);
 
