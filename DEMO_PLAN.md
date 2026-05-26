@@ -242,7 +242,7 @@ All services must be running on Johnny's laptop:
 ### Act 3: Technical Highlights (if time)
 
 - Show offline mode: turn off WiFi on manager phone → scan still works (from cache)
-- Show the backoffice at http://localhost:3001 (admin panel)
+- Show the backoffice at http://localhost:3000/backoffice (admin panel, unified web)
 - Show GraphiQL at http://localhost:4000/graphiql
 - Mention: real-time revocation via Phoenix Channels, AES-256-GCM encrypted cache, TOTP-based rotating QR
 
