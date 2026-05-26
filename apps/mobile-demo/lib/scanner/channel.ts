@@ -20,6 +20,12 @@ export interface ScannerChannelEvents {
   capacityUpdate?: (payload: { scanned: number; remaining: number }) => void;
   doorMessage?: (payload: { message: string; timestamp: string }) => void;
   tokenRevoked?: (payload: { scanner_token_id: string }) => void;
+  /**
+   * Fired when the channel fails to join (network blip, server restart, etc.).
+   * This is NOT a revocation — the scanner should stay active and keep working
+   * offline rather than wiping its activation.
+   */
+  joinError?: (reason: unknown) => void;
 }
 
 export interface ScannerChannelHandle {
@@ -44,9 +50,11 @@ export function connectScannerChannel(
     .receive('ok', () => {
       // Joined successfully.
     })
-    .receive('error', () => {
-      // Token mismatch / revoked / event mismatch — caller should clear state.
-      handlers.tokenRevoked?.({ scanner_token_id: 'unknown' });
+    .receive('error', (reason: unknown) => {
+      // A failed join is a connectivity/server problem, not a revocation. The
+      // server pushes an explicit `token:revoked` event for real revocations,
+      // so here we only signal a degraded connection and let the caller retry.
+      handlers.joinError?.(reason);
     });
 
   if (handlers.ticketInvalidated) {

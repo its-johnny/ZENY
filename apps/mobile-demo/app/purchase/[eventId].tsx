@@ -2,13 +2,16 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
-import { EVENT_TICKET_TYPES_QUERY, MY_TICKETS_QUERY, PURCHASE_TICKETS_MUTATION } from '@zeny/api-client';
+import {
+  CONFIRM_DEMO_ORDER_MUTATION,
+  EVENT_TICKET_TYPES_QUERY,
+  MY_TICKETS_QUERY,
+  PURCHASE_TICKETS_MUTATION,
+} from '@zeny/api-client';
 import { GlassSurface, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { StateView } from '@/components/state-view';
-import { confirmMockCheckout } from '@/lib/checkout/mock-checkout';
-import { runtimeConfig } from '@/lib/config/runtime';
 
 interface TicketType {
   id: string;
@@ -27,7 +30,14 @@ interface PurchaseData {
     id: string;
     totalAmount: number;
     currency: string;
-    paymentId?: string | null;
+    status: string;
+  };
+}
+
+interface ConfirmDemoOrderData {
+  confirmDemoOrder?: {
+    id: string;
+    status: string;
   };
 }
 
@@ -37,6 +47,7 @@ export default function PurchaseScreen() {
   const [paying, setPaying] = useState(false);
   const { data, loading } = useQuery<TicketTypesData>(EVENT_TICKET_TYPES_QUERY, { variables: { eventId } });
   const [purchaseTickets] = useMutation<PurchaseData>(PURCHASE_TICKETS_MUTATION);
+  const [confirmDemoOrder] = useMutation<ConfirmDemoOrderData>(CONFIRM_DEMO_ORDER_MUTATION);
   const client = useApolloClient();
   const ticketTypes: TicketType[] = data?.eventTicketTypes ?? [];
 
@@ -46,8 +57,11 @@ export default function PurchaseScreen() {
   const totalQty = Object.values(quantities).reduce((sum, qty) => sum + qty, 0);
   const currency = ticketTypes[0]?.currency ?? 'EUR';
 
-  const changeQty = (id: string, next: number) => {
-    setQuantities((current) => ({ ...current, [id]: Math.max(0, Math.min(next, 10)) }));
+  const changeQty = (id: string, next: number, available: number) => {
+    // Clamp to the available stock (and a 10-per-order cap) so the buyer can't
+    // request more tickets than exist and hit a backend rejection at checkout.
+    const max = Math.min(10, Math.max(0, available));
+    setQuantities((current) => ({ ...current, [id]: Math.max(0, Math.min(next, max)) }));
   };
 
   const onPay = async () => {
@@ -59,28 +73,20 @@ export default function PurchaseScreen() {
     setPaying(true);
     try {
       const result = await purchaseTickets({
-        variables: { input: { eventId, items, paymentProvider: 'stripe' } },
+        variables: { input: { eventId, items, paymentProvider: 'demo' } },
       });
       const order = result.data?.purchaseTickets;
-      if (!order?.id || !order?.paymentId) throw new Error('Order missing mock payment id');
+      if (!order?.id) throw new Error('No se pudo crear la orden');
 
-      if (!runtimeConfig.mockCheckoutEnabled) {
-        Alert.alert(
-          'Mock checkout desactivado',
-          'La orden se creo pero no se puede confirmar sin EXPO_PUBLIC_DEMO_MOCK_CHECKOUT=true. Activa el mock en .env y vuelve a intentar.',
-        );
-        return;
+      // DEMO mode: confirm the order on the server without Stripe. This marks
+      // it paid and activates the tickets in a single authenticated mutation.
+      if (order.status !== 'paid') {
+        const confirmation = await confirmDemoOrder({ variables: { orderId: order.id } });
+        if (confirmation.data?.confirmDemoOrder?.status !== 'paid') {
+          throw new Error('No se pudo confirmar la compra demo');
+        }
       }
 
-      await confirmMockCheckout({
-        webhookUrl: runtimeConfig.webhookUrl,
-        orderId: order.id,
-        paymentId: order.paymentId,
-        amount: order.totalAmount,
-        currency: order.currency,
-      });
-
-      await new Promise((resolve) => setTimeout(resolve, 900));
       await client.refetchQueries({ include: [MY_TICKETS_QUERY] });
       router.replace('/(tabs)/tickets');
     } catch (error) {
@@ -97,14 +103,7 @@ export default function PurchaseScreen() {
     <AppShell>
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="xxl" weight="bold" accessibilityRole="header">Compra demo</Text>
-        <Text variant="sm" color="textSecondary">Se crea una orden real y se confirma con el webhook mock local.</Text>
-        {!runtimeConfig.mockCheckoutEnabled ? (
-          <GlassSurface style={styles.warning}>
-            <Text variant="sm" color="textSecondary">
-              EXPO_PUBLIC_DEMO_MOCK_CHECKOUT no esta activo. La compra demo no podra confirmarse.
-            </Text>
-          </GlassSurface>
-        ) : null}
+        <Text variant="sm" color="textSecondary">Se crea una orden real y se confirma en modo demo (sin Stripe).</Text>
 
         {ticketTypes.map((ticket) => {
           const qty = quantities[ticket.id] ?? 0;
@@ -115,9 +114,9 @@ export default function PurchaseScreen() {
                 <Text variant="xs" color="textSecondary">{(ticket.price / 100).toFixed(2)} {ticket.currency} · {ticket.available} disponibles</Text>
               </View>
               <View style={styles.stepper}>
-                <A11yButton label={`Quitar ${ticket.name}`} onPress={() => changeQty(ticket.id, qty - 1)} variant="glass" style={styles.stepperButton}>-</A11yButton>
+                <A11yButton label={`Quitar ${ticket.name}`} onPress={() => changeQty(ticket.id, qty - 1, ticket.available)} variant="glass" style={styles.stepperButton}>-</A11yButton>
                 <Text variant="lg" weight="bold" style={styles.qty}>{qty}</Text>
-                <A11yButton label={`Anadir ${ticket.name}`} onPress={() => changeQty(ticket.id, qty + 1)} variant="glass" style={styles.stepperButton}>+</A11yButton>
+                <A11yButton label={`Anadir ${ticket.name}`} onPress={() => changeQty(ticket.id, qty + 1, ticket.available)} variant="glass" style={styles.stepperButton}>+</A11yButton>
               </View>
             </GlassSurface>
           );
@@ -143,5 +142,4 @@ const styles = StyleSheet.create({
   stepperButton: { width: 56 },
   qty: { minWidth: 40, textAlign: 'center' },
   summary: { padding: TOKENS.spacing.lg, gap: TOKENS.spacing.md },
-  warning: { padding: TOKENS.spacing.md },
 });

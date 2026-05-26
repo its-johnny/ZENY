@@ -481,5 +481,11 @@ function subscribeChannel(
     tokenRevoked: () => {
       void get().deactivate();
     },
+    joinError: () => {
+      // Keep the activation and the offline cache; just mark the realtime link
+      // as degraded so the UI can reflect it. Online validation will fall back
+      // to offline hash checks until the channel rejoins.
+      set({ connectivity: 'degraded' });
+    },
   });
 }

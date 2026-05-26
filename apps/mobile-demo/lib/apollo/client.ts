@@ -69,6 +69,9 @@ export const apolloClient = createZenyApolloClient({
   getAccessToken,
   setAccessToken,
   refreshAccessToken,
+  // Mobile keeps the refresh token in SecureStore (not a web cookie), so the
+  // shared refresh link must attempt a silent refresh on UNAUTHENTICATED.
+  refreshOnBearerUnauthenticated: true,
   onUnauthorized: () => {
     void clearTokens();
   },

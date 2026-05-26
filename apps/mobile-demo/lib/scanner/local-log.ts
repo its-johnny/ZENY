@@ -34,6 +34,11 @@ function db(): Promise<SQLite.SQLiteDatabase> {
           result TEXT NOT NULL,
           synced INTEGER NOT NULL DEFAULT 0
         );
+
+        CREATE TABLE IF NOT EXISTS scanner_cache (
+          id TEXT PRIMARY KEY,
+          payload TEXT NOT NULL
+        );
       `);
       return database;
     });
@@ -152,4 +157,35 @@ export async function unsyncedCount(): Promise<number> {
 export async function clearAll(): Promise<void> {
   const database = await db();
   await database.execAsync(`DELETE FROM used_tickets; DELETE FROM pending_scans;`);
+}
+
+// ---------------------------------------------------------------------------
+// Encrypted scanner cache blob
+//
+// The activation response includes the AES-256-GCM encrypted hash cache, which
+// can be several KB for large events. SecureStore (Android KeyStore) caps
+// values at ~2KB, so the already-encrypted blob is stored here in SQLite
+// instead. The decryption key never lives here — it is derived from the raw
+// scanner token kept in SecureStore.
+// ---------------------------------------------------------------------------
+
+export async function saveCacheBlob(payload: string): Promise<void> {
+  const database = await db();
+  await database.runAsync(
+    `INSERT OR REPLACE INTO scanner_cache (id, payload) VALUES ('cache', ?)`,
+    [payload],
+  );
+}
+
+export async function getCacheBlob(): Promise<string | null> {
+  const database = await db();
+  const row = await database.getFirstAsync<{ payload: string }>(
+    `SELECT payload FROM scanner_cache WHERE id = 'cache'`,
+  );
+  return row?.payload ?? null;
+}
+
+export async function clearCacheBlob(): Promise<void> {
+  const database = await db();
+  await database.execAsync(`DELETE FROM scanner_cache`);
 }

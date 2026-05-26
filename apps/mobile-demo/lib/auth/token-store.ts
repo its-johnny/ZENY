@@ -3,6 +3,30 @@ import { CURRENT_USER_QUERY, LOGIN_MUTATION, REGISTER_MUTATION } from '@zeny/api
 import { apolloClient, clearTokens, hydrateAccessToken, persistTokens } from '@/lib/apollo/client';
 import { formatAuthError } from '@/lib/auth/errors';
 
+/**
+ * Returns true only for genuine authentication failures (the access token AND
+ * its silent refresh were rejected). Network/server errors must NOT be treated
+ * as auth failures, otherwise a momentary connectivity blip would log the user
+ * out and wipe their stored session.
+ */
+function isAuthError(error: unknown): boolean {
+  const err = error as {
+    graphQLErrors?: Array<{ extensions?: { code?: string }; message?: string }>;
+    networkError?: { statusCode?: number };
+  };
+
+  const hasAuthGraphQLError = err?.graphQLErrors?.some((gqlError) => {
+    const code = gqlError?.extensions?.code?.toUpperCase();
+    const message = gqlError?.message?.toLowerCase();
+    return code === 'UNAUTHENTICATED' || message === 'unauthenticated' || message === 'unauthorized';
+  });
+
+  if (hasAuthGraphQLError) return true;
+
+  const status = err?.networkError?.statusCode;
+  return status === 401 || status === 403;
+}
+
 export interface CompanyRole {
   role: string;
   company?: { id: string; name: string; logoUrl?: string | null } | null;
@@ -60,8 +84,13 @@ export const useAuthStore = create<AuthState>((set) => ({
         isHydrated: true,
         isLoading: false,
       });
-    } catch {
-      await clearTokens();
+    } catch (error) {
+      // Only drop the stored session on real auth failures. On network/server
+      // errors we keep the tokens so a later retry (when connectivity returns)
+      // can re-hydrate without forcing a fresh login.
+      if (isAuthError(error)) {
+        await clearTokens();
+      }
       set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false });
     }
   },

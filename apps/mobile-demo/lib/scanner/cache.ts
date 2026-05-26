@@ -1,8 +1,10 @@
 /**
  * Scanner hash-cache storage and decryption.
  *
- * Persists the encrypted cache envelope returned by /api/scanner/activate
- * in expo-secure-store and only ever decrypts in-memory when a scan is
+ * The raw scanner token (the decryption secret) and the small activation meta
+ * live in expo-secure-store. The potentially large AES-256-GCM encrypted cache
+ * envelope is stored in SQLite instead, because SecureStore (Android KeyStore)
+ * caps values at ~2KB. The blob is only ever decrypted in-memory when a scan is
  * being validated.
  *
  * See SCANNER_BEHAVIOUR.md §3 and §10.
@@ -11,8 +13,10 @@ import * as SecureStore from 'expo-secure-store';
 import { gcm } from '@noble/ciphers/aes.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { clearCacheBlob, getCacheBlob, saveCacheBlob } from '@/lib/scanner/local-log';
 
-const CACHE_KEY = 'zeny_scanner_cache_v1';
+// Legacy SecureStore key, kept only so older installs get cleaned up on logout.
+const LEGACY_CACHE_KEY = 'zeny_scanner_cache_v1';
 const TOKEN_KEY = 'zeny_scanner_token_v1';
 const META_KEY = 'zeny_scanner_meta_v1';
 
@@ -57,14 +61,16 @@ export async function saveActivation(
   meta: ScannerMeta,
 ): Promise<void> {
   await SecureStore.setItemAsync(TOKEN_KEY, rawToken);
-  await SecureStore.setItemAsync(CACHE_KEY, encryptedCache);
+  await saveCacheBlob(encryptedCache);
   await SecureStore.setItemAsync(META_KEY, JSON.stringify(meta));
 }
 
 export async function clearActivation(): Promise<void> {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
-  await SecureStore.deleteItemAsync(CACHE_KEY);
   await SecureStore.deleteItemAsync(META_KEY);
+  await clearCacheBlob();
+  // Best-effort cleanup of the pre-SQLite cache location.
+  await SecureStore.deleteItemAsync(LEGACY_CACHE_KEY).catch(() => undefined);
 }
 
 export async function getRawToken(): Promise<string | null> {
@@ -72,7 +78,7 @@ export async function getRawToken(): Promise<string | null> {
 }
 
 export async function getEncryptedCache(): Promise<string | null> {
-  return SecureStore.getItemAsync(CACHE_KEY);
+  return getCacheBlob();
 }
 
 export async function getScannerMeta(): Promise<ScannerMeta | null> {

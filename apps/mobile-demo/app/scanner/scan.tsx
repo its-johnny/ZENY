@@ -8,6 +8,11 @@ import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
 import { useScanner, type Connectivity, type ScanResult } from '@/lib/scanner/store';
 
+// Ignore re-reads of the *same* QR within this window. VisionCamera fires
+// onCodeScanned for every frame a code is visible, so without a cooldown a
+// single ticket held in front of the camera would be scanned many times.
+const SCAN_COOLDOWN_MS = 2500;
+
 function resultCopy(result: ScanResult): { title: string; description: string; type: 'success' | 'error' | 'warning' | 'info' } {
   if (result.kind === 'valid') {
     return {
@@ -35,6 +40,8 @@ export default function ScanScreen() {
   const [hasPermission, setHasPermission] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const scanLockRef = useRef(false);
+  const lastScannedValueRef = useRef<string | null>(null);
+  const lastScannedAtRef = useRef(0);
   const device = useCameraDevice('back');
   const copy = resultCopy(scanner.lastResult);
 
@@ -82,7 +89,16 @@ export default function ScanScreen() {
     codeTypes: ['qr'],
     onCodeScanned: (codes) => {
       const value = codes[0]?.value;
-      if (value) void performScan(value);
+      if (!value) return;
+
+      const now = Date.now();
+      const isSameCodeWithinCooldown =
+        value === lastScannedValueRef.current && now - lastScannedAtRef.current < SCAN_COOLDOWN_MS;
+      if (isSameCodeWithinCooldown) return;
+
+      lastScannedValueRef.current = value;
+      lastScannedAtRef.current = now;
+      void performScan(value);
     },
   });
 
