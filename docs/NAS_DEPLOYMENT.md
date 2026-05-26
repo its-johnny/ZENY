@@ -10,7 +10,7 @@ Deploy ZENY on a home NAS for development demos, TFG presentations, or small-sca
 # 1. Clone and configure
 # Clone the private final repository or copy the delivered project folder
 # git clone <ZENY_PRIVATE_REPOSITORY_URL>
-cd ZENY/infrastructure/docker
+cd ZENY
 cp .env.nas.example .env.nas
 # Edit .env.nas — set domains, passwords, and keys
 
@@ -18,12 +18,17 @@ cp .env.nas.example .env.nas
 openssl rand -base64 32                          # → POSTGRES_PASSWORD
 openssl rand -base64 64                          # → SECRET_KEY_BASE
 openssl rand -hex 16                             # → MEILISEARCH_MASTER_KEY
-openssl genrsa 2048 | tr '\n' '\\n'             # → JWT_PRIVATE_KEY (escaped)
-openssl rsa -in /dev/stdin -pubout | tr '\n' '\\n'  # → JWT_PUBLIC_KEY (escaped)
+openssl rand -base64 32                          # → SCANNER_CACHE_MASTER_KEY
+openssl rand -base64 32                          # → SCANNER_TOKEN_SALT
+openssl rand -base64 32                          # → SCANNER_PEPPER
+openssl genrsa -out /tmp/jwt_private.pem 2048
+openssl rsa -in /tmp/jwt_private.pem -pubout -out /tmp/jwt_public.pem
+awk 'BEGIN{ORS="\\n"} {print}' /tmp/jwt_private.pem  # → JWT_PRIVATE_KEY
+awk 'BEGIN{ORS="\\n"} {print}' /tmp/jwt_public.pem   # → JWT_PUBLIC_KEY
 
 # 3. Deploy
-chmod +x ../../scripts/deploy-nas.sh
-../../scripts/deploy-nas.sh
+chmod +x scripts/deploy-nas.sh
+./scripts/deploy-nas.sh
 
 # 4. Verify
 curl https://api.your-domain.com/health
@@ -37,9 +42,9 @@ curl https://api.your-domain.com/health
 2. [Hardware Requirements](#hardware-requirements)
 3. [Prerequisites](#prerequisites)
 4. [Network Configuration](#network-configuration)
-5. [DNS Configuration](#dns-configuration)
+5. [Cloudflare DNS Configuration](#cloudflare-dns-configuration)
 6. [Installation Steps](#installation-steps)
-7. [SSL Certificate Setup](#ssl-certificate-setup)
+7. [TLS Certificate Setup](#tls-certificate-setup)
 8. [Backup and Restore](#backup-and-restore)
 9. [Monitoring](#monitoring)
 10. [Troubleshooting](#troubleshooting)
@@ -58,7 +63,8 @@ A single-node Docker Compose deployment of the full ZENY platform:
 - **PostgreSQL** — Primary database
 - **Redis** — Caching and rate limiting
 - **Meilisearch** — Full-text search engine
-- **Caddy** — Reverse proxy with automatic HTTPS (Let's Encrypt)
+- **Cloudflare Tunnel** — outbound-only edge connector with no router ports opened
+- **Caddy** — optional legacy reverse proxy profile for port-forward deployments
 
 ### Architecture
 
@@ -66,17 +72,17 @@ A single-node Docker Compose deployment of the full ZENY platform:
 ┌─────────────────────────────────────────────────────────────┐
 │                        Internet                              │
 └──────────────────────────┬──────────────────────────────────┘
-                           │ Ports 80, 443
+                           │ Outbound tunnel connection
 ┌──────────────────────────▼──────────────────────────────────┐
-│                     Router / Firewall                         │
-│              Port forwarding → NAS internal IP                │
+│                    Cloudflare Tunnel                         │
+│       zeny.* → web:3000, api.zeny.* → api:4000              │
 └──────────────────────────┬──────────────────────────────────┘
-                           │
+                           │ Docker network only
 ┌──────────────────────────▼──────────────────────────────────┐
 │                         NAS                                   │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │              Caddy (reverse proxy)                    │    │
-│  │         Automatic HTTPS + HTTP/3 support             │    │
+│  │               cloudflared connector                   │    │
+│  │             No inbound router ports                   │    │
 │  └───────┬──────────────┬──────────────┬───────────────┘    │
 │          │              │              │                      │
 │  ┌───────▼────────────┐  ┌──────▼──────┐                  │
@@ -92,7 +98,7 @@ A single-node Docker Compose deployment of the full ZENY platform:
 │  └───────────┘  └─────────────┘  └──────────────┘         │
 │                                                              │
 │  All services on internal Docker network (zeny-nas)          │
-│  Only Caddy exposes ports 80/443 to the host                 │
+│  No default service publishes inbound ports to the host      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -135,6 +141,7 @@ A single-node Docker Compose deployment of the full ZENY platform:
 |----------|---------|-------|
 | **Synology** | DSM 7.0+ | Install Docker via Package Center |
 | **QNAP** | QTS 5.0+ | Install Container Station |
+| **UGREEN** | UGOS Pro | DXP series with Docker/Compose support |
 | **TrueNAS** | SCALE 22.12+ | Native Docker/Compose support |
 | **Generic Linux** | Any with Docker | Ubuntu Server, Debian, etc. |
 | **Raspberry Pi 5** | 8GB model | ARM64 images, slower builds |
@@ -145,13 +152,14 @@ Based on the Docker Compose resource limits:
 
 | Service | CPU Limit | Memory Limit |
 |---------|-----------|--------------|
-| Caddy | 0.25 cores | 128 MB |
+| cloudflared | 0.25 cores | 128 MB |
+| Caddy (optional profile) | 0.25 cores | 128 MB |
 | PostgreSQL | 1.0 core | 1024 MB |
 | Redis | 0.25 cores | 256 MB |
 | Meilisearch | 0.5 cores | 512 MB |
 | API | 1.0 core | 1024 MB |
-| Web | 0.75 cores | 768 MB |
-| **Total** | **3.75 cores** | **3.65 GB** |
+| Web | 0.5 cores | 512 MB |
+| **Default total** | **3.5 cores** | **3.4 GB** |
 
 ---
 
@@ -162,9 +170,11 @@ Before starting, ensure you have:
 - [ ] **Docker Engine** 24.0+ installed on the NAS
 - [ ] **Docker Compose** v2.20+ (included with Docker Engine)
 - [ ] **SSH access** to the NAS (for running commands)
-- [ ] **A domain name** pointing to your NAS public IP (or dynamic DNS configured)
-- [ ] **Ports 80 and 443** forwarded from your router to the NAS
+- [ ] **A domain managed in Cloudflare**
+- [ ] **A Cloudflare Tunnel token** for this deployment
 - [ ] **Git** installed on the NAS (for cloning the repository)
+
+No inbound router port forwarding is required for the default deployment.
 
 ### Verify Docker Installation
 
@@ -180,6 +190,21 @@ docker compose version
 # Verify Docker is running
 docker info
 ```
+
+### UGREEN-Specific Setup
+
+```bash
+# Enable SSH in UGOS Pro, then connect to the NAS
+ssh admin@your-nas-ip
+
+# Verify Docker and Compose from the NAS shell
+docker --version
+docker compose version
+```
+
+On UGREEN DXP hardware, prefer building remotely on the NAS only if it has
+enough RAM available. For slower or busy NAS setups, set `NAS_BUILD_MODE=local`
+in `.env.nas` and transfer prebuilt images from your workstation.
 
 ### Synology-Specific Setup
 
@@ -200,123 +225,69 @@ sudo chmod +x /usr/local/bin/docker-compose
 
 ## Network Configuration
 
-### Router Port Forwarding
+### Cloudflare Tunnel
 
-Forward these ports from your router to the NAS internal IP address:
+The default NAS deployment uses `cloudflared`, so the NAS only opens outbound
+connections to Cloudflare. Do **not** forward router ports 80 or 443 for this
+mode.
 
-| External Port | Internal Port | Protocol | Destination |
-|---------------|---------------|----------|-------------|
-| 80 | 80 | TCP | NAS IP (e.g., 192.168.1.100) |
-| 443 | 443 | TCP + UDP | NAS IP (e.g., 192.168.1.100) |
+Create one Cloudflare Tunnel in Zero Trust and configure these public hostnames:
 
-> **UDP on port 443** enables HTTP/3 (QUIC) support. It's optional but recommended.
+| Public hostname | Service URL |
+|-----------------|-------------|
+| `zeny.yourdomain.com` | `http://web:3000` |
+| `api.zeny.yourdomain.com` | `http://api:4000` |
+| `admin.zeny.yourdomain.com` | `http://web:3000` |
 
-#### How to Configure (Generic Router)
+Paste the tunnel token into root `.env.nas`:
 
-1. Log into your router admin panel (usually `192.168.1.1`)
-2. Find "Port Forwarding", "NAT", or "Virtual Server" settings
-3. Create two rules as shown in the table above
-4. Save and apply
+```env
+CLOUDFLARE_TUNNEL_TOKEN=eyJhIjoi...
+```
 
-#### Assign a Static IP to the NAS
+Keep the NAS firewall closed to WAN traffic. The application containers stay on
+the internal `zeny-nas` Docker network, and only `cloudflared` talks outbound.
 
-To prevent the NAS IP from changing:
+### Optional Port-Forward Profile
 
-1. In your router's DHCP settings, create a **DHCP reservation** for the NAS MAC address
-2. Or configure a static IP directly on the NAS network interface
-
-### Dynamic DNS (for Home Connections)
-
-If your ISP assigns a dynamic public IP, set up Dynamic DNS (DDNS):
-
-| Provider | Free Tier | Setup Difficulty |
-|----------|-----------|-----------------|
-| [DuckDNS](https://www.duckdns.org) | Yes (5 subdomains) | Easy |
-| [Cloudflare](https://www.cloudflare.com) | Yes (with own domain) | Medium |
-| [No-IP](https://www.noip.com) | Yes (3 hostnames, confirm monthly) | Easy |
-
-#### DuckDNS Example
+If you later want a classic router/Nginx/Caddy setup, enable the optional
+profile explicitly:
 
 ```bash
-# Create account at duckdns.org and get your token
-# Add a cron job to update your IP every 5 minutes:
-echo "*/5 * * * * curl -s 'https://www.duckdns.org/update?domains=YOUR_SUBDOMAIN&token=YOUR_TOKEN&ip=' > /dev/null" \
-  | crontab -
+docker compose -f infrastructure/docker/docker-compose.nas.yml \
+  --env-file .env.nas \
+  --profile port-forward \
+  up -d
 ```
 
-#### Cloudflare DDNS (Recommended with Own Domain)
-
-```bash
-# Install cloudflare-ddns or use a simple script:
-# Create /opt/ddns-update.sh
-#!/bin/bash
-ZONE_ID="your-zone-id"
-RECORD_ID="your-record-id"
-API_TOKEN="your-api-token"
-DOMAIN="zeny.yourdomain.com"
-
-IP=$(curl -s https://api.ipify.org)
-curl -s -X PUT "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" \
-  -H "Authorization: Bearer $API_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data "{\"type\":\"A\",\"name\":\"$DOMAIN\",\"content\":\"$IP\",\"ttl\":300}"
-```
-
-### Firewall Rules
-
-If your NAS has a built-in firewall (Synology, QNAP), allow inbound traffic:
-
-```text
-Allow TCP 80   from any → NAS (HTTP, for ACME challenge)
-Allow TCP 443  from any → NAS (HTTPS)
-Allow UDP 443  from any → NAS (HTTP/3, optional)
-Deny  all other inbound from WAN
-```
-
-> **Important:** Do NOT expose PostgreSQL (5432), Redis (6379), or Meilisearch (7700) to the internet. Only Caddy (80/443) should be accessible externally.
+Only in that optional mode should you forward TCP 80 and TCP/UDP 443 to the NAS.
+Never expose PostgreSQL, Redis, Meilisearch, API, or web container ports
+directly to the internet.
 
 ---
 
-## DNS Configuration
+## Cloudflare DNS Configuration
 
-Point your domain(s) to your NAS public IP. You need either individual A records or a wildcard.
+Cloudflare Tunnel creates proxied DNS routes for the public hostnames. If you
+configure them manually, use proxied `CNAME` records pointing at the tunnel
+target that Cloudflare provides.
 
-### Option A: Individual Records (Recommended)
-
-| Type | Name | Value | TTL |
-|------|------|-------|-----|
-| A | `zeny.yourdomain.com` | Your public IP | 300 |
-| A | `api.zeny.yourdomain.com` | Your public IP | 300 |
-| A | `admin.zeny.yourdomain.com` | Your public IP | 300 |
-
-### Option B: Wildcard Record
+### Hostnames
 
 | Type | Name | Value | TTL |
 |------|------|-------|-----|
-| A | `*.zeny.yourdomain.com` | Your public IP | 300 |
-| A | `zeny.yourdomain.com` | Your public IP | 300 |
-
-> **Note:** Wildcard records don't cover the apex domain itself, so you still need the base `zeny.yourdomain.com` record.
-
-### Find Your Public IP
-
-```bash
-curl -s https://api.ipify.org
-# or
-curl -s https://ifconfig.me
-```
+| CNAME | `zeny` | `<tunnel-id>.cfargotunnel.com` | Auto |
+| CNAME | `api.zeny` | `<tunnel-id>.cfargotunnel.com` | Auto |
+| CNAME | `admin.zeny` | `<tunnel-id>.cfargotunnel.com` | Auto |
 
 ### Verify DNS Propagation
 
-After creating records, verify they resolve correctly:
+After configuring public hostnames, verify they resolve through Cloudflare:
 
 ```bash
-# Check each domain
-dig +short zeny.yourdomain.com
-dig +short api.zeny.yourdomain.com
-dig +short admin.zeny.yourdomain.com
-
-# All should return your public IP
+dig zeny.yourdomain.com
+dig api.zeny.yourdomain.com
+dig admin.zeny.yourdomain.com
 ```
 
 DNS propagation can take 5–30 minutes (up to 48 hours in rare cases).
@@ -343,7 +314,6 @@ cd ZENY
 ### Step 2: Configure Environment Variables
 
 ```bash
-cd infrastructure/docker
 cp .env.nas.example .env.nas
 ```
 
@@ -361,6 +331,10 @@ In `.env.nas`, update the domain section:
 ZENY_DOMAIN=zeny.yourdomain.com
 ADMIN_DOMAIN=admin.zeny.yourdomain.com
 API_DOMAIN=api.zeny.yourdomain.com
+NEXT_PUBLIC_SITE_URL=https://zeny.yourdomain.com
+NEXT_PUBLIC_API_URL=https://api.zeny.yourdomain.com
+NEXT_PUBLIC_GRAPHQL_URL=https://api.zeny.yourdomain.com/graphql
+CLOUDFLARE_TUNNEL_TOKEN=your-cloudflare-tunnel-token
 ACME_EMAIL=your-email@example.com
 ```
 
@@ -377,6 +351,13 @@ echo "SECRET_KEY_BASE=$(openssl rand -base64 64)"
 
 # Meilisearch master key
 echo "MEILISEARCH_MASTER_KEY=$(openssl rand -hex 16)"
+
+# Scanner AES-256-GCM cache key
+echo "SCANNER_CACHE_MASTER_KEY=$(openssl rand -base64 32)"
+
+# Scanner token hashing secrets
+echo "SCANNER_TOKEN_SALT=$(openssl rand -base64 32)"
+echo "SCANNER_PEPPER=$(openssl rand -base64 32)"
 ```
 
 ### Step 5: Generate JWT Keys
@@ -389,8 +370,8 @@ openssl genrsa -out /tmp/jwt_private.pem 2048
 openssl rsa -in /tmp/jwt_private.pem -pubout -out /tmp/jwt_public.pem
 
 # Convert to single-line format for .env file
-echo "JWT_PRIVATE_KEY=$(cat /tmp/jwt_private.pem | sed ':a;N;$!ba;s/\n/\\n/g')"
-echo "JWT_PUBLIC_KEY=$(cat /tmp/jwt_public.pem | sed ':a;N;$!ba;s/\n/\\n/g')"
+echo "JWT_PRIVATE_KEY=$(awk 'BEGIN{ORS=\"\\\\n\"} {print}' /tmp/jwt_private.pem)"
+echo "JWT_PUBLIC_KEY=$(awk 'BEGIN{ORS=\"\\\\n\"} {print}' /tmp/jwt_public.pem)"
 
 # Clean up key files
 rm /tmp/jwt_private.pem /tmp/jwt_public.pem
@@ -411,7 +392,22 @@ SMTP_PASSWORD=your-app-password
 
 > **Gmail:** Use an [App Password](https://myaccount.google.com/apppasswords), not your regular password.
 
-### Step 7: Deploy
+### Step 7: Configure Stripe or Demo Checkout
+
+For TFG/demo NAS usage, keep mock mode enabled and provide non-empty test
+values:
+
+```env
+STRIPE_MOCK_MODE=true
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me
+STRIPE_PUBLISHABLE_KEY=pk_test_replace_me
+```
+
+For real Stripe test mode, replace those with keys from the Stripe dashboard and
+CLI/webhook configuration.
+
+### Step 8: Deploy
 
 ```bash
 # From the repository root
@@ -422,23 +418,21 @@ chmod +x scripts/deploy-nas.sh
 Or deploy manually:
 
 ```bash
-cd infrastructure/docker
-
 # Build and start all services
-docker compose -f docker-compose.nas.yml --env-file .env.nas up -d --build
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas up -d --build
 
 # Run database migrations
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.migrate()"
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.migrate()"
 
 # (Optional) Seed demo data
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.seed()"
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.seed()"
 ```
 
-### Step 8: Verify Deployment
+### Step 9: Verify Deployment
 
 ```bash
 # Check all containers are running
-docker compose -f docker-compose.nas.yml --env-file .env.nas ps
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas ps
 
 # Check API health
 curl -s https://api.yourdomain.com/health | jq .
@@ -447,47 +441,52 @@ curl -s https://api.yourdomain.com/health | jq .
 # { "status": "ok", "services": { "database": "ok", "redis": "ok", "meilisearch": "ok" } }
 
 # Check web app
-curl -sI https://zeny.yourdomain.com | head -5
+curl -sI https://zeny.yourdomain.com
 # Expected: HTTP/2 200
 
 # Check backoffice namespace or admin alias
-curl -sI https://admin.zeny.yourdomain.com | head -5
+curl -sI https://admin.zeny.yourdomain.com
 # Expected: HTTP/2 200
 ```
 
 ---
 
-## SSL Certificate Setup
+## TLS Certificate Setup
 
 ### How It Works
 
-Caddy handles SSL certificates **automatically**:
+Cloudflare handles public TLS certificates **automatically** for the default
+Tunnel deployment:
 
-1. When Caddy starts, it requests certificates from Let's Encrypt for all configured domains
-2. The ACME HTTP-01 challenge is used (requires port 80 accessible from the internet)
-3. Certificates are stored in the `nas_caddy_data` Docker volume
-4. Renewal happens automatically ~30 days before expiration
-5. No manual intervention required
+1. Browsers connect to Cloudflare over HTTPS.
+2. Cloudflare forwards traffic through the outbound tunnel to `cloudflared`.
+3. `cloudflared` reaches Docker services over the internal `zeny-nas` network.
+4. No certificate files or ACME challenges are required on the NAS.
 
-### Requirements for Automatic SSL
+### Requirements for Automatic TLS
 
-- ✅ Ports 80 and 443 forwarded to the NAS
-- ✅ DNS records pointing to your public IP
-- ✅ Valid email in `ACME_EMAIL` (for expiration notices)
-- ✅ Domains are publicly resolvable
+- Domain is managed by Cloudflare.
+- Public hostnames are attached to the tunnel.
+- `CLOUDFLARE_TUNNEL_TOKEN` is present in `.env.nas`.
+- `cloudflared` container is running.
 
-### Certificate Storage
+### Optional Caddy Certificates
 
-Certificates are persisted in the `nas_caddy_data` volume. They survive container restarts and updates.
+If you enable the optional `port-forward` profile, Caddy handles Let's Encrypt
+certificates and stores them in the `nas_caddy_data` volume:
 
 ```bash
 # View certificate status
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec caddy caddy list-certificates
+docker compose -f infrastructure/docker/docker-compose.nas.yml \
+  --env-file .env.nas \
+  --profile port-forward \
+  exec caddy caddy list-certificates
 ```
 
-### Using Custom Certificates (Alternative)
+### Using Custom Certificates With Caddy
 
-If you can't use Let's Encrypt (e.g., internal network only), you can provide your own certificates by modifying the Caddyfile:
+If you cannot use Let's Encrypt in optional port-forward mode, provide your own
+certificates by modifying the Caddyfile:
 
 ```caddyfile
 zeny.yourdomain.com {
@@ -496,9 +495,10 @@ zeny.yourdomain.com {
 }
 ```
 
-### Troubleshooting SSL
+### Troubleshooting TLS
 
-See the [Troubleshooting](#ssl-certificate-not-issuing) section below for common SSL issues.
+See the [Troubleshooting](#cloudflare-tunnel-not-routing) section below for
+common tunnel and TLS issues.
 
 ---
 
@@ -542,7 +542,7 @@ chmod +x scripts/backup-nas.sh
 mkdir -p backups/nas
 
 # Dump PostgreSQL
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec -T postgres pg_dump -U zeny -d zeny_prod --format=custom \
   > backups/nas/db-$(date +%Y%m%d-%H%M%S).dump
 
@@ -550,7 +550,7 @@ docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infras
 docker cp zeny-nas-api:/app/uploads backups/nas/uploads-$(date +%Y%m%d-%H%M%S)
 
 # Copy environment config
-cp infrastructure/docker/.env.nas backups/nas/env-$(date +%Y%m%d-%H%M%S).bak
+cp .env.nas backups/nas/env-$(date +%Y%m%d-%H%M%S).bak
 ```
 
 ### Retention Policy
@@ -566,11 +566,11 @@ Old backups are automatically pruned by the backup script.
 
 ```bash
 # Stop services (except database)
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
-  stop api web
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
+  stop cloudflared api web
 
 # Restore database
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec -T postgres pg_restore -U zeny -d zeny_prod --clean --if-exists \
   < backups/nas/db-YYYY-MM-DD-HHMMSS.dump
 
@@ -578,7 +578,7 @@ docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infras
 docker cp backups/nas/uploads-YYYY-MM-DD-HHMMSS/. zeny-nas-api:/app/uploads/
 
 # Restart services
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   up -d
 ```
 
@@ -598,19 +598,19 @@ Periodically verify your backups work:
 
 ```bash
 # Create a test database and restore into it
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec postgres createdb -U zeny zeny_test_restore
 
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec -T postgres pg_restore -U zeny -d zeny_test_restore \
   < backups/nas/db-latest.dump
 
 # Verify data
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec postgres psql -U zeny -d zeny_test_restore -c "SELECT count(*) FROM users;"
 
 # Clean up
-docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file infrastructure/docker/.env.nas \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas \
   exec postgres dropdb -U zeny zeny_test_restore
 ```
 
@@ -633,17 +633,15 @@ curl -s https://api.yourdomain.com/health
 ### Docker Logs
 
 ```bash
-cd infrastructure/docker
-
 # Follow all service logs
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs -f
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs -f
 
 # Follow specific service
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs -f api
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs -f caddy
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs -f api
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs -f cloudflared
 
 # Last 100 lines from API
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs --tail=100 api
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs --tail=100 api
 ```
 
 ### Resource Usage
@@ -653,7 +651,7 @@ docker compose -f docker-compose.nas.yml --env-file .env.nas logs --tail=100 api
 docker stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}"
 
 # Check disk usage of volumes
-docker system df -v | grep zeny-nas
+docker system df -v | rg zeny-nas
 ```
 
 ### Simple Uptime Monitoring
@@ -682,34 +680,36 @@ Add to cron for periodic checks:
 
 ## Troubleshooting
 
-### SSL Certificate Not Issuing
+### Cloudflare Tunnel Not Routing
 
-**Symptoms:** Browser shows "connection not secure" or certificate errors.
+**Symptoms:** The browser cannot reach the web app/API, or Cloudflare returns a
+502/1033-style tunnel error.
 
 **Causes and fixes:**
 
-1. **Port 80 not accessible from internet**
+1. **Tunnel container is not connected**
    ```bash
-   # Test from outside your network (use a phone on mobile data):
-   curl -v http://zeny.yourdomain.com
-   # Or use an online port checker: https://www.yougetsignal.com/tools/open-ports/
+   docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs --tail=100 cloudflared
    ```
-   Fix: Verify router port forwarding rules.
+   Fix: verify `CLOUDFLARE_TUNNEL_TOKEN` and restart `cloudflared`.
 
-2. **DNS not propagated**
+2. **Public hostname points to the wrong internal service**
    ```bash
-   dig +short zeny.yourdomain.com
-   # Should return your public IP
+   # In Cloudflare Zero Trust, verify:
+   # zeny.yourdomain.com     -> http://web:3000
+   # api.zeny.yourdomain.com -> http://api:4000
    ```
-   Fix: Wait for propagation (up to 48h) or reduce TTL.
 
-3. **Rate limited by Let's Encrypt**
-   - Let's Encrypt allows 5 failed validations per hour per domain.
-   - Fix: Wait 1 hour, then fix the underlying issue before retrying.
-
-4. **Check Caddy logs for details**
+3. **DNS not routed through Cloudflare**
    ```bash
-   docker compose -f docker-compose.nas.yml --env-file .env.nas logs caddy | grep -i "error\|tls\|acme"
+   dig zeny.yourdomain.com
+   dig api.zeny.yourdomain.com
+   ```
+   Fix: attach the hostnames to the tunnel or create proxied CNAME records.
+
+4. **API is unhealthy inside Docker**
+   ```bash
+   docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec api curl -sf http://localhost:4000/health
    ```
 
 ### Database Connection Errors
@@ -718,13 +718,13 @@ Add to cron for periodic checks:
 
 ```bash
 # Check PostgreSQL is running
-docker compose -f docker-compose.nas.yml --env-file .env.nas ps postgres
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas ps postgres
 
 # Check PostgreSQL logs
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs --tail=50 postgres
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs --tail=50 postgres
 
 # Test connection manually
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec postgres \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec postgres \
   psql -U zeny -d zeny_prod -c "SELECT 1;"
 
 # If database is corrupted, restore from backup:
@@ -769,38 +769,37 @@ For 4GB NAS systems, consider disabling Meilisearch (search will be slower but f
 
 3. **Check PostgreSQL slow queries**
    ```bash
-   docker compose -f docker-compose.nas.yml --env-file .env.nas exec postgres \
+   docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec postgres \
      psql -U zeny -d zeny_prod -c "SELECT * FROM pg_stat_activity WHERE state = 'active';"
    ```
 
 4. **Restart services** (clears accumulated memory pressure)
    ```bash
-   docker compose -f docker-compose.nas.yml --env-file .env.nas restart
+   docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas restart
    ```
 
 ### Container Won't Start
 
 ```bash
 # Check container status and exit codes
-docker compose -f docker-compose.nas.yml --env-file .env.nas ps -a
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas ps -a
 
 # Check specific container logs
-docker compose -f docker-compose.nas.yml --env-file .env.nas logs api
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas logs api
 
 # Common causes:
 # - Missing required env vars → check .env.nas has all REQUIRED values
-# - Port conflict → check nothing else uses 80/443
+# - Cloudflare token or public hostname mismatch
 # - Volume permissions → ensure Docker has write access to volume paths
 ```
 
-### Caddy Logs Show CORS Errors
+### Web Shows API or CORS Errors
 
 If the web app can't reach the API:
 
 ```bash
 # Verify API_DOMAIN matches what the web app expects
-grep API_DOMAIN .env.nas
-grep NEXT_PUBLIC_API_URL .env.nas
+rg "^(API_DOMAIN|NEXT_PUBLIC_API_URL|NEXT_PUBLIC_GRAPHQL_URL|ALLOWED_ORIGINS)=" .env.nas
 
 # They should be consistent:
 # API_DOMAIN=api.zeny.yourdomain.com
@@ -832,14 +831,13 @@ cd /path/to/ZENY
 git pull origin main
 
 # Rebuild images
-cd infrastructure/docker
-docker compose -f docker-compose.nas.yml --env-file .env.nas build
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas build
 
 # Restart with new images
-docker compose -f docker-compose.nas.yml --env-file .env.nas up -d
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas up -d
 
 # Run any new migrations
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.migrate()"
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec api bin/zeny eval "Zeny.Release.migrate()"
 ```
 
 ### Rollback
@@ -854,11 +852,10 @@ git log --oneline -5
 git checkout <previous-commit-hash>
 
 # Rebuild and restart
-cd infrastructure/docker
-docker compose -f docker-compose.nas.yml --env-file .env.nas up -d --build
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas up -d --build
 
 # If database migrations need rollback:
-docker compose -f docker-compose.nas.yml --env-file .env.nas exec api \
+docker compose -f infrastructure/docker/docker-compose.nas.yml --env-file .env.nas exec api \
   bin/zeny eval "Zeny.Release.rollback(Zeny.Repo, 1)"
 ```
 
@@ -869,9 +866,10 @@ docker compose -f docker-compose.nas.yml --env-file .env.nas exec api \
 | File | Purpose |
 |------|---------|
 | `infrastructure/docker/docker-compose.nas.yml` | Docker Compose for NAS deployment |
-| `infrastructure/docker/Caddyfile.nas` | Caddy reverse proxy configuration |
-| `infrastructure/docker/.env.nas.example` | Environment variable template |
-| `infrastructure/docker/.env.nas` | Your local configuration (git-ignored) |
+| `.env.nas.example` | Canonical root environment variable template |
+| `.env.nas` | Your local configuration (git-ignored) |
+| `infrastructure/docker/Caddyfile.nas` | Optional Caddy profile reverse proxy configuration |
+| `infrastructure/docker/.env.nas.example` | Pointer to the canonical root template |
 | `scripts/deploy-nas.sh` | Automated deployment script |
 | `scripts/backup-nas.sh` | Automated backup script |
 | `scripts/restore-nas.sh` | Restore from backup script |
