@@ -14,6 +14,8 @@ export interface ZenyApolloClientConfig {
   getAccessToken: () => string | null;
   setAccessToken: (token: string | null) => void;
   refreshAccessToken: () => Promise<string>;
+  /** When set, refreshLink waits before attempting silent refresh (avoids duplicate refresh calls). */
+  waitForAuthBootstrap?: () => Promise<unknown>;
   onUnauthorized?: () => void;
   cachePolicies?: TypePolicies;
 }
@@ -92,6 +94,10 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
       };
 
       const start = async () => {
+        if (config.waitForAuthBootstrap) {
+          await config.waitForAuthBootstrap();
+        }
+
         const currentToken = config.getAccessToken();
         if (!currentToken && operation.operationName !== 'RefreshToken') {
           try {
