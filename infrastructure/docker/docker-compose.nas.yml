@@ -209,8 +209,10 @@ services:
       PHX_HOST: ${API_DOMAIN:-api.zeny.example.com}
       API_PORT: "4000"
       DATABASE_URL: "ecto://${POSTGRES_USER:-zeny}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zeny_prod}"
-      DATABASE_POOL_SIZE: "5"
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-5}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?SECRET_KEY_BASE is required}
+      WEB_URL: ${WEB_URL:-https://zeny.example.com}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://zeny.example.com,https://admin.zeny.example.com}
       REDIS_URL: "redis://redis:6379/0"
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY is required}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is required}
@@ -220,6 +222,13 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      STRIPE_MOCK_MODE: ${STRIPE_MOCK_MODE:-true}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?STRIPE_SECRET_KEY is required}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?STRIPE_WEBHOOK_SECRET is required}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      SCANNER_TOKEN_SALT: ${SCANNER_TOKEN_SALT:?SCANNER_TOKEN_SALT is required}
+      SCANNER_PEPPER: ${SCANNER_PEPPER:?SCANNER_PEPPER is required}
+      SCANNER_CACHE_MASTER_KEY: ${SCANNER_CACHE_MASTER_KEY:?SCANNER_CACHE_MASTER_KEY is required}
       SENTRY_DSN: ${SENTRY_DSN:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ""
       SECRETS_BACKEND: "env"
@@ -253,6 +262,11 @@ services:
     build:
       context: ../../
       dockerfile: infrastructure/docker/Dockerfiles/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
+        NEXT_PUBLIC_GRAPHQL_URL: ${NEXT_PUBLIC_GRAPHQL_URL:?NEXT_PUBLIC_GRAPHQL_URL is required}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?NEXT_PUBLIC_SITE_URL is required}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
     image: ${REGISTRY:-}zeny-web:${IMAGE_TAG:-latest}
     container_name: zeny-nas-web
     restart: unless-stopped
@@ -260,8 +274,10 @@ services:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
-      NEXT_PUBLIC_API_URL: "https://${API_DOMAIN:-api.zeny.example.com}"
-      NEXT_PUBLIC_GRAPHQL_URL: "https://${API_DOMAIN:-api.zeny.example.com}/graphql"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
+      NEXT_PUBLIC_GRAPHQL_URL: ${NEXT_PUBLIC_GRAPHQL_URL:?NEXT_PUBLIC_GRAPHQL_URL is required}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?NEXT_PUBLIC_SITE_URL is required}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
     deploy:
       resources:
         limits:

@@ -367,10 +367,12 @@ MAX_RETRIES=12
 RETRY_INTERVAL=10
 
 if [ "$DRY_RUN" = true ]; then
-  dry_run "Check health endpoint at https://$ZENY_DOMAIN/health"
+  dry_run "docker compose exec api curl -sf http://localhost:4000/health"
 else
   for i in $(seq 1 $MAX_RETRIES); do
-    if nas_ssh "curl -sf http://localhost:4000/health" >/dev/null 2>&1; then
+    if nas_ssh "cd $NAS_DEPLOY_PATH && \
+      docker compose -f docker-compose.nas.yml exec -T api \
+        curl -sf http://localhost:4000/health" >/dev/null 2>&1; then
       HEALTH_OK=true
       break
     fi
@@ -418,9 +420,9 @@ echo "    Timestamp:  $TIMESTAMP"
 echo "    Build mode: $NAS_BUILD_MODE"
 echo ""
 echo "  ${BOLD}Services:${RESET}"
-echo "    API:        https://$ZENY_DOMAIN/api"
+echo "    API:        https://${API_DOMAIN:-api.$ZENY_DOMAIN}"
 echo "    Web:        https://$ZENY_DOMAIN"
-echo "    Backoffice: https://$ZENY_DOMAIN/backoffice"
+echo "    Backoffice: https://${ADMIN_DOMAIN:-admin.$ZENY_DOMAIN}"
 echo ""
 echo "  ${BOLD}Management:${RESET}"
 echo "    Logs:       ssh $NAS_USER@$NAS_HOST 'cd $NAS_DEPLOY_PATH && docker compose -f docker-compose.nas.yml logs -f'"

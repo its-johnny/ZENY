@@ -266,9 +266,9 @@ if [ "$FILES_ONLY" = false ]; then
     die "Database backup file not found: $DB_FILE"
   fi
 
-  # Stop API to prevent writes during restore
+  # Stop public ingress and app services to prevent writes during restore
   run_on_nas "cd $NAS_DEPLOY_PATH && \
-    docker compose -f docker-compose.nas.yml stop api web" || true
+    docker compose -f docker-compose.nas.yml stop cloudflared api web" || true
 
   # Drop and recreate database, then restore
   run_on_nas "cd $NAS_DEPLOY_PATH && \
@@ -320,7 +320,9 @@ sleep 10
 
 HEALTH_OK=false
 for i in $(seq 1 6); do
-  if run_on_nas "curl -sf http://localhost:4000/health" >/dev/null 2>&1; then
+  if run_on_nas "cd $NAS_DEPLOY_PATH && \
+    docker compose -f docker-compose.nas.yml exec -T api \
+      curl -sf http://localhost:4000/health" >/dev/null 2>&1; then
     HEALTH_OK=true
     break
   fi
