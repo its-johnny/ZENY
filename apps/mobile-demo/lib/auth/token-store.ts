@@ -77,7 +77,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
       data = result.data;
     } catch (error) {
-      throw new Error(formatAuthError(error));
+      throw new Error(formatAuthError(error), { cause: error });
     }
     if (!data?.login) throw new Error('Credenciales invalidas o API sin respuesta');
     await persistTokens(data.login.accessToken, data.login.refreshToken);
@@ -95,7 +95,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
       data = result.data;
     } catch (error) {
-      throw new Error(formatAuthError(error));
+      throw new Error(formatAuthError(error), { cause: error });
     }
     if (!data?.register) throw new Error('No se pudo completar el registro');
     await persistTokens(data.register.accessToken, data.register.refreshToken);

@@ -1,6 +1,7 @@
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Text, TOKENS } from '@zeny/mobile-ui';
+import zenyLogo from '@/assets/images/zeny-logo.png';
 
 interface BrandLogoProps {
   size?: number;
@@ -11,7 +12,7 @@ export function BrandLogo({ size = 64, style }: BrandLogoProps) {
   return (
     <View style={[styles.wrap, { width: size, height: size }, style]}>
       <Image
-        source={require('@/assets/images/zeny-logo.png')}
+        source={zenyLogo}
         style={{ width: size * 0.7, height: size * 0.7 }}
         contentFit="contain"
         accessibilityLabel="ZENY"
