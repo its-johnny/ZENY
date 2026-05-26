@@ -162,6 +162,11 @@
     "resultAlreadyUsed": "YA USADO",
     "resultInvalid": "INVÁLIDO",
     "resultNotInCache": "NO ENCONTRADO",
+    "connectivity": {
+      "online": "EN LÍNEA",
+      "degraded": "DEGRADADO",
+      "offline": "SIN CONEXIÓN"
+    },
     "checkedInAt": "Acceso registrado a las {{time}}",
     "offlineSyncPending": "⚠ Sin conexión · Sincronización pendiente",
     "notInCacheHint": "Esta entrada no está en la lista. Comprueba manualmente.",
@@ -169,7 +174,7 @@
       "no_active_scanner": "Reactiva el escáner para continuar.",
       "malformed_qr": "El código QR no es válido.",
       "wrong_event": "Esta entrada es de otro evento.",
-      "no_cache": "Sin cache de validación. Reactiva el escáner.",
+      "no_cache": "Sin caché de validación. Reactiva el escáner.",
       "rejected": "El servidor rechazó la entrada.",
       "token_revoked": "El token del escáner fue revocado.",
       "stale_totp": "QR caducado. Pide al asistente que abra su ticket en la app."

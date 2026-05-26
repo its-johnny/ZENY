@@ -183,7 +183,7 @@ export default function ScanScreen() {
             <Text variant="lg" weight="bold" color="white" style={styles.tokenLabel}>
               {meta.tokenLabel}
             </Text>
-            {connectivityBadge(connectivity)}
+            {connectivityBadge(connectivity, t)}
           </View>
           <Text variant="xs" color="textSecondary" style={styles.eventLabel} numberOfLines={1}>
             {meta.eventName}
@@ -353,10 +353,13 @@ function getAccessibilityAnnouncement(
   }
 }
 
-function connectivityBadge(state: 'online' | 'degraded' | 'offline') {
-  if (state === 'online') return <Badge label="ONLINE" type="success" />;
-  if (state === 'degraded') return <Badge label="DEGRADED" type="warning" />;
-  return <Badge label="OFFLINE" type="error" />;
+function connectivityBadge(
+  state: 'online' | 'degraded' | 'offline',
+  t: (key: string) => string,
+) {
+  if (state === 'online') return <Badge label={t('scanner.connectivity.online')} type="success" />;
+  if (state === 'degraded') return <Badge label={t('scanner.connectivity.degraded')} type="warning" />;
+  return <Badge label={t('scanner.connectivity.offline')} type="error" />;
 }
 
 const styles = StyleSheet.create({

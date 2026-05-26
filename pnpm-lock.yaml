@@ -436,6 +436,9 @@ importers:
       expo-router:
         specifier: ~55.0.16
         version: 55.0.16(a5cbc2d84453bb4b115992a3bdd6b1a4)
+      expo-screen-capture:
+        specifier: ~55.0.14
+        version: 55.0.14(expo@55.0.26)(react@19.2.0)
       expo-secure-store:
         specifier: ~55.0.13
         version: 55.0.14(expo@55.0.26)

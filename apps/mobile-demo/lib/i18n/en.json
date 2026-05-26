@@ -47,6 +47,14 @@
     "stripeNotSupported": "This demo app does not implement Stripe. Set DEMO_MODE=true on the API.",
     "loadingTickets": "Loading tickets"
   },
+  "scannerActivate": {
+    "title": "Activate scanner",
+    "demoHint": "Enter a demo token such as FEST01, FEST02, TEAT01, NEON01, or WIZK01.",
+    "activating": "Activating...",
+    "failedTitle": "Activation failed",
+    "invalidToken": "Token is invalid or revoked.",
+    "activationFailed": "Could not activate the scanner. Check API, token, and LAN."
+  },
   "ticket": {
     "loading": "Loading ticket",
     "notFound": "Ticket not found",

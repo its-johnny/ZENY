@@ -162,6 +162,11 @@
     "resultAlreadyUsed": "ALREADY USED",
     "resultInvalid": "INVALID",
     "resultNotInCache": "NOT FOUND",
+    "connectivity": {
+      "online": "ONLINE",
+      "degraded": "DEGRADED",
+      "offline": "OFFLINE"
+    },
     "checkedInAt": "Checked in at {{time}}",
     "offlineSyncPending": "⚠ Offline · Sync pending",
     "notInCacheHint": "This ticket is not in the list. Run a manual check.",

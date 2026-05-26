@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { GlassSurface, Input, Text, TOKENS } from '@zeny/mobile-ui';
 import { AppShell } from '@/components/app-shell';
 import { A11yButton } from '@/components/a11y-button';
@@ -8,6 +9,7 @@ import { ScannerApiError } from '@/lib/scanner/api';
 import { useScanner } from '@/lib/scanner/store';
 
 export default function ActivateScannerScreen() {
+  const { t } = useTranslation();
   const { activate, hydrate, meta, initialising } = useScanner();
   const [token, setToken] = useState('FEST01');
   const [submitting, setSubmitting] = useState(false);
@@ -27,9 +29,9 @@ export default function ActivateScannerScreen() {
       router.replace('/scanner/scan');
     } catch (error) {
       const message = error instanceof ScannerApiError && error.status === 401
-        ? 'Token invalido o revocado.'
-        : 'No se pudo activar el scanner. Revisa API, token y LAN.';
-      Alert.alert('Activacion fallida', message);
+        ? t('scannerActivate.invalidToken')
+        : t('scannerActivate.activationFailed');
+      Alert.alert(t('scannerActivate.failedTitle'), message);
     } finally {
       setSubmitting(false);
     }
@@ -38,14 +40,14 @@ export default function ActivateScannerScreen() {
   return (
     <AppShell>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="xxl" weight="bold" accessibilityRole="header">Activar scanner</Text>
+        <Text variant="xxl" weight="bold" accessibilityRole="header">{t('scannerActivate.title')}</Text>
         <GlassSurface style={styles.card}>
           <Text variant="sm" color="textSecondary">
-            Introduce un token demo como FEST01, FEST02, TEAT01, NEON01 o WIZK01.
+            {t('scannerActivate.demoHint')}
           </Text>
           <Input placeholder="FEST01" value={token} onChangeText={setToken} />
-          <A11yButton label="Activar scanner" onPress={onActivate} disabled={submitting}>
-            {submitting ? 'Activando...' : 'Activar scanner'}
+          <A11yButton label={t('scannerActivate.title')} onPress={onActivate} disabled={submitting}>
+            {submitting ? t('scannerActivate.activating') : t('scannerActivate.title')}
           </A11yButton>
         </GlassSurface>
       </ScrollView>

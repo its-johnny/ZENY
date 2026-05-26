@@ -6,6 +6,7 @@ import { useQuery } from '@apollo/client/react';
 import QRCode from 'react-native-qrcode-svg';
 import { TICKET_QUERY } from '@zeny/api-client';
 import { Screen, Text, GlassSurface, Badge, TOKENS } from '@zeny/mobile-ui';
+import { useSecureScreen } from '@/lib/security/use-secure-screen';
 
 interface TicketData {
   ticket: {
@@ -25,8 +26,9 @@ interface TicketData {
 }
 
 export default function TicketDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useSecureScreen('zeny-user-ticket-qr');
   const { data, loading, refetch } = useQuery<TicketData>(TICKET_QUERY, { variables: { id } });
   const ticket = data?.ticket;
   const expiresAt = ticket?.currentQrPayload?.expiresAt;
@@ -66,7 +68,8 @@ export default function TicketDetailScreen() {
     );
   }
 
-  const eventDate = new Date(ticket.event.startDate).toLocaleDateString('es-ES', {
+  const locale = i18n.language === 'en' ? 'en-US' : 'es-ES';
+  const eventDate = new Date(ticket.event.startDate).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -105,7 +108,7 @@ export default function TicketDetailScreen() {
               {ticket.event.title}
             </Text>
             <Text variant="xs" color="cyan" weight="semibold" style={{ marginTop: 4 }}>
-              CRYPTOGRAPHIC DIGITAL PASS
+              {t('tickets.passType')}
             </Text>
           </View>
           <Badge label={statusLabel} type={statusTypeMap[normalizedStatus]} />
@@ -117,28 +120,28 @@ export default function TicketDetailScreen() {
         {/* Pass Details */}
         <View style={styles.detailsGrid}>
           <View style={styles.detailRow}>
-            <Text variant="xs" color="textMuted">TICKET TYPE</Text>
+            <Text variant="xs" color="textMuted">{t('tickets.type')}</Text>
             <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
               {ticket.ticketType.name}
             </Text>
           </View>
 
           <View style={styles.detailRow}>
-            <Text variant="xs" color="textMuted">DATE & TIME</Text>
+            <Text variant="xs" color="textMuted">{t('tickets.dateTime')}</Text>
             <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
               {eventDate}
             </Text>
           </View>
 
           <View style={styles.detailRow}>
-            <Text variant="xs" color="textMuted">VENUE</Text>
+            <Text variant="xs" color="textMuted">{t('tickets.venue')}</Text>
             <Text variant="sm" weight="semibold" color="white" style={styles.detailVal}>
               {ticket.event.venue.name}
             </Text>
           </View>
 
           <View style={styles.detailRow}>
-            <Text variant="xs" color="textMuted">ADDRESS</Text>
+            <Text variant="xs" color="textMuted">{t('tickets.address')}</Text>
             <Text variant="sm" color="textSecondary" style={styles.detailVal}>
               {ticket.event.venue.address}
             </Text>
