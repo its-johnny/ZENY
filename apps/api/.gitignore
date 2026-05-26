@@ -46,6 +46,9 @@ zeny-*.tar
 # macOS
 .DS_Store
 
+# Locally generated dev/test JWT signing key (never commit private keys)
+/priv/keys/
+
 # Ignore assets that are built by esbuild
 /priv/static/assets/
 
