@@ -1,6 +1,6 @@
-# Manual de Usuario — ZENY Platform
+# Manual de Usuario — ZENY
 
-> Guía de uso dirigida a los distintos perfiles de usuario de la plataforma ZENY: consumidores, gestores de eventos y administradores del sistema.
+> Guía práctica para usar ZENY como comprador, gestor de eventos o administrador. Está escrita para entender la plataforma sin depender de imágenes externas: cada pantalla se describe con lo que el usuario ve, lo que puede hacer y lo que conviene comprobar.
 
 ---
 
@@ -9,13 +9,14 @@
 1. [Guía del Usuario Consumidor](#1-guía-del-usuario-consumidor)
 2. [Guía del Gestor de Eventos (Manager)](#2-guía-del-gestor-de-eventos-manager)
 3. [Guía del Administrador (Backoffice)](#3-guía-del-administrador-backoffice)
-4. [Checklist de Capturas y Guías Visuales](#4-checklist-de-capturas-y-guías-visuales)
+4. [Guía Textual de Pantallas y Recorridos](#4-guía-textual-de-pantallas-y-recorridos)
+5. [Notas de Alcance para la Demo TFG](#5-notas-de-alcance-para-la-demo-tfg)
 
 ---
 
 ## 1. Guía del Usuario Consumidor
 
-Esta sección describe cómo utilizar ZENY como usuario final: desde el registro hasta la gestión de entradas compradas.
+Esta primera parte está pensada para la persona que llega a ZENY con una intención sencilla: encontrar un evento, comprar una entrada y entrar al recinto sin líos. La plataforma intenta que ese camino sea directo, pero por debajo pasan muchas cosas: reserva de stock, pago, generación del ticket, QR dinámico y validación antifraude. No hace falta conocer todo eso para usarla, aunque sí ayuda saber qué esperar en cada paso.
 
 ---
 
@@ -23,64 +24,57 @@ Esta sección describe cómo utilizar ZENY como usuario final: desde el registro
 
 #### Crear una cuenta nueva
 
-1. Abre la aplicación ZENY (móvil o web en `zeny.es`).
-2. Pulsa **"Crear cuenta"** o **"Registrarse"**.
-3. Completa el formulario con los siguientes datos:
-   - **Email**: dirección de correo electrónico válida (será tu identificador principal).
-   - **Nombre de usuario**: nombre público visible en la plataforma.
-   - **Contraseña**: debe cumplir los siguientes requisitos:
-     - Mínimo 8 caracteres.
-     - Al menos una letra mayúscula.
-     - Al menos una letra minúscula.
-     - Al menos un número.
-4. Pulsa **"Registrarse"**.
-5. Si todos los datos son válidos, accederás directamente a la pantalla principal.
+1. Abre ZENY desde la web (`http://localhost:3000` en demo local o `zeny.es` en un despliegue real) o desde la app móvil disponible para la demostración.
+2. Pulsa **Crear cuenta** o **Registrarse**.
+3. Completa el formulario:
+   - **Email**: será tu identificador principal.
+   - **Nombre de usuario**: nombre público dentro de la plataforma.
+   - **Contraseña**: debe tener al menos 8 caracteres y combinar letras y números.
+4. Confirma el registro.
+5. Si los datos son correctos, entrarás en la zona principal de ZENY.
 
-> **Nota:** Si el email o nombre de usuario ya están en uso, el sistema te informará con un mensaje de error específico.
+Si el email o el nombre de usuario ya existen, ZENY lo indica en el propio formulario. La idea es que el error sea claro, sin esos mensajes fríos que obligan a adivinar qué ha pasado.
 
 #### Iniciar sesión con email y contraseña
 
-1. Abre la aplicación y pulsa **"Iniciar sesión"**.
-2. Introduce tu **email** y **contraseña**.
-3. Pulsa **"Entrar"**.
-4. Si las credenciales son correctas, accederás a la pantalla principal.
+1. Pulsa **Iniciar sesión**.
+2. Introduce tu email y contraseña.
+3. Confirma con **Entrar**.
+4. Si todo encaja, la plataforma carga tu sesión y muestra el contenido correspondiente a tu perfil.
 
-> **Bloqueo de cuenta:** Tras 5 intentos fallidos en 15 minutos, la cuenta se bloquea temporalmente y se requiere verificación CAPTCHA para desbloquearla.
+Por seguridad, varios intentos fallidos en poco tiempo pueden bloquear temporalmente la cuenta. Es una medida un poco incómoda, sí, pero evita ataques de fuerza bruta sobre cuentas reales.
 
-#### Iniciar sesión con Google o Apple (OAuth)
+#### Iniciar sesión con Google o Apple
 
-1. En la pantalla de login, pulsa el botón **"Continuar con Google"** o **"Continuar con Apple"**.
-2. Se abrirá la pantalla de autenticación del proveedor seleccionado.
-3. Autoriza el acceso a ZENY con tu cuenta de Google o Apple.
-4. Serás redirigido automáticamente a la pantalla principal de ZENY.
+ZENY contempla autenticación con Google y Apple como parte del diseño del proyecto. En la demo, estos accesos pueden mostrarse desactivados o funcionar de forma limitada según la configuración de claves externas. Si están activos:
 
-> **Primera vez con OAuth:** Si no tienes cuenta ZENY, se creará automáticamente usando los datos de tu cuenta de Google/Apple.
+1. Pulsa **Continuar con Google** o **Continuar con Apple**.
+2. Autoriza el acceso en el proveedor.
+3. ZENY crea o recupera tu cuenta y te devuelve a la aplicación.
 
-#### Configurar autenticación de dos factores (2FA) — opcional
-
-La autenticación de dos factores añade una capa extra de seguridad a tu cuenta. Es opcional para usuarios consumidores.
-
-1. Ve a **Perfil → Seguridad → Autenticación de dos factores**.
-2. Pulsa **"Activar 2FA"**.
-3. Se mostrará un **código QR** en pantalla.
-4. Abre tu aplicación de autenticación (Google Authenticator, Authy, 1Password, etc.).
-5. Escanea el código QR con la aplicación de autenticación.
-6. Introduce el código de 6 dígitos que genera la aplicación para confirmar la configuración.
-7. **Guarda los códigos de respaldo** que se muestran a continuación. Estos códigos te permiten acceder a tu cuenta si pierdes el dispositivo con la app de autenticación.
-
-> **Con 2FA activado:** Cada vez que inicies sesión, después de introducir email y contraseña, se te pedirá el código de 6 dígitos de tu aplicación de autenticación.
+Si en una demo local el botón informa de que OAuth no está configurado, no es un fallo del recorrido principal. El flujo base de email y contraseña es el camino recomendado para la defensa.
 
 #### Recuperar contraseña
 
-1. En la pantalla de login, pulsa **"¿Olvidaste tu contraseña?"**.
-2. Introduce el **email** asociado a tu cuenta.
-3. Pulsa **"Enviar enlace de recuperación"**.
-4. Revisa tu bandeja de entrada (y la carpeta de spam).
-5. Haz clic en el enlace del email recibido.
-6. Introduce tu **nueva contraseña** (debe cumplir los mismos requisitos que en el registro).
-7. Confirma el cambio.
+1. En la pantalla de login, pulsa **¿Olvidaste tu contraseña?**.
+2. Escribe el email de tu cuenta.
+3. Solicita el enlace de recuperación.
+4. Revisa el correo.
+5. Abre el enlace y define una contraseña nueva.
 
-> **Seguridad:** El enlace de recuperación expira en 1 hora. Tras cambiar la contraseña, todas las sesiones activas se cierran automáticamente por seguridad.
+El enlace caduca en 1 hora. Además, cuando se cambia la contraseña se invalidan las sesiones activas, porque no tendría sentido dejar puertas abiertas después de recuperar una credencial.
+
+#### Autenticación de dos factores
+
+Los perfiles sensibles, como gestores o administradores, pueden proteger la cuenta con 2FA basado en TOTP:
+
+1. Entra en **Perfil → Seguridad**.
+2. Activa la autenticación de dos factores.
+3. Vincula el código con una app como Google Authenticator, Authy o 1Password.
+4. Introduce el código de 6 dígitos para confirmar.
+5. Guarda los códigos de respaldo.
+
+La verdad es que este paso puede parecer extra, pero en una plataforma donde se gestionan entradas, roles y validaciones de acceso tiene mucho sentido.
 
 ---
 
@@ -88,80 +82,77 @@ La autenticación de dos factores añade una capa extra de seguridad a tu cuenta
 
 #### Pantalla principal
 
-Al iniciar sesión, la pantalla principal muestra los **eventos publicados próximos**, ordenados por fecha. La lista se actualiza automáticamente con scroll infinito: al llegar al final de los resultados visibles, se cargan más eventos automáticamente.
+La pantalla principal muestra eventos publicados y próximos. En la web final, esta zona funciona como landing pública y escaparate de eventos; en la demo local se apoya en los datos semilla creados por `scripts/start_demo`. Verás tarjetas con título, fecha, recinto y una llamada a entrar en el detalle.
 
 #### Buscar eventos
 
-1. Pulsa la **barra de búsqueda** en la parte superior de la pantalla.
-2. Escribe el nombre del evento, artista, lugar o cualquier término relacionado.
-3. Los resultados aparecen en tiempo real conforme escribes.
+1. Usa la barra de búsqueda.
+2. Escribe el nombre del evento, artista, recinto o categoría.
+3. Revisa los resultados.
 
-> **Búsqueda inteligente:** El motor de búsqueda es tolerante a errores tipográficos. Por ejemplo, si escribes "concieto" en lugar de "concierto", los resultados seguirán siendo relevantes.
+La búsqueda está pensada para ser tolerante. Si escribes algo parecido a "concieto", por ejemplo, la experiencia no debería romperse por una letra mal puesta. Además, cuando Meilisearch no está disponible, el backend puede degradar a una búsqueda más simple en base de datos.
 
 #### Filtrar resultados
 
-Puedes refinar los resultados de búsqueda usando los filtros disponibles:
+Los filtros permiten reducir ruido cuando hay muchos eventos:
 
-| Filtro | Descripción | Ejemplo |
-|--------|-------------|---------|
-| **Categoría** | Tipo de evento | Concierto, Festival, Teatro, Deportes |
-| **Rango de fechas** | Período temporal | Esta semana, Este mes, Fecha personalizada |
-| **Ubicación** | Lugar o zona geográfica | Madrid, Barcelona, Valencia |
+| Filtro | Para qué sirve | Ejemplo |
+| --- | --- | --- |
+| Categoría | Acotar por tipo de evento | Concierto, festival, teatro |
+| Fecha | Ver eventos en una ventana concreta | Hoy, esta semana, este mes |
+| Ubicación | Localizar eventos cercanos o en una ciudad | Madrid, Valencia |
 
-Para aplicar filtros:
-
-1. Pulsa el icono de **filtros** (embudo) junto a la barra de búsqueda.
-2. Selecciona los criterios deseados.
-3. Pulsa **"Aplicar"** para ver los resultados filtrados.
-4. Para eliminar filtros, pulsa **"Limpiar filtros"**.
+Un buen uso de filtros es combinar búsqueda y fecha. Por ejemplo: buscar "indie" y limitar a "este mes" ayuda a encontrar eventos relevantes sin navegar tarjeta por tarjeta.
 
 #### Página de detalle del evento
 
-Al pulsar sobre un evento en la lista, accedes a su página de detalle con la siguiente información:
+Al abrir un evento, ZENY muestra la información necesaria para decidir:
 
-- **Título** del evento.
-- **Descripción** completa.
-- **Fechas** de inicio y fin.
-- **Recinto/Lugar** donde se celebra.
-- **Tipos de entrada** disponibles con sus precios.
-- Botón **"Comprar entradas"** (si hay disponibilidad).
+- Nombre del evento.
+- Descripción y categoría.
+- Fecha, hora y zona horaria.
+- Recinto o venue.
+- Empresa organizadora.
+- Tipos de entrada disponibles.
+- Botón de compra si el evento está publicado y la venta está abierta.
+
+Aquí conviene fijarse en dos cosas: la fecha real del evento y la disponibilidad de entradas. Puede parecer obvio, pero en ticketing esos dos datos son los que más evitan errores.
 
 ---
 
 ### 1.3 Compra de Entradas
 
-#### Proceso de compra paso a paso
+#### Selección de entradas
 
-1. En la página de detalle del evento, pulsa **"Comprar entradas"**.
-2. **Selecciona el tipo de entrada** (General, VIP, Pista, etc.).
-3. **Selecciona la cantidad** de entradas deseada.
-4. Pulsa **"Continuar al pago"**.
+1. En el detalle del evento, pulsa **Comprar entradas**.
+2. Elige el tipo de entrada: General, VIP, Pista u otra modalidad definida por la empresa.
+3. Selecciona la cantidad.
+4. Revisa el subtotal.
+5. Continúa al pago.
 
-> **Temporizador de reserva:** Una vez seleccionadas las entradas, dispones de **15 minutos** para completar el pago. Un temporizador visible en pantalla muestra el tiempo restante. Si el tiempo expira, las entradas se liberan y deberás iniciar el proceso de nuevo.
+Al iniciar la compra, ZENY reserva temporalmente el stock. Esa reserva dura 15 minutos. Es como apartar una entrada en taquilla mientras sacas la tarjeta: nadie más debería llevársela, pero tampoco puede quedar bloqueada para siempre.
 
-#### Pago con tarjeta (Stripe)
+#### Pago
 
-1. Introduce los datos de tu tarjeta de crédito o débito:
-   - Número de tarjeta.
-   - Fecha de expiración.
-   - Código CVC/CVV.
-2. Pulsa **"Pagar"**.
-3. Si tu banco requiere autenticación adicional (3D Secure), completa la verificación.
-4. Espera la confirmación del pago.
+El proyecto usa Stripe como integración principal para el flujo de pago. Según el entorno:
+
+- En la web o apps de producto, el pago se plantea con Stripe Elements o Payment Sheet.
+- En `mobile-demo`, el flujo de compra está preparado para demostrar el ciclo completo con confirmación controlada sobre el backend.
+- En desarrollo, las claves de prueba y webhooks permiten simular pagos sin tocar dinero real.
+
+Durante el pago, ZENY no activa las entradas solo porque el cliente diga "pagado". El backend espera confirmación del proveedor o del flujo de demo y después cambia la orden a estado pagado. Esto evita tickets fantasma si se corta la red justo en el momento más delicado.
 
 #### Confirmación de compra
 
-Tras un pago exitoso:
+Cuando la compra se confirma:
 
-- Se muestra una **pantalla de confirmación** con el resumen del pedido:
-  - Nombre del evento.
-  - Tipo y cantidad de entradas.
-  - Importe total pagado.
-  - Número de pedido.
-- Recibes un **email de confirmación** automáticamente en la dirección asociada a tu cuenta.
-- Las entradas aparecen inmediatamente en la sección **"Mis Entradas"**.
+- Aparece un resumen del pedido.
+- La orden pasa a pagada.
+- Los tickets se activan.
+- Las entradas quedan disponibles en **Mis Entradas**.
+- El sistema puede enviar email de confirmación.
 
-> **Importante:** No es necesario imprimir nada. Tus entradas digitales con código QR están disponibles directamente en la aplicación.
+No hace falta imprimir nada. De hecho, el punto fuerte de ZENY es que la entrada digital no es una imagen estática: vive dentro de la aplicación y genera un QR temporal.
 
 ---
 
@@ -169,183 +160,126 @@ Tras un pago exitoso:
 
 #### Acceder a tus entradas
 
-1. Desde la pantalla principal, pulsa **"Mis Entradas"** en la barra de navegación inferior (móvil) o en el menú lateral (web).
-2. Se muestra la lista de todas tus entradas compradas.
+1. Entra en **Mis Entradas** desde el menú principal, dashboard o barra inferior de la app.
+2. Revisa la lista de tickets asociados a tu cuenta.
+3. Abre la entrada del evento al que vas a asistir.
 
-#### Información de cada entrada
+Cada tarjeta de entrada resume el evento, la fecha, el tipo de ticket y su estado. Si una entrada está usada, cancelada o pendiente, el estado debe aparecer de forma visible.
 
-Cada entrada en la lista muestra:
+#### Código QR dinámico
 
-- **Nombre del evento**.
-- **Fecha y hora** del evento.
-- **Recinto/Lugar**.
-- **Tipo de entrada** (General, VIP, etc.).
+Al abrir una entrada activa aparece un QR que rota cada 30 segundos mediante TOTP. Esto significa que el código no es una foto permanente, sino una prueba temporal.
 
-#### Código QR dinámico (TOTP)
+Piénsalo como una llave que cambia de forma cada medio minuto. Si alguien intenta reutilizar una imagen antigua, el escáner debería rechazarla porque la ventana temporal ya no coincide.
 
-Al pulsar sobre una entrada, se muestra el **código QR** que deberás presentar en la entrada del recinto.
+El detalle de entrada muestra:
 
-**Características de seguridad del código QR:**
-
-- El código QR se **regenera automáticamente cada 30 segundos** utilizando tecnología TOTP (Time-based One-Time Password).
-- Un **temporizador visual** circular muestra los segundos restantes hasta la próxima rotación del código.
-- Este mecanismo impide que capturas de pantalla o fotos del QR sean utilizadas por terceros.
+- QR grande y legible.
+- Temporizador de rotación.
+- Nombre del evento.
+- Fecha y recinto.
+- Tipo de entrada.
+- Estado del ticket.
 
 #### Presentar la entrada en el recinto
 
-1. Abre la aplicación ZENY.
-2. Ve a **"Mis Entradas"**.
-3. Selecciona la entrada del evento al que asistes.
-4. Muestra el **código QR activo** al personal del recinto.
-5. El escáner verificará el código en tiempo real.
-6. Una vez validado, podrás acceder al evento.
+1. Abre ZENY antes de llegar al control de acceso.
+2. Entra en **Mis Entradas**.
+3. Selecciona el ticket correcto.
+4. Sube el brillo de la pantalla si el recinto está oscuro.
+5. Muestra el QR activo al personal.
 
-> **Consejo:** Asegúrate de tener la aplicación abierta y el código QR visible antes de llegar al control de acceso. El brillo de la pantalla al máximo facilita la lectura del código.
-
-> **Sin conexión a internet:** El código QR funciona incluso si en el momento del escaneo no tienes conexión a internet, ya que el personal del recinto dispone de un sistema de validación offline.
+Si tu móvil no tiene internet en ese momento, el sistema puede seguir funcionando porque el personal de puerta puede validar contra una caché offline cifrada. Aun así, es recomendable abrir la entrada antes de entrar en zonas con mala cobertura.
 
 ---
 
 ### 1.5 Gestión del Perfil
 
-#### Acceder al perfil
+#### Información personal
 
-Pulsa el icono de **perfil** (avatar) en la barra de navegación o menú lateral para acceder a la configuración de tu cuenta.
+Desde **Perfil** puedes actualizar:
 
-#### Editar información personal
+| Campo | Descripción |
+| --- | --- |
+| Nombre de usuario | Identificador visible en la plataforma |
+| Idioma | Español o inglés, según disponibilidad del entorno |
+| Tema | Claro, oscuro o sistema |
+| Avatar | Imagen asociada al perfil |
 
-| Campo | Descripción | Notas |
-|-------|-------------|-------|
-| **Nombre de usuario** | Tu nombre público en la plataforma | Debe ser único |
-| **Idioma** | Idioma de la interfaz | Español (ES) o Inglés (EN) |
-| **Tema** | Apariencia visual | Claro (light) o Oscuro (dark) |
+Los cambios se guardan desde el botón de confirmación del formulario. Si algo no cumple validación, ZENY lo muestra cerca del campo afectado.
 
-Para guardar los cambios, pulsa **"Guardar"** tras modificar cualquier campo.
+#### Preferencias de notificación
 
-#### Cambiar avatar
+Puedes activar o desactivar canales:
 
-1. Pulsa sobre tu **imagen de perfil** actual (o el icono de cámara).
-2. Selecciona una imagen de tu galería o toma una foto nueva.
-3. Recorta la imagen si es necesario.
-4. Pulsa **"Confirmar"**.
+- Email.
+- Push móvil.
+- SMS.
 
-> **Formatos aceptados:** JPEG, PNG, WebP. Tamaño máximo: 5 MB.
+No todas las integraciones externas tienen por qué estar activas en la demo local. El diseño del proyecto las contempla, pero algunas dependen de credenciales de terceros.
 
-#### Preferencias de notificaciones
+#### Sesiones activas
 
-Configura cómo y cuándo deseas recibir notificaciones:
+En **Perfil → Seguridad** puedes revisar dispositivos con sesión abierta. Si ves una sesión que no reconoces, revócala y cambia la contraseña. Es una acción pequeña, pero da bastante tranquilidad.
 
-| Canal | Descripción |
-|-------|-------------|
-| **Email** | Notificaciones por correo electrónico |
-| **Push** | Notificaciones push en el dispositivo móvil |
-| **SMS** | Notificaciones por mensaje de texto |
+#### Privacidad: exportar datos
 
-Puedes activar o desactivar cada canal de forma independiente desde **Perfil → Notificaciones**.
+ZENY contempla exportación de datos personales como parte del enfoque GDPR:
 
-#### Gestión de sesiones activas
-
-1. Ve a **Perfil → Seguridad → Sesiones activas**.
-2. Se muestra una lista de todos los dispositivos donde tienes sesión iniciada, incluyendo:
-   - Tipo de dispositivo.
-   - Última actividad.
-   - Ubicación aproximada.
-3. Para cerrar una sesión en otro dispositivo, pulsa **"Revocar"** junto a la sesión correspondiente.
-
-> **Seguridad:** Si detectas una sesión que no reconoces, revócala inmediatamente y cambia tu contraseña.
-
-#### Exportar datos personales (GDPR)
-
-Tienes derecho a obtener una copia de todos tus datos almacenados en ZENY:
-
-1. Ve a **Perfil → Privacidad → Exportar mis datos**.
-2. Pulsa **"Solicitar exportación"**.
-3. Recibirás un email con un enlace de descarga cuando la exportación esté lista (máximo 48 horas).
-4. El archivo descargado estará en formato JSON y contendrá toda tu información personal, historial de compras y preferencias.
+1. Entra en **Perfil → Privacidad**.
+2. Solicita la exportación.
+3. El sistema prepara un archivo JSON con la información asociada a tu cuenta.
+4. Recibes el enlace cuando el proceso termina.
 
 #### Eliminar cuenta
 
-Si deseas eliminar permanentemente tu cuenta de ZENY:
-
-1. Ve a **Perfil → Privacidad → Eliminar cuenta**.
-2. Lee la información sobre las consecuencias de la eliminación.
-3. Introduce tu **contraseña actual** para confirmar tu identidad.
-4. Pulsa **"Eliminar cuenta permanentemente"**.
-
-> **Advertencias:**
-> - La eliminación es **irreversible**. Todos tus datos personales serán anonimizados.
-> - Si tienes entradas activas para eventos futuros o transacciones pendientes, no podrás eliminar la cuenta hasta que se resuelvan.
-> - Recibirás un email de confirmación antes de que la eliminación se haga efectiva.
-> - Los registros de auditoría se conservan de forma anónima por requisitos legales.
+La eliminación requiere confirmación de identidad. Si hay tickets activos o transacciones pendientes, la plataforma puede impedir la eliminación inmediata. No es por fastidiar: es para no romper obligaciones relacionadas con compras, auditoría y acceso a eventos.
 
 ---
 
-<!-- Los capítulos 2, 3 y 4 se completarán en las tareas 117.2, 117.3 y 117.4 respectivamente -->
-
 ## 2. Guía del Gestor de Eventos (Manager)
 
-Esta sección describe cómo utilizar ZENY como gestor de eventos: desde la configuración de tu empresa hasta la validación de entradas con el escáner.
+El gestor es quien convierte ZENY en una herramienta de trabajo. Crea eventos, configura entradas, invita equipo y, llegado el día, activa el escáner. Es el perfil que más se parece a estar "entre bambalinas": no solo ve la cara bonita del evento, también controla la operación.
 
 ---
 
 ### 2.1 Configuración de la Empresa
 
-#### Aceptar una invitación de COMPANY_ADMIN
+#### Aceptar una invitación
 
-Si un administrador de empresa te ha invitado como gestor:
+1. Revisa el email de invitación enviado por un COMPANY_ADMIN.
+2. Abre el enlace.
+3. Si ya tienes cuenta, inicia sesión.
+4. Si no tienes cuenta, regístrate.
+5. ZENY vincula tu usuario a la empresa con el rol asignado.
 
-1. Revisa tu bandeja de entrada (y la carpeta de spam) en busca de un email de ZENY con el asunto **"Invitación a gestionar [nombre de empresa]"**.
-2. Haz clic en el **enlace de invitación** incluido en el email.
-3. Si ya tienes cuenta en ZENY, inicia sesión normalmente. El rol de gestor se añadirá automáticamente a tu cuenta.
-4. Si no tienes cuenta, se te redirigirá al formulario de registro. Al completarlo, el rol quedará pre-asignado.
-
-> **Importante:** El enlace de invitación expira a los **7 días**. Si ha caducado, solicita al administrador que envíe una nueva invitación.
+El enlace caduca a los 7 días. Si se pasa el plazo, basta con pedir una nueva invitación.
 
 #### Crear una empresa nueva
 
-Si deseas crear tu propia empresa para gestionar eventos:
+1. Inicia sesión.
+2. Entra en **Empresas**.
+3. Pulsa **Crear empresa**.
+4. Completa nombre, email de contacto y descripción si procede.
+5. Guarda.
 
-1. Inicia sesión en ZENY (web o app móvil de manager).
-2. Ve a **"Empresas"** → **"Crear empresa"**.
-3. Completa el formulario con los siguientes datos:
+La persona que crea la empresa queda como **COMPANY_ADMIN**. Desde ahí puede invitar otros gestores y administrar eventos de esa organización.
 
-| Campo | Descripción | Obligatorio |
-| ----- | ----------- | ----------- |
-| **Nombre** | Nombre comercial de la empresa | Sí |
-| **Email de contacto** | Dirección de correo para comunicaciones | Sí |
-| **Descripción** | Breve descripción de la actividad de la empresa | No |
+#### Editar datos y logotipo
 
-4. Pulsa **"Crear empresa"**.
-5. Se te asignará automáticamente el rol de **COMPANY_ADMIN** para la nueva empresa.
+La empresa puede tener nombre, descripción, email de contacto, sitio web y logotipo. Las imágenes se validan por formato y tamaño, y el backend puede generar variantes optimizadas. En un entorno real esto evita subir archivos demasiado pesados o inseguros.
 
-#### Subir el logotipo de la empresa
+#### Invitar gestores
 
-1. Ve a **Empresa → Configuración → Logotipo**.
-2. Pulsa **"Cambiar logotipo"**.
-3. Selecciona una imagen de tu dispositivo.
-4. Confirma la selección.
+1. Entra en **Empresa → Equipo**.
+2. Pulsa **Invitar gestor**.
+3. Introduce el email.
+4. Elige rol:
+   - **MANAGER**: gestiona eventos y usa el escáner.
+   - **COMPANY_ADMIN**: administra empresa, equipo y eventos.
+5. Envía la invitación.
 
-> **Formatos aceptados:** JPEG, PNG, WebP, SVG. Tamaño máximo: 10 MB. Se generarán variantes optimizadas automáticamente (200×200, 400×400, 800×800).
-
-#### Invitar a otros gestores
-
-1. Ve a **Empresa → Equipo**.
-2. Pulsa **"Invitar gestor"**.
-3. Introduce el **email** de la persona que deseas invitar.
-4. Selecciona el **rol** a asignar:
-   - **MANAGER**: puede crear y gestionar eventos, usar el escáner.
-   - **COMPANY_ADMIN**: permisos completos sobre la empresa (incluye invitar/eliminar gestores).
-5. Pulsa **"Enviar invitación"**.
-6. El invitado recibirá un email con un enlace válido durante 7 días.
-
-#### Eliminar gestores
-
-1. Ve a **Empresa → Equipo**.
-2. Localiza al gestor que deseas eliminar en la lista.
-3. Pulsa el icono de **eliminar** (papelera) junto a su nombre.
-4. Confirma la acción en el diálogo de confirmación.
-
-> **Nota:** Eliminar a un gestor revoca únicamente su rol en tu empresa. Su cuenta de ZENY y sus roles en otras empresas no se ven afectados.
+Eliminar un gestor solo retira su rol en esa empresa. Su cuenta no desaparece y sus roles en otras compañías permanecen intactos.
 
 ---
 
@@ -354,828 +288,413 @@ Si deseas crear tu propia empresa para gestionar eventos:
 #### Crear un evento
 
 1. Ve a **Eventos → Crear evento**.
-2. Completa el formulario con los siguientes datos:
+2. Rellena los datos principales:
+   - Título.
+   - Descripción.
+   - Categoría.
+   - Fechas de inicio y fin.
+   - Zona horaria.
+   - Recinto.
+3. Guarda el evento.
 
-| Campo | Descripción | Obligatorio |
-| ----- | ----------- | ----------- |
-| **Título** | Nombre del evento | Sí |
-| **Descripción** | Información detallada sobre el evento | No |
-| **Categoría** | Tipo de evento (Concierto, Festival, Teatro, Deportes, etc.) | No |
-| **Etiquetas** | Palabras clave para facilitar la búsqueda | No |
-| **Fecha de inicio** | Fecha y hora en que comienza el evento | Sí |
-| **Fecha de fin** | Fecha y hora en que termina el evento | Sí |
-| **Recinto** | Lugar donde se celebra el evento (seleccionar de la lista) | Sí |
+Todo evento nuevo nace en **borrador**. Eso es importante: puedes revisar, corregir y preparar entradas sin que el público lo vea antes de tiempo.
 
-3. Pulsa **"Crear evento"**.
+#### Gestionar recintos
 
-> **Estado inicial:** Todo evento nuevo se crea en estado **borrador (draft)**. No será visible para el público hasta que lo publiques.
-
-#### Editar un evento
-
-1. Ve a **Eventos** y selecciona el evento que deseas modificar.
-2. Pulsa **"Editar"**.
-3. Modifica los campos necesarios (título, descripción, fechas, recinto, categoría, etiquetas).
-4. Pulsa **"Guardar cambios"**.
-
-> **Nota:** Puedes editar eventos en cualquier estado (borrador, publicado o archivado), aunque se recomienda realizar cambios importantes antes de publicar.
+El venue o recinto define dónde ocurre el evento. Puede incluir nombre, dirección, capacidad, tipo de distribución y coordenadas. En la app manager de producto existe flujo para trabajar con eventos y recintos; en algunas pantallas de demo puede aparecer una selección simplificada.
 
 #### Añadir tipos de entrada
 
-Antes de publicar un evento, configura los tipos de entrada disponibles:
+Antes de publicar, crea al menos un tipo de entrada:
 
-1. En la página de detalle del evento, ve a la sección **"Tipos de entrada"**.
-2. Pulsa **"Añadir tipo de entrada"**.
-3. Completa los datos:
+| Campo | Qué representa |
+| --- | --- |
+| Nombre | General, VIP, Early Bird, Pista |
+| Precio | Importe unitario |
+| Moneda | Habitualmente EUR en la demo |
+| Cantidad | Stock disponible |
+| Ventana de venta | Fechas en las que se puede comprar |
 
-| Campo | Descripción | Obligatorio |
-| ----- | ----------- | ----------- |
-| **Nombre** | Nombre del tipo de entrada (General, VIP, Pista, etc.) | Sí |
-| **Precio** | Precio unitario en euros | Sí |
-| **Cantidad** | Número total de entradas disponibles | Sí |
-| **Ventana de venta** | Fecha de inicio y fin de la venta de este tipo | No |
+La cantidad no es decorativa. El backend la usa para reservar stock de forma segura durante la compra y evitar sobreventa.
 
-4. Pulsa **"Guardar"**.
-5. Repite para cada tipo de entrada adicional.
+#### Editar un evento
 
-#### Publicar un evento
-
-1. Asegúrate de que el evento tiene al menos un tipo de entrada configurado.
-2. En la página de detalle del evento, pulsa **"Publicar"**.
-3. Confirma la acción en el diálogo.
-4. El evento pasará a estado **publicado**: será visible en las búsquedas y listados públicos, y la venta de entradas quedará habilitada.
-
-#### Archivar un evento
-
-Una vez finalizado el evento:
-
-1. En la página de detalle del evento, pulsa **"Archivar"**.
-2. Confirma la acción.
-3. El evento pasará a estado **archivado**: se retirará de los listados activos pero seguirá accesible en tu panel de gestión.
+Puedes modificar datos mientras el evento está en borrador, publicado o archivado, aunque los cambios importantes conviene hacerlos antes de publicar. Si un evento ya tiene ventas, cualquier ajuste debe tratarse con cuidado para no confundir a compradores.
 
 ---
 
 ### 2.3 Publicación de Eventos
 
-El ciclo de vida de visibilidad de un evento sigue estas transiciones:
+El ciclo de vida básico es:
 
 ```text
-Borrador (draft) → Publicado (published) → Archivado (archived)
+Borrador → Publicado → Archivado
 ```
 
-#### Borrador → Publicado
+#### Borrador
 
-- El evento se hace visible en las búsquedas y listados públicos.
-- Los usuarios pueden ver el detalle del evento y comprar entradas.
-- La venta de entradas se activa según las ventanas de venta configuradas.
+El evento existe para el equipo, pero no aparece en el catálogo público. Es el lugar natural para preparar descripción, fechas, recinto y entradas.
 
-#### Publicado → Archivado
+#### Publicado
 
-- El evento se retira de los listados activos.
-- Los usuarios que ya compraron entradas conservan el acceso a las mismas.
-- El evento permanece visible en el historial de gestión de la empresa.
+El evento aparece en búsquedas, landing y listados públicos. Los usuarios pueden consultar el detalle y comprar entradas si la venta está abierta.
 
-#### Registro en auditoría
+#### Archivado
 
-Cada cambio de visibilidad queda registrado en el **registro de auditoría** del sistema con los siguientes datos:
+El evento deja de mostrarse como activo. Las personas que ya tenían tickets conservan su historial, y el gestor mantiene trazabilidad.
 
-- Usuario que realizó el cambio.
-- Fecha y hora exacta.
-- Estado anterior y nuevo estado.
-
-#### Permisos requeridos
-
-Solo los usuarios con rol **MANAGER** o **COMPANY_ADMIN** en la empresa propietaria del evento pueden modificar su visibilidad. Cualquier intento sin los permisos adecuados será denegado por el sistema.
+Cada cambio de visibilidad se registra en auditoría. Esta parte parece administrativa, pero cuando alguien pregunta "quién publicó esto y cuándo", se agradece muchísimo.
 
 ---
 
 ### 2.4 Modo Escáner
 
-El modo escáner permite validar entradas de los asistentes en la puerta del recinto, incluso sin conexión a internet.
+El modo escáner es una de las piezas más importantes de ZENY. Está diseñado para validar entradas en la puerta, incluso si la red del recinto va mal. En conciertos, festivales o salas con mucha gente, esa situación no es rara; de hecho, es casi esperable.
 
-#### Abrir el modo escáner
+#### Activar el escáner
 
-1. Abre la **app ZENY Manager** en tu dispositivo móvil.
-2. En el menú principal, pulsa **"Escáner"**.
+1. Abre la app ZENY Manager o la app de demo que incluya el modo escáner.
+2. Entra en **Escáner**.
+3. Introduce el token corto asignado al evento o puerta.
+4. Confirma.
+5. La app descarga la caché cifrada asociada a ese evento.
 
-#### Activar el escáner con token
+El token de escáner no es una cuenta de usuario. Es una vía separada y limitada: sirve para validar tickets de un evento concreto, no para entrar al perfil, modificar compañías o acceder al backoffice.
 
-1. Introduce el **token de escáner** proporcionado por el COMPANY_ADMIN de tu empresa.
-2. Pulsa **"Activar"**.
-3. El escáner descargará automáticamente la **caché cifrada de entradas** del evento asociado al token.
+#### Validar entradas online
 
-> **Seguridad:** La caché de entradas se almacena cifrada con AES-256-GCM en el almacenamiento seguro del dispositivo.
+Con conexión:
 
-#### Escanear entradas
+1. La cámara lee el QR.
+2. La app envía la validación al backend por REST.
+3. El backend comprueba ticket, TOTP, estado, duplicidad y permisos del token.
+4. Devuelve resultado.
+5. Se crea un scan log.
 
-1. Apunta la **cámara** del dispositivo al **código QR** del asistente.
-2. El resultado se muestra inmediatamente en pantalla:
+Los resultados habituales son:
 
-| Color | Significado |
-| ----- | ----------- |
-| 🟢 **Verde** | Entrada válida — acceso permitido |
-| 🟠 **Naranja** | Entrada ya utilizada — acceso denegado (duplicado) |
-| 🔴 **Rojo** | Entrada inválida — acceso denegado |
+| Resultado | Significado |
+| --- | --- |
+| Válida | Puede entrar |
+| Ya utilizada | Ese ticket ya fue validado antes |
+| Inválida | QR incorrecto, caducado, revocado o no reconocido |
 
-3. Cada escaneo genera un registro de auditoría automáticamente.
+#### Validar entradas offline
 
-#### Funcionamiento offline
+Sin conexión:
 
-- El escáner **no requiere conexión a internet** durante la validación de entradas.
-- La validación se realiza localmente contra la caché cifrada descargada previamente.
-- Los registros de escaneo se almacenan en el dispositivo y se **sincronizan automáticamente** con el servidor cuando se recupera la conectividad.
+1. El QR se compara con la caché cifrada descargada previamente.
+2. Si el ticket aparece y no consta como usado localmente, se permite el acceso.
+3. El intento queda guardado en SQLite/local queue.
+4. Al volver la conexión, la app sincroniza los escaneos.
 
-> **Consejo:** Asegúrate de activar el escáner y descargar la caché mientras tengas conexión a internet, antes de comenzar a validar entradas.
+Aquí hay una limitación honesta: si dos puertas offline validan el mismo ticket a la vez, el servidor no puede saberlo hasta que vuelvan a sincronizar. ZENY resuelve el conflicto con la regla **first-scan-wins**: gana el primer timestamp y el resto queda marcado como conflicto. No borra lo ocurrido, lo hace visible y auditable.
+
+#### Revocación y sincronización
+
+Cuando hay conexión, Phoenix Channels permite propagar revocaciones de tickets o tokens al escáner en menos de un segundo como objetivo de diseño. Si el dispositivo está offline, aplicará cambios cuando refresque caché o sincronice. Es una frontera inevitable: sin red no se puede recibir información nueva.
+
+#### Buenas prácticas en puerta
+
+- Activa el escáner antes de abrir puertas.
+- Descarga la caché con buena conexión.
+- Mantén el móvil cargado.
+- Usa brillo alto y cámara limpia.
+- Si el QR falla, revisa manualmente el estado del ticket con el responsable.
+- No compartas tokens de escáner por canales inseguros.
 
 ---
 
-### 2.5 Invitación de Managers
+### 2.5 Invitación de Managers y Operación de Equipo
 
-#### Proceso completo de invitación
+Un evento rara vez lo gestiona una sola persona. ZENY permite repartir responsabilidades sin regalar permisos globales.
 
-1. Ve a **Empresa → Equipo**.
-2. Pulsa **"Invitar gestor"**.
-3. Introduce el **email** del nuevo miembro.
-4. Selecciona el **rol** a asignar:
-   - **MANAGER**: gestión de eventos y uso del escáner.
-   - **COMPANY_ADMIN**: permisos completos sobre la empresa.
-5. Pulsa **"Enviar invitación"**.
+| Rol | Uso recomendado |
+| --- | --- |
+| COMPANY_ADMIN | Responsable de empresa, equipo y configuración |
+| MANAGER | Operación de eventos y escáner |
 
-#### Ciclo de vida de la invitación
-
-| Paso | Descripción |
-| ---- | ----------- |
-| 1 | Se envía un email de invitación al destinatario |
-| 2 | El enlace de invitación tiene una validez de **7 días** |
-| 3 | El invitado hace clic en el enlace del email |
-| 4 | Si ya tiene cuenta, acepta la invitación e inicia sesión |
-| 5 | Si no tiene cuenta, se registra y el rol queda pre-asignado |
-| 6 | El nuevo gestor aparece en la lista del equipo |
-
-#### Eliminar gestores del equipo
-
-1. Ve a **Empresa → Equipo**.
-2. Localiza al gestor en la lista.
-3. Pulsa **"Eliminar"** junto a su nombre.
-4. Confirma la acción.
-
-> **Nota:** La eliminación solo revoca el rol en tu empresa. La cuenta del usuario y sus roles en otras empresas permanecen intactos.
+La separación ayuda a trabajar con calma. Un operador de puerta no necesita ver datos de todas las empresas; un soporte global no debería confundirse con un manager de una compañía. Cada rol tiene su sitio.
 
 ---
 
 ## 3. Guía del Administrador (Backoffice)
 
-Esta sección describe cómo utilizar el panel de administración (backoffice) de ZENY para supervisar la plataforma, gestionar usuarios y monitorizar el estado del sistema.
+El backoffice es el panel interno de ZENY. En la versión final del proyecto ya no vive como app independiente: está integrado en `apps/web` bajo `/backoffice/*`. Esto simplifica despliegue, sesión, estilos y traducciones. También hace que la demo sea más fácil de explicar: una sola web, con zona pública, dashboard y administración.
 
 ---
 
 ### 3.1 Login y Acceso
 
-#### URL del Backoffice
+#### URL
 
-El panel de administración se encuentra dentro de la plataforma web unificada:
+| Entorno | Dirección |
+| --- | --- |
+| Demo local | `http://localhost:3000/backoffice` |
+| Producción prevista | `https://zeny.es/backoffice` |
 
-| Entorno | URL |
-| ------- | --- |
-| **Desarrollo local** | `http://localhost:3000/backoffice` |
-| **Producción** | `https://zeny.es/backoffice` o alias administrativo apuntando a la web |
+#### Roles permitidos
 
-> **Importante:** El backoffice ya no es una aplicación independiente. Comparte sesión con la web y queda protegido por el namespace `/backoffice/*`.
+Solo pueden entrar usuarios con rol global:
 
-#### Roles con acceso
+- **SUPERADMIN**.
+- **SUPPORT**.
 
-Solo los usuarios con los siguientes roles globales pueden acceder al backoffice:
+Los roles de empresa, como COMPANY_ADMIN o MANAGER, no conceden acceso al backoffice. Esta distinción es clave: administrar tu compañía no es lo mismo que administrar la plataforma completa.
 
-| Rol | Descripción |
-| --- | ----------- |
-| **SUPERADMIN** | Acceso completo a todas las funciones de administración |
-| **SUPPORT** | Acceso a consultas y supervisión (sin modificaciones críticas) |
+#### Seguridad de sesión
 
-Los usuarios con rol **USER** o roles de empresa (COMPANY_ADMIN, MANAGER) **no pueden acceder** al backoffice.
-
-#### Proceso de login
-
-1. Abre la URL del backoffice en tu navegador.
-2. Introduce tu **email** y **contraseña** (las mismas credenciales que usas en la plataforma principal).
-3. Pulsa **"Iniciar sesión"**.
-4. El sistema verifica tus credenciales y, a continuación, comprueba tu rol global.
-5. Si tu rol es SUPERADMIN o SUPPORT, accederás al panel de administración.
-
-> **Acceso denegado:** Si tus credenciales son correctas pero tu rol no es SUPERADMIN ni SUPPORT, serás redirigido automáticamente a una pantalla de error indicando que no tienes permisos suficientes para acceder al backoffice.
-
-#### Sesión y seguridad
-
-- La sesión del backoffice utiliza un **refresh token** almacenado en una cookie httpOnly.
-- La sesión se renueva automáticamente de forma silenciosa mientras el navegador permanezca abierto.
-- Si la sesión expira, serás redirigido a la pantalla de login.
+La web usa access tokens de vida corta y refresh token en cookie `httpOnly`. El usuario no ve esa mecánica, y está bien que sea así. Lo importante es que la sesión se renueva de forma controlada y se cierra si deja de ser válida.
 
 ---
 
 ### 3.2 Gestión de Usuarios
 
-La sección de gestión de usuarios permite supervisar y administrar todas las cuentas registradas en la plataforma.
+La sección **Usuarios** permite consultar y administrar cuentas registradas.
 
 #### Lista de usuarios
 
-1. En el menú lateral, pulsa **"Usuarios"**.
-2. Se muestra una tabla con todos los usuarios registrados, con **paginación por cursor** (botones "Siguiente" / "Anterior").
-
-Cada fila de la tabla muestra:
+La tabla muestra:
 
 | Columna | Descripción |
-| ------- | ----------- |
-| **Email** | Dirección de correo del usuario |
-| **Username** | Nombre de usuario público |
-| **Rol global** | USER, SUPPORT o SUPERADMIN |
-| **Estado** | Activo o Bloqueado |
-| **Fecha de registro** | Cuándo se creó la cuenta |
+| --- | --- |
+| Email | Identificador principal |
+| Username | Nombre visible |
+| Rol global | USER, SUPPORT o SUPERADMIN |
+| Estado | Activo o bloqueado |
+| Fecha de registro | Alta de la cuenta |
 
-#### Buscar usuarios
+Los listados usan paginación para no cargar datos sin límite. En usuarios y compañías se prioriza paginación por cursor, más estable cuando los datos cambian.
 
-1. Utiliza la **barra de búsqueda** en la parte superior de la lista.
-2. Escribe un **email** o **nombre de usuario** (parcial o completo).
-3. Los resultados se filtran automáticamente.
+#### Buscar y filtrar
 
-#### Filtrar por rol
+Puedes buscar por email o nombre de usuario y filtrar por rol global. Es una función sencilla, pero muy útil cuando el dataset de demo ya incluye varios usuarios y empresas.
 
-1. Junto a la barra de búsqueda, selecciona el **filtro de rol** en el desplegable.
-2. Opciones disponibles:
-   - **Todos** (sin filtro).
-   - **USER** — usuarios consumidores.
-   - **SUPPORT** — personal de soporte.
-   - **SUPERADMIN** — administradores del sistema.
-3. La lista se actualiza mostrando solo los usuarios con el rol seleccionado.
+#### Detalle de usuario
 
-#### Ver detalle de un usuario
+La ficha de usuario reúne:
 
-1. Pulsa sobre cualquier usuario en la lista para acceder a su ficha de detalle.
-2. La ficha muestra:
-   - **Perfil**: email, username, avatar, idioma, tema, fecha de registro.
-   - **Empresas**: lista de empresas a las que pertenece con su rol en cada una.
-   - **Sesiones activas**: dispositivos con sesión abierta, última actividad.
+- Perfil.
+- Roles globales.
+- Empresas asociadas.
+- Sesiones activas.
+- Acciones administrativas disponibles según permisos.
 
-#### Bloquear / Desbloquear cuenta
-
-1. En la ficha de detalle del usuario, localiza el botón **"Bloquear cuenta"** (o **"Desbloquear"** si ya está bloqueada).
-2. Pulsa el botón correspondiente.
-3. Confirma la acción en el diálogo de confirmación.
-
-| Acción | Efecto |
-| ------ | ------ |
-| **Bloquear** | El usuario no podrá iniciar sesión. Las sesiones activas se revocan. |
-| **Desbloquear** | El usuario recupera el acceso normal a la plataforma. |
-
-> **Auditoría:** Toda acción de bloqueo/desbloqueo queda registrada en el log de auditoría con el administrador que la ejecutó.
-
-#### Cambiar rol global
-
-1. En la ficha de detalle del usuario, localiza la sección **"Rol global"**.
-2. Selecciona el nuevo rol en el desplegable:
-   - **USER** → **SUPPORT**: el usuario podrá acceder al backoffice en modo consulta.
-   - **USER** → **SUPERADMIN**: el usuario tendrá acceso completo al backoffice.
-   - **SUPPORT** → **SUPERADMIN**: promoción a administrador completo.
-3. Pulsa **"Guardar cambio de rol"**.
-4. Confirma la acción.
-
-> **Precaución:** Promover a un usuario a SUPERADMIN le otorga control total sobre la plataforma. Esta acción queda registrada en auditoría.
+Las acciones sensibles, como bloquear cuenta o cambiar rol, quedan registradas en auditoría. No se trata solo de poder hacer algo, sino de dejar constancia de que se hizo.
 
 ---
 
 ### 3.3 Supervisión de Empresas
 
-La sección de empresas permite supervisar todas las organizaciones registradas en la plataforma sin modificar sus datos.
+La sección **Empresas** sirve para revisar organizaciones registradas:
 
-#### Lista de empresas
+- Nombre.
+- Email de contacto.
+- Miembros.
+- Eventos.
+- Fecha de creación.
 
-1. En el menú lateral, pulsa **"Empresas"**.
-2. Se muestra una tabla con todas las empresas registradas, con **paginación por cursor**.
-
-Cada fila muestra:
-
-| Columna | Descripción |
-| ------- | ----------- |
-| **Nombre** | Nombre comercial de la empresa |
-| **Email** | Email de contacto |
-| **Miembros** | Número de gestores asociados |
-| **Eventos** | Número total de eventos creados |
-| **Fecha de creación** | Cuándo se registró la empresa |
-
-#### Buscar empresas
-
-1. Utiliza la **barra de búsqueda** en la parte superior de la lista.
-2. Escribe el **nombre** de la empresa (parcial o completo).
-3. Los resultados se filtran automáticamente.
-
-#### Ver detalle de una empresa
-
-1. Pulsa sobre cualquier empresa en la lista para acceder a su ficha de detalle.
-2. La ficha muestra:
-   - **Miembros**: lista de usuarios asociados con su rol (COMPANY_ADMIN, MANAGER).
-   - **Eventos**: lista de eventos de la empresa con su estado (borrador, publicado, archivado).
-   - **Configuración**: email de contacto, descripción, logotipo.
-
-> **Solo lectura:** El backoffice no permite modificar directamente los datos de una empresa. La gestión de empresas es responsabilidad de sus propios administradores (COMPANY_ADMIN). El backoffice sirve exclusivamente para supervisión y consulta.
+Desde el detalle se pueden consultar managers y eventos asociados. Según la política del proyecto, el backoffice se usa principalmente para supervisión y soporte; la gestión diaria de la empresa corresponde a sus COMPANY_ADMIN.
 
 ---
 
-### 3.4 Visor de Logs de Auditoría
+### 3.4 Visor de Auditoría
 
-El visor de auditoría permite consultar el registro inmutable de todas las acciones sensibles realizadas en la plataforma.
+El visor de auditoría responde a una pregunta muy humana: "¿qué ha pasado aquí?". Cada entrada muestra:
 
-#### Lista de logs
+| Campo | Qué ayuda a entender |
+| --- | --- |
+| Fecha y hora | Cuándo ocurrió |
+| Usuario | Quién realizó la acción |
+| Acción | Qué operación se ejecutó |
+| Recurso | Sobre qué entidad |
+| Metadatos | Contexto adicional no sensible |
 
-1. En el menú lateral, pulsa **"Auditoría"** o **"Logs"**.
-2. Se muestra una tabla con los registros de auditoría, con **paginación por offset** (número de página).
-
-#### Información de cada entrada
-
-Cada registro de auditoría muestra:
-
-| Campo | Descripción | Ejemplo |
-| ----- | ----------- | ------- |
-| **Fecha y hora** | Momento exacto de la acción (UTC) | 2025-01-15 14:32:07 |
-| **Usuario** | Nombre de usuario que realizó la acción | admin@zeny.app (SuperAdmin demo) |
-| **Acción** | Tipo de operación realizada | user.locked, role.changed, event.published |
-| **Recurso** | Tipo y ID del recurso afectado | User #42, Event #128 |
-| **Metadatos** | Información adicional contextual | { "old_role": "USER", "new_role": "SUPPORT" } |
-
-> **Enriquecimiento de usuario:** Junto al identificador numérico (`user_id`), el sistema muestra automáticamente el **nombre de usuario** para facilitar la lectura sin necesidad de buscar manualmente.
-
-#### Filtros disponibles
-
-Puedes refinar los logs de auditoría usando los siguientes filtros:
-
-| Filtro | Descripción | Ejemplo |
-| ------ | ----------- | ------- |
-| **Usuario** | Filtrar por el usuario que ejecutó la acción | admin@zeny.app |
-| **Tipo de acción** | Categoría de la operación | user.locked, event.published |
-| **Tipo de recurso** | Tipo de entidad afectada | User, Event, Company |
-| **Rango de fechas** | Período temporal | Desde 01/01/2025 hasta 31/01/2025 |
-
-Para aplicar filtros:
-
-1. Configura los filtros deseados en los campos superiores de la tabla.
-2. Pulsa **"Filtrar"** o espera a que se apliquen automáticamente.
-3. Para limpiar los filtros, pulsa **"Limpiar"**.
-
-#### Inmutabilidad
-
-Los registros de auditoría son **inmutables** y de **solo lectura**:
-
-- No es posible editar, eliminar ni modificar ningún registro.
-- Los logs se conservan indefinidamente por requisitos legales y de seguridad.
-- El visor es exclusivamente de consulta.
+Los logs son de solo lectura. No se editan ni se eliminan desde la interfaz. En seguridad, una auditoría que puede maquillarse deja de servir justo cuando más se necesita.
 
 ---
 
 ### 3.5 Monitorización de Salud del Sistema
 
-El panel de salud del sistema permite verificar en tiempo real el estado de todos los servicios que componen la plataforma ZENY.
+El panel de salud muestra el estado de servicios esenciales:
 
-#### Acceder al panel de salud
+- API Phoenix.
+- PostgreSQL.
+- Redis.
+- Meilisearch.
+- Tiempo de respuesta.
+- Última comprobación.
 
-1. En el menú lateral, pulsa **"Sistema"** o **"Health"**.
-2. Se muestra el dashboard de monitorización con el estado actual de cada servicio.
-
-#### Auto-refresco
-
-El panel se **actualiza automáticamente cada 30 segundos**. Un indicador en la esquina superior muestra la última hora de actualización. No es necesario recargar la página manualmente.
-
-#### Servicios monitorizados
-
-El dashboard muestra el estado de los siguientes servicios:
-
-| Servicio | Descripción | Indicador |
-| -------- | ----------- | --------- |
-| **API (Phoenix)** | Servidor principal de la aplicación | 🟢 Operativo / 🔴 Caído |
-| **PostgreSQL** | Base de datos principal | 🟢 Operativo / 🔴 Caído |
-| **Redis** | Caché y almacenamiento de sesiones | 🟢 Operativo / 🔴 Caído |
-| **Meilisearch** | Motor de búsqueda de eventos | 🟢 Operativo / 🔴 Caído |
-
-#### Indicadores visuales
-
-- 🟢 **Verde**: el servicio responde correctamente y está operativo.
-- 🔴 **Rojo**: el servicio no responde o presenta errores.
-
-#### Métricas adicionales
-
-Además del estado binario (operativo/caído), el panel muestra:
-
-| Métrica | Descripción |
-| ------- | ----------- |
-| **Tiempo de respuesta** | Latencia de la última comprobación de salud (en milisegundos) |
-| **Conexiones activas** | Número de conexiones activas al servicio en ese momento |
-
-> **Consejo:** Si un servicio aparece en rojo, verifica los logs del sistema y contacta al equipo de infraestructura. El panel de salud es informativo; la resolución de incidencias requiere acceso a la infraestructura subyacente.
+Si el backend local está apagado, la web y `mobile-demo` pueden mostrar un aviso de "backend apagado" o error de conexión. Es mejor verlo claro que quedarse delante de un spinner infinito sin saber qué ocurre.
 
 ---
 
-## 4. Checklist de Capturas y Guías Visuales
+## 4. Guía Textual de Pantallas y Recorridos
 
-> **Nota sobre capturas de pantalla:**
-> Las capturas de pantalla listadas en esta sección deben obtenerse del entorno de demostración en ejecución (`demo seed` + servicios locales o EC2 demo). Antes de la entrega final del TFG, se deben capturar todas las pantallas listadas a continuación desde la aplicación real.
->
-> Se recomienda incluir versiones en **español (ES)** e **inglés (EN)** donde la interfaz soporte ambos idiomas, especialmente para la plataforma web y el backoffice.
->
-> Esta sección queda como checklist textual para que el PDF final no intente renderizar imágenes inexistentes. Cuando las capturas reales existan en `docs/screenshots/`, se pueden incrustar en una versión final del manual o mover a un anexo visual.
+Esta sección sustituye la antigua idea de depender de imágenes. En lugar de pedir capturas, describe cómo reconocer cada pantalla, qué elementos debe contener y qué comportamiento demuestra. Así el manual funciona tanto en Markdown como en PDF, incluso si se entrega sin anexos visuales.
 
 ---
 
-### 4.1 Plataforma Web (apps/web)
+### 4.1 Web Pública y Dashboard (`apps/web`)
 
-#### 4.1.1 Landing Page / Home (Listado de Eventos)
+#### Landing pública
 
-**Captura pendiente:** Página principal con listado de eventos publicados (`docs/screenshots/web-home-events.png`).
+La pantalla inicial presenta ZENY como plataforma de ticketing. Debe reconocerse por:
 
-**Anotaciones:**
+- Cabecera con marca ZENY y navegación principal.
+- Mensaje de propuesta de valor: eventos, tickets digitales y validación segura.
+- Secciones de eventos destacados o categorías.
+- Acceso a login, registro y exploración de eventos.
+- Aviso de salud de API si el backend local no responde.
 
-1. Barra de navegación superior con logo ZENY, barra de búsqueda y botones de login/registro.
-2. Listado de eventos publicados ordenados por fecha, con tarjetas que muestran título, fecha, recinto y precio desde.
-3. Filtros laterales o superiores (categoría, fecha, ubicación).
-4. Scroll infinito o paginación para cargar más eventos.
-5. Footer con enlaces legales y redes sociales.
+En la demo, esta pantalla sirve para iniciar la historia: "soy un comprador y quiero encontrar algo a lo que ir".
 
----
+#### Catálogo y detalle de evento
 
-#### 4.1.2 Página de Detalle de Evento
+El catálogo permite buscar eventos publicados. El detalle del evento debe explicar:
 
-**Captura pendiente:** Detalle de un evento con información completa (`docs/screenshots/web-event-detail.png`).
+- Qué se celebra.
+- Dónde ocurre.
+- Cuándo empieza.
+- Quién organiza.
+- Qué entradas quedan disponibles.
+- Cómo iniciar la compra.
 
-**Anotaciones:**
+La experiencia ideal no obliga al usuario a pensar demasiado. Si alguien entra en un detalle de concierto, debería entender en segundos si le interesa y si puede comprar.
 
-1. Imagen o banner del evento en la parte superior.
-2. Título, descripción completa y categoría del evento.
-3. Fecha de inicio y fin con zona horaria.
-4. Información del recinto (nombre, dirección).
-5. Sección de tipos de entrada disponibles con precios y disponibilidad.
-6. Botón "Comprar entradas" destacado.
-7. Nombre de la empresa organizadora.
+#### Dashboard de usuario
 
----
-
-#### 4.1.3 Formularios de Login y Registro
-
-**Captura pendiente:** Formulario de inicio de sesión (`docs/screenshots/web-login-form.png`).
-
-**Anotaciones:**
-
-1. Campos de email y contraseña con validación en tiempo real.
-2. Botón "Iniciar sesión".
-3. Botones de OAuth: "Continuar con Google" y "Continuar con Apple".
-4. Enlace "¿Olvidaste tu contraseña?" para recuperación.
-5. Enlace "Crear cuenta" para redirigir al registro.
-
-**Captura pendiente:** Formulario de registro de nueva cuenta (`docs/screenshots/web-register-form.png`).
-
-**Anotaciones:**
-
-1. Campos: email, nombre de usuario, contraseña y confirmación de contraseña.
-2. Indicadores de requisitos de contraseña (longitud, mayúsculas, números).
-3. Botón "Registrarse".
-4. Botones de OAuth para registro rápido.
-5. Enlace "Ya tengo cuenta" para redirigir al login.
+El dashboard concentra perfil, tickets, sesiones y accesos rápidos. Es la zona donde el usuario deja de ser visitante y pasa a ver "lo suyo": sus entradas, sus datos y sus acciones pendientes.
 
 ---
 
-#### 4.1.4 Dashboard del Usuario
+### 4.2 App de Consumidor (`apps/mobile-user` y `mobile-demo`)
 
-**Captura pendiente:** Panel de usuario con resumen de actividad (`docs/screenshots/web-user-dashboard.png`).
+#### Home móvil
 
-**Anotaciones:**
+La home móvil debe sentirse como una lista viva de eventos:
 
-1. Menú lateral con secciones: Perfil, Mis Entradas, Empresas, Eventos, Seguridad.
-2. Resumen de entradas próximas.
-3. Acceso rápido a la edición de perfil.
-4. Lista de sesiones activas.
-5. Preferencias de notificaciones.
+- Tarjetas claras.
+- Navegación inferior.
+- Acceso a búsqueda y perfil.
+- Estados de carga comprensibles.
+- Mensajes de error con explicación, no solo códigos técnicos.
 
----
+#### Compra móvil
 
-#### 4.1.5 Gestión de Empresa
+El flujo móvil guía desde selección de entrada hasta confirmación. En `mobile-demo`, el objetivo principal es enseñar que el backend crea orden, confirma pago de prueba y activa tickets. Para una defensa, esa cadena vale más que un formulario bonito aislado.
 
-**Captura pendiente:** Página de detalle de empresa con equipo de gestores (`docs/screenshots/web-company-management.png`).
+#### Entrada con QR
 
-**Anotaciones:**
-
-1. Información de la empresa: nombre, email de contacto, descripción, logotipo.
-2. Lista de miembros del equipo con roles (COMPANY_ADMIN, MANAGER).
-3. Botón "Invitar gestor" con formulario de email y selección de rol.
-4. Acciones por miembro: eliminar del equipo.
-5. Sección de eventos de la empresa con contadores por estado.
+La pantalla de ticket debe mostrar un QR grande, temporizador de rotación y datos básicos del evento. Es una de las pantallas más importantes para explicar ZENY, porque conecta experiencia de usuario con la parte técnica del TOTP.
 
 ---
 
-#### 4.1.6 Formulario de Creación de Evento
+### 4.3 App de Gestor y Escáner (`apps/mobile-manager` y `mobile-demo`)
 
-**Captura pendiente:** Formulario para crear un nuevo evento (`docs/screenshots/web-event-create-form.png`).
+#### Lista de eventos del gestor
 
-**Anotaciones:**
+El gestor ve eventos de sus compañías, no de todo el sistema. Cada evento muestra estado, fecha y acciones disponibles. Las transiciones de publicar o archivar deben pedir confirmación, porque afectan a lo que ve el público.
 
-1. Campos obligatorios: título, fecha de inicio, fecha de fin, recinto (selector).
-2. Campos opcionales: descripción, categoría, etiquetas.
-3. Sección de tipos de entrada: nombre, precio, cantidad, ventana de venta.
-4. Botón "Añadir tipo de entrada" para agregar más opciones.
-5. Botón "Crear evento" (crea en estado borrador).
-6. Vista previa del evento antes de guardar.
+#### Activación de escáner
 
----
+Esta pantalla se reconoce por el campo de token y el estado de preparación de caché. Debe dejar claro si:
 
-#### 4.1.7 Flujo de Compra (Selección → Pago → Confirmación)
+- El token es válido.
+- La caché se descargó.
+- El escáner está listo.
+- La conexión está disponible o degradada.
 
-**Captura pendiente:** Paso 1, selección de entradas (`docs/screenshots/web-purchase-selection.png`).
+#### Cámara y resultado de escaneo
 
-**Anotaciones:**
+El modo cámara debe dar feedback inmediato:
 
-1. Lista de tipos de entrada disponibles con precio unitario.
-2. Selector de cantidad por cada tipo.
-3. Resumen del pedido con subtotal.
-4. Temporizador de reserva de 15 minutos visible.
-5. Botón "Continuar al pago".
+- Verde para entrada válida.
+- Naranja para ya utilizada.
+- Rojo para inválida.
+- Aviso de modo offline cuando aplica.
+- Historial o contador de sesión.
 
-**Captura pendiente:** Paso 2, formulario de pago con Stripe (`docs/screenshots/web-purchase-payment.png`).
-
-**Anotaciones:**
-
-1. Formulario de tarjeta integrado con Stripe Elements (número, expiración, CVC).
-2. Resumen del pedido con importe total.
-3. Temporizador de reserva activo.
-4. Botón "Pagar" con indicador de procesamiento.
-5. Indicadores de seguridad (SSL, Stripe badge).
-
-**Captura pendiente:** Paso 3, confirmación de compra exitosa (`docs/screenshots/web-purchase-confirmation.png`).
-
-**Anotaciones:**
-
-1. Icono de éxito (check verde).
-2. Resumen del pedido: evento, tipo de entrada, cantidad, importe total.
-3. Número de pedido único.
-4. Mensaje indicando que las entradas están disponibles en "Mis Entradas".
-5. Botón "Ver mis entradas" y botón "Volver al inicio".
+En una puerta real no hay tiempo para leer párrafos largos. El resultado debe entenderse de un vistazo.
 
 ---
 
-### 4.2 Aplicación Móvil Consumidor (apps/mobile-user)
+### 4.4 Backoffice (`apps/web/backoffice`)
 
-#### 4.2.1 Home (Feed de Eventos con Scroll Infinito)
+#### Dashboard administrativo
 
-**Captura pendiente:** Pantalla principal con feed de eventos (`docs/screenshots/mobile-user-home.png`).
+El dashboard resume actividad y salud de plataforma. No es una pantalla de venta; es una cabina de control.
 
-**Anotaciones:**
+Debe mostrar accesos a:
 
-1. Barra superior con logo ZENY y acceso al perfil.
-2. Tarjetas de eventos publicados con imagen, título, fecha y precio.
-3. Scroll infinito: al llegar al final se cargan más eventos automáticamente.
-4. Indicador de carga al final de la lista.
-5. Barra de navegación inferior: Home, Buscar, Mis Entradas, Perfil.
+- Usuarios.
+- Empresas.
+- Eventos o actividad reciente.
+- Auditoría.
+- Sistema y salud.
 
----
+#### Usuarios y empresas
 
-#### 4.2.2 Búsqueda con Filtros
+Estas tablas sirven para soporte. El administrador puede buscar, filtrar y entrar al detalle. Las acciones críticas deben estar protegidas por rol y registrarse.
 
-**Captura pendiente:** Pantalla de búsqueda con filtros activos (`docs/screenshots/mobile-user-search.png`).
+#### Auditoría
 
-**Anotaciones:**
+El visor de auditoría es el relato de lo ocurrido. En una incidencia de acceso, duplicado o cambio de rol, esta pantalla permite reconstruir la secuencia sin depender de memoria humana.
 
-1. Barra de búsqueda con texto predictivo y tolerancia a errores tipográficos.
-2. Chips de filtros activos (categoría, fecha, ubicación).
-3. Resultados en tiempo real conforme se escribe.
-4. Botón de filtros (embudo) para abrir panel de filtros avanzados.
-5. Estado vacío cuando no hay resultados ("No se encontraron eventos").
+#### Salud del sistema
+
+La salud del sistema indica si la demo está lista o si falta levantar algo: API, base de datos, Redis o búsqueda. Para una presentación, revisar esta pantalla antes de empezar ahorra nervios.
 
 ---
 
-#### 4.2.3 Detalle de Evento
-
-**Captura pendiente:** Detalle de evento en la app móvil (`docs/screenshots/mobile-user-event-detail.png`).
-
-**Anotaciones:**
-
-1. Imagen del evento en cabecera con efecto parallax.
-2. Título, fecha, recinto y descripción.
-3. Tipos de entrada con precios.
-4. Botón "Comprar entradas" fijo en la parte inferior.
-5. Información de la empresa organizadora.
-
----
-
-#### 4.2.4 Flujo de Compra
-
-**Captura pendiente:** Flujo de compra en la app móvil (`docs/screenshots/mobile-user-purchase-flow.png`).
-
-**Anotaciones:**
-
-1. Selección de tipo y cantidad de entradas.
-2. Temporizador de reserva de 15 minutos.
-3. Integración con Stripe Payment Sheet nativo.
-4. Pantalla de confirmación con resumen del pedido.
-5. Animación de éxito tras completar el pago.
-
----
-
-#### 4.2.5 Mis Entradas (con Código QR TOTP)
-
-**Captura pendiente:** Lista de entradas compradas (`docs/screenshots/mobile-user-tickets-list.png`).
-
-**Anotaciones:**
-
-1. Lista de entradas agrupadas por evento.
-2. Cada tarjeta muestra: evento, fecha, tipo de entrada, estado.
-3. Indicador visual de entradas próximas vs. pasadas.
-
-**Captura pendiente:** Detalle de entrada con código QR dinámico (`docs/screenshots/mobile-user-ticket-qr.png`).
-
-**Anotaciones:**
-
-1. Código QR grande y centrado que se regenera cada 30 segundos (TOTP).
-2. Temporizador circular mostrando segundos restantes hasta la rotación.
-3. Información del evento: título, fecha, recinto.
-4. Tipo de entrada y número de pedido.
-5. Indicador de que el QR funciona sin conexión a internet.
-
----
-
-#### 4.2.6 Perfil
-
-**Captura pendiente:** Pantalla de perfil del usuario (`docs/screenshots/mobile-user-profile.png`).
-
-**Anotaciones:**
-
-1. Avatar del usuario con opción de cambiar foto.
-2. Campos editables: nombre de usuario, idioma, tema (claro/oscuro).
-3. Sección de preferencias de notificaciones (email, push, SMS).
-4. Acceso a seguridad: 2FA, sesiones activas, cambiar contraseña.
-5. Opciones de privacidad: exportar datos, eliminar cuenta.
-6. Botón "Cerrar sesión".
-
----
-
-### 4.3 Aplicación Móvil Gestor (apps/mobile-manager)
-
-#### 4.3.1 Lista de Eventos (con Acciones Publicar/Archivar)
-
-**Captura pendiente:** Lista de eventos de la empresa con acciones (`docs/screenshots/mobile-manager-events-list.png`).
-
-**Anotaciones:**
-
-1. Lista de eventos de la empresa del gestor autenticado.
-2. Cada tarjeta muestra: título, fecha, estado (borrador/publicado/archivado).
-3. Acciones deslizables o botones: "Publicar" (borrador → publicado), "Archivar" (publicado → archivado).
-4. Indicador de color por estado: gris (borrador), verde (publicado), naranja (archivado).
-5. Botón flotante "+" para crear nuevo evento.
-
----
-
-#### 4.3.2 Formulario de Creación de Evento
-
-**Captura pendiente:** Formulario de creación de evento en la app manager (`docs/screenshots/mobile-manager-event-create.png`).
-
-**Anotaciones:**
-
-1. Campos: título, descripción, fecha inicio, fecha fin, recinto (selector o UUID).
-2. Campos opcionales: categoría, etiquetas.
-3. Validación en tiempo real de campos obligatorios.
-4. Botón "Crear evento" que guarda en estado borrador.
-5. Teclado adaptado al tipo de campo (fecha picker, texto, numérico).
-
----
-
-#### 4.3.3 Detalle de Empresa con Lista de Gestores
-
-**Captura pendiente:** Detalle de empresa con equipo de gestores (`docs/screenshots/mobile-manager-company-detail.png`).
-
-**Anotaciones:**
-
-1. Información de la empresa: nombre, email, logotipo.
-2. Lista de gestores con nombre, email y rol (COMPANY_ADMIN / MANAGER).
-3. Indicador del rol del usuario actual en la empresa.
-4. Número total de eventos y miembros.
-
----
-
-#### 4.3.4 Activación del Escáner
-
-**Captura pendiente:** Pantalla de activación del escáner con token (`docs/screenshots/mobile-manager-scanner-activate.png`).
-
-**Anotaciones:**
-
-1. Campo de entrada para el token de escáner.
-2. Botón "Activar" para iniciar la descarga de la caché cifrada.
-3. Indicador de progreso durante la descarga de la caché de entradas.
-4. Mensaje de éxito cuando la caché está lista para uso offline.
-5. Información del evento asociado al token activado.
-
----
-
-#### 4.3.5 Modo Escáner (Cámara + Overlay de Resultado)
-
-**Captura pendiente:** Modo escáner con cámara activa y resultado (`docs/screenshots/mobile-manager-scanner-mode.png`).
-
-**Anotaciones:**
-
-1. Vista de cámara a pantalla completa con guía de enfoque para QR.
-2. Overlay de resultado tras escaneo:
-   - 🟢 Verde: "Entrada válida — Acceso permitido" con nombre del asistente.
-   - 🟠 Naranja: "Entrada ya utilizada — Duplicado" con hora del primer uso.
-   - 🔴 Rojo: "Entrada inválida — Acceso denegado".
-3. Indicador de modo: online (conectado al servidor) u offline (usando caché local).
-4. Contador de entradas escaneadas en la sesión actual.
-5. Botón para desactivar el escáner y volver al menú.
-
----
-
-### 4.4 Backoffice (`apps/web` → `/backoffice/*`)
-
-#### 4.4.1 Dashboard
-
-**Captura pendiente:** Dashboard principal del backoffice (`docs/screenshots/backoffice-dashboard.png`).
-
-**Anotaciones:**
-
-1. Menú lateral con secciones: Dashboard, Usuarios, Empresas, Auditoría, Sistema.
-2. Tarjetas de resumen: total de usuarios, empresas activas, eventos publicados.
-3. Gráficos o indicadores de actividad reciente.
-4. Acceso rápido a las secciones más utilizadas.
-5. Indicador del rol del administrador autenticado (SUPERADMIN / SUPPORT).
-
----
-
-#### 4.4.2 Gestión de Usuarios (Lista + Detalle)
-
-**Captura pendiente:** Lista de usuarios con búsqueda y filtros (`docs/screenshots/backoffice-users-list.png`).
-
-**Anotaciones:**
-
-1. Tabla de usuarios con columnas: email, username, rol global, estado, fecha de registro.
-2. Barra de búsqueda por email o username.
-3. Filtro desplegable por rol (Todos, USER, SUPPORT, SUPERADMIN).
-4. Paginación por cursor (botones Siguiente / Anterior).
-5. Clic en fila para acceder al detalle del usuario.
-
-**Captura pendiente:** Detalle de un usuario con acciones administrativas (`docs/screenshots/backoffice-user-detail.png`).
-
-**Anotaciones:**
-
-1. Información del perfil: email, username, avatar, idioma, tema, fecha de registro.
-2. Lista de empresas asociadas con rol en cada una.
-3. Sesiones activas del usuario.
-4. Acciones: bloquear/desbloquear cuenta, cambiar rol global.
-5. Historial de acciones de auditoría relacionadas con este usuario.
-
----
-
-#### 4.4.3 Gestión de Empresas
-
-**Captura pendiente:** Lista de empresas registradas en la plataforma (`docs/screenshots/backoffice-companies-list.png`).
-
-**Anotaciones:**
-
-1. Tabla de empresas con columnas: nombre, email, miembros, eventos, fecha de creación.
-2. Barra de búsqueda por nombre de empresa.
-3. Paginación por cursor.
-4. Clic en fila para ver detalle (miembros, eventos, configuración).
-5. Indicador de que el backoffice es solo lectura para datos de empresa.
-
----
-
-#### 4.4.4 Logs de Auditoría
-
-**Captura pendiente:** Visor de logs de auditoría con filtros (`docs/screenshots/backoffice-audit-logs.png`).
-
-**Anotaciones:**
-
-1. Tabla de registros con columnas: fecha/hora, usuario, acción, recurso, metadatos.
-2. Enriquecimiento de usuario: junto al ID se muestra el nombre de usuario.
-3. Filtros: por usuario, tipo de acción, tipo de recurso, rango de fechas.
-4. Paginación por offset (número de página).
-5. Indicador de inmutabilidad: los registros no pueden editarse ni eliminarse.
-
----
-
-#### 4.4.5 Salud del Sistema
-
-**Captura pendiente:** Panel de monitorización de salud del sistema (`docs/screenshots/backoffice-system-health.png`).
-
-**Anotaciones:**
-
-1. Estado de cada servicio: API (Phoenix), PostgreSQL, Redis, Meilisearch.
-2. Indicadores visuales: 🟢 operativo, 🔴 caído.
-3. Métricas: tiempo de respuesta (ms), conexiones activas.
-4. Auto-refresco cada 30 segundos con indicador de última actualización.
-5. Información contextual sobre qué hacer si un servicio está caído.
-
----
-
-### 4.5 Notas para la Captura de Pantallas
-
-Antes de la entrega final del TFG, se deben completar los siguientes pasos:
-
-1. **Levantar el entorno de demostración** con `.\scripts\start_demo.ps1` (Windows) o `./scripts/start_demo.sh` (Unix). El script ejecuta migraciones, seed demo y muestra las cuentas al final. Alternativa manual: `bash run_in_api.sh mix seed.demo` tras Docker + API + `pnpm exec nx run web:dev`.
-2. **Capturar cada pantalla** listada en las secciones 4.1–4.4 desde la aplicación en ejecución.
-3. **Guardar las capturas** en el directorio `docs/screenshots/` con los nombres de archivo indicados en cada referencia.
-4. **Incluir versiones bilingües** (ES/EN) para las pantallas de la web y el backoffice donde la interfaz soporte ambos idiomas.
-5. **Anotar las capturas** con números o flechas si es necesario para mayor claridad visual.
-6. **Verificar** que las imágenes se renderizan correctamente solo en la versión final donde se incrusten capturas reales.
-
-> **Herramientas recomendadas para capturas:**
-> - Web/Backoffice: extensión de navegador (Full Page Screen Capture) o DevTools (Ctrl+Shift+P → "Capture full size screenshot").
-> - Móvil: simulador de Expo (`expo start --ios` / `expo start --android`) con captura de pantalla del sistema operativo.
-> - Alternativa: grabación de pantalla y extracción de fotogramas clave.
+## 5. Notas de Alcance para la Demo TFG
+
+ZENY es un TFG ambicioso y bastante completo, pero no conviene venderlo como una empresa en producción con SLA real. La forma honesta de presentarlo es esta: plataforma demo-ready, con arquitectura seria, flujos principales implementados y limitaciones documentadas.
+
+### 5.1 Qué está disponible en el proyecto
+
+- Backend Phoenix con GraphQL, REST de escáner, webhooks, PostgreSQL, Redis, Meilisearch, Oban, auditoría y observabilidad.
+- Web unificada Next.js con zona pública, dashboard y backoffice en `/backoffice/*`.
+- Apps móviles de producto: `mobile-user` y `mobile-manager`.
+- App `mobile-demo` para enseñar en una sola experiencia compra, tickets y escáner.
+- Paquetes compartidos `@zeny/api-client`, `@zeny/types`, `@zeny/ui`, `@zeny/config` y `packages/totp`.
+- Demo local con `scripts/start_demo.ps1` o `scripts/start_demo.sh`.
+- Datos semilla para usuarios, empresas, eventos, tickets y tokens de escáner.
+- Documentación técnica y memoria TFG en `.tfg`.
+
+### 5.2 Recorrido recomendado para enseñar ZENY
+
+1. Levantar demo con `scripts/start_demo`.
+2. Abrir la web en `http://localhost:3000`.
+3. Mostrar landing y catálogo.
+4. Iniciar sesión como usuario demo.
+5. Comprar o simular compra de una entrada.
+6. Abrir el ticket y explicar el QR TOTP.
+7. Entrar como gestor o usar `mobile-demo`.
+8. Activar escáner con token.
+9. Validar entrada online.
+10. Explicar el modo offline y la sincronización posterior.
+11. Abrir `/backoffice` y enseñar auditoría/salud.
+
+Es un recorrido con cierta emoción, porque cuenta una historia completa: alguien compra una entrada, llega al evento, se valida su acceso y el sistema deja rastro.
+
+### 5.3 Límites que deben explicarse
+
+- Las pruebas de carga de 50.000 usuarios son objetivo de arquitectura; no deben afirmarse como resultado medido en producción si no hay informe k6 reciente.
+- AWS y Kubernetes están documentados como ruta de despliegue, pero la demo TFG se orienta a local o NAS.
+- Algunas integraciones externas, como OAuth, SMS, push o pagos reales, dependen de credenciales y entorno.
+- El modo offline no puede recibir revocaciones nuevas mientras no haya conexión; las aplica al reconectar.
+- La app `mobile-demo` existe para defensa y concentra flujos que en producto estarían repartidos entre consumidor y manager.
+
+### 5.4 Consejos para el usuario durante una demo
+
+- Antes de empezar, comprueba que API, web y base de datos están levantadas.
+- Ten preparadas las cuentas demo.
+- Si una pantalla tarda, espera unos segundos: en Windows/WSL puede haber recompilación o latencia local.
+- Si el backend está caído, fíjate en el aviso de salud. No es bonito cuando pasa, pero ayuda mucho a diagnosticar.
+- Para explicar el QR, usa la analogía de la llave que cambia cada 30 segundos.
+- Para explicar offline, usa la analogía de una lista cifrada descargada antes de abrir puertas.
+
+### 5.5 Cierre
+
+El manual no intenta esconder la complejidad, pero tampoco la lanza encima del usuario. ZENY se entiende mejor como una cadena: evento, entrada, pago, ticket, QR, escáner, auditoría. Cuando esa cadena se ve completa, el proyecto deja de parecer una colección de pantallas y empieza a sentirse como un sistema real, con sus decisiones, sus límites y su intención clara.
