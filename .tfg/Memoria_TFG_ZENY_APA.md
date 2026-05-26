@@ -1,18 +1,19 @@
 # ZENY: plataforma SaaS de ticketing para eventos en vivo con validación antifraude y escáner offline
 
 **Trabajo Fin de Grado / Proyecto Intermodular**
+
 **Ciclo Formativo:** Desarrollo de Aplicaciones Multiplataforma
+
 **Centro:** CES Lope de Vega
+
 **Curso:** 2025-2026
+
 **Autores:** Jonathan Martinez Pullana y Manuel Cerezo Galisteo
+
 **Tutor:** Jose Antonio Agredano Parra
+
 **Fecha de defensa:** 1 y 2 de junio de 2026
 
----
-
-## Declaración de originalidad y autoría
-
-El presente proyecto ha sido concebido como una solución original para resolver problemas reales del sector de ticketing de eventos en vivo: duplicación de entradas, validación deficiente en entornos sin conectividad, fragmentación entre plataformas web y móviles, y falta de trazabilidad operativa. La memoria no pretende ser un repositorio de código; para eso ya está el proyecto, con su historia y sus decisiones técnicas. Los fragmentos técnicos se describen de forma conceptual, con diagramas, tablas, decisiones de arquitectura y referencias a componentes, evitando reproducir código fuente completo. El código se mantiene en el repositorio del proyecto y la memoria resume el razonamiento técnico, los resultados obtenidos, las dificultades encontradas y las decisiones adoptadas.
 
 ---
 
@@ -20,23 +21,9 @@ El presente proyecto ha sido concebido como una solución original para resolver
 
 ZENY es una plataforma SaaS de ticketing para eventos en vivo que integra venta de entradas, gestión multi-tenant de compañías organizadoras, clientes web y móviles, backoffice administrativo y validación antifraude mediante códigos QR dinámicos basados en TOTP. El proyecto responde a problemas habituales del sector: duplicación de QR estáticos, dependencia de conectividad en la puerta del recinto y falta de trazabilidad sobre cada intento de acceso.
 
-El núcleo del sistema es un backend Elixir/Phoenix con GraphQL, REST de escáner, webhooks de pago, PostgreSQL, Redis, Meilisearch, Oban y Phoenix Channels. Sobre él se apoyan una web unificada Next.js (público, dashboard y `/backoffice/*` en el puerto 3000), las apps móviles de producto `mobile-user` y `mobile-manager`, y la app `mobile-demo` para la defensa del TFG, que demuestra integración consumer y escáner en una sola experiencia. Cada ticket genera un QR temporal, admite validación online y offline con caché cifrada y registra conflictos con la regla first-scan-wins.
+El núcleo del sistema es un backend Elixir/Phoenix con GraphQL, REST de escáner, webhooks de pago, PostgreSQL, Redis, Meilisearch, Oban y Phoenix Channels. Sobre él se apoyan una web unificada Next.js (público, dashboard y backoffice), las apps móviles de producto `mobile-user` y `mobile-manager`, y la app `mobile-demo` para la defensa del TFG, que demuestra integración consumer y escáner en una sola experiencia. Cada ticket genera un QR temporal, admite validación online y offline con caché cifrada y registra conflictos con la regla first-scan-wins.
 
 La calidad no se deja a una sensación de confianza: se contrasta con pruebas unitarias, de integración, property-based (StreamData), tests Jest en frontends y 27 pruebas E2E con Playwright sobre la web unificada. El arranque de demo (`scripts/start_demo`) levanta API, web y Expo con datos semilla. La memoria documenta arquitectura, seguridad, metodología spec-driven, criterios transversales del ciclo formativo, limitaciones honestas y resultados alcanzados, con vista a despliegue NAS o cloud.
-
-**Palabras clave:** ticketing, TOTP, QR dinámico, validación offline, Elixir, Phoenix, GraphQL, React Native, pruebas E2E, PostgreSQL, ciberseguridad.
-
----
-
-## Abstract
-
-ZENY is a SaaS ticketing platform for live events that integrates ticket sales, multi-tenant company management, web and mobile clients, an administrative backoffice and fraud-resistant validation based on dynamic TOTP QR codes. The project addresses static QR duplication, unreliable venue connectivity and insufficient scan traceability.
-
-The core is an Elixir/Phoenix backend with GraphQL, scanner REST, payment webhooks, PostgreSQL, Redis, Meilisearch, Oban and Phoenix Channels. Clients include a unified Next.js web app (public site, dashboard and `/backoffice/*` on port 3000), production-oriented `mobile-user` and `mobile-manager` apps, and a unified `mobile-demo` for academic defence. Each ticket uses a rotating QR, online/offline validation with encrypted cache and first-scan-wins conflict resolution.
-
-Quality is enforced through unit and integration tests, StreamData property tests, Jest on frontends and 27 Playwright E2E tests on the unified web. A `start_demo` script boots API, web and Expo with seed data. This report documents architecture, security, spec-driven methodology, limitations and results, with paths to NAS or cloud deployment.
-
-**Keywords:** ticketing, TOTP, dynamic QR, offline validation, Elixir, Phoenix, GraphQL, React Native, E2E testing, PostgreSQL, cybersecurity.
 
 ---
 
@@ -71,29 +58,6 @@ Quality is enforced through unit and integration tests, StreamData property test
 ---
 
 ## Índice
-
-> El índice paginado debe generarse automáticamente al exportar este Markdown a PDF. Esta sección sirve como guía textual de la estructura.
-
-### Correspondencia con la estructura oficial del Proyecto Intermodular (bases §2.2)
-
-| Apartado obligatorio | Capítulo(s) de esta memoria |
-|---|---|
-| a) Portada | Datos iniciales del documento |
-| b) Índice | Esta sección (paginado al exportar) |
-| c) Resumen (200-300 palabras) | Resumen y Abstract |
-| d) Glosario (max. 2 páginas) | Glosario bilingüe |
-| e) Planteamiento y justificación | Capítulos 1 y 2 |
-| f) Fundamentación teórica y estado del arte | Capítulo 3 |
-| g) Objetivo/s | Capítulo 4 |
-| h) Metodología | Capítulo 6 (planificación en cap. 5) |
-| i) Resultados | Capítulo 14 (evidencias de pruebas en cap. 13) |
-| j) Conclusiones | Capítulo 17 |
-| k) Bibliografía APA 7 | Capítulo 18 |
-| l) Anexos (max. 10 páginas) | Capítulo 19 |
-
-Los capítulos 5 y 7-12 amplían metodología, arquitectura, implementación y seguridad; no sustituyen los apartados obligatorios, sino que los sustentan.
-
-### Estructura detallada
 
 1. Introducción y descripción del proyecto
 2. Planteamiento del problema y justificación
@@ -2364,7 +2328,7 @@ La verdad es que el resultado más importante no es una pantalla concreta, sino 
 
 ## 14.7 Cumplimiento académico y DAM
 
-La memoria cubre la estructura habitual exigida en una entrega académica: portada o datos de identificación, resumen, abstract, glosario, índice, introducción, justificación, fundamentación teórica, objetivos, planificación, metodología, arquitectura, implementación, pruebas, resultados, sostenibilidad, conclusiones, bibliografía y anexos. La exportación final a PDF debe generar índice paginado y aplicar formato oficial, pero el contenido base queda organizado en esta memoria.
+La memoria cubre la estructura habitual exigida en una entrega académica: portada o datos de identificación, resumen, glosario, índice, introducción, justificación, fundamentación teórica, objetivos, planificación, metodología, arquitectura, implementación, pruebas, resultados, sostenibilidad, conclusiones, bibliografía y anexos. La exportación final a PDF debe generar índice paginado y aplicar formato oficial, pero el contenido base queda organizado en esta memoria.
 
 | Requisito académico | Sección de la memoria | Evidencia |
 |---|---|---|
@@ -2427,8 +2391,6 @@ Estas herramientas complementan revisión manual OWASP (cap. 11). No sustituyen 
 | Búsqueda full-text | &lt;100 ms | Meilisearch + fallback PostgreSQL | Tests integración locales |
 | Usuarios concurrentes | 50.000 (diseño) | API stateless, HPA 3–20 pods | Teórico; sin corrida k6 documentada en esta memoria |
 | Revocación | &lt;1 s | Phoenix Channel `scanner:EVENT_ID` | Tests integración |
-
-**Nota:** no afirmar cumplimiento de 50k VUs o p99 en producción sin informe de carga reciente. La arquitectura está preparada; la medición queda como trabajo futuro (§17.4).
 
 # 15. Problemas encontrados y soluciones aplicadas
 
@@ -2612,21 +2574,7 @@ La decisión de Phoenix Channels sobre polling responde a revocación. Polling e
 
 La decisión de property-based testing se justifica en dominios con invariantes. En autenticación, TOTP, QR, caché, sync y estados, probar solo ejemplos felices deja huecos. Las propiedades permiten expresar reglas: un código generado debe verificarse en su ventana; un QR expirado debe fallar; una cola no debe duplicar sync; una validación repetida debe dar resultado coherente. No sustituye a tests E2E, pero descubre errores que los casos manuales no cubren.
 
-La documentación fue otro reto. Documentos históricos pueden quedar desactualizados cuando el proyecto avanza. Por eso se distingue entre `docs/TFG.md` como fuente técnica/histórica y `.tfg/Memoria_TFG_ZENY_APA.md` como memoria canónica de entrega. Esta separación evita reescribir todo el historial y permite que la entrega final sea coherente con el estado real.
-
-Estas decisiones funcionan como ADRs distribuidos. La memoria las recoge para que el tribunal no vea solo el resultado, sino el razonamiento. Un TFG de software no se evalua unicamente por pantallas; se evalua por decisiones, trade-offs, pruebas, límites y capacidad de explicar por que el sistema esta construido así.
-
-## 15.19 Pase visual liquid-glass, accesibilidad de motion y rendimiento en dev
-
-Durante la fase final de pulido visual (mayo 2026) se aplico una estetica **liquid-glass** (glassmorphism) en la landing pública (`/`), el backoffice (`/backoffice/*`) y la demo móvil (`apps/mobile-demo`). Se anadieron utilidades CSS (`liquid-glass`, `gradient-border`, `mesh-gradient`, orbes animados) y animaciones con Framer Motion en web y `Animated` en React Native, respetando `prefers-reduced-motion`.
-
-### Bug de secciones vacias con reduced motion
-
-En landing, las secciones "Por qué elegir ZENY" y "Catálogo" quedaban invisibles cuando el sistema tenía activado `prefers-reduced-motion: reduce`. La causa fue usar `motion.div`/`motion.li` con `initial={{ opacity: 0 }}` sin transición efectiva: el contenido permanecía en opacidad cero. La solución fue renderizar un `div`/`li` estático cuando reduced motion está activo y ajustar `viewport.amount` en `whileInView` para evitar que las tarjetas no entren nunca en viewport.
-
-### Warning de Framer Motion "Reduced Motion enabled"
-
-El hook `useReducedMotion()` de Framer Motion emite un `warnOnce` en consola del navegador aunque `MotionConfig reducedMotion="user"` este configurado, porque ese hook no consulta el contexto global. Se sustituyo en `api-health-banner.tsx` por un hook local con `useSyncExternalStore` + `matchMedia`, alineado con el resto de componentes de landing.
+## 15.19 Rendimiento en dev
 
 ### Lentitud percibida: refresh, backoffice y eventos
 
@@ -2654,8 +2602,8 @@ Existen **tres** apps móviles en el monorepo, con roles distintos:
 
 | App | Rol | Por qué existe |
 |---|---|---|
-| `mobile-user` | Producto ideal (comprador) | Separación de permisos y UX de consumidor |
-| `mobile-manager` | Producto ideal (gestor/escáner) | Cámara, offline, scanner REST, Channels |
+| `mobile-user` | App final ideal (usuario) | Separación de permisos y UX de consumidor |
+| `mobile-manager` | App final ideal (gestor/escáner) | Cámara, offline, scanner REST, Channels |
 | `mobile-demo` | Defensa TFG | Demostrar integración API en una sola instalacion |
 
 No se eliminaron las apps históricas: siguen como referencia de implementación y tienen suites Jest verdes (87 y 42 tests). La memoria y el guion de defensa priorizan `mobile-demo` + `start_demo` porque reducen friccion ante el tribunal. En un despliegue comercial se mantendrian apps separadas o se unificaria por decisión de producto, no por limitación del backend.
@@ -2666,7 +2614,7 @@ No se eliminaron las apps históricas: siguen como referencia de implementación
 
 ## 16.1 Sostenibilidad
 
-El proyecto contempla despliegue NAS para reducir costes cloud en la demo y reutilizar hardware existente. Docker permite ejecutar servicios con límites de CPU/memoria, evitando maquinas virtuales completas. El modo offline reduce dependencia de red durante validación y Redis/Meilisearch evitan cargas innecesarias sobre PostgreSQL.
+El proyecto evita la impresión de entradas físicas salvando árboles. El planteamiento está enfocado en el rendimiento lo que evitará gastos intensos de CPU y energía. El modo offline reduce dependencia de red durante validación y Redis/Meilisearch evitan cargas innecesarias sobre PostgreSQL.
 
 ## 16.2 Empleabilidad
 
@@ -2676,21 +2624,21 @@ ZENY evidencia competencias transferibles: backend Elixir/Phoenix, GraphQL, Post
 
 | Módulo | RA/CE relevante | Evidencia en ZENY |
 |---|---|---|
-| Lenguajes de marcas y sistemas de gestión de información | RA1, CE1.e, CE1.f | Markdown, YAML, JSON, GraphQL SDL, Docker Compose, GitHub Actions |
-| Sistemas informaticos | RA2, CE2.e | Docker, WSL, NAS, scripts `start_demo`, despliegue |
+| Lenguajes de marcas y sistemas de gestión de información | RA1, CE1.e, CE1.f | Markdown, YAML, JSON, GraphQL SDL, Docker Compose, GitHub Actions, Web |
+| Sistemas informaticos | RA2, CE2.e | Docker, WSL, NAS, scripts, despliegue |
 | Bases de datos | RA2, CE2.b-d | PostgreSQL, Ecto, migraciones, índices, transacciones |
-| Programación | RA4, CE4.b-g | Contextos Elixir, React, TypeScript, dominio ticketing |
+| Programación | RA4, CE4.b-g | Backend Elixir, React, TypeScript, dominio ticketing |
 | Entornos de desarrollo | RA4, CE4.f | Git, Nx, Conventional Commits, CI, quality gates |
-| Digitalizacion aplicada a sectores productivos | RA2, CE2.a-d | Repo estructurado, `.kiro`, automatización, trazabilidad |
+| Digitalizacion aplicada a sectores productivos | RA2, CE2.a-d | Repo estructurado, Spec-Driven-Development, automatización, trazabilidad |
 | Sostenibilidad aplicada al sistema productivo | RA2, CE2.a-d | NAS, contenedores, offline, eficiencia energetica |
-| Itinerario personal de empleabilidad I | RA2, CE2.a-d | Competencias full-stack documentadas en §16.6 |
+| Itinerario personal de empleabilidad I | RA2, CE2.a-d | Planteamiento del modelo de negocio |
 | Programación multimedia y dispositivos móviles | RA2, CE4.a-b | Expo, scanner, cámara, QR dinámico |
-| Inglés profesional | RA4, CE4.a-d | Abstract, glosario bilingüe, keywords técnicas |
+| Inglés profesional | RA4, CE4.a-d | Glosario bilingüe, Traducciones i18n, Código en inglés |
 | Acceso a datos | RA4, CE4.e-f | Ecto, GraphQL resolvers, consultas parametrizadas |
 | Sistemas de gestión y procesos | RA3, CE3.e-f | Backoffice, audit logs, Oban, métricas |
 | Desarrollo de interfaces | RA4, CE4.c-e | Web pública, dashboard, backoffice, apps móviles |
 | Programación de servicios y procesos | RA3, CE4.i-f | API Phoenix, Channels, Webhooks, concurrencia BEAM |
-| Proyecto intermodular | RA5, CE5.a-d | Memoria APA, manual, defensa (`docs/PRESENTATION.md`, `docs/DEMO_SCRIPT.md`) |
+| Proyecto intermodular | RA5, CE5.a-d | Memoria, manual, presentación |
 | Itinerario personal de empleabilidad II | RA5, CE5.a-g | Viabilidad, mercado, costes, líneas futuras §17.4 |
 
 ## 16.4 Viabilidad empresarial
@@ -2858,22 +2806,20 @@ La parte más relevante técnicamente sigue siendo el **backend**: coordina tran
 
 ## 17.2 Aprendizaje obtenido
 
-El proyecto demuestra que una aplicación multiplataforma real no consiste en sumar pantallas. La dificultad está en el contrato entre capas: que el modelo de datos soporte el negocio, que el backend proteja invariantes, que los clientes consuman datos tipados y que las operaciones sean observables. También se ha aprendido la importancia de documentar problemas reales: WSL, dependencias, migraciones, N+1, timeouts, tokens y offline sync.
+El proyecto demuestra que una aplicación multiplataforma real no consiste en sumar pantallas. La dificultad está en la complejidad entre capas: que el modelo de datos soporte el negocio, que el backend proteja invalidaciones, que los clientes consuman datos tipados y que las operaciones sean observables. También se ha aprendido la importancia de documentar problemas reales: WSL, dependencias, migraciones, N+1, timeouts, tokens y offline sync.
 
 ## 17.3 Limitaciones
 
 Las principales limitaciones son:
 
-- La demo se orienta a entorno local/NAS, no a producción cloud real con SLA.
-- No hay suite Playwright sobre apps Expo; la validación móvil de defensa combina Jest parcial y guion manual (`DEMO_SCRIPT.md`).
+- La demo se orienta a entorno local/NAS, no a producción cloud real como AWS.
 - Los load tests k6 existen pero no se han ejecutado contra un entorno equivalente a producción.
 - La cobertura de líneas del backend requiere informe ExCoveralls con base de datos viva; no debe confundirse con el recuento de tests.
 - Algunas integraciones (pagos reales, OAuth en todos los clientes) dependen de credenciales productivas.
-- Las capturas finales y el PDF deben generarse manualmente antes de entregar.
 
 ## 17.4 Futuras líneas de trabajo (Fase 19)
 
-Las siguientes líneas están planificadas en **Fase 19** de [`.kiro/specs/core-platform-foundation/tasks.md`](.kiro/specs/core-platform-foundation/tasks.md) y quedan **fuera del alcance del TFG**. Ninguna está implementada en la entrega actual. La versión académica detallada coincide con [docs/TFG.md](docs/TFG.md) §10.5.
+Las siguientes líneas están planificadas en la **Fase 19** de y quedan **fuera del alcance del TFG**. Ninguna está implementada en la entrega actual.
 
 | ID | Línea de producto | Descripción y encaje con ZENY | Complejidad |
 |---|---|---|---|
@@ -2885,8 +2831,6 @@ Las siguientes líneas están planificadas en **Fase 19** de [`.kiro/specs/core-
 | **126a** | Zonas de recinto | Elegir **grada, pista, VIP, tribuna**, etc. (categorías de acceso), no mapa interactivo butaca a butaca. Stock por zona. | Media |
 | **126b** | Artists Marketplace | Artistas venden **su merchandising** en marketplace centralizado (no reventa de entradas). | Media-alta |
 | **127** | Cartera / Wallet ZENY | Cartera **NFC digital** online/offline y/o **pulseras físicas** con wallet vinculado al usuario; menos dependencia de móvil, tarjeta o efectivo en recinto; fallback QR/TOTP en puerta. | Alta |
-
-Otras mejoras técnicas no ligadas a Fase 19 de producto: load testing k6 con informe publicado, E2E móvil (Detox/Maestro), hardening de secretos en producción y exportación automatizada de informes post-evento.
 
 ## 17.5 Evolución tecnológica posible
 
@@ -2908,9 +2852,9 @@ ZENY demuestra que un TFG puede ser más que una aplicación con varias pantalla
 
 La aportación principal no es inventar TOTP ni GraphQL ni Phoenix. La aportación consiste en integrar esas piezas en un caso de uso coherente y defendible. Un QR dinámico aislado no basta; necesita backend, estado, scanner, caché, sync y auditoría. Una app móvil aislada no basta; necesita contratos, permisos y almacenamiento seguro. Una base de datos aislada no basta; necesita reglas de negocio y transacciones. La calidad aparece en la relación entre capas.
 
-Además, el proyecto deja una lección bastante valiosa: la honestidad técnica mejora la defensa, no la debilita. Decir que algo está demo-ready, preparado para evolucionar o pendiente de certificación no resta valor; lo clarifica. Y es que un sistema comercial real necesita soporte, legal, SLA, pruebas de carga en campo, credenciales productivas y procesos de operación; no basta con que la demo funcione una tarde. El TFG no sustituye todo eso, pero sí demuestra que la base técnica se ha pensado con rigor y con los pies en el suelo.
+Además, el proyecto deja una lección bastante valiosa: la honestidad técnica mejora la defensa, no la debilita. Decir que algo está demo-ready, preparado para evolucionar o pendiente de certificación no resta valor; lo clarifica. Y es que un sistema comercial real necesita preparación, análisis legal, planteamiento intenso, fallar, pruebas de carga en campo, credenciales productivas y DevOps; no basta con que la demo funcione una tarde. El TFG no sustituye todo eso, pero sí demuestra que la base técnica se ha pensado con rigor y con los pies en el suelo.
 
-Como cierre, ZENY queda como una plataforma académica completa, con núcleo de ticketing y scanner implementado según el estado del repositorio, documentación canónica en `.tfg`, rutas de despliegue y futuras líneas realistas. La defensa debe centrarse en la cadena completa: problema del QR estático, decisión TOTP, caché offline cifrada, sincronización, backend Phoenix, PostgreSQL como fuente de verdad, apps cliente y límites honestos. Esa cadena es la prueba del trabajo.
+Como cierre, ZENY queda como un ejemplo de crear una plataforma ticketing completa, con núcleo de ticketing y scanner implementado, rutas de despliegue y futuras líneas realistas. La defensa se centra en la cadena completa: problema del QR estático, decisión TOTP, caché offline cifrada, sincronización, backend Phoenix, PostgreSQL como fuente de verdad, apps cliente y límites honestos. Esa cadena es la prueba de nuestro trabajo.
 
 # 18. Bibliografía
 
@@ -3000,33 +2944,9 @@ World Wide Web Consortium. (2023). *Web Content Accessibility Guidelines (WCAG) 
 
 # 19. Anexos
 
-## Anexo A. Entregables de la carpeta `.tfg`
+## Anexo A. Información de interés
 
-| Entregable | Archivo |
-|---|---|
-| Memoria principal | `.tfg/Memoria_TFG_ZENY_APA.md` |
-| Manual de usuario | `.tfg/Manual_Usuario_ZENY.md` |
-| Respaldo de anexos técnicos | `.tfg/Anexos_Tecnicos_ZENY.md` |
-| Checklist de entrega | `.tfg/README_ENTREGA_TFG.md` |
-| Bases oficiales | `.tfg/bases/` |
-
-## Anexo B. Recomendación de exportación
-
-El PDF final debe generarse con índice automático y numeración de páginas. Si se usa Pandoc, una configuración orientativa sería:
-
-```bash
-pandoc .tfg/Memoria_TFG_ZENY_APA.md -o .tfg/pdf/Memoria_TFG_ZENY.pdf --toc -V mainfont="Arial" -V fontsize=11pt -V linestretch=1.5 -V geometry:top=2.5cm -V geometry:bottom=2.5cm -V geometry:right=2.5cm -V geometry:left=3cm
-```
-
-## Anexo C. Nota sobre código fuente
-
-La memoria evita reproducir código completo para cumplir el principio de que el documento no debe convertirse en un repositorio de código. Los nombres de módulos, endpoints y tablas se incluyen porque aportan trazabilidad técnica. El código completo permanece en el repositorio del proyecto.
-
-## Anexo D. Anexos técnicos integrados
-
-Este anexo resume el contenido técnico que antes estaba separado en un documento independiente. Se mantiene también un archivo de respaldo en `.tfg/Anexos_Tecnicos_ZENY.md`, pero la información esencial queda integrada aquí para que la memoria no dependa de un documento externo.
-
-### D.1 Mapa de contratos
+### A.1 Mapa de contratos
 
 | Contrato | Consumidores | Responsable backend |
 |---|---|---|
@@ -3038,7 +2958,7 @@ Este anexo resume el contenido técnico que antes estaba separado en un document
 | REST webhooks | Stripe y proveedores futuros | `WebhookController`, Oban workers |
 | Channels | Scanner online y revocaciones | `scanner:event_id` |
 
-### D.2 Checklist técnico de demo
+### A.2 Checklist al inicializar
 
 1. Ejecutar `scripts/start_demo.ps1` o `scripts/start_demo.sh` (ver `docs/DEMO_START.md`).
 2. Comprobar URLs: API :4000, web :3000, backoffice `/backoffice`.
@@ -3049,7 +2969,7 @@ Este anexo resume el contenido técnico que antes estaba separado en un document
 7. Simular revocación por Channel en dispositivos conectados.
 8. Re-ejecutar `pnpm exec playwright test` y guardar log si se exige evidencia E2E.
 
-### D.2.1 Cuentas demo (referencia operativa)
+### A.2.1 Cuentas demo (referencia operativa)
 
 | Perfil | Email | Uso |
 |---|---|---|
@@ -3061,7 +2981,7 @@ Este anexo resume el contenido técnico que antes estaba separado en un document
 
 Contraseñas y tokens de escáner (`FEST01`, etc.): ver `docs/DEMO_START.md` y `docs/MOBILE_DEMO_CHEATSHEET.md`. No incluir secretos de producción en la memoria exportada.
 
-### D.2.2 Comandos de verificación (tests)
+### A.2.2 Comandos de verificación (tests)
 
 ```bash
 # Backend (requiere Docker + DB)
@@ -3076,7 +2996,7 @@ pnpm exec nx run mobile-manager:test
 pnpm exec playwright test
 ```
 
-### D.3 Preguntas esperables en defensa
+### A.3 Preguntas esperables en defensa
 
 | Pregunta | Respuesta técnica resumida |
 |---|---|
@@ -3089,7 +3009,7 @@ pnpm exec playwright test
 | Cómo se protege el backoffice | Rol global, autorización en backend, auditoría y no exposición de datos innecesarios |
 | Qué queda pendiente para producción | Pruebas E2E con credenciales reales, load testing, certificados, dominios y hardening operativo |
 
-## Anexo E. Guion de defensa y demo técnica
+## Anexo B. Guion de defensa y demo técnica
 
 Este anexo propone un guion de defensa de 10 a 15 minutos. Debe adaptarse al tiempo disponible, pero ayuda a presentar el proyecto como una historia técnica coherente.
 
@@ -3117,13 +3037,3 @@ Preguntas difíciles y respuestas recomendadas:
 | Qué pasa si hay DDoS | Rate limits, proxy/caché, límites GraphQL y separación scanner/público |
 | Cómo se cumple RGPD | Minimización, derechos usuario, seguridad, retención y no datos innecesarios en QR |
 | Qué limitación reconoces | Integraciones reales y load testing requieren entorno productivo/sandbox completo |
-
-Checklist final antes de defensa:
-
-1. Exportar memoria con índice automático, Arial 11, interlineado 1,5 y páginas numeradas.
-2. Revisar que la demo local/NAS arranca.
-3. Preparar usuarios y evento demo.
-4. Probar flujo de compra o dejar documentado el modo test.
-5. Probar scanner online y offline.
-6. Tener capturas por si falla internet durante la defensa.
-7. Llevar respuesta clara sobre limitaciones y futuras mejoras.
