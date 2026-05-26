@@ -37,19 +37,19 @@ show_demo_accounts() {
   Backoffice:      http://localhost:3000/backoffice
   API / GraphiQL:  http://localhost:4000/graphiql
 
-  Superadmin:      admin@zeny.app / Admin123!
-  Soporte:         soporte@zeny.app / Admin123!
-  Company admin:   carlos.garcia@nochesdeverano.es / Admin123!
-  Manager:         pablo.ruiz@nochesdeverano.es / Admin123!
-  Manager:         ana.sanchez@teatrolopevega.es / Admin123!
-  Usuario:         javier.moreno@gmail.com / User1234!
-  Usuario:         sofia.diaz@outlook.es / User1234!
+  TFG (memorable):
+    Usuario:       user@zeny.es / User1234!
+    Manager:       manager@zeny.es / Manager1234!
+    Superadmin:    admin@zeny.es / Admin1234!
 
+  Seed demo:       admin@zeny.app, pablo.ruiz@..., javier.moreno@... (ver docs/DEMO_CUENTAS_Y_COMANDOS.md)
+
+  DEMO_MODE:       compra sin Stripe (GET /health → demo_checkout)
   Scanner tokens:  FEST01, FEST02, TEAT01, NEON01, WIZK01
 
   Flujo movil:
-    1. Login javier.moreno@gmail.com → compra mock → ticket QR
-    2. Login pablo.ruiz@... → Manager → FEST01 → escanear
+    1. Login user@zeny.es → buscar → comprar → ticket QR
+    2. Login manager@zeny.es → Manager → FEST01 → escanear
 
   Reset: ./scripts/demo-reset.ps1 -Force  (Windows) or demo seed manually
 

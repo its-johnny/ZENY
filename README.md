@@ -6,11 +6,21 @@
 
 ---
 
-## Current Status / Estado actual
+## Demo TFG (defensa)
 
-The current focus is the backend/API foundation. The web, backoffice, and mobile apps have functional checkpoints and E2E coverage, but they are not final product experiences yet.
+```powershell
+.\scripts\start_demo.ps1
+```
 
-Pending core product work includes ticket purchase, TOTP/rotating QR generation, scanner mode in ZENY Manager, offline validation, sync conflict resolution, and the final UX pass across web/mobile/backoffice after the backend is complete.
+| Rol | Email | Contraseña |
+|-----|-------|------------|
+| Usuario | `user@zeny.es` | `User1234!` |
+| Manager / escáner | `manager@zeny.es` | `Manager1234!` |
+| Superadmin | `admin@zeny.es` | `Admin1234!` |
+
+Token escáner: `FEST01`. Guías: [`docs/DEMO_CUENTAS_Y_COMANDOS.md`](docs/DEMO_CUENTAS_Y_COMANDOS.md), [`docs/DEMO_START.md`](docs/DEMO_START.md). Memoria y guiones: [`.tfg/`](.tfg/).
+
+**Estado:** plataforma funcional para demo — compra (`confirmDemoOrder` con `DEMO_MODE=true`), tickets con QR TOTP rotativo, escáner online/offline, web unificada + backoffice en `:3000`, app [`apps/mobile-demo`](apps/mobile-demo).
 
 ---
 
@@ -57,6 +67,7 @@ graph TD
         subgraph "Apps"
             API["Backend API (Elixir/Phoenix)"]
             Web["Web Platform (Next.js)"]
+            MobileDemo["Mobile Demo (Expo/RN)"]
             UserApp["User App (Expo/RN)"]
             ManagerApp["Manager App (Expo/RN)"]
         end
@@ -77,6 +88,7 @@ graph TD
     Prometheus --> Grafana["Grafana (Dashboards)"]
 
     Web --> Client
+    MobileDemo --> Client
     UserApp --> Client
     ManagerApp --> Client
 
@@ -108,7 +120,7 @@ sequenceDiagram
 
 ### Ticket Validation Flow (Scanner) / Flujo de Validación de Entradas
 
-> Planned flow. QR/TOTP ticket generation, scanner runtime, offline hash cache, and sync queue behavior remain pending implementation.
+> Implemented: TOTP QR, scanner REST API, offline hash cache (AES-256-GCM), sync queue. See [`SCANNER_BEHAVIOUR.md`](SCANNER_BEHAVIOUR.md).
 
 ```mermaid
 flowchart TD
@@ -273,20 +285,13 @@ docker compose -f infrastructure/docker/docker-compose.yml up -d
 ```
 
 ```bash
-cd apps/api
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+bash run_in_api.sh mix deps.get
+bash run_in_api.sh mix ecto.setup
+bash run_in_api.sh mix phx.server
 ```
 
-```bash
-mix deps.get
-```
-
-```bash
-mix ecto.setup
-```
-
-```bash
-mix phx.server
-```
+On Windows, always use `bash run_in_api.sh mix ...` instead of running `mix` directly in PowerShell.
 
 ---
 
@@ -314,14 +319,17 @@ mix phx.server
 
 ```text
 apps/
-  api/              Elixir/Phoenix backend (GraphQL + REST webhooks)
-  web/              Next.js web platform (zeny.es)
-  mobile-user/      Expo consumer app (ZENY)
+  api/              Elixir/Phoenix backend (GraphQL + REST + scanner)
+  web/              Next.js unified web (public + dashboard + /backoffice/*)
+  mobile-demo/      Expo TFG demo app (consumer + manager/scanner)
+  mobile-user/      Expo consumer app (reference)
   mobile-manager/   Expo manager + scanner app (ZENY Manager)
 packages/
   ui/               Shared React components (shadcn/ui)
+  mobile-ui/        Shared mobile UI (Liquid Glass)
   types/            Shared TypeScript types
   api-client/       GraphQL client + generated types
+  auth/             Shared auth helpers
   config/           Shared ESLint, Prettier, TS configs
   totp/             TOTP/scanner crypto helpers
 infrastructure/

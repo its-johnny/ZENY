@@ -14,31 +14,30 @@ This document is the single operational checklist for getting ZENY ready for the
 - **Johnny** (project author) — presenter and consumer user
 - **Companion** (classmate) — door staff using ZENY Manager scanner mode
 
-**Flow:**
-1. Johnny opens ZENY or the web app -> logs in -> browses published events.
-2. Johnny opens a seeded active ticket or buys a ticket with Stripe test mode.
-3. Johnny shows the rotating TOTP QR from "Mis Entradas" / "My Tickets".
-4. Companion opens ZENY Manager -> activates scanner mode with `FEST01`.
-5. Scanner shows `VALID` and the ticket is marked as used.
-6. Re-scanning the same QR shows `ALREADY_USED`.
-7. Offline validation is demonstrated live only if the cache was verified before the defense; otherwise use the recorded backup and explain the architecture.
+**Flow (app unificada `mobile-demo`):**
+1. Login `user@zeny.es` -> buscar evento -> comprar (`confirmDemoOrder`, `DEMO_MODE=true`).
+2. Ver ticket en Mis entradas -> QR TOTP rotativo + bloqueo de captura.
+3. Segundo dispositivo (o logout): login `manager@zeny.es` -> tab Manager -> activar `FEST01` -> escanear.
+4. Ticket del usuario pasa a `USED` en ~3 s (polling). Re-escaneo -> `ALREADY_USED`.
+5. Offline: ensayar con modo avión o vídeo de respaldo (`docs/DEMO_VIDEO_SCRIPT.md`).
 
 ---
 
 ## Credentials
 
-These match `apps/api/priv/repo/seeds/demo.exs` and `scripts/demo-reset.ps1`.
+These match `apps/api/priv/repo/seeds/demo.exs` and `scripts/demo-reset.ps1`. **Guía corta:** `docs/DEMO_CUENTAS_Y_COMANDOS.md`.
 
 | Role | App | Email | Password |
 |------|-----|-------|----------|
-| Consumer (Johnny) | ZENY / Web | `javier.moreno@gmail.com` | `User1234!` |
-| Door Staff (Companion) | ZENY Manager | `pablo.ruiz@nochesdeverano.es` | `Admin123!` |
-| Company Admin | ZENY Manager / Web | `carlos.garcia@nochesdeverano.es` | `Admin123!` |
-| Admin (backup) | Backoffice | `admin@zeny.app` | `Admin123!` |
+| Consumer (TFG) | `mobile-demo` | `user@zeny.es` | `User1234!` |
+| Door Staff (TFG) | `mobile-demo` | `manager@zeny.es` | `Manager1234!` |
+| Admin (backoffice) | Web | `admin@zeny.es` | `Admin1234!` |
+| Consumer (seed) | Web / mobile | `javier.moreno@gmail.com` | `User1234!` |
+| Door Staff (seed) | mobile | `pablo.ruiz@nochesdeverano.es` | `Admin123!` |
 
-**Scanner Token:** `FEST01` (companion enters this in Manager app to activate scanner mode)
+**Scanner Token:** `FEST01`
 
-**Stripe Test Card:** `4242 4242 4242 4242` / any future expiry / any 3-digit CVC
+**Demo checkout:** `DEMO_MODE=true` in `.env`; verify `GET /health` → `demo_checkout: true`. Stripe test card only when demo mode is off.
 
 **Main Demo Event:** `Noches de Verano Festival 2025`
 

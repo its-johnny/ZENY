@@ -18,6 +18,8 @@ Complete documentation index for the ZENY ticketing platform — a TFG (Trabajo 
 | Technical Report | [`docs/TECHNICAL_REPORT.md`](./TECHNICAL_REPORT.md) | Technology choices, ADRs, security model, performance characteristics |
 | Presentation | [`docs/PRESENTATION.md`](./PRESENTATION.md) | Marp slide deck (export with `pnpm presentation:pdf` → `docs/pdf/ZENY_TFG_Presentation.pdf`) |
 | Demo Script | [`docs/DEMO_SCRIPT.md`](./DEMO_SCRIPT.md) | Step-by-step walkthrough for the live demo |
+| Demo accounts & commands | [`docs/DEMO_CUENTAS_Y_COMANDOS.md`](./DEMO_CUENTAS_Y_COMANDOS.md) | TFG credentials, commands, gotchas |
+| Demo start | [`docs/DEMO_START.md`](./DEMO_START.md) | Full stack startup (`start_demo`) |
 
 ### Developer Guides
 

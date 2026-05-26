@@ -22,7 +22,7 @@ Las apps antiguas no se eliminan ni se consideran fuente principal de la demo. Q
 - Validacion online/offline de tickets.
 - Sync posterior de scans pendientes.
 
-La compra no usa Stripe real en la demo. Es mock server-backed: la app crea una orden real con `PURCHASE_TICKETS_MUTATION`, llama al webhook mock local `/api/v1/webhooks/stripe` con `payment_intent.succeeded` y el backend genera tickets reales. Esto permite ensenar el flujo completo sin depender de Stripe nativo.
+La compra no usa Stripe en `mobile-demo`. Con `DEMO_MODE=true` en el API, la app crea la orden con `PURCHASE_TICKETS_MUTATION` y confirma con `confirmDemoOrder` (GraphQL). Comprobar `GET /health` → `capabilities.demo_checkout: true`.
 
 ## Seguridad Y Arquitectura
 

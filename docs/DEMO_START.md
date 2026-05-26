@@ -45,20 +45,25 @@ No existe un servidor backoffice en `:3001`. La administración está en `http:/
 
 ## Cuentas demo (resumen)
 
-Contraseña común de administración/demo: `Admin123!`  
-Contraseña usuarios finales: `User1234!`
+**Defensa TFG (memorizables):**
 
-| Perfil | Email | Uso |
-|--------|-------|-----|
-| Superadmin | `admin@zeny.app` | Backoffice completo |
-| Soporte | `soporte@zeny.app` | Backoffice lectura/gestión limitada |
-| Admin empresa | `carlos.garcia@nochesdeverano.es` | Dashboard web |
-| Manager | `pablo.ruiz@nochesdeverano.es` | Dashboard + móvil manager/scanner |
-| Usuario | `javier.moreno@gmail.com` | Compra y tickets (web o `mobile-demo`) |
+| Perfil | Email | Contraseña | Uso |
+|--------|-------|------------|-----|
+| Usuario | `user@zeny.es` | `User1234!` | Compra y ticket QR en `mobile-demo` |
+| Manager | `manager@zeny.es` | `Manager1234!` | Escáner — token `FEST01` |
+| Superadmin | `admin@zeny.es` | `Admin1234!` | Backoffice |
 
-Tokens de escáner (activación en app): `FEST01`, `FEST02`, `TEAT01`, `NEON01`, `WIZK01`.
+**Seed completo** (mismas contraseñas de rol: `Admin123!` / `User1234!`): `admin@zeny.app`, `pablo.ruiz@nochesdeverano.es`, `javier.moreno@gmail.com`, etc. — tabla en [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
 
-Detalle operativo: [`MOBILE_DEMO_CHEATSHEET.md`](MOBILE_DEMO_CHEATSHEET.md). Guion de defensa: [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+Tokens de escáner: `FEST01`, `FEST02`, `TEAT01`, `NEON01`, `WIZK01`.
+
+## DEMO_MODE (compras sin Stripe)
+
+- Variable `DEMO_MODE=true` en `.env` (raíz). En dev está activo salvo `DEMO_MODE=false`.
+- Verificar: `GET http://localhost:4000/health` → `capabilities.demo_checkout: true`.
+- `mobile-demo` usa `confirmDemoOrder` (no Stripe en la app).
+
+Detalle operativo: [`MOBILE_DEMO_CHEATSHEET.md`](MOBILE_DEMO_CHEATSHEET.md). Guía corta: [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md). Guion: [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ## Arranque manual (sin script)
 

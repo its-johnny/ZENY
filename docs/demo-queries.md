@@ -6,9 +6,13 @@ Documento con queries listas para copiar-pegar en **GraphiQL** (`http://localhos
 
 | Rol           | Email                              | Contraseña |
 | ------------- | ---------------------------------- | ---------- |
-| SUPERADMIN    | `admin@zeny.app`                   | `Admin123!` |
+| Usuario (TFG) | `user@zeny.es`                     | `User1234!` |
+| Manager (TFG) | `manager@zeny.es`                  | `Manager1234!` |
+| SUPERADMIN    | `admin@zeny.es` / `admin@zeny.app` | `Admin1234!` / `Admin123!` |
 | Company Admin | `carlos.garcia@nochesdeverano.es`  | `Admin123!` |
 | Usuario       | `javier.moreno@gmail.com`          | `User1234!` |
+
+Tabla completa: [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md). Compras demo: `DEMO_MODE=true` → `confirmDemoOrder`.
 
 ## Configuración de Headers
 

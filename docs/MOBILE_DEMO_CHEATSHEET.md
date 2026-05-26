@@ -88,15 +88,18 @@ EXPO_PUBLIC_WS_URL=ws://<LAN-IP>:4000
 
 Si la API corre en WSL2 desde Windows, ejecutar `scripts/start-local.ps1` como Administrador para configurar el port-forward de `4000`.
 
-## Cuentas Demo
+## Cuentas Demo (TFG)
 
-- Superadmin: `admin@zeny.app` / `Admin123!`
-- Soporte: `soporte@zeny.app` / `Admin123!`
-- Company admin: `carlos.garcia@nochesdeverano.es` / `Admin123!`
-- Manager: `pablo.ruiz@nochesdeverano.es` / `Admin123!`
-- Manager: `ana.sanchez@teatrolopevega.es` / `Admin123!`
-- Usuario: `javier.moreno@gmail.com` / `User1234!`
-- Usuario: `sofia.diaz@outlook.es` / `User1234!`
+- Usuario: `user@zeny.es` / `User1234!`
+- Manager: `manager@zeny.es` / `Manager1234!`
+- Superadmin: `admin@zeny.es` / `Admin1234!`
+
+Otras cuentas del seed: ver [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
+
+## DEMO_MODE
+
+- `DEMO_MODE=true` en `.env` (raíz). Comprobar `GET /health` → `demo_checkout: true`.
+- Compra en móvil: mutación `confirmDemoOrder` (sin Stripe en `mobile-demo`).
 
 Scanner tokens:
 
