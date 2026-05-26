@@ -156,8 +156,13 @@ defmodule ZenyWeb.Resolvers.EventResolver do
       case Map.get(args, :after) do
         nil -> 0
         cursor ->
-          case Base.url_decode64(cursor) do
-            {:ok, bin} -> String.to_integer(bin)
+          # Decode defensively: a tampered cursor must yield offset 0 rather than
+          # raising (Base.url_decode64/String.to_integer would crash the request).
+          with {:ok, bin} <- Base.url_decode64(cursor),
+               {int, ""} <- Integer.parse(bin),
+               true <- int >= 0 do
+            int
+          else
             _ -> 0
           end
       end

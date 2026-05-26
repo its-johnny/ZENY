@@ -77,8 +77,15 @@ defmodule Zeny.Companies do
 
     after_id =
       case after_cursor do
-        nil -> nil
-        cursor -> Base.decode64!(cursor)
+        nil ->
+          nil
+
+        cursor ->
+          # Tolerate malformed cursors instead of crashing the request with 500.
+          case Base.decode64(cursor) do
+            {:ok, decoded} -> decoded
+            :error -> nil
+          end
       end
 
     query =
