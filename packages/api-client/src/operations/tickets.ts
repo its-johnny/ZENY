@@ -56,6 +56,27 @@ export const CANCEL_TICKET_MUTATION = gql`
   }
 `;
 
+/**
+ * Confirms an order in DEMO mode (no Stripe). Requires the backend to run with
+ * DEMO_MODE enabled. Used by web and mobile demo checkout so a live demo never
+ * depends on Stripe being reachable.
+ */
+export const CONFIRM_DEMO_ORDER_MUTATION = gql`
+  mutation ConfirmDemoOrder($orderId: ID!) {
+    confirmDemoOrder(orderId: $orderId) {
+      id
+      status
+      totalAmount
+      currency
+      eventId
+      tickets {
+        id
+        status
+      }
+    }
+  }
+`;
+
 // ---------------------------------------------------------------------------
 // User-facing ticket queries
 // ---------------------------------------------------------------------------
@@ -127,6 +148,27 @@ export const TICKET_QUERY = gql`
 export const MY_ORDERS_QUERY = gql`
   query MyOrders($limit: Int, $offset: Int) {
     myOrders(limit: $limit, offset: $offset) {
+      id
+      totalAmount
+      currency
+      status
+      eventId
+      tickets {
+        id
+        status
+      }
+      insertedAt
+    }
+  }
+`;
+
+/**
+ * Fetches a single order by ID (owner only). Used by the purchase confirmation
+ * screen to poll a specific order instead of scanning the whole order list.
+ */
+export const ORDER_QUERY = gql`
+  query Order($id: ID!) {
+    order(id: $id) {
       id
       totalAmount
       currency

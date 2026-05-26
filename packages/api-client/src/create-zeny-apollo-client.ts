@@ -18,6 +18,13 @@ export interface ZenyApolloClientConfig {
   waitForAuthBootstrap?: () => Promise<'authenticated' | 'anonymous' | void>;
   /** True only when the HttpOnly `zeny_refresh_token` cookie exists (not backoffice). */
   hasWebRefreshCookie?: () => boolean;
+  /**
+   * Mobile clients keep the refresh token in secure storage rather than an
+   * HttpOnly cookie. When true, the refresh link will attempt a silent refresh
+   * via `refreshAccessToken` on UNAUTHENTICATED responses (and pre-emptively
+   * when no access token is in memory), instead of relying on a web cookie.
+   */
+  refreshOnBearerUnauthenticated?: boolean;
   onUnauthorized?: () => void;
   cachePolicies?: TypePolicies;
 }
@@ -121,7 +128,9 @@ export function createZenyApolloClient(config: ZenyApolloClientConfig): ApolloCl
         }
 
         const currentToken = config.getAccessToken();
-        const canUseWebRefresh = config.hasWebRefreshCookie?.() ?? false;
+        const canUseWebRefresh =
+          (config.hasWebRefreshCookie?.() ?? false) ||
+          (config.refreshOnBearerUnauthenticated ?? false);
 
         if (
           canUseWebRefresh &&
