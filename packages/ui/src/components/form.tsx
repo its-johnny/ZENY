@@ -141,10 +141,11 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { name } = React.useContext(FormFieldContext);
+  const { control } = useFormContext();
 
   // useFormState with a field name subscribes only to that field's slice of
   // formState, triggering a re-render whenever its error changes.
-  const { errors } = useFormState({ name: name as never, exact: false });
+  const { errors } = useFormState({ control, name: name as never, exact: false });
 
   // Walk dot-separated path for nested fields (e.g. "address.city")
   const error = name

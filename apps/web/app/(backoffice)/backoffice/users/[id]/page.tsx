@@ -92,6 +92,7 @@ const AUDIT_LOG_LIMIT = 10;
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('users.detail');
+  const tUsers = useTranslations('users');
   const currentUser = useAuthStore((s) => s.user);
   const isSuperAdmin = currentUser?.globalRole === 'SUPERADMIN';
   const isSelf = currentUser?.id === id;
@@ -193,7 +194,7 @@ export default function UserDetailPage() {
       title={user.username}
       subtitle={user.email}
       breadcrumbs={[
-        { label: 'Users', href: '/backoffice/users' },
+        { label: tUsers('title'), href: '/backoffice/users' },
         { label: user.username },
       ]}
       actions={
@@ -202,7 +203,7 @@ export default function UserDetailPage() {
             'inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold border',
             ROLE_BADGE[user.globalRole] ?? ROLE_BADGE['USER'],
           ].join(' ')}
-          aria-label={`Role: ${user.globalRole}`}
+          aria-label={`${t('globalRole')}: ${user.globalRole}`}
         >
           {user.globalRole}
         </span>

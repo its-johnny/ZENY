@@ -12,7 +12,7 @@ export function PageSkeleton({
   return (
     <output
       className="block animate-pulse space-y-6"
-      aria-label="Loading page content"
+      aria-label="Cargando contenido de la página"
     >
       {showHeader && (
         <div className="space-y-3">
@@ -51,7 +51,7 @@ export function PageSkeleton({
         ))}
       </div>
 
-      <span className="sr-only">Loading page content</span>
+      <span className="sr-only">Cargando contenido de la página</span>
     </output>
   );
 }

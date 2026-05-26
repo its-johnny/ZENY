@@ -216,7 +216,7 @@ export function TicketTypeManager({
               type="button"
               onClick={closeForm}
               className="text-foreground-secondary hover:text-foreground"
-              aria-label="Close form"
+              aria-label={t('closeForm')}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -418,10 +418,10 @@ export function TicketTypeManager({
                       type="button"
                       onClick={() => openEditForm(tt)}
                       className="text-primary hover:text-primary/80 text-xs inline-flex items-center gap-1"
-                      aria-label={`Edit ${tt.name}`}
+                      aria-label={t('editTicketTypeWithName', { name: tt.name })}
                     >
                       <Pencil className="h-3 w-3" aria-hidden="true" />
-                      Edit
+                      {t('editTicketType')}
                     </button>
                     {tt.soldCount > 0 ? (
                       <span

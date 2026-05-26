@@ -78,6 +78,7 @@ describe('EventForm', () => {
 
   it('shows validation error when title is missing', async () => {
     renderForm();
+    await screen.findByRole('option', { name: /Main Stage/ });
     await userEvent.click(screen.getByRole('button', { name: 'Create Event' }));
     await waitFor(() => {
       expect(screen.getByText(/at least 2 characters/i)).toBeInTheDocument();

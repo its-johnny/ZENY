@@ -194,7 +194,7 @@ export function OrderList({ eventId }: OrderListProps) {
                     {t('columns.date')}
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                    Actions
+                    {tCommon('actions')}
                   </th>
                 </tr>
               </thead>
@@ -246,9 +246,11 @@ export function OrderList({ eventId }: OrderListProps) {
                                 type="button"
                                 onClick={() => setCancelTarget(ticket)}
                                 className="text-destructive hover:text-destructive/80 text-[10px]"
-                                aria-label={`Cancel ticket ${ticket.id.slice(0, 8)}`}
+                                aria-label={tTickets('detail.cancelTicketWithId', {
+                                  id: ticket.id.slice(0, 8),
+                                })}
                               >
-                                Cancel
+                                {tTickets('detail.cancelTicket')}
                               </button>
                             )}
                           </div>
@@ -265,7 +267,7 @@ export function OrderList({ eventId }: OrderListProps) {
           {pageInfo?.hasNextPage && (
             <div className="px-4 py-3 border-t border-border">
               <Button variant="outline" size="sm" onClick={handleLoadMore} aria-label={tCommon('loadMore')}>
-                Load More
+                {tCommon('loadMore')}
               </Button>
             </div>
           )}

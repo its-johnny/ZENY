@@ -371,6 +371,7 @@ export default function EventDetailPage() {
 
 function EventDetails({ event }: Readonly<{ event: EventDetail }>) {
   const t = useTranslations('events.detail');
+  const tc = useTranslations('common');
 
   return (
     <section
@@ -413,7 +414,7 @@ function EventDetails({ event }: Readonly<{ event: EventDetail }>) {
       <DetailRow label={t('venue')} value={`${event.venue.name} — ${event.venue.address}`} />
       <DetailRow label={t('company')} value={event.company.name} />
       <DetailRow
-        label="Created"
+        label={tc('createdAt')}
         value={new Date(event.createdAt).toLocaleString()}
       />
     </section>
@@ -434,6 +435,8 @@ function EventEditForm({
   onSuccess: () => void;
 }>) {
   const t = useTranslations('events.detail');
+  const tc = useTranslations('common');
+  const tForm = useTranslations('events.form');
   const addToast = useToastStore((s) => s.addToast);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -489,7 +492,7 @@ function EventEditForm({
           type="button"
           onClick={onCancel}
           className="text-foreground-secondary hover:text-foreground"
-          aria-label="Cancel editing"
+          aria-label={tc('cancel')}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -502,7 +505,7 @@ function EventEditForm({
                 htmlFor="edit-title"
                 className="block text-xs font-medium text-foreground-secondary mb-1"
               >
-                Title
+                {tForm('title')}
               </label>
               <Input
                 id="edit-title"
@@ -520,7 +523,7 @@ function EventEditForm({
                 htmlFor="edit-description"
                 className="block text-xs font-medium text-foreground-secondary mb-1"
               >
-                Description
+                {tForm('description')}
               </label>
               <textarea
                 id="edit-description"
@@ -536,7 +539,7 @@ function EventEditForm({
                   htmlFor="edit-category"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Category
+                  {tForm('category')}
                 </label>
                 <Input
                   id="edit-category"
@@ -551,7 +554,7 @@ function EventEditForm({
                   htmlFor="edit-start-date"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Start Date
+                  {tForm('startDate')}
                 </label>
                 <Input
                   id="edit-start-date"
@@ -570,7 +573,7 @@ function EventEditForm({
                   htmlFor="edit-end-date"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  End Date
+                  {tForm('endDate')}
                 </label>
                 <Input
                   id="edit-end-date"
@@ -600,13 +603,13 @@ function EventEditForm({
                 onClick={onCancel}
                 disabled={loading}
               >
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={loading}>
                 {loading && (
                   <Loader2 className="h-4 w-4 animate-spin mr-1" aria-hidden="true" />
                 )}
-                Save
+                {tc('save')}
               </Button>
             </div>
           </form>

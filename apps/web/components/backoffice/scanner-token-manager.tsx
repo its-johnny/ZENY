@@ -224,7 +224,7 @@ export function ScannerTokenManager({ eventId }: ScannerTokenManagerProps) {
                 form.reset();
               }}
               className="text-foreground-secondary hover:text-foreground"
-              aria-label="Close form"
+              aria-label={t('closeCreateForm')}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -307,7 +307,7 @@ export function ScannerTokenManager({ eventId }: ScannerTokenManagerProps) {
       {loading && (
         <div className="px-4 py-6 flex items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-foreground-secondary" aria-hidden="true" />
-          <span className="ml-2 text-sm text-foreground-secondary">Loading tokens…</span>
+          <span className="ml-2 text-sm text-foreground-secondary">{t('loadingTokens')}</span>
         </div>
       )}
 

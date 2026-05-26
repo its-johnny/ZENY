@@ -47,9 +47,9 @@ interface VenueManagerProps {
 type FormMode = 'closed' | 'create' | 'edit';
 
 const LAYOUT_OPTIONS = [
-  { value: 'general_admission', label: 'General Admission' },
-  { value: 'seated', label: 'Seated' },
-  { value: 'mixed', label: 'Mixed' },
+  { value: 'general_admission' },
+  { value: 'seated' },
+  { value: 'mixed' },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -194,7 +194,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
               type="button"
               onClick={closeForm}
               className="text-foreground-secondary hover:text-foreground"
-              aria-label="Close form"
+              aria-label={t('closeVenueForm')}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -207,11 +207,11 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                     htmlFor="venue-name"
                     className="block text-xs font-medium text-foreground-secondary mb-1"
                   >
-                    Name
+                    {t('venueName')}
                   </label>
                   <Input
                     id="venue-name"
-                    placeholder="Venue name"
+                    placeholder={t('venueNamePlaceholder')}
                     disabled={isSaving}
                     {...form.register('name')}
                   />
@@ -226,7 +226,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                     htmlFor="venue-capacity"
                     className="block text-xs font-medium text-foreground-secondary mb-1"
                   >
-                    Capacity
+                    {t('venueCapacity')}
                   </label>
                   <Input
                     id="venue-capacity"
@@ -248,11 +248,11 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                   htmlFor="venue-address"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Address
+                  {t('venueAddress')}
                 </label>
                 <Input
                   id="venue-address"
-                  placeholder="Venue address"
+                  placeholder={t('venueAddressPlaceholder')}
                   disabled={isSaving}
                   {...form.register('address')}
                 />
@@ -267,7 +267,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                   htmlFor="venue-layout"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Layout Type
+                  {t('venueLayoutType')}
                 </label>
                 <select
                   id="venue-layout"
@@ -277,7 +277,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                 >
                   {LAYOUT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {t(`venueLayout.${opt.value}`)}
                     </option>
                   ))}
                 </select>
@@ -298,7 +298,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
       {/* Venues list */}
       {loading && (
         <div className="px-4 py-4">
-          <p className="text-sm text-foreground-secondary">Loading venues…</p>
+          <p className="text-sm text-foreground-secondary">{t('loadingVenues')}</p>
         </div>
       )}
       {!loading && venues.length === 0 && (
@@ -312,20 +312,20 @@ export function VenueManager({ companyId }: VenueManagerProps) {
             <thead className="bg-background-surface">
               <tr>
                 <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                  Name
+                  {t('venueName')}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                  Address
+                  {t('venueAddress')}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                  Capacity
+                  {t('venueCapacity')}
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                  Layout
+                  {t('venueLayoutLabel')}
                 </th>
                 {isSuperAdmin && (
                   <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                    Actions
+                    {tCommon('actions')}
                   </th>
                 )}
               </tr>
@@ -340,7 +340,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-muted text-foreground-secondary border-border">
-                      {venue.layoutType.replace('_', ' ')}
+                      {t(`venueLayout.${venue.layoutType}`)}
                     </span>
                   </td>
                   {isSuperAdmin && (
@@ -349,10 +349,10 @@ export function VenueManager({ companyId }: VenueManagerProps) {
                         type="button"
                         onClick={() => openEditForm(venue)}
                         className="text-primary hover:text-primary/80 text-xs inline-flex items-center gap-1"
-                        aria-label={`Edit ${venue.name}`}
+                        aria-label={t('editVenueWithName', { name: venue.name })}
                       >
                         <Pencil className="h-3 w-3" aria-hidden="true" />
-                        Edit
+                        {tCommon('edit')}
                       </button>
                     </td>
                   )}
@@ -363,7 +363,7 @@ export function VenueManager({ companyId }: VenueManagerProps) {
           {hasNextPage && (
             <div className="px-4 py-3 border-t border-border">
               <Button variant="outline" size="sm" onClick={handleLoadMore} aria-label={tCommon('loadMore')}>
-                Load More
+                {tCommon('loadMore')}
               </Button>
             </div>
           )}

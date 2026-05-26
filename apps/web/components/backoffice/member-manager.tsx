@@ -46,6 +46,7 @@ export function MemberManager({
   onRefresh,
 }: MemberManagerProps) {
   const t = useTranslations('companies.detail');
+  const tCommon = useTranslations('common');
   const addToast = useToastStore((s) => s.addToast);
   const currentUser = useAuthStore((s) => s.user);
   const isSuperAdmin = currentUser?.globalRole === 'SUPERADMIN';
@@ -213,16 +214,16 @@ export function MemberManager({
           <thead className="bg-background-surface">
             <tr>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                User
+                {tCommon('user')}
               </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Role
+                {tCommon('role')}
               </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Joined
+                {t('joined')}
               </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Actions
+                {tCommon('actions')}
               </th>
             </tr>
           </thead>

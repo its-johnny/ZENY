@@ -305,6 +305,8 @@ function CompanyEditForm({
   onSuccess: () => void;
 }>) {
   const t = useTranslations('companies.detail');
+  const tCompanies = useTranslations('companies');
+  const tc = useTranslations('common');
   const addToast = useToastStore((s) => s.addToast);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -356,7 +358,7 @@ function CompanyEditForm({
           type="button"
           onClick={onCancel}
           className="text-foreground-secondary hover:text-foreground"
-          aria-label="Cancel editing"
+          aria-label={t('cancelEditing')}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -370,7 +372,7 @@ function CompanyEditForm({
                   htmlFor="edit-name"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Name
+                  {tCompanies('companyName')}
                 </label>
                 <Input
                   id="edit-name"
@@ -388,7 +390,7 @@ function CompanyEditForm({
                   htmlFor="edit-email"
                   className="block text-xs font-medium text-foreground-secondary mb-1"
                 >
-                  Contact Email
+                  {tCompanies('contactEmail')}
                 </label>
                 <Input
                   id="edit-email"
@@ -408,7 +410,7 @@ function CompanyEditForm({
                 htmlFor="edit-description"
                 className="block text-xs font-medium text-foreground-secondary mb-1"
               >
-                Description
+                {tCompanies('description')}
               </label>
               <textarea
                 id="edit-description"
@@ -428,7 +430,7 @@ function CompanyEditForm({
                 htmlFor="edit-website"
                 className="block text-xs font-medium text-foreground-secondary mb-1"
               >
-                Website
+                {tCompanies('website')}
               </label>
               <Input
                 id="edit-website"
@@ -458,13 +460,13 @@ function CompanyEditForm({
                 onClick={onCancel}
                 disabled={loading}
               >
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={loading}>
                 {loading && (
                   <Loader2 className="h-4 w-4 animate-spin mr-1" aria-hidden="true" />
                 )}
-                Save
+                {tc('save')}
               </Button>
             </div>
           </form>
@@ -480,6 +482,8 @@ function CompanyEditForm({
 
 function CompanyEventsSection({ events }: Readonly<{ events: EventNode[] }>) {
   const t = useTranslations('companies.detail');
+  const tColumns = useTranslations('events.columns');
+  const tVisibility = useTranslations('events.visibility');
 
   return (
     <section aria-labelledby="events-heading" className="rounded-lg border border-border">
@@ -497,13 +501,13 @@ function CompanyEventsSection({ events }: Readonly<{ events: EventNode[] }>) {
           <thead className="bg-background-surface">
             <tr>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Title
+                {tColumns('title')}
               </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Start Date
+                {tColumns('startDate')}
               </th>
               <th className="px-4 py-3 text-left font-medium text-foreground-secondary">
-                Visibility
+                {tColumns('visibility')}
               </th>
             </tr>
           </thead>
@@ -528,7 +532,7 @@ function CompanyEventsSection({ events }: Readonly<{ events: EventNode[] }>) {
                       VISIBILITY_BADGE[event.visibility] ?? VISIBILITY_BADGE['DRAFT'],
                     ].join(' ')}
                   >
-                    {event.visibility.toLowerCase()}
+                    {tVisibility(event.visibility.toLowerCase())}
                   </span>
                 </td>
               </tr>
