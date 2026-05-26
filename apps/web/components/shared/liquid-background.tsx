@@ -4,7 +4,7 @@ import React from 'react';
 
 export function LiquidBackground({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen w-full bg-[#0A0A0F] text-white overflow-hidden noise-overlay">
+    <div className="relative min-h-screen w-full bg-background text-foreground overflow-hidden noise-overlay transition-colors duration-300">
       {/* Glow Blobs Container */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
         {/* Blob 1: Violet */}

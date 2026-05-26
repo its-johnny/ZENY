@@ -25,7 +25,7 @@ export function PublicHeader() {
         {/* Left: Premium logo representation */}
         <Link
           href="/"
-          className="flex items-center gap-3 font-extrabold text-xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet rounded-md"
+          className="flex items-center gap-3 font-extrabold text-xl text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-violet rounded-md"
           aria-label={tNav('home')}
         >
           {/* Logo element image with fallback */}
@@ -41,7 +41,7 @@ export function PublicHeader() {
               }} 
             />
           </div>
-          <span className="bg-gradient-to-r from-white via-slate-200 to-neon-cyan/90 bg-clip-text text-transparent tracking-widest font-black">
+          <span className="bg-gradient-to-r from-foreground via-foreground-secondary to-neon-cyan bg-clip-text text-transparent tracking-widest font-black">
             ZENY
           </span>
         </Link>
@@ -50,7 +50,7 @@ export function PublicHeader() {
         <nav aria-label={tNav('mainNavigation')} className="hidden md:flex items-center gap-6">
           <Link
             href="/"
-            className="text-sm font-semibold text-foreground-secondary hover:text-white transition-colors py-1.5 px-3 rounded-lg hover:bg-white/5"
+            className="text-sm font-semibold text-foreground-secondary hover:text-foreground transition-colors py-1.5 px-3 rounded-lg hover:bg-foreground/5"
           >
             Inicio
           </Link>
