@@ -1,3 +1,4 @@
+import '@/lib/api/mobile-fetch';
 import { createZenyApolloClient } from '@zeny/api-client';
 import * as SecureStore from 'expo-secure-store';
 import { runtimeConfig } from '@/lib/config/runtime';
@@ -43,7 +44,9 @@ async function refreshAccessToken(): Promise<string> {
 
   const response = await fetch(runtimeConfig.graphqlUrl, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+    },
     body: JSON.stringify({
       query: `mutation RefreshToken($refreshToken: String!) {
         refreshToken(refreshToken: $refreshToken) {
@@ -66,11 +69,12 @@ async function refreshAccessToken(): Promise<string> {
 
 export const apolloClient = createZenyApolloClient({
   graphqlUrl: runtimeConfig.graphqlUrl,
+  defaultHeaders: {
+    'X-ZENY-Client': 'ZENY-Mobile-Demo/1.0 (React Native)',
+  },
   getAccessToken,
   setAccessToken,
   refreshAccessToken,
-  // Mobile keeps the refresh token in SecureStore (not a web cookie), so the
-  // shared refresh link must attempt a silent refresh on UNAUTHENTICATED.
   refreshOnBearerUnauthenticated: true,
   onUnauthorized: () => {
     void clearTokens();
