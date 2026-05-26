@@ -64,7 +64,7 @@ export function LogoUpload({ companyId, currentLogoUrl, companyName }: LogoUploa
         )}
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40">
-            <span className="text-xs text-white">...</span>
+            <span className="text-xs text-foreground">...</span>
           </div>
         )}
       </div>

@@ -64,7 +64,7 @@ export function EventCard({
           </div>
 
           {/* Title */}
-          <h3 className="text-xl font-bold text-white mb-2 group-hover:text-neon-cyan transition-colors duration-300 line-clamp-2">
+          <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-neon-cyan transition-colors duration-300 line-clamp-2">
             {title}
           </h3>
 

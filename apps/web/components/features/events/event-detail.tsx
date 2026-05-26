@@ -65,10 +65,10 @@ export function EventDetailSkeleton({ label }: { label?: string }) {
       </div>
       {/* Description skeleton */}
       <div className="space-y-3">
-        <div className="h-6 w-1/3 bg-white/10 rounded" aria-hidden="true" />
-        <div className="h-4 w-full bg-white/5 rounded" aria-hidden="true" />
-        <div className="h-4 w-5/6 bg-white/5 rounded" aria-hidden="true" />
-        <div className="h-4 w-2/3 bg-white/5 rounded" aria-hidden="true" />
+        <div className="h-6 w-1/3 bg-foreground/10 rounded" aria-hidden="true" />
+        <div className="h-4 w-full bg-foreground/5 rounded" aria-hidden="true" />
+        <div className="h-4 w-5/6 bg-foreground/5 rounded" aria-hidden="true" />
+        <div className="h-4 w-2/3 bg-foreground/5 rounded" aria-hidden="true" />
       </div>
     </div>
   );
@@ -106,7 +106,7 @@ function ShareButton({ title, text }: { title: string; text: string }) {
       variant="outline"
       size="sm"
       onClick={handleShare}
-      className="rounded-full glass-panel border-glass-border text-white hover:border-neon-violet/50 hover:bg-neon-violet/10 font-bold transition-all duration-300 gap-2"
+      className="rounded-full glass-panel border-glass-border text-foreground hover:border-neon-violet/50 hover:bg-neon-violet/10 font-bold transition-all duration-300 gap-2"
       aria-label={t('shareEvent')}
     >
       {copied ? (
@@ -145,7 +145,7 @@ function CopyLinkButton() {
       variant="ghost"
       size="sm"
       onClick={handleCopy}
-      className="rounded-full glass-panel border-glass-border hover:border-neon-cyan/50 text-white font-bold transition-all duration-300 gap-2"
+      className="rounded-full glass-panel border-glass-border hover:border-neon-cyan/50 text-foreground font-bold transition-all duration-300 gap-2"
       aria-label={t('copyLink')}
     >
       {copied ? (
@@ -193,7 +193,7 @@ function RelatedEvents({
     <section aria-labelledby="related-events-heading" className="mt-14 space-y-6">
       <h2
         id="related-events-heading"
-        className="text-2xl font-bold text-white flex items-center gap-2"
+        className="text-2xl font-bold text-foreground flex items-center gap-2"
       >
         <Ticket className="h-5 w-5 text-neon-cyan" />
         <span>{t('relatedEvents')}</span>
@@ -222,7 +222,7 @@ function RelatedEvents({
                       </span>
                     )}
                   </div>
-                  <h3 className="font-bold text-white group-hover:text-neon-cyan transition-colors line-clamp-2">
+                  <h3 className="font-bold text-foreground group-hover:text-neon-cyan transition-colors line-clamp-2">
                     {event.title}
                   </h3>
                 </div>
@@ -264,7 +264,7 @@ export function EventDetail({ id }: EventDetailProps) {
     return (
       <div className="glass-panel rounded-2xl p-12 text-center max-w-xl mx-auto space-y-6" role="alert">
         <p className="text-foreground-secondary text-lg font-light">{t('eventNotFound')}</p>
-        <Button variant="outline" asChild className="rounded-full border-glass-border text-white">
+        <Button variant="outline" asChild className="rounded-full border-glass-border text-foreground">
           <Link href="/events">{t('backToEvents')}</Link>
         </Button>
       </div>
@@ -278,7 +278,7 @@ export function EventDetail({ id }: EventDetailProps) {
       
       {/* Back navigation */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" asChild className="rounded-full text-white/80 hover:text-white hover:bg-white/5">
+        <Button variant="ghost" size="sm" asChild className="rounded-full text-foreground/80 hover:text-foreground hover:bg-foreground/5">
           <Link href="/events" className="flex items-center gap-2">
             <ArrowLeft className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
             {t('backToEvents')}
@@ -301,7 +301,7 @@ export function EventDetail({ id }: EventDetailProps) {
 
           <h1
             id="event-title"
-            className="text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight"
+            className="text-4xl md:text-5xl lg:text-6xl font-black text-foreground leading-tight"
           >
             {event.title}
           </h1>
@@ -338,7 +338,7 @@ export function EventDetail({ id }: EventDetailProps) {
             <section aria-labelledby="event-about" className="glass-panel p-6 md:p-8 rounded-2xl border border-glass-border space-y-4">
               <h2
                 id="event-about"
-                className="text-xl md:text-2xl font-bold text-white flex items-center gap-2 border-b border-glass-border/50 pb-3"
+                className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2 border-b border-glass-border/50 pb-3"
               >
                 <span>{t('aboutThisEvent')}</span>
               </h2>
@@ -353,12 +353,12 @@ export function EventDetail({ id }: EventDetailProps) {
           {/* Tags list */}
           {event.tags && event.tags.length > 0 && (
             <div className="glass-panel p-5 rounded-2xl border border-glass-border">
-              <h3 className="text-sm font-semibold text-white/90 mb-3 uppercase tracking-wider">Etiquetas</h3>
+              <h3 className="text-sm font-semibold text-foreground/90 mb-3 uppercase tracking-wider">Etiquetas</h3>
               <ul className="flex flex-wrap gap-2 list-none p-0" aria-label={t('eventTags')}>
                 {event.tags.map((tag: string) => (
                   <li
                     key={tag}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs rounded-full bg-white/2 text-foreground-secondary border border-glass-border hover:border-neon-cyan/40 hover:text-white transition-all duration-200"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs rounded-full bg-foreground/[0.02] text-foreground-secondary border border-glass-border hover:border-neon-cyan/40 hover:text-foreground transition-all duration-200"
                   >
                     <Tag className="h-3.5 w-3.5 text-neon-cyan" aria-hidden="true" />
                     <span>{tag}</span>
@@ -378,14 +378,14 @@ export function EventDetail({ id }: EventDetailProps) {
               <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-violet/10 border border-neon-violet/20">
                 <Calendar className="h-5 w-5 text-neon-violet" aria-hidden="true" />
               </div>
-              <span className="text-base font-bold text-white">{t('date')}</span>
+              <span className="text-base font-bold text-foreground">{t('date')}</span>
             </div>
             <dl className="space-y-4">
               <div>
                 <dt className="text-xs text-foreground-secondary/70 uppercase tracking-widest font-bold mb-1">
                   {t('start')}
                 </dt>
-                <dd className="text-sm text-white font-medium">
+                <dd className="text-sm text-foreground font-medium">
                   {formatDate(event.startDate)}
                 </dd>
               </div>
@@ -393,7 +393,7 @@ export function EventDetail({ id }: EventDetailProps) {
                 <dt className="text-xs text-foreground-secondary/70 uppercase tracking-widest font-bold mb-1">
                   {t('end')}
                 </dt>
-                <dd className="text-sm text-white font-medium">
+                <dd className="text-sm text-foreground font-medium">
                   {formatDate(event.endDate)}
                 </dd>
               </div>
@@ -406,11 +406,11 @@ export function EventDetail({ id }: EventDetailProps) {
               <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-magenta/10 border border-neon-magenta/20">
                 <MapPin className="h-5 w-5 text-neon-magenta" aria-hidden="true" />
               </div>
-              <span className="text-base font-bold text-white">{t('venue')}</span>
+              <span className="text-base font-bold text-foreground">{t('venue')}</span>
             </div>
             {event.venue ? (
               <div className="space-y-1">
-                <p className="text-sm font-bold text-white">{event.venue.name}</p>
+                <p className="text-sm font-bold text-foreground">{event.venue.name}</p>
                 <p className="text-sm text-foreground-secondary/80 font-light mt-1">
                   {event.venue.address}
                 </p>
@@ -426,10 +426,10 @@ export function EventDetail({ id }: EventDetailProps) {
               <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-neon-cyan/10 border border-neon-cyan/20">
                 <Users className="h-5 w-5 text-neon-cyan" aria-hidden="true" />
               </div>
-              <span className="text-base font-bold text-white">{t('capacity')}</span>
+              <span className="text-base font-bold text-foreground">{t('capacity')}</span>
             </div>
             {event.venue?.capacity ? (
-              <p className="text-3xl font-extrabold text-white">
+              <p className="text-3xl font-extrabold text-foreground">
                 {event.venue.capacity.toLocaleString()}
                 <span className="text-xs font-medium text-foreground-secondary/70 ml-1.5 uppercase tracking-wider">
                   {t('capacityPeople', { count: '' }).trim()}
@@ -452,7 +452,7 @@ export function EventDetail({ id }: EventDetailProps) {
       <div className="md:hidden sticky bottom-0 left-0 right-0 z-40 p-4 border-t border-glass-border glass-panel backdrop-blur-xl -mx-4 -mb-8 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
         <div className="flex flex-col text-left">
           <span className="text-[10px] text-foreground-secondary uppercase tracking-widest font-bold">Fecha</span>
-          <span className="text-xs text-white font-bold truncate max-w-[130px]">
+          <span className="text-xs text-foreground font-bold truncate max-w-[130px]">
             {formatShortDate(event.startDate)}
           </span>
         </div>

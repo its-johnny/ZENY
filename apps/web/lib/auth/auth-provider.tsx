@@ -9,6 +9,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { accessToken, setAuth, clearAuth } = useAuthStore();
 
   useEffect(() => {
+    if (typeof window === 'undefined' || process.env.NODE_ENV === 'production') {
+      return;
+    }
+
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason;
+      if (
+        reason &&
+        (reason.name === 'AbortError' ||
+          (typeof reason.message === 'string' && reason.message.includes('user aborted')))
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => window.removeEventListener('unhandledrejection', onUnhandledRejection);
+  }, []);
+
+  useEffect(() => {
     if (!accessToken) {
       fetchRefresh()
         .then((data) => {

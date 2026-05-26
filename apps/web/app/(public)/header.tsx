@@ -56,7 +56,7 @@ export function PublicHeader() {
           </Link>
           <Link
             href="/events"
-            className="text-sm font-semibold text-foreground-secondary hover:text-white transition-colors py-1.5 px-3 rounded-lg hover:bg-white/5 flex items-center gap-1.5"
+            className="text-sm font-semibold text-foreground-secondary hover:text-foreground transition-colors py-1.5 px-3 rounded-lg hover:bg-foreground/5 flex items-center gap-1.5"
           >
             <Compass className="h-4 w-4 text-neon-cyan" />
             <span>{tNav('events')}</span>
@@ -65,7 +65,7 @@ export function PublicHeader() {
           {isSystemAdmin && (
             <Link
               href="/backoffice/dashboard"
-              className="text-sm font-semibold text-neon-violet hover:text-neon-magenta transition-colors py-1.5 px-3 rounded-lg hover:bg-white/5 flex items-center gap-1.5 border border-neon-violet/30 bg-neon-violet/5"
+              className="text-sm font-semibold text-neon-violet hover:text-neon-magenta transition-colors py-1.5 px-3 rounded-lg hover:bg-foreground/5 flex items-center gap-1.5 border border-neon-violet/30 bg-neon-violet/5"
             >
               <ShieldAlert className="h-4 w-4" />
               <span>Backoffice</span>
@@ -90,7 +90,7 @@ export function PublicHeader() {
               </Button>
             </div>
           ) : (
-            <Button asChild size="sm" className="rounded-full bg-transparent hover:bg-white/5 text-white border border-glass-border hover:border-neon-violet/50 font-bold transition-all duration-300">
+            <Button asChild size="sm" className="rounded-full bg-transparent hover:bg-foreground/5 text-foreground border border-glass-border hover:border-neon-violet/50 font-bold transition-all duration-300">
               <Link href="/login" className="flex items-center gap-2">
                 <LogIn className="h-4 w-4 text-neon-magenta" />
                 <span>{tAuth('signIn')}</span>
@@ -105,7 +105,7 @@ export function PublicHeader() {
           
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg glass-panel border-glass-border text-white hover:text-neon-cyan transition-colors"
+            className="p-2 rounded-lg glass-panel border-glass-border text-foreground hover:text-neon-cyan transition-colors"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -126,7 +126,7 @@ export function PublicHeader() {
               </span>
               <button 
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1 rounded-full hover:bg-white/5 text-foreground-secondary hover:text-white"
+                className="p-1 rounded-full hover:bg-foreground/5 text-foreground-secondary hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -137,14 +137,14 @@ export function PublicHeader() {
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-base font-medium text-foreground-secondary hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-white/5"
+                className="text-base font-medium text-foreground-secondary hover:text-foreground transition-colors py-2 px-3 rounded-lg hover:bg-foreground/5"
               >
                 Inicio
               </Link>
               <Link
                 href="/events"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-base font-medium text-foreground-secondary hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-white/5 flex items-center gap-2"
+                className="text-base font-medium text-foreground-secondary hover:text-foreground transition-colors py-2 px-3 rounded-lg hover:bg-foreground/5 flex items-center gap-2"
               >
                 <Compass className="h-5 w-5 text-neon-cyan" />
                 <span>{tNav('events')}</span>
@@ -154,7 +154,7 @@ export function PublicHeader() {
                 <Link
                   href="/backoffice/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-base font-medium text-neon-violet hover:text-neon-magenta transition-colors py-2 px-3 rounded-lg hover:bg-white/5 flex items-center gap-2 border border-neon-violet/30 bg-neon-violet/5"
+                  className="text-base font-medium text-neon-violet hover:text-neon-magenta transition-colors py-2 px-3 rounded-lg hover:bg-foreground/5 flex items-center gap-2 border border-neon-violet/30 bg-neon-violet/5"
                 >
                   <ShieldAlert className="h-5 w-5" />
                   <span>Backoffice</span>
@@ -178,7 +178,7 @@ export function PublicHeader() {
                 </Button>
               </div>
             ) : (
-              <Button asChild className="w-full rounded-full bg-transparent hover:bg-white/5 text-white border border-glass-border hover:border-neon-violet/50 font-bold">
+              <Button asChild className="w-full rounded-full bg-transparent hover:bg-foreground/5 text-foreground border border-glass-border hover:border-neon-violet/50 font-bold">
                 <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-center gap-2">
                   <LogIn className="h-4 w-4 text-neon-magenta" />
                   <span>{tAuth('signIn')}</span>

@@ -31,14 +31,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col text-white pb-16 md:pb-0">
+    <div className="min-h-screen bg-transparent flex flex-col text-foreground pb-16 md:pb-0">
       
       {/* 1. Header (Glassmorphic) */}
       <header className="sticky top-0 z-30 border-b border-glass-border glass-nav">
         <nav className="flex items-center justify-between px-6 py-4" aria-label={t('mainNavigation')}>
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 text-xl font-extrabold text-white tracking-widest hover:text-neon-cyan transition-colors"
+            className="flex items-center gap-2 text-xl font-extrabold text-foreground tracking-widest hover:text-neon-cyan transition-colors"
             aria-label={t('zenyDashboardHome')}
           >
             <div className="h-7 w-7 rounded-md bg-neon-violet/10 border border-neon-violet/30 flex items-center justify-center">
@@ -65,7 +65,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-1">
         
         {/* Sidebar for Desktop */}
-        <aside className="hidden md:block w-64 shrink-0 border-r border-glass-border/30 bg-white/1 backdrop-blur-md">
+        <aside className="hidden md:block w-64 shrink-0 border-r border-glass-border/30 bg-foreground/[0.02] backdrop-blur-md">
           <nav className="sticky top-[65px] space-y-1.5 px-4 py-8" aria-label={t('mainNavigation')}>
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -76,8 +76,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   href={item.href}
                   className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold tracking-wide transition-all duration-300 ${
                     isActive
-                      ? 'bg-gradient-to-r from-neon-violet/20 to-neon-magenta/10 text-white border border-neon-violet/30 shadow-[0_0_15px_rgba(123,47,190,0.15)]'
-                      : 'text-foreground-secondary/80 hover:bg-white/5 hover:text-white border border-transparent'
+                      ? 'bg-gradient-to-r from-neon-violet/20 to-neon-magenta/10 text-foreground border border-neon-violet/30 shadow-[0_0_15px_rgba(123,47,190,0.15)]'
+                      : 'text-foreground-secondary/80 hover:bg-foreground/5 hover:text-foreground border border-transparent'
                   }`}
                 >
                   <Icon className={`h-4.5 w-4.5 transition-colors duration-300 ${isActive ? 'text-neon-cyan' : 'text-foreground-secondary/70'}`} />
@@ -106,7 +106,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-300 ${
                 isActive
                   ? 'text-neon-cyan'
-                  : 'text-foreground-secondary/60 hover:text-white'
+                  : 'text-foreground-secondary/60 hover:text-foreground'
               }`}
             >
               <Icon className={`h-5 w-5 mb-0.5 transition-all duration-300 ${isActive ? 'scale-110 drop-shadow-[0_0_8px_rgba(0,229,255,0.4)]' : ''}`} />

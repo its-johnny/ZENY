@@ -3,6 +3,7 @@
 import { Suspense, use } from 'react';
 import { useTranslations } from 'next-intl';
 import { EventFilters } from '@/components/features/events/event-filters';
+import { EventCardSkeletonGrid } from '@/components/features/events/event-card-skeleton';
 import { EventsGrid } from '@/components/features/events/events-grid';
 
 interface SearchParamsShape {
@@ -50,17 +51,11 @@ export default function EventsPage({ searchParams }: EventsPageProps) {
 function EventsGridSkeleton() {
   return (
     <div
-      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
       aria-label="Loading events"
       aria-busy="true"
     >
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="h-48 rounded-lg bg-background-card animate-pulse border border-border"
-          aria-hidden="true"
-        />
-      ))}
+      <EventCardSkeletonGrid count={6} />
     </div>
   );
 }

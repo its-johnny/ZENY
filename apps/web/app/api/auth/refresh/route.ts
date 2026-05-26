@@ -24,10 +24,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No refresh token' }, { status: 401 });
   }
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
   try {
     const { data } = await apolloClient.mutate({
       mutation: REFRESH_TOKEN_MUTATION,
       variables: { refreshToken },
+      context: {
+        fetchOptions: {
+          signal: controller.signal,
+        },
+      },
     });
     const payload = data as RefreshTokenPayload | undefined;
 
@@ -53,7 +61,15 @@ export async function POST(request: NextRequest) {
     );
 
     return response;
-  } catch {
+  } catch (error) {
+    const isTimeout =
+      error instanceof Error &&
+      (error.name === 'AbortError' || error.message.includes('aborted'));
+    if (isTimeout && process.env.NODE_ENV !== 'production') {
+      console.warn('[auth/refresh] timed out after 8s');
+    }
     return NextResponse.json({ error: 'Refresh failed' }, { status: 401 });
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
