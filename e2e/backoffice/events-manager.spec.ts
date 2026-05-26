@@ -3,7 +3,7 @@ import { loginUser, seedBackofficeAuth } from '../fixtures';
 
 test.describe('Backoffice Event Manager', () => {
   test.beforeEach(async ({ page }) => {
-    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin123!' });
     await seedBackofficeAuth(page, tokens);
   });
 

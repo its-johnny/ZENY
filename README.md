@@ -14,9 +14,9 @@
 
 | Rol | Email | Contraseña |
 |-----|-------|------------|
-| Usuario | `user@zeny.es` | `User1234!` |
-| Manager / escáner | `manager@zeny.es` | `Manager1234!` |
-| Superadmin | `admin@zeny.es` | `Admin1234!` |
+| Usuario | `user@zeny.es` | `User123!` |
+| Manager / escáner | `manager@zeny.es` | `Manager123!` |
+| Superadmin | `admin@zeny.es` | `Admin123!` |
 
 Token escáner: `FEST01`. Guías: [`docs/DEMO_CUENTAS_Y_COMANDOS.md`](docs/DEMO_CUENTAS_Y_COMANDOS.md), [`docs/DEMO_START.md`](docs/DEMO_START.md). Memoria y guiones: [`.tfg/`](.tfg/).
 

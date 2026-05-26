@@ -45,15 +45,11 @@ No existe un servidor backoffice en `:3001`. La administración está en `http:/
 
 ## Cuentas demo (resumen)
 
-**Defensa TFG (memorizables):**
+**Defensa en vivo** (memorizables, evento *Noches de Verano Festival 2025*): `user@zeny.es` / `User123!`, `manager@zeny.es` / `Manager123!` (FEST01), `admin@zeny.es` / `Admin123!` (backoffice).
 
-| Perfil | Email | Contraseña | Uso |
-|--------|-------|------------|-----|
-| Usuario | `user@zeny.es` | `User1234!` | Compra y ticket QR en `mobile-demo` |
-| Manager | `manager@zeny.es` | `Manager1234!` | Escáner — token `FEST01` |
-| Superadmin | `admin@zeny.es` | `Admin1234!` | Backoffice |
+**Todas las cuentas del seed** (13 usuarios, 4 empresas): `admin@zeny.es`, `soporte@zeny.es`, `carlos.garcia@nochesdeverano.es`, `pablo.ruiz@nochesdeverano.es`, `javier.moreno@gmail.com`, `sofia.diaz@outlook.es`, `david.hernandez@yahoo.es`, etc. — tabla completa con empresas en [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
 
-**Seed completo** (mismas contraseñas de rol: `Admin123!` / `User1234!`): `admin@zeny.app`, `pablo.ruiz@nochesdeverano.es`, `javier.moreno@gmail.com`, etc. — tabla en [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
+Las cuentas `@zeny.es` **se añaden** al seed; no eliminan las demás.
 
 Tokens de escáner: `FEST01`, `FEST02`, `TEAT01`, `NEON01`, `WIZK01`.
 

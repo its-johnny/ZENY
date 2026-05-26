@@ -37,19 +37,32 @@ show_demo_accounts() {
   Backoffice:      http://localhost:3000/backoffice
   API / GraphiQL:  http://localhost:4000/graphiql
 
-  TFG (memorable):
-    Usuario:       user@zeny.es / User1234!
-    Manager:       manager@zeny.es / Manager1234!
-    Superadmin:    admin@zeny.es / Admin1234!
+  --- Demo en vivo (TFG, memorizables) ---
+    Usuario:       user@zeny.es / User123!  (Noches de Verano)
+    Manager:       manager@zeny.es / Manager123!  (FEST01)
+    Superadmin:    admin@zeny.es / Admin123!
 
-  Seed demo:       admin@zeny.app, pablo.ruiz@..., javier.moreno@... (ver docs/DEMO_CUENTAS_Y_COMANDOS.md)
+  --- Todas las cuentas del seed ---
+  Superadmin:      admin@zeny.es / Admin123!
+  Soporte:         soporte@zeny.es / Admin123!
+  Company admin:   carlos.garcia@nochesdeverano.es / Admin123!  (Noches de Verano)
+  Company admin:   elena.martinez@teatrolopevega.es / Admin123!  (Teatro Lope de Vega)
+  Company admin:   miguel.lopez@madridsports.es / Admin123!  (Madrid Sports)
+  Company admin:   lucia.fernandez@neonclub.es / Admin123!  (Neon Club)
+  Manager:         pablo.ruiz@nochesdeverano.es / Manager123!  (Noches de Verano)
+  Manager:         manager@zeny.es / Manager123!  (Noches de Verano)
+  Manager:         ana.sanchez@teatrolopevega.es / Manager123!  (Teatro)
+  Usuario:         user@zeny.es / User123!
+  Usuario:         javier.moreno@gmail.com / User123!
+  Usuario:         sofia.diaz@outlook.es / User123!
+  Usuario:         david.hernandez@yahoo.es / User123!
 
   DEMO_MODE:       compra sin Stripe (GET /health → demo_checkout)
   Scanner tokens:  FEST01, FEST02, TEAT01, NEON01, WIZK01
+  Evento demo:     Noches de Verano Festival 2025
 
-  Flujo movil:
-    1. Login user@zeny.es → buscar → comprar → ticket QR
-    2. Login manager@zeny.es → Manager → FEST01 → escanear
+  Flujo TFG: user@zeny.es → compra → ticket; manager@zeny.es → FEST01
+  Guia: docs/DEMO_CUENTAS_Y_COMANDOS.md
 
   Reset: ./scripts/demo-reset.ps1 -Force  (Windows) or demo seed manually
 

@@ -29,11 +29,11 @@ These match `apps/api/priv/repo/seeds/demo.exs` and `scripts/demo-reset.ps1`. **
 
 | Role | App | Email | Password |
 |------|-----|-------|----------|
-| Consumer (TFG) | `mobile-demo` | `user@zeny.es` | `User1234!` |
-| Door Staff (TFG) | `mobile-demo` | `manager@zeny.es` | `Manager1234!` |
-| Admin (backoffice) | Web | `admin@zeny.es` | `Admin1234!` |
-| Consumer (seed) | Web / mobile | `javier.moreno@gmail.com` | `User1234!` |
-| Door Staff (seed) | mobile | `pablo.ruiz@nochesdeverano.es` | `Admin123!` |
+| Consumer (TFG) | `mobile-demo` | `user@zeny.es` | `User123!` |
+| Door Staff (TFG) | `mobile-demo` | `manager@zeny.es` | `Manager123!` |
+| Admin (backoffice) | Web | `admin@zeny.es` | `Admin123!` |
+| Consumer (seed) | Web / mobile | `javier.moreno@gmail.com` | `User123!` |
+| Door Staff (seed) | mobile | `pablo.ruiz@nochesdeverano.es` | `Manager123!` |
 
 **Scanner Token:** `FEST01`
 
@@ -90,7 +90,7 @@ All services must be running on Johnny's laptop:
 - [ ] Database exists and is migrated: `bash run_in_api.sh mix ecto.setup`
 - [ ] Demo seed executed: `bash run_in_api.sh mix seed.demo`
 - [ ] Prefer full reset when preparing the machine: `.\scripts\demo-reset.ps1`
-- [ ] Verify users exist: `javier.moreno@gmail.com`, `pablo.ruiz@nochesdeverano.es`, `admin@zeny.app`
+- [ ] Verify users exist: `javier.moreno@gmail.com`, `pablo.ruiz@nochesdeverano.es`, `admin@zeny.es`
 - [ ] Verify event exists: `Noches de Verano Festival 2025` with published visibility
 - [ ] Verify ticket types exist for the festival
 - [ ] Verify active tickets exist for Javier
@@ -116,7 +116,7 @@ All services must be running on Johnny's laptop:
 - [ ] Login works via GraphQL:
   ```graphql
   mutation {
-    login(input: { email: "javier.moreno@gmail.com", password: "User1234!" }) {
+    login(input: { email: "javier.moreno@gmail.com", password: "User123!" }) {
       accessToken
       refreshToken
     }
@@ -152,12 +152,12 @@ All services must be running on Johnny's laptop:
 
 ### 6. End-to-End Flow Verification
 
-- [ ] **Login (consumer):** Open ZENY app -> login with `javier.moreno@gmail.com` / `User1234!` -> lands on home
+- [ ] **Login (consumer):** Open ZENY app -> login with `javier.moreno@gmail.com` / `User123!` -> lands on home
 - [ ] **Event visible:** Home screen shows `Noches de Verano Festival 2025`
 - [ ] **Purchase flow:** Tap event → tap "Comprar" → select ticket type → enter Stripe test card → confirm
 - [ ] **Ticket appears:** Navigate to "Mis Tickets" tab → ticket shows with status VALID
 - [ ] **QR displays:** Tap ticket → QR code is visible
-- [ ] **Login (manager):** Open ZENY Manager -> login with `pablo.ruiz@nochesdeverano.es` / `Admin123!`
+- [ ] **Login (manager):** Open ZENY Manager -> login with `pablo.ruiz@nochesdeverano.es` / `Manager123!`
 - [ ] **Activate scanner:** Navigate to Scanner tab -> enter `FEST01` -> camera opens
 - [ ] **Scan QR:** Point camera at Johnny's QR → green overlay "VÁLIDO" appears
 - [ ] **Re-scan rejected:** Scan same QR again → yellow overlay "YA USADO"
@@ -214,7 +214,7 @@ All services must be running on Johnny's laptop:
 ### Act 1: Consumer Experience (Johnny)
 
 1. Open ZENY app → show the login screen (dark theme, ZENY branding)
-2. Login with `javier.moreno@gmail.com` / `User1234!`
+2. Login with `javier.moreno@gmail.com` / `User123!`
 3. Show home screen with events
 4. Tap `Noches de Verano Festival 2025`
 5. Show event details (date, venue, description)
@@ -229,7 +229,7 @@ All services must be running on Johnny's laptop:
 ### Act 2: Manager Experience (Companion)
 
 1. Open ZENY Manager → show login screen
-2. Login with `pablo.ruiz@nochesdeverano.es` / `Admin123!`
+2. Login with `pablo.ruiz@nochesdeverano.es` / `Manager123!`
 3. Navigate to Scanner tab
 4. Enter token `FEST01` -> camera activates
 5. Show the scanner UI (header with event name, connectivity indicator, reticle)
@@ -327,7 +327,7 @@ Do not present live until every critical item is checked.
 
 - [ ] `.\scripts\demo-reset.ps1` completes without seed errors.
 - [ ] `.\scripts\start-local.ps1` brings up API, web, and backoffice.
-- [ ] GraphiQL login works for `javier.moreno@gmail.com` / `User1234!`.
+- [ ] GraphiQL login works for `javier.moreno@gmail.com` / `User123!`.
 - [ ] Published event `Noches de Verano Festival 2025` appears in the app or web.
 - [ ] At least one active ticket for Javier displays a rotating QR.
 - [ ] ZENY Manager activates scanner mode with `FEST01`.

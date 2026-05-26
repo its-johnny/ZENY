@@ -13,7 +13,7 @@ test.describe('Backoffice Admin Authentication', () => {
   test('admin can log in with valid credentials', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel(/email/i).fill('admin@zeny.es');
-    await page.getByLabel(/password/i).fill('Admin1234!');
+    await page.getByLabel(/password/i).fill('Admin123!');
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 });
@@ -38,7 +38,7 @@ test.describe('Backoffice Admin Authentication', () => {
   });
 
   test('authenticated admin can access dashboard via seeded auth', async ({ page }) => {
-    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin123!' });
     await seedBackofficeAuth(page, tokens);
 
     await page.goto('/dashboard');

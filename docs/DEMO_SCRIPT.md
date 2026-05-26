@@ -28,7 +28,7 @@
 **Objetivo:** Mostrar autenticación JWT y búsqueda con Meilisearch.
 
 1. Abrir `http://localhost:3000` (Web App)
-2. Hacer login con `javier.moreno@gmail.com` / `User1234!`
+2. Hacer login con `javier.moreno@gmail.com` / `User123!`
 3. Navegar a la lista de eventos → mostrar los 12 eventos publicados
 4. Usar la barra de búsqueda: escribir "festval" (con typo) → mostrar que Meilisearch devuelve "Noches de Verano Festival 2025" gracias a la tolerancia a errores tipográficos
 5. Buscar "techno" → mostrar resultados filtrados por tag
@@ -91,7 +91,7 @@
 **Objetivo:** Mostrar el panel de administración y la trazabilidad completa.
 
 1. Abrir `http://localhost:3000/backoffice` (Backoffice)
-2. Login con `admin@zeny.app` / `Admin123!`
+2. Login con `admin@zeny.es` / `Admin123!`
 3. Mostrar el Dashboard con métricas generales
 4. Navegar a **Audit Logs**
 5. Mostrar los registros de los escaneos que acabamos de realizar (online + offline sincronizado)
@@ -180,10 +180,10 @@ bash run_in_api.sh mix run priv/repo/seeds/demo.exs
 
 | Rol | Email | Contraseña | Uso en demo |
 |-----|-------|------------|-------------|
-| **SUPERADMIN** | `admin@zeny.app` | `Admin123!` | Backoffice (Paso 6) |
-| **Usuario regular** | `javier.moreno@gmail.com` | `User1234!` | Login web (Paso 2) |
+| **SUPERADMIN** | `admin@zeny.es` | `Admin123!` | Backoffice (Paso 6) |
+| **Usuario regular** | `javier.moreno@gmail.com` | `User123!` | Login web (Paso 2) |
 | **Admin empresa** | `carlos.garcia@nochesdeverano.es` | `Admin123!` | Gestión de eventos |
-| **Manager** | `pablo.ruiz@nochesdeverano.es` | `Admin123!` | Escáner |
+| **Manager** | `pablo.ruiz@nochesdeverano.es` | `Manager123!` | Escáner |
 
 ### Token de escáner
 
@@ -222,8 +222,8 @@ Completar **al menos 1 hora antes** de la defensa:
 
 - [ ] Web cargando: `pnpm exec nx run web:dev` → `http://localhost:3000`
 - [ ] Backoffice cargando dentro de web: `http://localhost:3000/backoffice`
-- [ ] Login funciona en web con `javier.moreno@gmail.com` / `User1234!`
-- [ ] Login funciona en backoffice con `admin@zeny.app` / `Admin123!`
+- [ ] Login funciona en web con `javier.moreno@gmail.com` / `User123!`
+- [ ] Login funciona en backoffice con `admin@zeny.es` / `Admin123!`
 
 ### Escáner y tickets
 

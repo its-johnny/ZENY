@@ -6,11 +6,11 @@ Documento con queries listas para copiar-pegar en **GraphiQL** (`http://localhos
 
 | Rol           | Email                              | Contraseña |
 | ------------- | ---------------------------------- | ---------- |
-| Usuario (TFG) | `user@zeny.es`                     | `User1234!` |
-| Manager (TFG) | `manager@zeny.es`                  | `Manager1234!` |
-| SUPERADMIN    | `admin@zeny.es` / `admin@zeny.app` | `Admin1234!` / `Admin123!` |
+| Usuario (TFG) | `user@zeny.es`                     | `User123!` |
+| Manager (TFG) | `manager@zeny.es`                  | `Manager123!` |
+| SUPERADMIN    | `admin@zeny.es` / `admin@zeny.es` | `Admin123!` / `Admin123!` |
 | Company Admin | `carlos.garcia@nochesdeverano.es`  | `Admin123!` |
-| Usuario       | `javier.moreno@gmail.com`          | `User1234!` |
+| Usuario       | `javier.moreno@gmail.com`          | `User123!` |
 
 Tabla completa: [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md). Compras demo: `DEMO_MODE=true` → `confirmDemoOrder`.
 
@@ -56,7 +56,7 @@ mutation Register {
 mutation Login {
   login(input: {
     email: "javier.moreno@gmail.com"
-    password: "User1234!"
+    password: "User123!"
     deviceType: "web"
     deviceName: "Demo Browser"
   }) {
@@ -111,7 +111,7 @@ mutation LoginManager {
 ```graphql
 mutation LoginAdmin {
   login(input: {
-    email: "admin@zeny.app"
+    email: "admin@zeny.es"
     password: "Admin123!"
     deviceType: "web"
     deviceName: "Demo Browser"
@@ -610,7 +610,7 @@ query LogsEscaneo {
 
 ## 5. Administración (requiere auth como SUPERADMIN)
 
-> **Nota:** Usar el `accessToken` de `admin@zeny.app`.
+> **Nota:** Usar el `accessToken` de `admin@zeny.es`.
 
 ### 5.1 Listar usuarios
 

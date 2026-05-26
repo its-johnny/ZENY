@@ -82,23 +82,37 @@ function Show-DemoAccounts {
   Write-Host "  Backoffice:      http://localhost:3000/backoffice" -ForegroundColor White
   Write-Host "  API / GraphiQL:  http://localhost:4000/graphiql" -ForegroundColor White
   Write-Host ""
-  Write-Host "  TFG (memorable):" -ForegroundColor Cyan
-  Write-Host "    Usuario:       user@zeny.es / User1234!" -ForegroundColor White
-  Write-Host "    Manager:       manager@zeny.es / Manager1234!" -ForegroundColor White
-  Write-Host "    Superadmin:    admin@zeny.es / Admin1234!" -ForegroundColor White
+  Write-Host "  --- Demo en vivo (TFG, memorizables) ---" -ForegroundColor Cyan
+  Write-Host "    Usuario:       user@zeny.es / User123!  (Noches de Verano, compra + ticket)" -ForegroundColor White
+  Write-Host "    Manager:       manager@zeny.es / Manager123!  (Noches de Verano, escaner FEST01)" -ForegroundColor White
+  Write-Host "    Superadmin:    admin@zeny.es / Admin123!  (backoffice)" -ForegroundColor White
   Write-Host ""
-  Write-Host "  Seed demo (completo):" -ForegroundColor DarkGray
-  Write-Host "    Superadmin:    admin@zeny.app / Admin123!" -ForegroundColor White
-  Write-Host "    Manager:       pablo.ruiz@nochesdeverano.es / Admin123!" -ForegroundColor White
-  Write-Host "    Usuario:       javier.moreno@gmail.com / User1234!" -ForegroundColor White
+  Write-Host "  --- Todas las cuentas del seed ---" -ForegroundColor Yellow
+  Write-Host "  Superadmin:      admin@zeny.es / Admin123!" -ForegroundColor White
+  Write-Host "  Soporte:         soporte@zeny.es / Admin123!" -ForegroundColor White
+  Write-Host "  Company admin:   carlos.garcia@nochesdeverano.es / Admin123!  (Noches de Verano)" -ForegroundColor White
+  Write-Host "  Company admin:   elena.martinez@teatrolopevega.es / Admin123!  (Teatro Lope de Vega)" -ForegroundColor White
+  Write-Host "  Company admin:   miguel.lopez@madridsports.es / Admin123!  (Madrid Sports Events)" -ForegroundColor White
+  Write-Host "  Company admin:   lucia.fernandez@neonclub.es / Admin123!  (Neon Club Madrid)" -ForegroundColor White
+  Write-Host "  Manager:         pablo.ruiz@nochesdeverano.es / Manager123!  (Noches de Verano)" -ForegroundColor White
+  Write-Host "  Manager:         manager@zeny.es / Manager123!  (Noches de Verano)" -ForegroundColor White
+  Write-Host "  Manager:         ana.sanchez@teatrolopevega.es / Manager123!  (Teatro Lope de Vega)" -ForegroundColor White
+  Write-Host "  Usuario:         user@zeny.es / User123!" -ForegroundColor White
+  Write-Host "  Usuario:         javier.moreno@gmail.com / User123!" -ForegroundColor White
+  Write-Host "  Usuario:         sofia.diaz@outlook.es / User123!" -ForegroundColor White
+  Write-Host "  Usuario:         david.hernandez@yahoo.es / User123!" -ForegroundColor White
   Write-Host ""
   Write-Host "  DEMO_MODE:       compra sin Stripe (GET /health → demo_checkout)" -ForegroundColor White
   Write-Host "  Scanner tokens:  FEST01, FEST02, TEAT01, NEON01, WIZK01" -ForegroundColor White
+  Write-Host "  Evento demo:     Noches de Verano Festival 2025 (FEST01 = puerta principal)" -ForegroundColor White
   Write-Host ""
-  Write-Host "  Flujo movil sugerido:" -ForegroundColor Cyan
+  Write-Host "  Flujo movil sugerido (TFG):" -ForegroundColor Cyan
   Write-Host "    1. Login user@zeny.es → buscar evento → comprar → ver ticket QR" -ForegroundColor DarkGray
   Write-Host "    2. Login manager@zeny.es → Manager → FEST01 → escanear QR" -ForegroundColor DarkGray
-  Write-Host "  Guia: docs/DEMO_CUENTAS_Y_COMANDOS.md" -ForegroundColor DarkGray
+  Write-Host "  Flujo alternativo (seed original):" -ForegroundColor DarkGray
+  Write-Host "    1. javier.moreno@gmail.com → comprar / ticket" -ForegroundColor DarkGray
+  Write-Host "    2. pablo.ruiz@nochesdeverano.es → Manager → FEST01" -ForegroundColor DarkGray
+  Write-Host "  Guia completa: docs/DEMO_CUENTAS_Y_COMANDOS.md" -ForegroundColor DarkGray
   Write-Host ""
   Write-Host "  Reset demo DB:   .\scripts\demo-reset.ps1 -Force" -ForegroundColor DarkGray
   Write-Host ""

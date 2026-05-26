@@ -67,10 +67,10 @@ Secciones a revisar:
 ## Cuentas Y Flujo Demo Recomendado
 
 1. Levantar API, web y seeds demo.
-2. Entrar como `javier.moreno@gmail.com` / `User1234!`.
+2. Entrar como `javier.moreno@gmail.com` / `User123!`.
 3. Comprar una entrada demo.
 4. Abrir el ticket y mostrar QR.
-5. Entrar como `pablo.ruiz@nochesdeverano.es` / `Admin123!`.
+5. Entrar como `pablo.ruiz@nochesdeverano.es` / `Manager123!`.
 6. Activar scanner con `FEST01`.
 7. Escanear el QR del ticket comprado.
 8. Cortar red para explicar modo offline y cola de sync.

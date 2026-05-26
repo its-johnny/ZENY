@@ -4,7 +4,7 @@ import { loginUser, seedBackofficeAuth } from '../fixtures';
 test.describe('Backoffice Audit Logs', () => {
   // Seed auth once via API — faster and more reliable than UI login per test.
   test.beforeEach(async ({ page }) => {
-    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin1234!' });
+    const tokens = await loginUser({ email: 'admin@zeny.es', password: 'Admin123!' });
     await seedBackofficeAuth(page, tokens);
   });
 

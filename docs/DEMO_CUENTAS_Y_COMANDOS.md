@@ -2,61 +2,73 @@
 
 Guía rápida para la defensa. Detalle operativo: [DEMO_START.md](./DEMO_START.md).
 
-## Cuentas para la demo en vivo
+## Contraseñas normalizadas
 
-| Rol | Email | Contraseña | Uso |
-|-----|-------|------------|-----|
-| **Usuario** | `user@zeny.es` | `User1234!` | Comprar entrada, ver ticket QR |
-| **Manager / escáner** | `manager@zeny.es` | `Manager1234!` | Tab Manager → activar `FEST01` → escanear |
-| **Superadmin** | `admin@zeny.es` | `Admin1234!` | Backoffice `http://localhost:3000/backoffice` |
+| Rol | Contraseña |
+|-----|------------|
+| Superadmin, soporte, company admin | `Admin123!` |
+| Manager (puerta / escáner) | `Manager123!` |
+| Usuario (comprador) | `User123!` |
 
-**Token escáner (festival):** `FEST01` (también `FEST02`, `TEAT01`, `NEON01`, `WIZK01`).
+Dominio de cuentas ZENY: **`@zeny.es`** (no usar `@zeny.app`).
 
-## Todas las cuentas del seed demo
+---
 
-| Rol | Email | Contraseña |
-|-----|-------|------------|
-| Superadmin | `admin@zeny.app` | `Admin123!` |
-| Superadmin (memorable) | `admin@zeny.es` | `Admin1234!` |
-| Soporte | `soporte@zeny.app` | `Admin123!` |
-| Company admin | `carlos.garcia@nochesdeverano.es` | `Admin123!` |
-| Company admin | `elena.martinez@teatrolopevega.es` | `Admin123!` |
-| Company admin | `miguel.lopez@madridsports.es` | `Admin123!` |
-| Company admin | `lucia.fernandez@neonclub.es` | `Admin123!` |
-| Manager | `pablo.ruiz@nochesdeverano.es` | `Admin123!` |
-| Manager (memorable) | `manager@zeny.es` | `Manager1234!` |
-| Manager | `ana.sanchez@teatrolopevega.es` | `Admin123!` |
-| Usuario | `user@zeny.es` | `User1234!` |
-| Usuario | `javier.moreno@gmail.com` | `User1234!` |
-| Usuario | `sofia.diaz@outlook.es` | `User1234!` |
-| Usuario | `david.hernandez@yahoo.es` | `User1234!` |
+## 1. Cuentas para la demo en vivo
+
+Evento principal: **Noches de Verano Festival 2025** (*Noches de Verano Producciones*).
+
+| Rol | Email | Contraseña | Empresa | Uso |
+|-----|-------|------------|---------|-----|
+| **Usuario** | `user@zeny.es` | `User123!` | — | Comprar → ticket QR |
+| **Manager** | `manager@zeny.es` | `Manager123!` | Noches de Verano | Tab Manager → **`FEST01`** → escanear |
+| **Superadmin** | `admin@zeny.es` | `Admin123!` | ZENY | Backoffice http://localhost:3000/backoffice |
+
+**Tokens escáner:** `FEST01` (principal), `FEST02`, `TEAT01`, `NEON01`, `WIZK01`.
+
+**Flujo alternativo:** `javier.moreno@gmail.com` / `User123!` + `pablo.ruiz@nochesdeverano.es` / `Manager123!`.
+
+---
+
+## 2. Todas las cuentas disponibles (seed `demo.exs`)
+
+| Rol global | Rol empresa | Email | Contraseña | Empresa |
+|------------|-------------|-------|------------|---------|
+| SUPERADMIN | — | `admin@zeny.es` | `Admin123!` | — |
+| SUPPORT | — | `soporte@zeny.es` | `Admin123!` | — |
+| USER | COMPANY_ADMIN | `carlos.garcia@nochesdeverano.es` | `Admin123!` | Noches de Verano Producciones |
+| USER | COMPANY_ADMIN | `elena.martinez@teatrolopevega.es` | `Admin123!` | Teatro Lope de Vega |
+| USER | COMPANY_ADMIN | `miguel.lopez@madridsports.es` | `Admin123!` | Madrid Sports Events |
+| USER | COMPANY_ADMIN | `lucia.fernandez@neonclub.es` | `Admin123!` | Neon Club Madrid |
+| USER | MANAGER | `pablo.ruiz@nochesdeverano.es` | `Manager123!` | Noches de Verano Producciones |
+| USER | MANAGER | `manager@zeny.es` | `Manager123!` | Noches de Verano Producciones |
+| USER | MANAGER | `ana.sanchez@teatrolopevega.es` | `Manager123!` | Teatro Lope de Vega |
+| USER | — | `user@zeny.es` | `User123!` | — |
+| USER | — | `javier.moreno@gmail.com` | `User123!` | — |
+| USER | — | `sofia.diaz@outlook.es` | `User123!` | — |
+| USER | — | `david.hernandez@yahoo.es` | `User123!` | — |
+
+**12 usuarios**, **4 empresas** en el seed.
+
+---
 
 ## Comandos (orden: API → web → móvil)
 
 ```powershell
-# 1. Stack completo (Docker + migrate + seed + API + web + Expo Metro)
 .\scripts\start_demo.ps1
 
-# Solo re-seed sin reiniciar todo
 bash run_in_api.sh mix run priv/repo/seeds/demo.exs
 bash run_in_api.sh mix search.reindex
 
-# 2. API manual (WSL)
-docker compose -f infrastructure/docker/docker-compose.yml up -d
-bash run_in_api.sh mix ecto.migrate
-bash run_in_api.sh mix seed.demo
-bash run_in_api.sh mix phx.server
-
-# 3. Web
 pnpm exec nx run web:dev
-
-# 4. Móvil (dev client — NO Expo Go)
 pnpm exec nx run mobile-demo:start -- --dev-client --host lan
 
-# Primera vez: compilar dev client en el teléfono (USB + Android Studio)
+# Primera vez / instalar en móvil (USB)
 pnpm exec nx run mobile-demo:android
 
-# Android USB sin depender de la WiFi
+# ADB (C:\platform-tools)
+$env:Path = "C:\platform-tools;" + $env:Path
+adb devices
 adb reverse tcp:4000 tcp:4000
 adb reverse tcp:8081 tcp:8081
 ```
@@ -66,35 +78,27 @@ adb reverse tcp:8081 tcp:8081
 | Servicio | URL |
 |----------|-----|
 | API / health | http://localhost:4000/health |
-| GraphiQL | http://localhost:4000/graphiql |
-| Web + backoffice | http://localhost:3000 |
+| Web | http://localhost:3000 |
 | Backoffice | http://localhost:3000/backoffice |
 
-## DEMO_MODE (compras sin Stripe)
+## DEMO_MODE
 
-- En **dev**, el checkout demo está activo por defecto (`DEMO_MODE` distinto de `false`).
-- Debe figurar `DEMO_MODE=true` en el `.env` de la raíz.
-- Comprobar: `GET http://localhost:4000/health` → `"capabilities": { "demo_checkout": true }`.
-- La app móvil usa la mutación `confirmDemoOrder` (no Stripe en `mobile-demo`).
+- `DEMO_MODE=true` en `.env` → `GET /health` → `demo_checkout: true`.
+- Compra móvil: mutación `confirmDemoOrder`.
 
-## Cosas a tener en cuenta (por si acaso)
+## Cosas a tener en cuenta
 
-1. **Re-seed el día de la demo** — los tokens `FEST01`… usan ventana de validez relativa a “hoy”.
-2. **Móvil físico** — `apps/mobile-demo/.env` debe apuntar a la **IP LAN** del PC (no `localhost`), o usar `adb reverse`.
-3. **Dev client obligatorio** — Expo Go no soporta cámara del escáner ni bloqueo de capturas.
-4. **DEMO_MODE** — sin `demo_checkout: true` en `/health`, la compra en móvil falla.
-5. **Estado USED en el ticket** — tras escanear, la app del usuario actualiza en ~3 s (polling); no es WebSocket instantáneo.
-6. **PowerShell como Administrador** — para el port-forward del puerto 4000 (WSL → Windows).
-7. **Anti-captura** — probar en el móvil real; no es infalible en todas las ROMs.
-8. **Plan B** — QR estáticos en `docs/demo-qr-codes/` y guion de vídeo en `docs/DEMO_VIDEO_SCRIPT.md`.
-9. **Reset limpio** — `.\scripts\demo-reset.ps1 -Force` si la BD queda inconsistente.
+1. Re-seed el día de la demo (tokens `FEST01` relativos a “hoy”).
+2. Móvil: IP LAN en `apps/mobile-demo/.env` o `adb reverse`.
+3. Dev client obligatorio (no Expo Go).
+4. Tras re-seed, contraseñas se normalizan con `sync_demo_password`.
+5. Ticket → `USED` tras escaneo en ~3 s (polling).
+6. Plan B: `docs/demo-qr-codes/` y `docs/DEMO_VIDEO_SCRIPT.md`.
 
-## Readiness (resumen)
+## Readiness
 
 | Pieza | Estado |
 |-------|--------|
-| API (TOTP, verify, demo checkout) | OK |
-| Web (compra, dashboard, backoffice) | OK |
-| mobile-demo (compra, ticket, escáner) | OK |
-| Tiempo real ticket tras escaneo | Polling ~3 s (implementado) |
-| Búsqueda eventos en móvil | Filtro local en listado |
+| API + demo checkout | OK |
+| Web + backoffice | OK |
+| mobile-demo | OK |

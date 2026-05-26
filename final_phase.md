@@ -57,7 +57,7 @@ Your first task is to clean up remaining configuration references to the legacy 
     *   **Modify `docker-compose.local-prod.yml` & `docker-compose.nas.yml`**:
         *   Delete the `backoffice` service definition block (environment variables, container mappings, volumes).
     *   **Modify `Caddyfile.nas`**:
-        *   Remove proxy rules for `backoffice.local` or `backoffice.zeny.app`. Ensure any external admin domain references point directly to the unified web service port.
+        *   Remove proxy rules for `backoffice.local` or `backoffice.zeny.es`. Ensure any external admin domain references point directly to the unified web service port.
 4.  **`infrastructure/k8s/`**:
     *   **Delete**: `infrastructure/k8s/services/backoffice-service.yaml` (or equivalent manifest).
     *   **Modify `kustomization.yaml`**: Remove references to `backoffice-service.yaml` or related administrative deployment files.

@@ -309,10 +309,10 @@ Write-Host "  Redis:    clean" -ForegroundColor White
 Write-Host "  Search:   reindexed (published events in Meilisearch)" -ForegroundColor White
 Write-Host ""
 Write-Host "  Demo credentials (from seed):" -ForegroundColor Cyan
-Write-Host "    Superadmin:  admin@zeny.app / Admin123!" -ForegroundColor White
-Write-Host "    Support:     soporte@zeny.app / Admin123!" -ForegroundColor White
+Write-Host "    Superadmin:  admin@zeny.es / Admin123!" -ForegroundColor White
+Write-Host "    Support:     soporte@zeny.es / Admin123!" -ForegroundColor White
 Write-Host "    Company:     carlos.garcia@nochesdeverano.es / Admin123!" -ForegroundColor White
-Write-Host "    User:        javier.moreno@gmail.com / User1234!" -ForegroundColor White
+Write-Host "    User:        javier.moreno@gmail.com / User123!" -ForegroundColor White
 Write-Host ""
 Write-Host "  Next steps:" -ForegroundColor Cyan
 Write-Host "    1. Start all services:  .\scripts\start-local.ps1" -ForegroundColor White

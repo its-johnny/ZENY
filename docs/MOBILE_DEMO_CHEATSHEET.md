@@ -86,15 +86,21 @@ EXPO_PUBLIC_API_URL=http://<LAN-IP>:4000/graphql
 EXPO_PUBLIC_WS_URL=ws://<LAN-IP>:4000
 ```
 
+Android USB con ADB (`C:\platform-tools`):
+
+```powershell
+$env:Path = "C:\platform-tools;" + $env:Path
+adb reverse tcp:4000 tcp:4000
+adb reverse tcp:8081 tcp:8081
+```
+
 Si la API corre en WSL2 desde Windows, ejecutar `scripts/start-local.ps1` como Administrador para configurar el port-forward de `4000`.
 
-## Cuentas Demo (TFG)
+## Cuentas Demo
 
-- Usuario: `user@zeny.es` / `User1234!`
-- Manager: `manager@zeny.es` / `Manager1234!`
-- Superadmin: `admin@zeny.es` / `Admin1234!`
+**En vivo (TFG):** `user@zeny.es` / `User123!`, `manager@zeny.es` / `Manager123!` (Noches de Verano, FEST01), `admin@zeny.es` / `Admin123!`
 
-Otras cuentas del seed: ver [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
+**Todas (seed):** `admin@zeny.es`, `soporte@zeny.es`, `carlos.garcia@...`, `pablo.ruiz@...`, `javier.moreno@...`, `sofia.diaz@...`, `david.hernandez@...` — ver [`DEMO_CUENTAS_Y_COMANDOS.md`](DEMO_CUENTAS_Y_COMANDOS.md).
 
 ## DEMO_MODE
 

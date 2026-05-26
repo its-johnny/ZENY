@@ -2996,8 +2996,8 @@ World Wide Web Consortium. (2023). *Web Content Accessibility Guidelines (WCAG) 
 
 | Perfil | Email | Uso |
 |---|---|---|
-| Superadmin | `admin@zeny.app` | Backoffice completo |
-| Soporte | `soporte@zeny.app` | Backoffice limitado |
+| Superadmin | `admin@zeny.es` | Backoffice completo |
+| Soporte | `soporte@zeny.es` | Backoffice limitado |
 | Admin empresa | `carlos.garcia@nochesdeverano.es` | Dashboard web |
 | Manager | `pablo.ruiz@nochesdeverano.es` | Dashboard + escáner móvil |
 | Usuario | `javier.moreno@gmail.com` | Compra y tickets |
