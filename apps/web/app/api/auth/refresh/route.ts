@@ -17,32 +17,38 @@ type RefreshTokenPayload = {
   };
 };
 
+/** Clears stale HttpOnly refresh cookie so the client does not retry on every page load. */
+function refreshUnauthorized(message: string): NextResponse {
+  const response = NextResponse.json({ error: message }, { status: 401 });
+  response.cookies.delete(REFRESH_TOKEN_COOKIE);
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
 
   if (!refreshToken) {
-    return NextResponse.json({ error: 'No refresh token' }, { status: 401 });
+    return refreshUnauthorized('No refresh token');
   }
 
-  const refreshTimeoutMs = process.env.NODE_ENV !== 'production' ? 15000 : 8000;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), refreshTimeoutMs);
+  const refreshTimeoutMs = process.env.NODE_ENV !== 'production' ? 5000 : 8000;
   const startedAt = Date.now();
 
   try {
-    const { data } = await apolloClient.mutate({
+    const mutatePromise = apolloClient.mutate({
       mutation: REFRESH_TOKEN_MUTATION,
       variables: { refreshToken },
-      context: {
-        fetchOptions: {
-          signal: controller.signal,
-        },
-      },
     });
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Refresh timeout')), refreshTimeoutMs);
+    });
+
+    const { data } = await Promise.race([mutatePromise, timeoutPromise]);
     const payload = data as RefreshTokenPayload | undefined;
 
     if (!payload?.refreshToken) {
-      return NextResponse.json({ error: 'Refresh failed' }, { status: 401 });
+      return refreshUnauthorized('Refresh failed');
     }
 
     const rawUser = payload.refreshToken.user;
@@ -71,8 +77,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const elapsedMs = Date.now() - startedAt;
     const isTimeout =
-      error instanceof Error &&
-      (error.name === 'AbortError' || error.message.includes('aborted'));
+      error instanceof Error && error.message.includes('Refresh timeout');
     if (process.env.NODE_ENV !== 'production') {
       if (isTimeout) {
         console.warn(`[auth/refresh] timed out after ${refreshTimeoutMs}ms`);
@@ -80,8 +85,6 @@ export async function POST(request: NextRequest) {
         console.warn(`[auth/refresh] failed after ${elapsedMs}ms`);
       }
     }
-    return NextResponse.json({ error: 'Refresh failed' }, { status: 401 });
-  } finally {
-    clearTimeout(timeoutId);
+    return refreshUnauthorized('Refresh failed');
   }
 }

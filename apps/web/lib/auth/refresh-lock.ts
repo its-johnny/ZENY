@@ -27,17 +27,32 @@ interface RefreshResult {
 
 let inflight: Promise<RefreshResult> | null = null;
 
+async function doRefresh(): Promise<RefreshResult> {
+  // No client AbortSignal — the route handler enforces its own timeout and
+  // always returns 401/200. Aborting here caused unhandled AbortError noise in
+  // Next.js dev when the server was still finishing the GraphQL refresh.
+  let res: Response;
+  try {
+    res = await fetch('/api/auth/refresh', { method: 'POST' });
+  } catch {
+    throw new Error('Refresh failed: network');
+  }
+
+  if (!res.ok) throw new Error(`Refresh failed: ${res.status}`);
+  return (await res.json()) as RefreshResult;
+}
+
 export function fetchRefresh(): Promise<RefreshResult> {
   if (inflight) return inflight;
 
-  inflight = fetch('/api/auth/refresh', { method: 'POST' })
-    .then((res) => {
-      if (!res.ok) throw new Error('Refresh failed');
-      return res.json() as Promise<RefreshResult>;
-    })
-    .finally(() => {
-      inflight = null;
-    });
+  inflight = doRefresh().finally(() => {
+    inflight = null;
+  });
+
+  // Always attach a silent rejection handler so the inflight promise can
+  // never become an unhandled rejection if (for any reason) a caller forgot
+  // to .catch() it. Callers still receive the rejection through their await.
+  inflight.catch(() => {});
 
   return inflight;
 }
