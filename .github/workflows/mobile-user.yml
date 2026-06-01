@@ -39,7 +39,7 @@ jobs:
         continue-on-error: true
 
       - name: Upload mobile-user coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && hashFiles('apps/mobile-user/package.json') != ''
         with:
           name: mobile-user-coverage-report
