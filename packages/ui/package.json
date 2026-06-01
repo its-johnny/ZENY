@@ -27,7 +27,7 @@
     "@types/react-dom": "19.2.3",
     "eslint": "^9.39.4",
     "react": "19.2.0",
-    "react-dom": "19.2.0",
+    "react-dom": "19.2.7",
     "react-hook-form": "^7.75.0",
     "typescript": "^5.9.3"
   }
