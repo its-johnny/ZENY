@@ -46,7 +46,7 @@
     "graphql": "^16.14.0",
     "i18next": "^25.2.1",
     "react": "19.2.0",
-    "react-hook-form": "^7.75.0",
+    "react-hook-form": "^7.77.0",
     "react-i18next": "^15.5.3",
     "react-native": "0.83.6",
     "react-native-qrcode-svg": "^6.3.12",
