@@ -13,7 +13,7 @@
     "test:coverage": "jest --coverage --passWithNoTests"
   },
   "dependencies": {
-    "@apollo/client": "^4.1.9",
+    "@apollo/client": "^4.2.2",
     "@expo/metro-runtime": "^55.0.11",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.2.2",
