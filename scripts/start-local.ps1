@@ -30,11 +30,11 @@ $LogDir = Join-Path $RepoRoot "logs"
 # ---------------------------------------------------------------------------
 function Write-Step([string]$Message) {
   Write-Host ""
-  Write-Host "▶ $Message" -ForegroundColor Cyan
+  Write-Host ">> $Message" -ForegroundColor Cyan
 }
 
 function Write-Ok([string]$Message) {
-  Write-Host "[✓] $Message" -ForegroundColor Green
+  Write-Host "[OK] $Message" -ForegroundColor Green
 }
 
 function Write-Warn([string]$Message) {
@@ -42,7 +42,7 @@ function Write-Warn([string]$Message) {
 }
 
 function Write-Err([string]$Message) {
-  Write-Host "[✗] $Message" -ForegroundColor Red
+  Write-Host "[ERR] $Message" -ForegroundColor Red
 }
 
 function Exit-WithError([string]$Message) {
@@ -50,8 +50,43 @@ function Exit-WithError([string]$Message) {
   exit 1
 }
 
+function Invoke-Native {
+  param(
+    [Parameter(Mandatory)][scriptblock]$Command,
+    [string]$LogFile,
+    [string]$FailureMessage = "Command failed"
+  )
+
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $output = & $Command 2>&1
+    if ($LogFile) {
+      $output | Out-File -Append -FilePath $LogFile -Encoding utf8
+    }
+    if ($LASTEXITCODE -ne 0) {
+      if ($output) { $output | Write-Host }
+      throw "$FailureMessage (exit $LASTEXITCODE)"
+    }
+  } finally {
+    $ErrorActionPreference = $previousPreference
+  }
+}
+
+function Get-DockerHealthStatus([string]$ContainerName) {
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $status = & docker inspect --format "{{.State.Health.Status}}" $ContainerName 2>$null
+    if ($LASTEXITCODE -ne 0) { return "" }
+    return "$status".Trim()
+  } finally {
+    $ErrorActionPreference = $previousPreference
+  }
+}
+
 function Show-Help {
-  Write-Host @"
+  Write-Host @'
 
 Usage: .\scripts\start-local.ps1 [OPTIONS]
 
@@ -70,7 +105,7 @@ Notes:
   - Never run 'mix' directly from PowerShell
   - Frontend apps run natively on Windows
 
-"@
+'@
   exit 0
 }
 
@@ -90,13 +125,17 @@ Write-Step "Checking prerequisites"
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   Exit-WithError "Docker is not installed. Install Docker Desktop from https://www.docker.com/products/docker-desktop/"
 }
-try { docker info *> $null } catch {
+try {
+  Invoke-Native { docker info | Out-Null } -FailureMessage "Docker daemon is not running"
+} catch {
   Exit-WithError "Docker daemon is not running. Start Docker Desktop."
 }
 Write-Ok "Docker is available"
 
 # Docker Compose
-try { docker compose version *> $null } catch {
+try {
+  Invoke-Native { docker compose version | Out-Null } -FailureMessage "Docker Compose v2 is not available"
+} catch {
   Exit-WithError "Docker Compose v2 is not available. Update Docker Desktop."
 }
 Write-Ok "Docker Compose is available"
@@ -182,7 +221,7 @@ if (-not $WslIp) {
 } elseif (Test-IsAdmin) {
   Set-WslPortForwarding -WslIp $WslIp -Ports @(4000)
 } else {
-  Write-Warn "Not running as Administrator — cannot configure port forwarding automatically."
+  Write-Warn "Not running as Administrator - cannot configure port forwarding automatically."
   Write-Host "  To fix manually, run this in an elevated PowerShell:" -ForegroundColor Yellow
   Write-Host "    netsh interface portproxy add v4tov4 listenport=4000 listenaddress=127.0.0.1 connectport=4000 connectaddress=$WslIp" -ForegroundColor Gray
   Write-Host ""
@@ -193,7 +232,9 @@ if (-not $WslIp) {
 # ---------------------------------------------------------------------------
 Write-Step "Starting Docker Compose services"
 
-docker compose -f "$DockerCompose" up -d *>> (Join-Path $LogDir "docker.log")
+Invoke-Native -LogFile (Join-Path $LogDir "docker.log") -FailureMessage "Docker Compose failed" {
+  docker compose -f $DockerCompose up -d
+}
 Write-Ok "Docker Compose services starting"
 
 # ---------------------------------------------------------------------------
@@ -203,7 +244,7 @@ Write-Step "Waiting for services to be healthy"
 
 function Wait-ServiceHealthy([string]$ServiceName, [int]$MaxAttempts = 30) {
   for ($i = 1; $i -le $MaxAttempts; $i++) {
-    $status = (docker inspect --format "{{.State.Health.Status}}" "zeny-$ServiceName" 2>$null).Trim()
+    $status = Get-DockerHealthStatus "zeny-$ServiceName"
     if ($status -eq "healthy") {
       Write-Ok "$ServiceName is healthy"
       return
@@ -273,9 +314,9 @@ if (Test-PortInUse 3000) {
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host ""
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  ZENY Local Development Environment" -ForegroundColor Cyan
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "  Services:" -ForegroundColor White
 Write-Host "    API (Phoenix):    http://localhost:4000"

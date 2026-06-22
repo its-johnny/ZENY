@@ -31,11 +31,11 @@ $LogDir = Join-Path $RepoRoot "logs"
 # ---------------------------------------------------------------------------
 function Write-Step([string]$Message) {
   Write-Host ""
-  Write-Host "▶ $Message" -ForegroundColor Cyan
+  Write-Host ">> $Message" -ForegroundColor Cyan
 }
 
 function Write-Ok([string]$Message) {
-  Write-Host "  [✓] $Message" -ForegroundColor Green
+  Write-Host "  [OK] $Message" -ForegroundColor Green
 }
 
 function Write-Warn([string]$Message) {
@@ -43,7 +43,7 @@ function Write-Warn([string]$Message) {
 }
 
 function Write-Err([string]$Message) {
-  Write-Host "  [✗] $Message" -ForegroundColor Red
+  Write-Host "  [ERR] $Message" -ForegroundColor Red
 }
 
 function Exit-WithError([string]$Message) {
@@ -81,9 +81,9 @@ if ($Help) { Show-Help }
 # Banner
 # ---------------------------------------------------------------------------
 Write-Host ""
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "============================================================" -ForegroundColor Magenta
 Write-Host "  ZENY Demo Reset" -ForegroundColor Magenta
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "============================================================" -ForegroundColor Magenta
 Write-Host ""
 
 # ---------------------------------------------------------------------------
@@ -300,9 +300,9 @@ Write-Host "    .\scripts\start-local.ps1" -ForegroundColor White
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host ""
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "============================================================" -ForegroundColor Green
 Write-Host "  Demo Reset Complete!" -ForegroundColor Green
-Write-Host "════════════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "============================================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Database: fresh with demo data" -ForegroundColor White
 Write-Host "  Redis:    clean" -ForegroundColor White

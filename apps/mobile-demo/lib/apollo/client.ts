@@ -46,6 +46,7 @@ async function refreshAccessToken(): Promise<string> {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
+      'X-ZENY-Client': 'ZENY-Mobile-Demo/1.0 (React Native)',
     },
     body: JSON.stringify({
       query: `mutation RefreshToken($refreshToken: String!) {

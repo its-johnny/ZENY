@@ -10,13 +10,30 @@ const targetHost = process.env.ZENY_WSL_API_HOST ?? '172.29.84.243';
 const targetPort = Number(process.env.ZENY_WSL_API_PORT ?? 4000);
 
 const server = net.createServer((client) => {
-  const upstream = net.connect(targetPort, targetHost);
+  client.setNoDelay(true);
+  client.setKeepAlive(true, 15_000);
 
-  upstream.on('error', () => client.destroy());
-  client.on('error', () => upstream.destroy());
+  const upstream = net.connect({ port: targetPort, host: targetHost, noDelay: true });
+  upstream.setKeepAlive(true, 15_000);
 
-  client.pipe(upstream);
-  upstream.pipe(client);
+  const closeBoth = () => {
+    client.destroy();
+    upstream.destroy();
+  };
+
+  upstream.on('error', (error) => {
+    console.error('[zeny-api-bridge] upstream error:', error.message);
+    closeBoth();
+  });
+  client.on('error', (error) => {
+    console.error('[zeny-api-bridge] client error:', error.message);
+    closeBoth();
+  });
+
+  upstream.on('connect', () => {
+    client.pipe(upstream);
+    upstream.pipe(client);
+  });
 });
 
 server.on('error', (error) => {
