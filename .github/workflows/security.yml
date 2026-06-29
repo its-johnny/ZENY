@@ -22,7 +22,7 @@ jobs:
           otp-version: '26'
 
       - name: Restore deps cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/api/deps
           key: deps-${{ runner.os }}-${{ hashFiles('apps/api/mix.lock') }}
