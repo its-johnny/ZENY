@@ -45,7 +45,7 @@ defmodule Zeny.MixProject do
       # Phoenix & Web
       {:phoenix, "~> 1.8.0"},
       {:phoenix_ecto, "~> 4.7"},
-      {:phoenix_live_dashboard, "~> 0.8.7"},
+      {:phoenix_live_dashboard, "~> 0.9.0"},
       {:telemetry_metrics, "~> 1.1"},
       {:telemetry_poller, "~> 1.3"},
       {:telemetry_metrics_prometheus_core, "~> 1.2"},
