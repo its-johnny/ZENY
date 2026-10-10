@@ -186,6 +186,10 @@ Skills must be concise:
 - Do not commit generated local artefacts such as `.tsbuildinfo`, caches, logs, or local locks.
 - Check `git status --short` before staging and before committing.
 
+## Cursor Cloud
+
+The Cloud Agent image provides Elixir 1.18.4 / OTP 27 (`mix.exs` requires `~> 1.18`) and Docker. Boot starts Postgres, Redis, Meilisearch, Mailhog, Jaeger, the API on `:4000`, and web on `:3000`. CORS allows `localhost:3000` and `127.0.0.1:3000`. Demo login: `user@zeny.es` / `User123!`.
+
 ## Operating Style
 
 Read first, then act decisively. Prefer existing patterns, keep edits scoped, and surface spec conflicts.
